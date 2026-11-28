@@ -2229,6 +2229,7 @@
     "validation_error": "Check the data you entered.",
     "webhook_validation_error": "The webhook data is invalid.",
     "session_required": "Sign in to continue.",
+    "signup_disabled": "New accounts are not open on this instance. Ask an administrator to invite you.",
     "session_expired": "Your session expired. Sign in again.",
     "csrf_invalid": "The request could not be validated. Reload the page and try again.",
     "tenant_access_denied": "You do not have access to this workspace.",
