@@ -6,6 +6,7 @@ import {
 import { AuthIdentity, AuthIdentityProvider } from '../domain/auth-identity';
 import { AuthUser } from '../domain/auth-user';
 import { AuthUserService } from './auth-user.service';
+import { SignupPolicyService } from './signup-policy.service';
 
 @Injectable()
 export class AuthIdentityService {
@@ -13,6 +14,7 @@ export class AuthIdentityService {
     @Inject(AUTH_IDENTITY_REPOSITORY)
     private readonly identities: IAuthIdentityRepository,
     private readonly authUserService: AuthUserService,
+    private readonly signupPolicy: SignupPolicyService,
   ) {}
 
   async findOrCreateUserByOAuth(input: {
@@ -68,7 +70,8 @@ export class AuthIdentityService {
       return { user: userByEmail, isNew: false };
     }
 
-    // 3. Create new user
+    // 3. Create new user, if this instance lets new people in
+    await this.signupPolicy.assertMayRegister(input.email);
     const newUser = await this.authUserService.createUser({
       email: input.email,
       // Without a name from the provider, the person is asked in onboarding.
@@ -131,7 +134,8 @@ export class AuthIdentityService {
       return { user: existing, isNew: false };
     }
 
-    // Create new user
+    // Create new user, if this instance lets new people in
+    await this.signupPolicy.assertMayRegister(email);
     const newUser = await this.authUserService.createUser({
       email,
       name: '',

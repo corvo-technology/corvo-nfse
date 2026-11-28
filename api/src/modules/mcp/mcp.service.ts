@@ -198,7 +198,7 @@ import { CheckoutRouterService } from '@/modules/billing/application/checkout-ro
 import { BillingService } from '@/modules/billing/application/billing.service';
 import { WooviPaymentsService } from '@/modules/billing/application/woovi-payments.service';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
-import { SCOPE_PERMISSION } from './mcp-client-policy';
+import { toolPermission, type MemberPermission } from './mcp-client-policy';
 import { NFSE_GET_TOOL, createNfseGetHandler } from './tools/nfse-get.tool';
 import {
   COMPANY_NUMBERING_CHECK_TOOL,
@@ -311,6 +311,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createNfseRepeatHandler(this.emissionRouter, this.invoiceRepo),
         'nfse:write',
+        toolPermission(NFSE_REPEAT_TOOL),
       ),
     );
     this.server.registerTool(
@@ -321,6 +322,7 @@ export class McpService {
           nfce: createNfeEmailResendHandler(this.nfe, 'nfce'),
         }),
         'nfse:write',
+        toolPermission(NFSE_EMAIL_RESEND_TOOL),
       ),
     );
     this.server.registerTool(
@@ -331,7 +333,7 @@ export class McpService {
           nfce: createNfeReviewHandler(this.nfe, 'nfce'),
         }),
         'nfse:write',
-        SCOPE_PERMISSION['nfse:write'],
+        toolPermission(NFSE_REVIEW_TOOL),
       ),
     );
     this.server.registerTool(
@@ -339,6 +341,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createCompanyUpdateHandler(this.companyService),
         'nfse:write',
+        toolPermission(COMPANY_UPDATE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -350,6 +353,7 @@ export class McpService {
           this.invoicePackages,
         ),
         'nfse:write',
+        toolPermission(ACCOUNTANT_PACKAGE_SEND_TOOL),
       ),
     );
     this.server.registerTool(
@@ -360,6 +364,7 @@ export class McpService {
           this.companyService,
         ),
         'nfse:read',
+        toolPermission(SERVICE_FAVORITE_LIST_TOOL),
       ),
     );
     for (const [tool, handler] of [
@@ -380,14 +385,14 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write'),
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
       );
     this.server.registerTool(
       WEBHOOK_DELIVERY_RETRY_TOOL,
       this.wrapWithScopeCheck(
         createWebhookDeliveryRetryHandler(this.webhookOutbox),
         'nfse:write',
-        'webhooks.manage',
+        toolPermission(WEBHOOK_DELIVERY_RETRY_TOOL),
       ),
     );
     // end of write tools block
@@ -400,6 +405,7 @@ export class McpService {
           nfce: createNfeIssueHandler(this.nfe, 'nfce', this.emissionRouter),
         }),
         'nfse:write',
+        toolPermission(NFSE_ISSUE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -407,6 +413,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createNfseIssueBatchHandler(this.invoiceBatchService),
         'nfse:write',
+        toolPermission(NFSE_ISSUE_BATCH_TOOL),
       ),
     );
     this.server.registerTool(
@@ -417,6 +424,7 @@ export class McpService {
           nfce: createNfeCancelHandler(this.nfe, 'nfce'),
         }),
         'nfse:write',
+        toolPermission(NFSE_CANCEL_TOOL),
       ),
     );
     this.server.registerTool(
@@ -424,6 +432,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createCompanyCreateHandler(this.companyService),
         'nfse:write',
+        toolPermission(COMPANY_CREATE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -431,7 +440,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createCertificateUploadHandler(this.companyService, this.certificates),
         'nfse:certificates',
-        'nfse.certificates.manage',
+        toolPermission(CERTIFICATE_UPLOAD_TOOL),
       ),
     );
     this.server.registerTool(
@@ -439,6 +448,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createNfseSubstituteHandler(this.substitutions, this.invoiceService),
         'nfse:write',
+        toolPermission(NFSE_SUBSTITUTE_TOOL),
       ),
     );
     for (const [tool, handler] of [
@@ -447,13 +457,14 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write'),
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
       );
     this.server.registerTool(
       CUSTOMER_LIST_TOOL,
       this.wrapWithScopeCheck(
         createCustomerListHandler(this.customers),
         'nfse:read',
+        toolPermission(CUSTOMER_LIST_TOOL),
       ),
     );
     for (const [tool, handler] of [
@@ -464,7 +475,7 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write'),
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
       );
     for (const [tool, handler] of [
       [SCHEDULE_LIST_TOOL, createScheduleListHandler(this.scheduleService)],
@@ -473,7 +484,7 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:read'),
+        this.wrapWithScopeCheck(handler, 'nfse:read', toolPermission(tool)),
       );
     for (const [tool, handler] of [
       [IMPORT_CREATE_TOOL, createImportCreateHandler(this.importIntake)],
@@ -486,7 +497,7 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write'),
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
       );
     for (const [tool, handler] of [
       [IMPORT_LIST_TOOL, createImportListHandler(this.importReview)],
@@ -495,7 +506,7 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:read'),
+        this.wrapWithScopeCheck(handler, 'nfse:read', toolPermission(tool)),
       );
     // nfse:read tools
     this.server.registerTool(
@@ -503,7 +514,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createWebhookDeliveriesListHandler(this.webhookDeliveries),
         'nfse:read',
-        'webhooks.view',
+        toolPermission(WEBHOOK_DELIVERIES_LIST_TOOL),
       ),
     );
     this.server.registerTool(
@@ -511,6 +522,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createCompanyListHandler(this.companyService, this.certReader),
         'nfse:read',
+        toolPermission(COMPANY_LIST_TOOL),
       ),
     );
     this.server.registerTool(
@@ -518,6 +530,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createCompanyGetHandler(this.companyService, this.certReader),
         'nfse:read',
+        toolPermission(COMPANY_GET_TOOL),
       ),
     );
     this.server.registerTool(
@@ -525,6 +538,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createNfseCalculateHandler(this.calculationService),
         'nfse:read',
+        toolPermission(NFSE_CALCULATE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -532,6 +546,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createBillingUsageHandler(this.quotaService),
         'nfse:read',
+        toolPermission(BILLING_USAGE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -539,6 +554,7 @@ export class McpService {
       this.wrapWithScopeCheck(
         createNfseQueryHandler(this.invoiceRepo),
         'nfse:read',
+        toolPermission(NFSE_QUERY_TOOL),
       ),
     );
     this.server.registerTool(
@@ -557,6 +573,7 @@ export class McpService {
           ['nfse', 'nfe', 'nfce', 'all'],
         ),
         'nfse:read',
+        toolPermission(NFSE_LIST_TOOL),
       ),
     );
     this.server.registerTool(
@@ -570,6 +587,7 @@ export class McpService {
           },
         ),
         'nfse:read',
+        toolPermission(NFSE_DOWNLOAD_PDF_TOOL),
       ),
     );
     this.server.registerTool(
@@ -586,6 +604,7 @@ export class McpService {
           },
         ),
         'nfse:read',
+        toolPermission(NFSE_GET_DOWNLOAD_URL_TOOL),
       ),
     );
     this.server.registerTool(
@@ -597,6 +616,7 @@ export class McpService {
           this.packageLinks,
         ),
         'nfse:read',
+        toolPermission(NFSE_GET_PACKAGE_URL_TOOL),
       ),
     );
     // read tools: overview, credits, invoice detail, company fiscal, cnpj, review
@@ -637,7 +657,7 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:read'),
+        this.wrapWithScopeCheck(handler, 'nfse:read', toolPermission(tool)),
       );
   }
 
@@ -648,7 +668,11 @@ export class McpService {
   private registerNfeTools(): void {
     this.server.registerTool(
       NFE_CORRECT_TOOL,
-      this.wrapWithScopeCheck(createNfeCorrectHandler(this.nfe), 'nfse:write'),
+      this.wrapWithScopeCheck(
+        createNfeCorrectHandler(this.nfe),
+        'nfse:write',
+        toolPermission(NFE_CORRECT_TOOL),
+      ),
     );
     for (const [tool, handler, scope] of [
       [NFE_VALIDATE_TOOL, createNfeValidateHandler(this.nfe), 'nfse:write'],
@@ -666,19 +690,21 @@ export class McpService {
         'nfse:read',
       ],
     ] as const)
-      this.server.registerTool(tool, this.wrapWithScopeCheck(handler, scope));
+      this.server.registerTool(
+        tool,
+        this.wrapWithScopeCheck(handler, scope, toolPermission(tool)),
+      );
   }
 
   /** Buying credits has no meaning without billing, so self-hosted never lists these. */
   private registerBillingTools(): void {
     if (IS_SELF_HOSTED) return;
-    const permission = SCOPE_PERMISSION['billing:purchase'];
     this.server.registerTool(
       CREDITS_PURCHASE_TOOL,
       this.wrapWithScopeCheck(
         createCreditsPurchaseHandler(this.checkoutRouter, this.companyService),
         'billing:purchase',
-        permission,
+        toolPermission(CREDITS_PURCHASE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -690,36 +716,40 @@ export class McpService {
           this.billingUsage,
         ),
         'billing:purchase',
-        permission,
+        toolPermission(PAYMENT_STATUS_TOOL),
       ),
     );
   }
 
+  /**
+   * Every tool names the member permission its HTTP route needs (a list means any one of them),
+   * and the live role is checked on every call: a removed or demoted member loses it at once.
+   */
   private wrapWithScopeCheck(
     handler: ToolHandler,
     requiredScope: string,
-    memberPermission?: TenantPermission,
-  ): ToolHandler {
-    return async (params: unknown, ctx: AuthContext) => {
+    memberPermission: MemberPermission,
+  ): ToolHandler & { memberPermission: MemberPermission } {
+    const wrapped = async (params: unknown, ctx: AuthContext) => {
       const scopes = ctx.scope?.split(' ') ?? [];
       if (!scopes.includes(requiredScope)) {
         throw new Error(missingScopeMessage(requiredScope));
       }
-      if (memberPermission) {
-        // The role may have changed since the person authorized the connection.
-        const membership = await this.memberships.findByAuthUserAndTenant(
-          ctx.authUserId,
-          ctx.activeTenantId,
-        );
-        if (
-          !membership?.isActive ||
-          !permissionsForTenantRole(membership.role).includes(memberPermission)
-        ) {
-          throw new Error(missingMemberPermissionMessage(memberPermission));
-        }
+      // The role may have changed since the person authorized the connection.
+      const membership = await this.memberships.findByAuthUserAndTenant(
+        ctx.authUserId,
+        ctx.activeTenantId,
+      );
+      const needed = [memberPermission].flat();
+      const allowed: TenantPermission[] = membership?.isActive
+        ? permissionsForTenantRole(membership.role)
+        : [];
+      if (!needed.some((permission) => allowed.includes(permission))) {
+        throw new Error(missingMemberPermissionMessage(needed[0]));
       }
       return handler(params, ctx);
     };
+    return Object.assign(wrapped, { memberPermission });
   }
 
   getServer(): McpServer {

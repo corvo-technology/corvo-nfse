@@ -11,6 +11,7 @@ export type SystemPurpose =
   | 'oauth-bootstrap'
   | 'workspace-bootstrap'
   | 'invitation-accept'
+  | 'signup-policy'
   | 'billing-eligibility'
   | 'verified-provider-event'
   | 'integration-inbound'

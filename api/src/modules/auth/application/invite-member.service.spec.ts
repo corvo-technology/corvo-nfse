@@ -11,6 +11,7 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     update: jest.fn(),
   };
   const apiKeyService = { revokeCreatedBy: jest.fn() };
+  const sessions = { revokeMcpAccess: jest.fn().mockResolvedValue(undefined) };
   const authUserService = {
     getUsersByIds: jest
       .fn()
@@ -21,8 +22,16 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     membershipService as never,
     apiKeyService as never,
     audit,
+    sessions as never,
   );
-  return { service, membershipService, apiKeyService, authUserService, audit };
+  return {
+    service,
+    membershipService,
+    apiKeyService,
+    authUserService,
+    audit,
+    sessions,
+  };
 }
 
 describe('InviteMemberService', () => {
@@ -41,6 +50,12 @@ describe('InviteMemberService', () => {
       'tenant-1',
       'user-1',
     );
+  });
+
+  it('ends the MCP connections and sessions a member holds when removed', async () => {
+    const { service, sessions } = build();
+    await service.removeMember('tenant-1', 'user-1');
+    expect(sessions.revokeMcpAccess).toHaveBeenCalledWith('user-1', 'tenant-1');
   });
 
   it('records member.removed with the member name', async () => {

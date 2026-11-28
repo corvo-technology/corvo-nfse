@@ -5,6 +5,7 @@ import {
   GoneException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -22,6 +23,7 @@ import { permissionsForTenantRole } from '../domain/permission';
 import type { TenantInvitation } from '../domain/tenant-invitation';
 import type { TenantMembershipRole } from '../domain/tenant-membership';
 import { ITenantInvitationRepository } from '../domain/tenant-invitation.repository';
+import { IAuthSessionRepository } from '../domain/auth-session.repository';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -86,6 +88,8 @@ export class InvitationService {
     private readonly events: ApplicationEventBus,
     private readonly unitOfWork: UnitOfWorkPort,
     private readonly audit: AccountAuditRecorder,
+    @Inject(IAuthSessionRepository)
+    private readonly sessions: IAuthSessionRepository,
   ) {}
 
   async invite(
@@ -215,7 +219,13 @@ export class InvitationService {
         );
         const existing = members.find((m) => m.authUserId === authUserId);
         if (existing?.isActive) return { invitation, joined: false as const };
-        if (existing)
+        if (existing) {
+          // Coming back with another role: connections granted under the old one end now.
+          if (existing.role !== invitation.role)
+            await this.sessions.revokeMcpAccess(
+              authUserId,
+              invitation.tenantId,
+            );
           await this.memberships.update(
             {
               ...existing,
@@ -225,7 +235,7 @@ export class InvitationService {
             },
             invitation.tenantId,
           );
-        else
+        } else
           await this.memberships.create({
             authUserId,
             tenantId: invitation.tenantId,

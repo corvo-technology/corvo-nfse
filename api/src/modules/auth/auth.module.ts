@@ -47,6 +47,7 @@ import { AUTH_IDENTITY_REPOSITORY } from './domain/auth-identity.repository';
 import { TypeOrmAuthIdentityRepository } from './infra/typeorm-auth-identity.repository';
 import { MagicLinkService } from './application/magic-link.service';
 import { AuthIdentityService } from './application/auth-identity.service';
+import { SignupPolicyService } from './application/signup-policy.service';
 import { MagicLinkController } from './http/magic-link.controller';
 import { OAuthController } from './http/oauth.controller';
 import { OtpModule } from '@/modules/security/otp/otp.module';
@@ -118,6 +119,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,
+    SignupPolicyService,
     TypeOrmAuthIdentityRepository,
     {
       provide: AUTH_IDENTITY_REPOSITORY,

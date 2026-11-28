@@ -22,6 +22,8 @@ From the repository root, run `node scripts/setup-env.mjs` to generate the env f
 
 `PLATFORM_ADMIN_EMAILS` (in `.env`, comma-separated, lowercase, no spaces) lists who can open `/app/admin`. Empty or missing means nobody is admin. The e-mail must be verified, and only a cookie session counts (API keys and MCP never are admin). The list is read at startup: restart the API after changing it. In self-hosted mode the credit grant does not exist.
 
+`AUTH_SIGNUP_MODE` (`closed`, `allowlist` or `open`; default `closed` when self-hosted) decides who can create a **new** account; `AUTH_SIGNUP_ALLOWLIST` lists the e-mails or `@domains` for `allowlist`. People who already have an account, e-mails in `PLATFORM_ADMIN_EMAILS` and e-mails with an open invitation always get in, so put your own e-mail in `PLATFORM_ADMIN_EMAILS` before the first login. Both are read at startup.
+
 ## Data cleanup
 
 The worker runs a daily purge (04:00, São Paulo) of old data: finished outbox rows (14 days; failed ones 90; test ones 3), webhook deliveries Corvo sent to your customers (the body is erased after 30 days; final failures are deleted after 90) and the notices received from sales and payment platforms (body erased after 30 days; finished sales have the buyer data erased after 90). It starts as a dry run: with `DATA_RETENTION_ENABLED=false` (the default) it only counts and logs what it would delete (log lines with `event=data_retention`, fields `rule`, `matched`, `deleted`). After a week of logs, set `DATA_RETENTION_ENABLED=true` on the worker to delete. Rules: `api/src/modules/invoice/infra/typeorm-outbox-retention.ts` and `api/src/infra/retention/notice-retention.ts`.

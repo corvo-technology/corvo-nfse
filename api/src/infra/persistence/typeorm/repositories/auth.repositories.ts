@@ -247,6 +247,44 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
     return result.affected ?? 0;
   }
 
+  async revokeById(id: string): Promise<void> {
+    const now = new Date();
+    await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ revokedAt: now, updatedAt: now })
+      .where('id = :id AND revoked_at IS NULL', { id })
+      .execute();
+  }
+
+  async setActiveTenantIfOpen(id: string, tenantId: string): Promise<boolean> {
+    const result = await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ activeTenantId: tenantId, updatedAt: new Date() })
+      .where('id = :id AND revoked_at IS NULL', { id })
+      .execute();
+    return (result.affected ?? 0) === 1;
+  }
+
+  async revokeMcpAccess(authUserId: string, tenantId: string): Promise<void> {
+    requireTenantId(tenantId);
+    await runWithTenant(tenantId, async () => {
+      // One statement: the connections and the sessions behind them end together.
+      await this.repository().query(
+        `WITH revoked AS (
+           UPDATE mcp_connections SET revoked_at = now()
+           WHERE auth_user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL
+           RETURNING session_id
+         )
+         UPDATE auth_sessions SET revoked_at = now(), updated_at = now()
+         WHERE kind = 'oauth_refresh' AND revoked_at IS NULL
+           AND id IN (SELECT session_id FROM revoked)`,
+        [authUserId, tenantId],
+      );
+    });
+  }
+
   async save(session: AuthSession): Promise<AuthSession> {
     const saved = await this.repository().save(toAuthSessionRow(session));
     return toAuthSession(saved);

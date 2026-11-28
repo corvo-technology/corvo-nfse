@@ -13,6 +13,7 @@ import { EmailService } from '@/modules/email/application/email.service';
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { PasswordlessWorkspaceService } from '../application/passwordless-workspace.service';
+import { CookieSessionService } from '../application/cookie-session.service';
 import { AuthUserOrmEntity } from '@/infra/persistence/typeorm/entities/auth.orm-entities';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 
@@ -282,5 +283,29 @@ describeReal('Passwordless HTTP with real PostgreSQL and Redis', () => {
       );
     expect(await freeNotes(user.id)).toBe(WELCOME_FREE_NOTES);
     expect(await freeNotes(other.id)).toBe(0);
+  });
+
+  it('never reopens a session that was revoked while a tenant switch was in flight', async () => {
+    const sessions = app.get(CookieSessionService);
+    const user = await db
+      .getRepository(AuthUserOrmEntity)
+      .findOneByOrFail({ email });
+    const { session } = await sessions.createSession({
+      authUserId: user.id,
+      activeTenantId: user.id,
+      userAgent: null,
+      ipHash: null,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    // The switch holds the row it loaded before the logout committed.
+    await sessions.revokeSession(session.id);
+    await expect(
+      sessions.switchTenant({ ...session }, user.id),
+    ).rejects.toMatchObject({ status: 401 });
+    const rows = await db.query<Array<{ revoked_at: Date | null }>>(
+      `SELECT revoked_at FROM "${schema}".auth_sessions WHERE id = $1`,
+      [session.id],
+    );
+    expect(rows[0].revoked_at).not.toBeNull();
   });
 });

@@ -786,7 +786,8 @@
       "oauth_failed": "Não foi possível entrar com o provedor. Tente novamente ou use o código por e-mail.",
       "oauth_denied": "Você cancelou o login. Escolha outra forma de entrar quando quiser.",
       "oauth_unavailable": "Este login ainda não está disponível. Entre com o código enviado por e-mail.",
-      "oauth_email_unverified": "O e-mail dessa conta não está verificado no provedor. Verifique o e-mail lá ou entre com o código por e-mail."
+      "oauth_email_unverified": "O e-mail dessa conta não está verificado no provedor. Verifique o e-mail lá ou entre com o código por e-mail.",
+      "signup_disabled": "Novos cadastros não estão abertos nesta instância. Peça a um administrador para convidar você."
     },
     "perks": {
       "nfse": {

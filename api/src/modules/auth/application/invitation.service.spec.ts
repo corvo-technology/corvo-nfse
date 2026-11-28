@@ -87,6 +87,7 @@ function build(
     execute: jest.fn((work: () => Promise<unknown>) => work()),
   };
   const audit = new FakeAccountAudit();
+  const sessions = { revokeMcpAccess: jest.fn().mockResolvedValue(undefined) };
   const service = new InvitationService(
     invitations as never,
     authUsers as never,
@@ -94,8 +95,17 @@ function build(
     events as never,
     unitOfWork as never,
     audit,
+    sessions as never,
   );
-  return { service, invitations, authUsers, memberships, events, audit };
+  return {
+    service,
+    invitations,
+    authUsers,
+    memberships,
+    events,
+    audit,
+    sessions,
+  };
 }
 
 describe('InvitationService audit', () => {
@@ -162,6 +172,7 @@ describe('InvitationService audit', () => {
       f.events as never,
       { execute: (work: () => Promise<unknown>) => work() } as never,
       failingAccountAudit(),
+      f.sessions as never,
     );
     await expect(
       failing.invite(TENANT, INVITER, {
@@ -362,6 +373,28 @@ describe('InvitationService', () => {
         expect.objectContaining({ id: 'm1', isActive: true, role: 'billing' }),
         TENANT,
       );
+    });
+
+    it('ends the MCP connections of the old role when a removed member returns with another role', async () => {
+      const f = build({
+        invitation: invitation({ role: 'billing' }),
+        members: [
+          { id: 'm1', authUserId: USER, isActive: false, role: 'developer' },
+        ],
+      });
+      await f.service.accept(USER, 'good-token');
+      expect(f.sessions.revokeMcpAccess).toHaveBeenCalledWith(USER, TENANT);
+    });
+
+    it('keeps the MCP connections when the returning member has the same role', async () => {
+      const f = build({
+        invitation: invitation({ role: 'developer' }),
+        members: [
+          { id: 'm1', authUserId: USER, isActive: false, role: 'developer' },
+        ],
+      });
+      await f.service.accept(USER, 'good-token');
+      expect(f.sessions.revokeMcpAccess).not.toHaveBeenCalled();
     });
 
     it('does not notify when the user was already an active member', async () => {
