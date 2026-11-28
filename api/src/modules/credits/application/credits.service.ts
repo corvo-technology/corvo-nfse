@@ -75,6 +75,67 @@ export class CreditsService {
     return { ...(await this.getBalance(tenantId)), creditsGranted };
   }
 
+  /**
+   * Takes back the notes a reversed payment (refund or chargeback) granted, but only the part
+   * that is still unspent: the avulso balance never goes below zero. A partial refund takes the
+   * same share of the notes; repeating the same refund takes nothing more. Notes already spent
+   * (or reserved) are not clawed back: `unrecovered` tells how many could not be taken.
+   */
+  async revokeAvulso(
+    tenantId: string,
+    paymentRef: string,
+    reversal:
+      | { reason: 'refund'; refundedCents: number; paidCents: number }
+      | { reason: 'chargeback' },
+  ): Promise<{ granted: number; revoked: number; unrecovered: number } | null> {
+    const grant = await this.txRepo.findPurchaseByPaymentRef(
+      tenantId,
+      paymentRef,
+    );
+    if (!grant) return null;
+    const share =
+      reversal.reason === 'chargeback'
+        ? grant.amount
+        : reversal.refundedCents <= 0
+          ? 0
+          : reversal.refundedCents >= reversal.paidCents
+            ? grant.amount
+            : Math.floor(
+                (grant.amount * reversal.refundedCents) / reversal.paidCents,
+              );
+    const taken = -(await this.txRepo.sumAdjustmentsOf(tenantId, grant.id));
+    const wanted = Math.max(share - taken, 0);
+    const available = Math.max(
+      await this.txRepo.calculateAvulsoBalance(tenantId),
+      0,
+    );
+    const revoked = Math.min(wanted, available);
+    if (revoked > 0) {
+      await this.txRepo.save(
+        {
+          tenantId,
+          amount: -revoked,
+          type: 'adjustment',
+          source: 'avulso',
+          relatedTransactionId: grant.id,
+          description:
+            reversal.reason === 'chargeback'
+              ? `Contestação do pagamento (${revoked} notas)`
+              : `Estorno do pagamento (${revoked} notas)`,
+          metadata: { reason: reversal.reason, paymentRef },
+          createdAt: new Date(),
+        },
+        tenantId,
+      );
+      await this.cache.delete(this.getCacheKey(tenantId));
+    }
+    return {
+      granted: grant.amount,
+      revoked,
+      unrecovered: wanted - revoked,
+    };
+  }
+
   previewPurchase(units: number): {
     units: number;
     unitPriceCents: number;

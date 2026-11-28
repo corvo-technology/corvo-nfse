@@ -1,5 +1,6 @@
 import { CursorQuery } from '@/shared/http/pagination';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { IAuthSessionRepository } from '../domain/auth-session.repository';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { AuthUserService } from './auth-user.service';
 import { MembershipService } from './membership.service';
@@ -27,6 +28,8 @@ export class InviteMemberService {
     private readonly membershipService: MembershipService,
     private readonly apiKeyService: ApiKeyService,
     private readonly audit: AccountAuditRecorder,
+    @Inject(IAuthSessionRepository)
+    private readonly sessions: IAuthSessionRepository,
   ) {}
 
   async listMembers(tenantId: string): Promise<any[]> {
@@ -73,6 +76,8 @@ export class InviteMemberService {
     );
     // A removed member must not keep API access through keys they created.
     await this.apiKeyService.revokeCreatedBy(tenantId, userId);
+    // The same for the AI assistants (MCP) the member connected to this workspace.
+    await this.sessions.revokeMcpAccess(userId, tenantId);
     await this.audit.record({
       tenantId,
       action: 'member.removed',

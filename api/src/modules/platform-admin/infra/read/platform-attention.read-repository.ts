@@ -103,7 +103,7 @@ export class PlatformAttentionReadRepository {
                   'intent'::text AS source, p.status, p.created_at AS at
            FROM ${this.t('payment_intents')} p
            LEFT JOIN owner o ON o.tenant_id = p.tenant_id
-           WHERE p.status IN ('rejected', 'mismatch')
+           WHERE p.status IN ('rejected', 'mismatch', 'refunded', 'disputed')
              AND p.created_at >= $1::timestamptz - interval '${FAILED_PAYMENT_DAYS} days'
            UNION ALL
            SELECT b.tenant_id, COALESCE(o.auth_user_id, b.tenant_id) AS user_id,

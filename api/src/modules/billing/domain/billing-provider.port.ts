@@ -28,7 +28,26 @@ export interface ProviderEvent {
   customerId: string | null;
   subscriptionId: string | null;
   /** Set for a completed one-time (mode=payment) checkout session. */
-  payment?: { intentId: string; paid: boolean } | null;
+  payment?: {
+    intentId: string;
+    paid: boolean;
+    /** What the session really charged (after coupons), in cents. Null when Stripe did not say. */
+    amountCents: number | null;
+    /** Lower-case ISO code, e.g. `brl`. */
+    currency: string | null;
+  } | null;
+  /** Set for `charge.refunded` and `charge.dispute.created`. */
+  reversal?: {
+    kind: 'refund' | 'dispute';
+    /** Stripe's own payment id of the charge (`pi_...`), used to find our payment. */
+    providerPaymentId: string | null;
+    /** Stripe's id of the charge or of the dispute, for the ops alert. */
+    reference: string;
+    /** Total refunded so far on the charge (a refund event is cumulative). */
+    refundedCents: number;
+    /** What the charge took, in cents. */
+    chargedCents: number;
+  } | null;
   /** Set for invoice.paid of a subscription with an amount above zero. */
   invoice?: { id: string; amountCents: number; paidAt: Date } | null;
 }
@@ -61,6 +80,8 @@ export abstract class BillingProvider {
       allowPromotionCodes?: boolean;
     },
   ): Promise<{ id: string; url: string | null }>;
+  /** Our payment id (the checkout `intent_id`) behind a Stripe payment, or null when it is not one of ours. */
+  abstract intentOfPayment(providerPaymentId: string): Promise<string | null>;
   abstract subscription(id: string): Promise<ProviderSubscription>;
   abstract scheduleChange(
     subscriptionId: string,

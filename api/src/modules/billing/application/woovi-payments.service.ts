@@ -15,6 +15,7 @@ import {
   type PixCheckout,
 } from '../domain/payment-intent';
 import { assertReplayMatches, type ExpectedPurchase } from './checkout-replay';
+import { BillingRepository } from '../domain/billing.repository';
 import { PaymentFulfillmentService } from './payment-fulfillment.service';
 import {
   AVULSO_UNIT_CENTS,
@@ -72,6 +73,7 @@ export class WooviPaymentsService {
     private readonly intents: PaymentIntentStore,
     private readonly fulfillment: PaymentFulfillmentService,
     private readonly pricing: PricingService,
+    private readonly billing: BillingRepository,
     @Optional() private readonly eventBus?: ApplicationEventBus,
   ) {}
 
@@ -268,18 +270,18 @@ export class WooviPaymentsService {
     return false;
   }
 
-  /** Marks paid, delivers, and undoes the mark if delivery fails so a redelivery retries. */
-  private async settle(
+  /**
+   * Marks paid and delivers in one tenant transaction, like the Stripe path: if delivery fails, or
+   * the process dies halfway, nothing is kept, the payment stays unpaid and a redelivery tries again.
+   */
+  private settle(
     intent: PaymentIntent,
     deliver: () => Promise<void>,
   ): Promise<void> {
-    if (!(await this.intents.markPaid(intent.id, new Date()))) return;
-    try {
+    return this.billing.locked(intent.tenantId, async () => {
+      if (!(await this.intents.markPaid(intent.id, new Date()))) return;
       await deliver();
-    } catch (error) {
-      await this.intents.setStatus(intent.id, 'pending', ['paid']);
-      throw error;
-    }
+    });
   }
 
   private async onChargeCompleted(payload: WooviEvent): Promise<void> {

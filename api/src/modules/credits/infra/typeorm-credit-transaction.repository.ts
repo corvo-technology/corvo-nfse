@@ -85,6 +85,51 @@ export class TypeOrmCreditTransactionRepository implements ICreditTransactionRep
     });
   }
 
+  async calculateAvulsoBalance(tenantId: string): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const result = await this.repo
+        .createQueryBuilder('tx')
+        .select('COALESCE(SUM(tx.amount), 0)', 'balance')
+        .where('tx.tenant_id = :tenantId', { tenantId })
+        .andWhere("tx.source IN ('avulso', 'bonus')")
+        .getRawOne();
+      return parseInt(result?.balance || '0', 10);
+    });
+  }
+
+  async findPurchaseByPaymentRef(
+    tenantId: string,
+    paymentRef: string,
+  ): Promise<CreditTransaction | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const entity = await this.repo.findOne({
+        where: { tenantId, type: 'purchase', stripeSessionId: paymentRef },
+      });
+      return entity ? this.mapper.toDomain(entity) : null;
+    });
+  }
+
+  async sumAdjustmentsOf(
+    tenantId: string,
+    transactionId: string,
+  ): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const result = await this.repo
+        .createQueryBuilder('tx')
+        .select('COALESCE(SUM(tx.amount), 0)', 'total')
+        .where('tx.tenant_id = :tenantId', { tenantId })
+        .andWhere('tx.related_transaction_id = :transactionId', {
+          transactionId,
+        })
+        .andWhere("tx.type = 'adjustment'")
+        .getRawOne();
+      return parseInt(result?.total || '0', 10);
+    });
+  }
+
   async findByReservedInvoiceId(
     invoiceId: string,
     tenantId: string,

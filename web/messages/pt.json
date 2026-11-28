@@ -681,7 +681,7 @@
       "invoice": { "issued": "Emitiu nota", "cancelled": "Cancelou nota", "substituted": "Substituiu nota", "email_resent": "Reenviou e-mail da nota", "batch_issued": "Emitiu notas em lote", "review_retried": "Tentou de novo a nota em revisão", "review_discarded": "Descartou a nota em revisão" },
       "import": { "emitted": "Emitiu notas de uma importação" },
       "schedule": { "created": "Criou agendamento", "paused": "Pausou agendamento", "resumed": "Retomou agendamento", "cancelled": "Cancelou agendamento" },
-      "billing": { "charge_created": "Gerou cobrança", "payment_confirmed": "Pagamento confirmado", "plan_changed": "Mudou de plano" },
+      "billing": { "charge_created": "Gerou cobrança", "payment_confirmed": "Pagamento confirmado", "payment_reversed": "Pagamento estornado ou contestado", "plan_changed": "Mudou de plano" },
       "member": { "invited": "Convidou membro", "removed": "Removeu membro", "role_changed": "Mudou o papel de um membro" },
       "invitation": { "accepted": "Aceitou convite" },
       "api_key": { "created": "Criou chave de API", "revoked": "Revogou chave de API" },
@@ -786,7 +786,8 @@
       "oauth_failed": "Não foi possível entrar com o provedor. Tente novamente ou use o código por e-mail.",
       "oauth_denied": "Você cancelou o login. Escolha outra forma de entrar quando quiser.",
       "oauth_unavailable": "Este login ainda não está disponível. Entre com o código enviado por e-mail.",
-      "oauth_email_unverified": "O e-mail dessa conta não está verificado no provedor. Verifique o e-mail lá ou entre com o código por e-mail."
+      "oauth_email_unverified": "O e-mail dessa conta não está verificado no provedor. Verifique o e-mail lá ou entre com o código por e-mail.",
+      "signup_disabled": "Novos cadastros não estão abertos nesta instância. Peça a um administrador para convidar você."
     },
     "perks": {
       "nfse": {
@@ -2230,6 +2231,7 @@
     "validation_error": "Confira os dados informados.",
     "webhook_validation_error": "Os dados do webhook são inválidos.",
     "session_required": "Entre para continuar.",
+    "signup_disabled": "Novos cadastros não estão abertos nesta instância. Peça a um administrador para convidar você.",
     "session_expired": "Sua sessão expirou. Entre novamente.",
     "csrf_invalid": "Não foi possível validar a requisição. Recarregue a página e tente de novo.",
     "tenant_access_denied": "Você não tem acesso a este espaço de trabalho.",

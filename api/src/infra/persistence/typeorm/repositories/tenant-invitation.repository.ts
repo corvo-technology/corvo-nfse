@@ -103,6 +103,17 @@ export class TypeOrmTenantInvitationRepository implements ITenantInvitationRepos
     return entity ? this.toDomain(entity) : null;
   }
 
+  async hasOpenInvitationForEmail(email: string, now: Date): Promise<boolean> {
+    const count = await this.db
+      .repository(TenantInvitationOrmEntity)
+      .createQueryBuilder('invitation')
+      .where('invitation.email = :email', { email })
+      .andWhere("invitation.status = 'pending'")
+      .andWhere('invitation.expiresAt > :now', { now })
+      .getCount();
+    return count > 0;
+  }
+
   async claim(
     id: string,
     tenantId: string,

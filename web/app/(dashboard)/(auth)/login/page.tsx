@@ -44,7 +44,7 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
-const OAUTH_ERRORS = new Set(["oauth_failed", "oauth_denied", "oauth_unavailable", "oauth_email_unverified"]);
+const OAUTH_ERRORS = new Set(["oauth_failed", "oauth_denied", "oauth_unavailable", "oauth_email_unverified", "signup_disabled"]);
 
 function LoginPageContent() {
   const locale = useLocale();
@@ -97,6 +97,8 @@ function LoginPageContent() {
       setError(t("errors.tooManyAttempts"));
     } else if (cause instanceof ApiError && cause.status === 401) {
       setCode(""); setError(t("errors.invalidCredentials"));
+    } else if (cause instanceof ApiError && cause.status === 403 && cause.code === "SIGNUP_DISABLED") {
+      setCode(""); setError(t("errors.signup_disabled"));
     } else if (cause instanceof ApiError && cause.status === 409) {
       setError(t("errors.workspaceConflict"));
     } else if (cause instanceof ApiError && [0, 502, 503].includes(cause.status)) {

@@ -23,6 +23,7 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'schedule.cancelled',
   'billing.charge_created',
   'billing.payment_confirmed',
+  'billing.payment_reversed',
   'billing.plan_changed',
   'member.invited',
   'member.removed',

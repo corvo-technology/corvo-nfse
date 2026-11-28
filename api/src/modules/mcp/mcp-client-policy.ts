@@ -126,3 +126,89 @@ export function parseScopes(scope: string): string[] {
   const known = new Set<string>([...MCP_SCOPES, ...MCP_OPTIONAL_SCOPES]);
   return [...new Set(scope.split(/\s+/).filter((name) => known.has(name)))];
 }
+
+/** One permission, or a list of which any one is enough (same rule as `@RequirePermission([...])`). */
+export type MemberPermission = TenantPermission | readonly TenantPermission[];
+
+const NFSE_VIEW = 'nfse.invoices.view';
+const NFSE_ISSUE = 'nfse.invoices.issue';
+const NFE_VIEW = 'nfe.documents.view';
+const NFE_ISSUE = 'nfe.documents.issue';
+const NFE_MANAGE = 'nfe.documents.manage';
+const VIEW_ANY = [NFSE_VIEW, NFE_VIEW] as const;
+const ISSUE_ANY = [NFSE_ISSUE, NFE_ISSUE] as const;
+
+/**
+ * The member permission the HTTP route of each tool needs. It is checked against the member's
+ * live role on every call, so a role change or a removal takes effect at once, whatever scopes
+ * the connection was granted. Every registered tool must be listed here (a test enforces it).
+ */
+export const TOOL_MEMBER_PERMISSION: Readonly<
+  Record<string, MemberPermission>
+> = {
+  accountant_package_send: 'nfse.companies.manage',
+  billing_usage: 'billing.view',
+  certificate_upload: 'nfse.certificates.manage',
+  cnpj_lookup: ['nfse.companies.manage', NFSE_ISSUE, NFE_ISSUE],
+  company_create: 'nfse.companies.manage',
+  company_fiscal_status: 'nfse.companies.view',
+  company_get: 'nfse.companies.view',
+  company_list: 'nfse.companies.view',
+  company_numbering_check: 'nfse.companies.manage',
+  company_update: 'nfse.companies.manage',
+  credits_balance: 'credits.view',
+  credits_purchase: 'billing.manage',
+  customer_delete: ISSUE_ANY,
+  customer_list: [NFSE_VIEW, NFE_ISSUE],
+  customer_update: ISSUE_ANY,
+  import_create: NFSE_ISSUE,
+  import_discard: NFSE_ISSUE,
+  import_emit: NFSE_ISSUE,
+  import_fix_row: NFSE_ISSUE,
+  import_get: NFSE_VIEW,
+  import_list: NFSE_VIEW,
+  import_rows: NFSE_VIEW,
+  invoices_overview: NFSE_VIEW,
+  nfe_correct: NFE_MANAGE,
+  nfe_inutilize: NFE_MANAGE,
+  nfe_number_gaps: NFE_VIEW,
+  nfe_repeat: NFE_ISSUE,
+  nfe_settings_get: NFE_VIEW,
+  nfe_settings_update: NFE_MANAGE,
+  nfe_validate: NFE_ISSUE,
+  nfse_calculate: NFSE_ISSUE,
+  nfse_cancel: [NFSE_ISSUE, NFE_MANAGE],
+  nfse_download_pdf: VIEW_ANY,
+  nfse_email_resend: ISSUE_ANY,
+  nfse_get: VIEW_ANY,
+  nfse_get_download_url: VIEW_ANY,
+  nfse_get_package_url: NFSE_VIEW,
+  nfse_issue: ISSUE_ANY,
+  nfse_issue_batch: NFSE_ISSUE,
+  nfse_list: VIEW_ANY,
+  nfse_query: NFSE_VIEW,
+  nfse_repeat: NFSE_ISSUE,
+  nfse_review: [NFSE_ISSUE, NFE_MANAGE],
+  nfse_substitute: NFSE_ISSUE,
+  payment_status: 'billing.manage',
+  schedule_cancel: ISSUE_ANY,
+  schedule_get: VIEW_ANY,
+  schedule_list: VIEW_ANY,
+  schedule_pause: ISSUE_ANY,
+  schedule_resume: ISSUE_ANY,
+  schedule_runs: VIEW_ANY,
+  schedule_update: ISSUE_ANY,
+  service_favorite_create: ISSUE_ANY,
+  service_favorite_delete: ISSUE_ANY,
+  service_favorite_list: VIEW_ANY,
+  webhook_deliveries_list: 'webhooks.view',
+  webhook_delivery_retry: 'webhooks.manage',
+};
+
+/** The permission of a tool; an unlisted tool fails at startup instead of running unchecked. */
+export function toolPermission(tool: { name: string }): MemberPermission {
+  const permission = TOOL_MEMBER_PERMISSION[tool.name];
+  if (!permission)
+    throw new Error(`MCP tool ${tool.name} has no member permission`);
+  return permission;
+}

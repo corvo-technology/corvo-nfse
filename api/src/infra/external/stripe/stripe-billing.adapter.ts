@@ -184,6 +184,13 @@ export class StripeBillingAdapter extends BillingProvider {
     );
     return { id: session.id, url: session.url };
   }
+  async intentOfPayment(providerPaymentId: string) {
+    const { data } = await this.stripe.checkout.sessions.list({
+      payment_intent: providerPaymentId,
+      limit: 1,
+    });
+    return data[0]?.metadata?.intent_id ?? null;
+  }
   async subscription(id: string): Promise<ProviderSubscription> {
     const sub = await this.stripe.subscriptions.retrieve(id, {
       expand: SUBSCRIPTION_EXPAND,
@@ -345,7 +352,8 @@ export class StripeBillingAdapter extends BillingProvider {
       });
     let subscriptionId: string | null = null;
     let customerId: string | null = null;
-    let payment: { intentId: string; paid: boolean } | null = null;
+    let payment: ProviderEvent['payment'] = null;
+    let reversal: ProviderEvent['reversal'] = null;
     let paidInvoice: ProviderEvent['invoice'] = null;
     if (event.type === 'checkout.session.completed') {
       subscriptionId = stripeId(event.data.object.subscription);
@@ -355,7 +363,28 @@ export class StripeBillingAdapter extends BillingProvider {
         payment = {
           intentId,
           paid: event.data.object.payment_status === 'paid',
+          amountCents: event.data.object.amount_total ?? null,
+          currency: event.data.object.currency?.toLowerCase() ?? null,
         };
+    } else if (event.type === 'charge.refunded') {
+      const charge = event.data.object;
+      customerId = stripeId(charge.customer);
+      reversal = {
+        kind: 'refund',
+        providerPaymentId: stripeId(charge.payment_intent),
+        reference: charge.id,
+        refundedCents: charge.amount_refunded,
+        chargedCents: charge.amount,
+      };
+    } else if (event.type === 'charge.dispute.created') {
+      const dispute = event.data.object;
+      reversal = {
+        kind: 'dispute',
+        providerPaymentId: stripeId(dispute.payment_intent),
+        reference: dispute.id,
+        refundedCents: 0,
+        chargedCents: dispute.amount,
+      };
     } else if (
       [
         'customer.subscription.created',
@@ -395,6 +424,7 @@ export class StripeBillingAdapter extends BillingProvider {
       subscriptionId,
       customerId,
       payment,
+      reversal,
       invoice: paidInvoice,
     };
   }

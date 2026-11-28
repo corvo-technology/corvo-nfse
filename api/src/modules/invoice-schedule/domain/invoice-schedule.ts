@@ -95,6 +95,9 @@ const horizonFor = (kind: ScheduleKind, horizonDays: number): number =>
     ? Math.max(horizonDays, RECURRING_MIN_HORIZON_DAYS)
     : horizonDays;
 
+/** No schedule is anchored before this: a recurring cycle never needs a date older than that. */
+export const MIN_ANCHOR_ON = '2000-01-01';
+
 export class InvoiceSchedule {
   private constructor(private state: InvoiceScheduleProps) {}
 
@@ -234,6 +237,12 @@ export class InvoiceSchedule {
     const anchor = patch.anchorOn ?? this.state.anchorOn;
     const endsOn =
       patch.endsOn !== undefined ? patch.endsOn : this.state.endsOn;
+    if (patch.anchorOn && patch.anchorOn < MIN_ANCHOR_ON)
+      throw new ScheduleValidationError(
+        'competenceDate',
+        'out_of_range',
+        `The first date cannot be before ${MIN_ANCHOR_ON}`,
+      );
     const horizon =
       horizonDays === undefined
         ? undefined

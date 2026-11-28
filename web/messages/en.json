@@ -681,7 +681,7 @@
       "invoice": { "issued": "Issued an invoice", "cancelled": "Cancelled an invoice", "substituted": "Replaced an invoice", "email_resent": "Resent an invoice email", "batch_issued": "Issued invoices in a batch", "review_retried": "Retried an invoice in review", "review_discarded": "Discarded an invoice in review" },
       "import": { "emitted": "Issued invoices from an import" },
       "schedule": { "created": "Created a schedule", "paused": "Paused a schedule", "resumed": "Resumed a schedule", "cancelled": "Cancelled a schedule" },
-      "billing": { "charge_created": "Created a charge", "payment_confirmed": "Payment confirmed", "plan_changed": "Changed plan" },
+      "billing": { "charge_created": "Created a charge", "payment_confirmed": "Payment confirmed", "payment_reversed": "Payment refunded or disputed", "plan_changed": "Changed plan" },
       "member": { "invited": "Invited a member", "removed": "Removed a member", "role_changed": "Changed a member's role" },
       "invitation": { "accepted": "Accepted an invitation" },
       "api_key": { "created": "Created an API key", "revoked": "Revoked an API key" },
@@ -786,7 +786,8 @@
       "oauth_failed": "We could not sign you in with that provider. Try again or use the email code.",
       "oauth_denied": "You cancelled the sign-in. Pick another way to sign in when you are ready.",
       "oauth_unavailable": "This sign-in is not available yet. Use the code sent to your email.",
-      "oauth_email_unverified": "The email on that account is not verified with the provider. Verify it there or sign in with the email code."
+      "oauth_email_unverified": "The email on that account is not verified with the provider. Verify it there or sign in with the email code.",
+      "signup_disabled": "New accounts are not open on this instance. Ask an administrator to invite you."
     },
     "perks": {
       "nfse": {
@@ -2230,6 +2231,7 @@
     "validation_error": "Check the data you entered.",
     "webhook_validation_error": "The webhook data is invalid.",
     "session_required": "Sign in to continue.",
+    "signup_disabled": "New accounts are not open on this instance. Ask an administrator to invite you.",
     "session_expired": "Your session expired. Sign in again.",
     "csrf_invalid": "The request could not be validated. Reload the page and try again.",
     "tenant_access_denied": "You do not have access to this workspace.",

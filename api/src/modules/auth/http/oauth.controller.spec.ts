@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { AuthIdentityService } from '../application/auth-identity.service';
 import type { CookiePolicyService } from '../application/cookie-policy.service';
@@ -297,6 +297,27 @@ describe('OAuthController', () => {
       expect(res.redirect).toHaveBeenCalledWith(
         302,
         '/login?error=oauth_failed',
+      );
+    });
+
+    it('sends a person the instance does not accept to the login screen with a clear reason', async () => {
+      const { controller, res, identities, reqWith } = build();
+      identities.findOrCreateUserByOAuth.mockRejectedValue(
+        new ForbiddenException({ code: 'SIGNUP_DISABLED' }),
+      );
+      const { state, cookieValue } = createOAuthState(undefined);
+      mockGoogle(verified);
+      await controller.callback(
+        'google',
+        'code',
+        state,
+        undefined,
+        reqWith(cookieValue),
+        res,
+      );
+      expect(res.redirect).toHaveBeenCalledWith(
+        302,
+        '/login?error=signup_disabled',
       );
     });
   });

@@ -13,6 +13,7 @@ import { hasPaidAccess } from '../domain/billing-policy';
 import { BillingRuleError } from '../domain/billing-period';
 import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
+import { PaymentReversalService } from './payment-reversal.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
 
@@ -26,6 +27,7 @@ export class BillingService {
     @Optional() private readonly payments?: StripePaymentsService,
     @Optional() private readonly eventBus?: ApplicationEventBus,
     @Optional() private readonly audit?: AccountAuditRecorder,
+    @Optional() private readonly reversals?: PaymentReversalService,
   ) {}
 
   async checkout(tenantId: string, planSlug: string, requestKey: string) {
@@ -235,9 +237,17 @@ export class BillingService {
       });
       return;
     }
-    const tenantId = event.customerId
+    // A refund or dispute names the Stripe payment; our payment (and its workspace) comes from the session.
+    const reversedIntentId = event.reversal?.providerPaymentId
+      ? await this.provider.intentOfPayment(event.reversal.providerPaymentId)
+      : null;
+    const customerTenantId = event.customerId
       ? await this.repository.customerTenant(event.customerId)
       : null;
+    const tenantId =
+      (reversedIntentId
+        ? await this.reversals?.tenantOf(reversedIntentId)
+        : null) ?? customerTenantId;
     // Unknown events also need serialization: they share an event-specific lock.
     const withLock = (work: () => Promise<void>) =>
       tenantId
@@ -248,7 +258,27 @@ export class BillingService {
       if (event.payment) {
         // One-time card payment (avulso notes, prepaid annual plan).
         if (event.payment.paid && this.payments)
-          await this.payments.complete(event.payment.intentId);
+          await this.payments.complete(event.payment.intentId, {
+            amountCents: event.payment.amountCents,
+            currency: event.payment.currency,
+          });
+      } else if (event.reversal) {
+        // Refund or dispute: take back the unused part of what the payment delivered.
+        if (this.reversals)
+          await this.reversals.handle({
+            kind: event.reversal.kind,
+            reference: event.reversal.reference,
+            intentId: reversedIntentId,
+            tenantId,
+            refundedCents: event.reversal.refundedCents,
+            chargedCents: event.reversal.chargedCents,
+          });
+        else
+          this.logger.warn({
+            event: 'stripe_reversal_not_handled',
+            stripeEventId: event.id,
+            type: event.type,
+          });
       } else if (tenantId && event.subscriptionId) {
         await this.applySubscription(
           tenantId,

@@ -73,6 +73,8 @@ describe('Stripe billing adapter', () => {
           object: {
             mode: 'payment',
             payment_status,
+            amount_total: 990,
+            currency: 'BRL',
             customer: 'cus_fixture',
             subscription: null,
             metadata: { intent_id: 'intent-1', tenant_id: 't' },
@@ -87,11 +89,89 @@ describe('Stripe billing adapter', () => {
     expect(verify(event('paid')).payment).toEqual({
       intentId: 'intent-1',
       paid: true,
+      amountCents: 990,
+      currency: 'brl',
     });
     expect(verify(event('unpaid')).payment).toEqual({
       intentId: 'intent-1',
       paid: false,
+      amountCents: 990,
+      currency: 'brl',
     });
+  });
+  it('reads a refund and a dispute as reversals of the Stripe payment', () => {
+    const stripe = new Stripe('sk_test_fixture', {
+      apiVersion: BILLING_API_VERSION,
+    });
+    const adapter = new StripeBillingAdapter(
+      new StripeGateway(new ConfigService({ stripe: configuration() })),
+      new PricingService(),
+    );
+    const verify = (type: string, object: Record<string, unknown>) => {
+      const payload = JSON.stringify({
+        id: 'evt_rev',
+        type,
+        livemode: false,
+        data: { object },
+      });
+      return adapter.verifyEvent(
+        Buffer.from(payload),
+        stripe.webhooks.generateTestHeaderString({ payload, secret }),
+      );
+    };
+    expect(
+      verify('charge.refunded', {
+        id: 'ch_1',
+        customer: 'cus_fixture',
+        payment_intent: 'pi_1',
+        amount: 990,
+        amount_refunded: 330,
+      }),
+    ).toMatchObject({
+      customerId: 'cus_fixture',
+      payment: null,
+      reversal: {
+        kind: 'refund',
+        providerPaymentId: 'pi_1',
+        reference: 'ch_1',
+        refundedCents: 330,
+        chargedCents: 990,
+      },
+    });
+    expect(
+      verify('charge.dispute.created', {
+        id: 'dp_1',
+        charge: 'ch_1',
+        payment_intent: 'pi_1',
+        amount: 990,
+      }),
+    ).toMatchObject({
+      customerId: null,
+      reversal: {
+        kind: 'dispute',
+        providerPaymentId: 'pi_1',
+        reference: 'dp_1',
+        chargedCents: 990,
+      },
+    });
+  });
+  it('finds our payment behind a Stripe payment through its checkout session', async () => {
+    const list = jest
+      .fn()
+      .mockResolvedValueOnce({
+        data: [{ metadata: { intent_id: 'intent-1' } }],
+      })
+      .mockResolvedValueOnce({ data: [] });
+    const adapter = new StripeBillingAdapter(
+      {
+        config: configuration(),
+        stripe: { checkout: { sessions: { list } } },
+      } as unknown as StripeGateway,
+      new PricingService(),
+    );
+    await expect(adapter.intentOfPayment('pi_1')).resolves.toBe('intent-1');
+    await expect(adapter.intentOfPayment('pi_other')).resolves.toBeNull();
+    expect(list).toHaveBeenCalledWith({ payment_intent: 'pi_1', limit: 1 });
   });
   it('returns from the Stripe portal to the billing page, not to the canceled-checkout page', async () => {
     const create = jest
