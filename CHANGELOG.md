@@ -24,4 +24,5 @@ There are no tagged releases yet: the maintained version is the current code on 
 - Payment integrations documentation restored, with the API reference and permissions (#139).
 
 ### Fixed
+- **Pagamentos: valor cobrado, estornos e entrega.** O cartão agora só libera notas ou plano se o Stripe cobrou em reais e o valor confere (notas avulsas: preço exato; plano anual: no mínimo 50% do preço, por causa dos cupons); senão o pagamento fica em `mismatch` e a equipe é avisada por `OPS_ALERT_EMAILS`. Estorno (`charge.refunded`) e contestação (`charge.dispute.created`) do Stripe retiram as notas avulsas ainda não usadas, sem deixar o saldo negativo, e deixam o plano anual para revisão manual, com aviso à equipe e registro em "Atividade". O Pix (Woovi) marca como pago e entrega as notas na mesma transação, então uma queda no meio não deixa pagamento pago sem crédito. Ative `charge.refunded` e `charge.dispute.created` nos eventos do webhook do Stripe.
 - CI: Docker build without the production-only Meta Pixel guard, API lint and the security scans (#139, #140).

@@ -7,6 +7,16 @@ import {
 /** In-memory PaymentIntentStore for unit tests. */
 export class MemoryPaymentIntentStore extends PaymentIntentStore {
   rows: PaymentIntent[] = [];
+  /** Like a database transaction: when `work` throws, every change it made is undone. */
+  async transaction<T>(work: () => Promise<T>): Promise<T> {
+    const snapshot = this.rows.map((row) => ({ ...row }));
+    try {
+      return await work();
+    } catch (error) {
+      this.rows = snapshot;
+      throw error;
+    }
+  }
   findByKey(tenantId: string, key: string) {
     return Promise.resolve(
       this.rows.find(

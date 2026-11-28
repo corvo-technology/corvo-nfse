@@ -6,7 +6,11 @@ export type PaymentIntentStatus =
   | 'expired'
   | 'mismatch'
   | 'rejected'
-  | 'cancelled';
+  | 'cancelled'
+  /** Paid, then returned to the buyer in full (Stripe refund). */
+  | 'refunded'
+  /** Paid, then contested with the card issuer (Stripe dispute). */
+  | 'disputed';
 
 export interface PaymentIntent {
   id: string;

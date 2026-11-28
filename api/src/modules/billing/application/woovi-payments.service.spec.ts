@@ -37,7 +37,10 @@ function setup() {
   const eventBus = { publishBestEffort: jest.fn() };
   const activated: Array<Record<string, unknown>> = [];
   const billing = {
-    locked: jest.fn(async (_t: string, work: () => Promise<unknown>) => work()),
+    // The same all-or-nothing the real tenant transaction gives.
+    locked: jest.fn(async (_t: string, work: () => Promise<unknown>) =>
+      store.transaction(work),
+    ),
     plan: jest.fn(async (slug: string) => ({ id: `id-${slug}`, slug })),
     current: jest.fn(async () => ({ plan: { id: 'id-free', slug: 'free' } })),
     setPlan: jest.fn(async () => undefined),
@@ -55,6 +58,7 @@ function setup() {
       new FakeAccountAudit(),
     ),
     new PricingService(),
+    billing as never,
     eventBus as never,
   );
   return {
@@ -389,6 +393,27 @@ describe('WooviPaymentsService.handleEvent', () => {
     await f.service.handleEvent(completed(ref, 990));
     expect(f.credits.grantAvulso).not.toHaveBeenCalled();
     expect(f.store.rows[0].status).toBe('pending');
+  });
+  it('marks paid and delivers inside one tenant transaction', async () => {
+    const f = setup();
+    await f.service.startAvulso(tenant, 10, 'k', buyer);
+    const ref = f.store.rows[0].providerRef;
+    f.billing.locked.mockClear();
+    await f.service.handleEvent(completed(ref, 990));
+    expect(f.billing.locked).toHaveBeenCalledWith(tenant, expect.any(Function));
+    expect(f.store.rows[0].status).toBe('paid');
+  });
+  it('keeps nothing paid when the process dies after the mark but before the credits', async () => {
+    const f = setup();
+    await f.service.startAvulso(tenant, 10, 'k', buyer);
+    const ref = f.store.rows[0].providerRef;
+    f.credits.grantAvulso.mockRejectedValueOnce(new Error('killed'));
+    await expect(f.service.handleEvent(completed(ref, 990))).rejects.toThrow(
+      'killed',
+    );
+    expect(f.store.rows[0]).toMatchObject({ status: 'pending', paidAt: null });
+    await f.service.handleEvent(completed(ref, 990));
+    expect(f.credits.grantAvulso).toHaveBeenCalledTimes(2);
   });
   it('puts the intent back to pending when delivery fails, so a redelivery retries', async () => {
     const f = setup();

@@ -33,6 +33,15 @@ export class NoopCreditTransactionRepository extends ICreditTransactionRepositor
   calculateBalance(): Promise<number> {
     return Promise.resolve(0);
   }
+  calculateAvulsoBalance(): Promise<number> {
+    return Promise.resolve(0);
+  }
+  findPurchaseByPaymentRef(): Promise<CreditTransaction | null> {
+    return Promise.resolve(null);
+  }
+  sumAdjustmentsOf(): Promise<number> {
+    return Promise.resolve(0);
+  }
   findByReservedInvoiceId(): Promise<CreditTransaction | null> {
     return Promise.resolve(null);
   }

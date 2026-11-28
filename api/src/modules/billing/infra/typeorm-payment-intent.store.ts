@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, type Repository } from 'typeorm';
+import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import {
   PaymentIntentStore,
   type PaymentIntent,
@@ -16,14 +16,18 @@ const toDomain = (row: PaymentIntentOrmEntity): PaymentIntent => ({
   status: row.status as PaymentIntentStatus,
 });
 
-/** Provider-keyed lookups run without a tenant context: webhooks only know the correlationID. */
+/**
+ * Provider-keyed lookups run without a tenant context: webhooks only know the correlationID.
+ * Inside a tenant transaction (`BillingRepository.locked`) every call joins it, so marking a payment
+ * paid and delivering it commit together or not at all.
+ */
 @Injectable()
 export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
-  constructor(
-    @InjectRepository(PaymentIntentOrmEntity)
-    private readonly repo: Repository<PaymentIntentOrmEntity>,
-  ) {
+  constructor(private readonly db: TypeOrmRepositoryHelper) {
     super();
+  }
+  private get repo(): Repository<PaymentIntentOrmEntity> {
+    return this.db.repository(PaymentIntentOrmEntity);
   }
   async findByKey(tenantId: string, idempotencyKey: string) {
     const row = await this.repo.findOneBy({ tenantId, idempotencyKey });
