@@ -4,6 +4,7 @@ import {
   type ConfiguredDpsLayout,
   type DpsLayoutPolicy,
 } from '@/modules/invoice/domain/fiscal/dps/dps-layout';
+import { wasDpsXmlValidated } from '@/modules/invoice/domain/fiscal/dps/validated-dps-xml';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import type {
   MunicipalityAgreementAnswer,
@@ -23,6 +24,7 @@ import {
   TipoAmbiente,
   TipoAmbienteDps,
   buildDpsId,
+  buildDpsXml,
   pendingEmissionId,
   ReceitaRejectionError,
   ValidationError,
@@ -259,16 +261,22 @@ export class OpenNfseProvider
       retryStore,
       // Every endpoint of the client is Sefin/ADN, so the proxy only ever sees allowlisted hosts.
       ...(dispatcher ? { dispatcher } : {}),
-      dpsLayout:
-        XML_LAYOUT[
-          resolveDpsLayout({
-            ...this.layoutPolicy,
-            configured: this.configuredLayout,
-            sefinEnvironment: this.sefinFor(payload.environment),
-            at,
-          })
-        ],
+      dpsLayout: this.xmlLayoutFor(payload.environment, at),
     });
+  }
+
+  private xmlLayoutFor(
+    environment: 'test' | 'live',
+    at: Date,
+  ): 'v1.01' | 'nt009-r1' {
+    return XML_LAYOUT[
+      resolveDpsLayout({
+        ...this.layoutPolicy,
+        configured: this.configuredLayout,
+        sefinEnvironment: this.sefinFor(environment),
+        at,
+      })
+    ];
   }
   /** Municipality agreement with the Sefin (`consultarConvenio`). Always fresh: the caller stores the answer. */
   async lookup(input: {
@@ -405,11 +413,19 @@ export class OpenNfseProvider
     let signed: DpsDryRunResult;
     let idDps: string;
     if (prepared) {
-      // The DpsBuilder already checked this exact DPS against the XSD (once, on the shared
-      // validator), so the client does not run its own slow check a second time.
+      // The DpsBuilder just validated this exact XML; the XSD (the costliest step of an emission)
+      // is skipped only when the bytes and the layout are the ones it validated.
+      const xmlLayout = this.xmlLayoutFor(
+        payload.environment,
+        new Date(prepared.infDPS.dhEmi ?? payload.issuedAt!),
+      );
+      const alreadyValidated = wasDpsXmlValidated(
+        buildDpsXml(prepared, { layout: xmlLayout }),
+        xmlLayout,
+      );
       signed = await client.emitirDpsPronta(prepared, {
         dryRun: true,
-        skipValidation: true,
+        ...(alreadyValidated ? { skipValidation: true } : {}),
       });
       idDps = prepared.infDPS.Id;
     } else {

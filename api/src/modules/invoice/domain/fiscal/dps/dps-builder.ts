@@ -30,6 +30,7 @@ import {
   XML_LAYOUT,
 } from './dps-layout';
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
+import { rememberValidatedDpsXml } from './validated-dps-xml';
 import type { ForeignCustomer } from '../../foreign-customer';
 
 const STEP = 'DpsBuilder';
@@ -616,11 +617,9 @@ export class DpsBuilder {
 
     try {
       const xmlLayout = XML_LAYOUT[layout.id];
-      // The only XSD check of a note: the provider signs it without validating again.
-      const validation = await validateDpsXmlShared(
-        buildDpsXml(dps, { layout: xmlLayout }),
-        xmlLayout,
-      );
+      const dpsXml = buildDpsXml(dps, { layout: xmlLayout });
+      const validation = await validateDpsXmlShared(dpsXml, xmlLayout);
+      if (validation.valid) rememberValidatedDpsXml(dpsXml, xmlLayout);
       if (!validation.valid) {
         return err(
           fiscalError({

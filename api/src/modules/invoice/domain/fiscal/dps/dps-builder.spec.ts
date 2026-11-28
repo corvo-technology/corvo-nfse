@@ -22,6 +22,8 @@ import type { FiscalError } from '../fiscal-error';
 import type { Result } from '../result';
 import forge from 'node-forge';
 import { DpsBuilder, type DpsBuildInput } from './dps-builder';
+import { XML_LAYOUT } from './dps-layout';
+import { clearValidatedDpsXml, wasDpsXmlValidated } from './validated-dps-xml';
 
 const RTC_V1_01 = 'rtc-v1.01';
 const MUNICIPIO_SP = '3550308';
@@ -447,6 +449,33 @@ describe('DpsBuilder', () => {
         TipoTribISSQN.OperacaoTributavel,
       );
     });
+  });
+
+  it('remembers the XML it validated, so the fiscal client does not validate it again', async () => {
+    clearValidatedDpsXml();
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          result: {
+            taxes: {},
+            classification: classification({
+              nbsCode: REAL_NBS,
+              cst: REAL_CST,
+              classCode: REAL_CLASS_CODE,
+              operationIndicator: REAL_OPERATION_INDICATOR,
+            }),
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    const layout = XML_LAYOUT[RTC_V1_01];
+
+    expect(wasDpsXmlValidated(buildDpsXml(dps, { layout }), layout)).toBe(true);
+    const changed = { ...dps, infDPS: { ...dps.infDPS, nDPS: '999999' } };
+    expect(wasDpsXmlValidated(buildDpsXml(changed, { layout }), layout)).toBe(
+      false,
+    );
   });
 
   it('builds the declarative IBSCBS group with real catalog codes and passes XSD validation', async () => {
