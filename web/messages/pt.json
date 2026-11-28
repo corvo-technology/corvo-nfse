@@ -2164,6 +2164,8 @@
     "correction_length": "A correção precisa ter de 15 a 1000 caracteres.",
     "correction_limit_reached": "Essa NF-e já recebeu o máximo de 20 cartas de correção.",
     "inutilization_range_invalid": "A faixa de números não é válida: use de 1 a 999999999, com o início antes do fim.",
+    "inutilization_range_too_large": "A faixa tem mais de 1000 números. Divida em pedidos menores.",
+    "inutilization_range_too_far": "A faixa começa longe demais do último número usado (mais de 1000 números). Inutilize só números que foram pulados.",
     "inutilization_range_in_use": "Há uma NF-e que não foi descartada usando um número dessa faixa. Descarte a nota antes de inutilizar.",
     "inutilization_range_overlap": "Outro pedido de inutilização, em andamento ou já aprovado, cobre parte dessa faixa.",
     "company_mismatch": "Não dá para trocar a empresa de uma NF-e rejeitada.",

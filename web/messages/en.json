@@ -2164,6 +2164,8 @@
     "correction_length": "The correction must have 15 to 1000 characters.",
     "correction_limit_reached": "This NF-e already received the maximum of 20 correction letters.",
     "inutilization_range_invalid": "The number range is not valid: use 1 to 999999999, with the start before the end.",
+    "inutilization_range_too_large": "The range has more than 1000 numbers. Split it into smaller requests.",
+    "inutilization_range_too_far": "The range starts too far above the last number used (more than 1000 numbers). Inutilize only numbers that were skipped.",
     "inutilization_range_in_use": "An NF-e that was not discarded uses a number of this range. Discard the note before inutilizing.",
     "inutilization_range_overlap": "Another inutilization request, in progress or already approved, covers part of this range.",
     "company_mismatch": "The company of a rejected NF-e cannot be changed.",
