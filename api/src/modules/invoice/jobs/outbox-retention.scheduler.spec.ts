@@ -6,10 +6,19 @@ describe('OutboxRetentionScheduler', () => {
   const build = (enabled: boolean | undefined) => {
     const purge = jest.fn(() => Promise.resolve());
     const retention: IOutboxRetention = { purge };
-    const config = { get: () => enabled } as unknown as ConfigService;
+    const purgeTest = jest.fn(() => Promise.resolve());
+    const config = {
+      get: (key: string) =>
+        key === 'TEST_INVOICE_RETENTION_DAYS' ? 45 : enabled,
+    } as unknown as ConfigService;
     return {
       purge,
-      scheduler: new OutboxRetentionScheduler(retention, config),
+      purgeTest,
+      scheduler: new OutboxRetentionScheduler(
+        retention,
+        { purge: purgeTest },
+        config,
+      ),
     };
   };
 
@@ -21,6 +30,7 @@ describe('OutboxRetentionScheduler', () => {
     const off = build(false);
     await off.scheduler.run(now);
     expect(off.purge).toHaveBeenCalledWith(false, now);
+    expect(off.purgeTest).toHaveBeenCalledWith(false, now, 45);
   });
 
   it('deletes when it is true', async () => {
@@ -28,5 +38,6 @@ describe('OutboxRetentionScheduler', () => {
     const on = build(true);
     await on.scheduler.run(now);
     expect(on.purge).toHaveBeenCalledWith(true, now);
+    expect(on.purgeTest).toHaveBeenCalledWith(true, now, 45);
   });
 });

@@ -71,6 +71,18 @@ export interface IDocumentStorage {
     fileName: string,
     options: { downloadName: string; expiresInSeconds?: number },
   ): Promise<SignedDocumentUrl>;
+
+  /**
+   * Deletes every stored file of one document (NFS-e: PDF and XML, also under the old key without the
+   * environment; NF-e and NFC-e: the whole folder). A file that is already gone is not an error.
+   * Returns how many files were deleted.
+   */
+  deleteDocumentFiles(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    kind: 'nfse' | 'nfe',
+    id: string,
+  ): Promise<number>;
 }
 
 export const DOCUMENT_STORAGE = Symbol('DOCUMENT_STORAGE');

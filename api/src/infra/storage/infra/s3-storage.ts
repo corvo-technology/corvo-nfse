@@ -6,6 +6,8 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectsCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type {
@@ -252,5 +254,48 @@ export class S3DocumentStorage implements IDocumentStorage {
       fileName: options.downloadName,
       mimeType,
     };
+  }
+
+  async deleteDocumentFiles(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    kind: 'nfse' | 'nfe',
+    id: string,
+  ): Promise<number> {
+    const prefixes =
+      kind === 'nfse'
+        ? [
+            `${tenantId}/${environment}/invoices/${id}/`,
+            // Old files were saved without the environment in the key.
+            `${tenantId}/invoices/${id}/`,
+          ]
+        : [`${tenantId}/${environment}/nfe/${id}/`];
+    let deleted = 0;
+    for (const prefix of prefixes) {
+      let token: string | undefined;
+      do {
+        const page = await this.client.send(
+          new ListObjectsV2Command({
+            Bucket: this.bucket,
+            Prefix: prefix,
+            ContinuationToken: token,
+          }),
+        );
+        const keys = (page.Contents ?? []).flatMap((o) =>
+          o.Key ? [{ Key: o.Key }] : [],
+        );
+        if (keys.length > 0) {
+          await this.client.send(
+            new DeleteObjectsCommand({
+              Bucket: this.bucket,
+              Delete: { Objects: keys, Quiet: true },
+            }),
+          );
+          deleted += keys.length;
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+    }
+    return deleted;
   }
 }

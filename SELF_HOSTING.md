@@ -105,7 +105,7 @@ NF-e and NFC-e are open to every workspace in test (homologação), with nothing
 
 ### Worker settings
 
-Worker settings are optional and already have defaults, all listed in `deploy/.env.example`: `DATA_RETENTION_ENABLED` (daily purge of old outbox rows, webhook deliveries and platform notices; `false` only counts and logs), `TEST_QUEUE_CONCURRENCY`, `GOV_RATE_LIMIT_*` and `OUTBOX_*`/`WEBHOOK_RETRY_INTERVAL_MS`. After updating an existing server, clean old Redis jobs once with the commands in [deploy/README.md](deploy/README.md#data-cleanup).
+Worker settings are optional and already have defaults, all listed in `deploy/.env.example`: `DATA_RETENTION_ENABLED` (daily purge of old outbox rows, webhook deliveries, platform notices and test-environment invoices; `false` only counts and logs), `TEST_INVOICE_RETENTION_DAYS` (days a finished test invoice is kept before the purge deletes it with its files; default 30), `TEST_QUEUE_CONCURRENCY`, `GOV_RATE_LIMIT_*` and `OUTBOX_*`/`WEBHOOK_RETRY_INTERVAL_MS`. After updating an existing server, clean old Redis jobs once with the commands in [deploy/README.md](deploy/README.md#data-cleanup).
 
 ### Other optional settings
 
