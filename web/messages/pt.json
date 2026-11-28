@@ -3864,8 +3864,8 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Notas fiscais de produto (NF-e, modelo 55).",
-    "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O Corvo não calcula impostos: você informa CFOP, NCM e CSOSN de cada item.",
-    "liveNotice": "Notas de produção, com valor fiscal. O Corvo não calcula impostos: você informa CFOP, NCM e CSOSN de cada item.",
+    "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
+    "liveNotice": "Notas de produção, com valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "loadFailed": "Não foi possível carregar as notas. Tente de novo.",
     "loadMore": "Carregar mais",
     "empty": "Nenhuma NF-e por aqui ainda.",
@@ -4116,10 +4116,6 @@
       "taxNotice": "Informe o CFOP, o NCM e o CSOSN de cada item, como seu contador orientou. A prévia de impostos abaixo é só uma estimativa; a nota calcula tudo ao emitir.",
       "taxPreview": {
         "title": "Impostos (prévia)",
-        "hint": "Estimativa feita com os itens da nota. Não impede a emissão.",
-        "empty": "Preencha a empresa e os itens (descrição, NCM, CFOP, quantidade e preço) para ver os impostos.",
-        "loading": "Calculando os impostos…",
-        "error": "Não foi possível calcular agora; a nota calcula ao emitir.",
         "item": "Item {number}: {description}",
         "itemTotal": "Valor do item",
         "approx": "Valor aproximado dos tributos",
@@ -4138,7 +4134,38 @@
         "totalProducts": "Produtos",
         "totalApprox": "Tributos aproximados",
         "totalCredit": "Crédito de ICMS do Simples",
-        "warnings": "Avisos"
+        "warnings": "Avisos",
+        "disclaimer": "Estimativa antes da emissão. Não é um documento fiscal; a nota calcula tudo ao emitir."
+      },
+      "summary": {
+        "title": "Resumo da nota",
+        "live": "Produção",
+        "test": "Teste",
+        "total": "Valor total",
+        "issuer": "Emitente",
+        "recipient": "Destinatário",
+        "noRecipient": "Não identificado",
+        "taxId": "CPF/CNPJ",
+        "model": "Modelo / série",
+        "itemCount": "Itens",
+        "state": "UF",
+        "liveWarning": "Ambiente de produção: esta nota terá valor fiscal real.",
+        "missing": "Falta preencher: {fields}.",
+        "ready": "Tudo certo para emitir.",
+        "validate": "Validar",
+        "calculate": "Calcular tributos",
+        "calculating": "Calculando…",
+        "stale": "Os dados mudaram. Calcule novamente.",
+        "unavailable": "A calculadora de tributos está indisponível. Tente novamente em instantes; você ainda pode emitir.",
+        "failed": "Não foi possível calcular agora; a nota calcula ao emitir.",
+        "fields": {
+          "company": "empresa",
+          "items": "itens (descrição, NCM, CFOP, quantidade e preço)",
+          "recipient": "nome e CPF/CNPJ do destinatário",
+          "recipientAddress": "endereço do destinatário",
+          "delivery": "destinatário e endereço da entrega",
+          "payments": "pagamentos iguais ao total"
+        }
       },
       "totalPreview": "Total dos itens (a conta final é feita pelo Corvo)",
       "items": {

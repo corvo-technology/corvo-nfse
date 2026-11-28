@@ -13,7 +13,8 @@ import { issueErrors, paidPreview, PAYMENT_MEANS, toMoneyText, totalsPreview, ty
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
-import { TaxPreviewCard } from "@/components/nfe/tax-preview";
+import { useTaxCalculation } from "@/components/nfe/tax-preview";
+import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ interface NfceFormProps {
 const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || ["companyId", "change", "additionalInfo", "indPres"].includes(field);
 
 /** The quick sale to the consumer (NFC-e): items, how it was paid and, if the consumer wants, the CPF. */
+const FORM_ID = "new-nfce-form";
+
 export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
   const t = useTranslations("Nfe.consumer");
   const tf = useTranslations("Nfe.form");
@@ -112,8 +115,19 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
     finally { inFlight.current = false; setBusy(null); }
   }
 
+  const previewItems = toNfceInput(form).items;
+  const calculation = useTaxCalculation({ type: "nfce", companyId: form.companyId, items: previewItems });
+  // What is still missing is only told here: the API checks everything again when issuing.
+  const missing: string[] = [];
+  if (!form.companyId) missing.push(tf("summary.fields.company"));
+  if (!previewItems.length || !previewItems.every((item) => item.description.trim() !== "" && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0)) missing.push(tf("summary.fields.items"));
+  if (Object.keys(deliveryProblems(form)).length > 0) missing.push(tf("summary.fields.delivery"));
+  if (Math.abs(paid - total) >= 0.005) missing.push(tf("summary.fields.payments"));
+  const company = companies.find((c) => c.id === form.companyId);
+
   return (
-    <form noValidate onSubmit={(event) => { event.preventDefault(); void run("submit"); }} className="flex flex-col gap-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <form id={FORM_ID} noValidate onSubmit={(event) => { event.preventDefault(); void run("submit"); }} className="flex min-w-0 flex-col gap-6">
       {fiscalEnvironment === "test" && <p role="note" className="banner">{tf("homologation")} {t("tip")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{tf("productionLockedNfce")}</p>}
       {fiscalEnvironment === "live" && !productionLocked && <p role="note" className="banner">{t("tip")}</p>}
@@ -146,8 +160,6 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
         <NfeItemsEditor companyId={form.companyId} items={form.items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} />
         <p className="text-right text-sm text-text-2">{tf("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
-
-      <TaxPreviewCard type="nfce" companyId={form.companyId} items={toNfceInput(form).items} />
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{tf("payments.title")}</h2>
@@ -211,11 +223,21 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
         <Field label={tf("additionalInfo")} error={err("additionalInfo")} optionalLabel={tf("optional")}>{(c) => <textarea {...c} className="field resize-y" rows={2} placeholder={tf("additionalInfoPlaceholder")} maxLength={5000} value={form.additionalInfo} onChange={(e) => setForm({ ...form, additionalInfo: e.target.value })} />}</Field>
         {form.consumer.email.trim() !== "" && <label className="flex items-center gap-2 text-sm text-text-2"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} />{t("sendEmail")}</label>}
       </Card>
-
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" loading={busy === "validate"} disabled={busy !== null} onClick={() => void run("validate")}>{tf("validate")}</Button>
-        <Button type="submit" variant="accent" loading={busy === "submit"} disabled={busy !== null || productionLocked}>{resubmitId ? t("resubmit") : t("issue")}</Button>
-      </div>
     </form>
+
+    <NfeSummary
+      formId={FORM_ID} isLive={fiscalEnvironment === "live"} total={money(total)} hasTotal={total > 0}
+      rows={[
+        { label: tf("summary.issuer"), value: company ? company.tradeName || company.legalName : "" },
+        { label: tf("summary.recipient"), value: form.consumer.name || tf("summary.noRecipient") },
+        { label: tf("summary.taxId"), value: form.consumer.taxId, mono: true },
+        { label: tf("summary.model"), value: settings ? `65 / ${settings.nfceDefaultSeries}` : "65", mono: true },
+        { label: tf("summary.itemCount"), value: String(form.items.length) },
+        { label: tf("summary.state"), value: (company?.address?.state ?? "").toUpperCase(), mono: true },
+      ]}
+      missing={missing} issueLabel={resubmitId ? t("resubmit") : t("issue")} busy={busy} productionLocked={productionLocked}
+      onValidate={() => void run("validate")} calculation={calculation} items={previewItems}
+    />
+    </div>
   );
 }

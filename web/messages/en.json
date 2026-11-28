@@ -3864,8 +3864,8 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Goods invoices (NF-e, model 55).",
-    "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. Corvo does not calculate taxes: you enter the CFOP, NCM and CSOSN of each item.",
-    "liveNotice": "Production notes, with tax value. Corvo does not calculate taxes: you enter the CFOP, NCM and CSOSN of each item.",
+    "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
+    "liveNotice": "Production notes, with tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "loadFailed": "Could not load the notes. Try again.",
     "loadMore": "Load more",
     "empty": "No NF-e here yet.",
@@ -4116,10 +4116,6 @@
       "taxNotice": "Enter the CFOP, NCM and CSOSN of each item, as your accountant told you. The tax preview below is only an estimate; the note calculates everything when issued.",
       "taxPreview": {
         "title": "Taxes (preview)",
-        "hint": "An estimate made from the items of the note. It never blocks issuing.",
-        "empty": "Fill in the company and the items (description, NCM, CFOP, quantity and price) to see the taxes.",
-        "loading": "Calculating the taxes…",
-        "error": "Could not calculate right now; the note calculates when issued.",
         "item": "Item {number}: {description}",
         "itemTotal": "Item value",
         "approx": "Approximate value of the taxes",
@@ -4138,7 +4134,38 @@
         "totalProducts": "Products",
         "totalApprox": "Approximate taxes",
         "totalCredit": "Simples ICMS credit",
-        "warnings": "Warnings"
+        "warnings": "Warnings",
+        "disclaimer": "Estimate before issuing. It is not a fiscal document; the note calculates everything when issued."
+      },
+      "summary": {
+        "title": "Note summary",
+        "live": "Live",
+        "test": "Test",
+        "total": "Total value",
+        "issuer": "Issuer",
+        "recipient": "Recipient",
+        "noRecipient": "Not identified",
+        "taxId": "CPF/CNPJ",
+        "model": "Model / series",
+        "itemCount": "Items",
+        "state": "State",
+        "liveWarning": "Live environment: this note will have real fiscal value.",
+        "missing": "Still needed: {fields}.",
+        "ready": "Ready to issue.",
+        "validate": "Validate",
+        "calculate": "Calculate taxes",
+        "calculating": "Calculating…",
+        "stale": "The data changed. Calculate again.",
+        "unavailable": "The tax calculator is unavailable. Try again shortly; you can still issue.",
+        "failed": "Could not calculate right now; the note calculates when issued.",
+        "fields": {
+          "company": "company",
+          "items": "items (description, NCM, CFOP, quantity and price)",
+          "recipient": "recipient name and CPF/CNPJ",
+          "recipientAddress": "recipient address",
+          "delivery": "delivery recipient and address",
+          "payments": "payments equal to the total"
+        }
       },
       "totalPreview": "Total of the items (Corvo makes the final calculation)",
       "items": {

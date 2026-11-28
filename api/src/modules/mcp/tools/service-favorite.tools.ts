@@ -103,7 +103,7 @@ export const SERVICE_FAVORITE_LIST_TOOL = {
 export const SERVICE_FAVORITE_CREATE_TOOL = {
   name: 'service_favorite_create',
   description:
-    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn and origin. Corvo does not calculate taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
+    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
   inputSchema: {
     type: 'object',
     properties: {

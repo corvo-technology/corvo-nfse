@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type NfeRecipient, type NfceRecipientInput, type TaxPreview, type TaxPreviewWarning } from "@/lib/nfe";
+import { ApiError } from "@/lib/api";
 import { apiErrorMessage, errorCodeKey } from "@/lib/api-errors";
-import { Card } from "@/components/ui/card";
+import { useAuth } from "@/lib/auth";
 
-/** Wait this long after the last change before asking the API (the person is still typing). */
-export const TAX_PREVIEW_DELAY_MS = 600;
+const posthogConfigured = Boolean(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST);
 
-interface TaxPreviewCardProps {
+interface TaxCalculationInput {
   type: NfeKind;
   companyId: string;
-  /** The items as they would be sent; the card only asks when every one of them is complete. */
+  /** The items as they would be sent; the calculation is only offered when every one of them is complete. */
   items: NfeItemInput[];
   recipient?: NfeRecipient | NfceRecipientInput;
 }
@@ -20,8 +21,6 @@ interface TaxPreviewCardProps {
 const filled = (value: string | undefined) => (value ?? "").trim() !== "";
 /** Only a note that could be issued is worth a calculation: no half-typed NCM or empty price. */
 const itemReady = (item: NfeItemInput) => filled(item.description) && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0;
-
-type Answer = { payload: string } & ({ status: "error"; cause: unknown } | { status: "ready"; data: TaxPreview });
 
 /** The warning as `{code, message}`: a plain text has no code. */
 const warningParts = (warning: TaxPreviewWarning) => (typeof warning === "string" ? { code: "", message: warning } : { code: warning.code ?? "", message: warning.message ?? "" });
@@ -32,43 +31,64 @@ const num = (value: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** The "Impostos (prévia)" card: an estimate of the taxes of the items, calculated by the API. It never blocks the emission. */
-export function TaxPreviewCard({ type, companyId, items, recipient }: TaxPreviewCardProps) {
-  const t = useTranslations("Nfe.form.taxPreview");
-  const locale = useLocale();
+/**
+ * The tax estimate of a NF-e or NFC-e, asked for on click (like the NFS-e screen), never while typing.
+ * The answer belongs to the content it was asked for: when the form changes after it, `stale` is true.
+ * A failure never blocks the emission.
+ */
+export function useTaxCalculation({ type, companyId, items, recipient }: TaxCalculationInput) {
+  const t = useTranslations("Nfe.form.summary");
   const te = useTranslations("ApiErrors");
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const money = (value: unknown) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(num(value) ?? 0);
-  const percent = (value: unknown) => `${new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 2 }).format(num(value) ?? 0)}%`;
+  const { fiscalEnvironment } = useAuth();
+  const [result, setResult] = useState<{ payload: string; data: TaxPreview } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [calculating, setCalculating] = useState(false);
+  const inFlight = useRef(false);
 
   const ready = filled(companyId) && items.length > 0 && items.every(itemReady);
-  // One text for what is on the screen: the effect only runs again when the content really changed.
-  const payload = useMemo(() => (ready ? JSON.stringify({ type, companyId, items, ...(recipient ? { recipient } : {}) }) : null), [ready, type, companyId, items, recipient]);
+  // One text for what is on the screen: it tells whether the answer is still about it.
+  const payload = useMemo(() => JSON.stringify({ type, companyId, items, ...(recipient ? { recipient } : {}) }), [type, companyId, items, recipient]);
 
-  useEffect(() => {
-    if (payload === null) return;
-    const abort = new AbortController();
-    const timer = setTimeout(() => {
-      calculateNfeTaxes(JSON.parse(payload), abort.signal)
-        .then((data) => { if (!abort.signal.aborted) setAnswer({ payload, status: "ready", data }); })
-        .catch((error) => { if (!abort.signal.aborted) setAnswer({ payload, status: "error", cause: error }); });
-    }, TAX_PREVIEW_DELAY_MS);
-    return () => { clearTimeout(timer); abort.abort(); };
-  }, [payload]);
-  // The answer belongs to the content it was asked for: another content is "loading" until its own answer comes.
-  const state = payload === null ? ({ status: "idle" } as const) : answer?.payload === payload ? answer : ({ status: "loading" } as const);
+  async function calculate() {
+    if (inFlight.current || !ready) return;
+    inFlight.current = true;
+    setCalculating(true);
+    setError(null);
+    try {
+      const data = await calculateNfeTaxes(JSON.parse(payload));
+      if (posthogConfigured) posthog.capture("nfe_taxes_calculated", { type, fiscal_environment: fiscalEnvironment, items: items.length });
+      setResult({ payload, data });
+    } catch (cause) {
+      setResult(null);
+      setError(cause instanceof ApiError && cause.status === 503 ? t("unavailable") : apiErrorMessage(cause, (key) => te.has(key), (key) => te(key), t("failed")));
+    } finally { inFlight.current = false; setCalculating(false); }
+  }
 
+  return { ready, calculating, error, result: result?.data ?? null, stale: result !== null && result.payload !== payload, calculate };
+}
+
+export type TaxCalculation = ReturnType<typeof useTaxCalculation>;
+
+/** The estimate below the buttons of the summary: per item, then the totals, then the warnings. */
+export function TaxResults({ calculation, items }: { calculation: TaxCalculation; items: NfeItemInput[] }) {
+  const t = useTranslations("Nfe.form.taxPreview");
+  const ts = useTranslations("Nfe.form.summary");
+  const te = useTranslations("ApiErrors");
+  const locale = useLocale();
+  const money = (value: unknown) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(num(value) ?? 0);
+  const percent = (value: unknown) => `${new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 2 }).format(num(value) ?? 0)}%`;
+  const { error, result, stale } = calculation;
+  if (!error && !result) return null;
   return (
-    <Card className="flex flex-col gap-4 p-5" aria-labelledby="tax-preview-title" data-testid="tax-preview">
-      <div>
-        <h2 id="tax-preview-title" className="font-medium">{t("title")}</h2>
-        <p className="mt-0.5 text-[13px] text-text-3">{t("hint")}</p>
-      </div>
-      {state.status === "idle" && <p className="text-sm text-text-3">{t("empty")}</p>}
-      {state.status === "loading" && <p role="status" className="text-sm text-text-3">{t("loading")}</p>}
-      {state.status === "error" && <p role="status" className="banner banner-warn">{apiErrorMessage(state.cause, (key) => te.has(key), (key) => te(key), t("error"))}</p>}
-      {state.status === "ready" && <Result te={te} data={state.data} items={items} money={money} percent={percent} />}
-    </Card>
+    <div data-testid="tax-preview" className="flex flex-col gap-3">
+      {error && <p role="alert" className="text-[12.5px] text-danger">{error}</p>}
+      {result && (stale
+        ? <p role="status" className="text-[12.5px] text-text-4">{ts("stale")}</p>
+        : <section aria-label={t("title")} className="flex flex-col gap-3 rounded-[10px] border border-border-soft p-3.5 text-[13px]">
+            <Result te={te} data={result} items={items} money={money} percent={percent} />
+            <p className="text-[12px] text-text-4">{t("disclaimer")}</p>
+          </section>)}
+    </div>
   );
 }
 
@@ -97,7 +117,7 @@ function Result({ te, data, items, money, percent }: { te: ReturnType<typeof use
         const credit = num(item.icmsSn?.vCredICMSSN);
         const ibs = ibsCbsRows(item.ibsCbs);
         return (
-          <section key={item.nItem} aria-label={t("item", { number: item.nItem, description: items[index]?.description ?? "" })} className="flex flex-col gap-1.5 rounded-[12px] border border-border p-4 text-sm">
+          <section key={item.nItem} aria-label={t("item", { number: item.nItem, description: items[index]?.description ?? "" })} className="flex flex-col gap-1.5 border-b border-border-soft pb-3 text-[13px]">
             <p className="font-medium">{t("item", { number: item.nItem, description: items[index]?.description ?? "" })}</p>
             <p className="text-text-2">{t("itemTotal")}: <span className="font-mono">{money(item.vProd)}</span></p>
             {approx ? (
@@ -115,7 +135,7 @@ function Result({ te, data, items, money, percent }: { te: ReturnType<typeof use
           </section>
         );
       })}
-      <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm text-text-2">
+      <div className="flex flex-col gap-1 text-[13px] text-text-2">
         <p className="font-medium">{t("totals")}</p>
         <p>{t("totalProducts")}: <span className="font-mono">{money(data.totals.vProd)}</span></p>
         {totalApprox !== null && <p>{t("totalApprox")}: <span className="font-mono">{money(totalApprox)}</span>{totalPercent !== null && <span className="text-text-3"> ({t("percent", { percent: percent(totalPercent) })})</span>}</p>}

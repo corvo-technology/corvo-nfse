@@ -47,7 +47,7 @@ describe("recipient autofill", () => {
     await waitFor(() => expect(value(/^Name/)).toBe("Maria da Silva"));
     expect(value(/^Email|^E-mail/)).toBe("maria@example.com");
     expect(mocks.cnpj).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("saved customer");
+    expect(screen.getAllByRole("status").map((node) => node.textContent).join(" ")).toContain("saved customer");
   });
 
   it("a CNPJ fills the name and the address from the public registry", async () => {
