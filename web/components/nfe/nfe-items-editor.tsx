@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/select";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { emptyItem, lineTotal, maskNcm, type NfeItemForm } from "@/lib/nfe-form";
+import { emptyItem, itemTotal, ITEM_EXTRAS, maskNcm, type ItemExtra, type NfeItemForm } from "@/lib/nfe-form";
 import { NFE_CSOSNS } from "@/lib/nfe";
 import { maskCurrency } from "@/lib/masks";
 import Link from "next/link";
@@ -27,12 +27,14 @@ interface NfeItemsEditorProps {
   defaultPCredSN?: number | null;
   /** CFOP that fits the recipient (5102 / 6102); empty while unknown. */
   suggestedCfop?: string;
+  /** NF-e: also insurance and other expenses. The NFC-e only has discount and freight. */
+  allExtras?: boolean;
 }
 
 const NCM_LOOKUP = "https://portalunico.siscomex.gov.br/classif/#/sumario?perfil=publico";
 
 /** The products of the note: add, remove and edit. The totals shown are only a preview. */
-export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop }: NfeItemsEditorProps) {
+export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop, allExtras = false }: NfeItemsEditorProps) {
   const t = useTranslations("Nfe.form.items");
   const locale = useLocale();
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
@@ -40,6 +42,11 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
   const { products, save } = useProducts(companyId);
   // The item that was just saved as a product (or the one whose saving failed), shown under its button.
   const [note, setNote] = useState<{ index: number; text: string; ok: boolean } | null>(null);
+  // Items that already carry discount, freight... (a copied note) start with the fields open.
+  const hasExtras = (item: NfeItemForm) => ITEM_EXTRAS.some((field) => (item[field] ?? "").trim() !== "");
+  const [openExtras, setOpenExtras] = useState<Set<number>>(() => new Set(items.flatMap((item, index) => (hasExtras(item) ? [index] : []))));
+  const toggleExtras = (index: number) => setOpenExtras((current) => { const next = new Set(current); if (!next.delete(index)) next.add(index); return next; });
+  const extraFields: ItemExtra[] = allExtras ? [...ITEM_EXTRAS] : ["discount", "freight"];
   const set = (index: number, patch: Partial<NfeItemForm>) => onChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   const add = (product?: SavedProduct) => onChange([...items, { ...emptyItem(), ...(suggestedCfop ? { cfop: suggestedCfop } : {}), ...product, cfopManual: false }]);
   // The last item is the one that is still empty: a saved product fills it instead of adding a row.
@@ -83,7 +90,15 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
             <Field className="sm:col-span-2" label={t("unit")} error={error("unit")}>{(c) => <Input {...c} maxLength={6} placeholder="UN" value={item.unit} onChange={(e) => set(index, { unit: e.target.value.toUpperCase() })} />}</Field>
             <Field className="sm:col-span-2" label={t("quantity")} error={error("quantity")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="1" value={item.quantity} onChange={(e) => set(index, { quantity: e.target.value.replace(/[^\d.,]/g, "") })} />}</Field>
             <Field className="sm:col-span-2" label={t("unitPrice")} error={error("unitPrice")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={item.unitPrice} onChange={(e) => set(index, { unitPrice: maskCurrency(e.target.value) })} />}</Field>
-            <p className="text-right text-sm text-text-2 sm:col-span-6">{t("lineTotal")}: <strong className="font-mono">{money(lineTotal(item))}</strong></p>
+            <div className="sm:col-span-6">
+              <button type="button" className="text-[13px] text-text-3 underline" aria-expanded={openExtras.has(index)} onClick={() => toggleExtras(index)}>{t("extras")}</button>
+            </div>
+            {openExtras.has(index) && extraFields.map((field) => (
+              <Field key={field} className="sm:col-span-2" label={t(field)} error={error(field)} optionalLabel={t("optional")}>
+                {(c) => <Input {...c} inputMode="decimal" placeholder="0,00" value={item[field] ?? ""} onChange={(e) => set(index, { [field]: maskCurrency(e.target.value) })} />}
+              </Field>
+            ))}
+            <p className="text-right text-sm text-text-2 sm:col-span-6">{t("lineTotal")}: <strong className="font-mono">{money(itemTotal(item))}</strong></p>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
               <Button variant="ghost" onClick={() => void saveAsProduct(index)} disabled={!companyId}>{t("saveAsProduct")}</Button>
               {note?.index === index && <p role={note.ok ? "status" : "alert"} className={`text-[12.5px] ${note.ok ? "text-text-3" : "text-danger"}`}>{note.text}</p>}

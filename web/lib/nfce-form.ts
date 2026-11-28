@@ -1,6 +1,6 @@
 import { cleanTaxId } from "./masks";
-import { emptyForm, emptyItem, itemTax, emptyPayment, toMoneyText, toNumber, type NfeItemForm, type NfePaymentForm } from "./nfe-form";
-import { NFE_CSOSNS, type NfceCreateInput, NfceCardInput, NfceIndPres, NfeDocument, NfeItemInput } from "./nfe";
+import { emptyForm, emptyItem, itemExtras, itemsFromDocument, itemTax, paymentsFor, emptyPayment, toMoneyText, toNumber, type NfeItemForm, type NfePaymentForm } from "./nfe-form";
+import { type NfceCreateInput, NfceCardInput, NfceIndPres, NfeDocument, NfeItemInput } from "./nfe";
 
 /** Payments that may carry the card data (`card`): credit, debit and Pix. */
 export const CARD_MEANS = ["03", "04", "17"] as const;
@@ -49,6 +49,7 @@ export function toNfceInput(form: NfceFormState): NfceCreateInput {
   const items: NfeItemInput[] = form.items.map((item, index) => ({
     code: text(item.code) || `ITEM-${index + 1}`, description: text(item.description), ncm: text(item.ncm).replace(/\D/g, ""), cfop: text(item.cfop), unit: text(item.unit) || "UN",
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
+    ...itemExtras(item),
     ...(itemTax(item) ? { tax: itemTax(item) } : {}),
   }));
   const a = form.address;
@@ -89,13 +90,14 @@ export function fromNfceDocument(doc: NfeDocument): NfceFormState {
   const base = emptyNfceForm(doc.companyId);
   const r = doc.recipient;
   const delivery = r?.address && r.address.street !== "";
+  const items = itemsFromDocument(doc);
   return {
     ...base,
     consumer: { taxId: r?.taxId ?? "", name: r?.name ?? "", email: r?.email ?? "" },
     address: delivery ? { street: r.address.street, number: r.address.number, complement: r.address.complement ?? "", district: r.address.district, zip: r.address.zip, cityCode: r.address.cityCode, city: r.address.city, state: r.address.state } : base.address,
     indPres: delivery ? "4" : "1",
-    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "", pCredSN: item.tax?.pCredSN == null ? "" : String(item.tax.pCredSN).replace(".", ",") })),
-    payments: doc.payment.payments.map((payment) => ({ ...emptyNfcePayment(), tPag: payment.tPag, amount: toMoneyText(payment.amount) })),
+    items,
+    payments: paymentsFor(items, doc.payment.payments.map((payment) => ({ ...emptyNfcePayment(), tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "",
   };
