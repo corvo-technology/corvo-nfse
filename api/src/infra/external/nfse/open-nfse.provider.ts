@@ -405,12 +405,7 @@ export class OpenNfseProvider
     let signed: DpsDryRunResult;
     let idDps: string;
     if (prepared) {
-      // The DpsBuilder already validated this exact XML against the same schema, so the
-      // client does not run the (slow) XSD validation a second time.
-      signed = await client.emitirDpsPronta(prepared, {
-        dryRun: true,
-        skipValidation: true,
-      });
+      signed = await client.emitirDpsPronta(prepared, { dryRun: true });
       idDps = prepared.infDPS.Id;
     } else {
       signed = await client.emitir({
