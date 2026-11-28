@@ -61,6 +61,7 @@ import { CustomerRegistryPort } from './domain/customer-registry';
 import { BrasilApiCustomerRegistry } from '@/infra/external/cnpj/brasilapi-customer-registry';
 import { CustomerController } from './http/customer.controller';
 import { InvoiceService } from './application/invoice.service';
+import { DownloadLinksModule } from '@/modules/download-links/download-links.module';
 import { IntegrationInvoiceIssuer } from './application/integration-invoice-issuer';
 import { SavedCustomerPort } from '@/modules/integrations/domain/saved-customer.port';
 import { IntegrationSavedCustomers } from './application/integration-saved-customers';
@@ -150,6 +151,7 @@ const ACCOUNTANT_PACKAGE = {
     CompanyModule,
     CertificateModule,
     WebhooksConfigModule,
+    DownloadLinksModule,
     StorageModule.forRoot(),
     NfseExternalModule,
     EmailModule,

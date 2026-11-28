@@ -5,10 +5,7 @@ import { Job } from 'bullmq';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { LockPort } from '@/infra/redis/lock.port';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
-import {
-  DOCUMENT_STORAGE,
-  type IDocumentStorage,
-} from '@/infra/storage/domain/document-storage';
+import { DownloadLinkService } from '@/modules/download-links/download-link.service';
 import {
   INVOICE_REPOSITORY,
   type IInvoiceRepository,
@@ -37,8 +34,7 @@ export class NfseEmailProcessor extends WorkerHost {
 
   constructor(
     @Inject(LOCK_PORT) private readonly lockService: LockPort,
-    @Inject(DOCUMENT_STORAGE)
-    private readonly documentStorage: IDocumentStorage,
+    private readonly downloadLinks: DownloadLinkService,
     @Inject(INVOICE_REPOSITORY)
     private readonly invoiceRepo: IInvoiceRepository,
     private readonly companyRepo: ICompanyRepository,
@@ -99,17 +95,6 @@ export class NfseEmailProcessor extends WorkerHost {
         return;
       }
 
-      const pdfBuffer = await this.documentStorage.getPdf(
-        tenantId,
-        invoiceId,
-        invoice.storageEnvironment,
-      );
-      const xmlString = await this.documentStorage.getXml(
-        tenantId,
-        invoiceId,
-        invoice.storageEnvironment,
-      );
-
       const nfseNumber = invoice.nfseNumber ?? 0;
       const company = await this.companyRepo.findByIdAndTenantId(
         snapshot.companyId,
@@ -118,6 +103,13 @@ export class NfseEmailProcessor extends WorkerHost {
       );
       if (!company) throw new Error('Invoice company not found');
       const senderName = company.tradeName?.trim() || company.legalName;
+      // The e-mail carries the permanent link of the note instead of the files.
+      const links = await this.downloadLinks.urlsFor({
+        tenantId,
+        environment: invoice.environment,
+        kind: 'nfse',
+        invoiceId,
+      });
       const { subject, html, text } = nfseDocumentsReadyEmail({
         companyName: senderName,
         customerName: snapshot.customerSnapshot?.name ?? 'Consumidor',
@@ -125,6 +117,7 @@ export class NfseEmailProcessor extends WorkerHost {
         number: String(nfseNumber),
         issueDate: formatDateBr(snapshot.issuedAt ?? new Date()),
         description: snapshot.serviceSnapshot.description,
+        links,
         isTest: invoice.environment === 'test',
       });
 
@@ -134,18 +127,6 @@ export class NfseEmailProcessor extends WorkerHost {
         subject,
         html,
         text,
-        attachments: [
-          {
-            filename: `nfse-${nfseNumber}.pdf`,
-            content: pdfBuffer,
-            contentType: 'application/pdf',
-          },
-          {
-            filename: `nfse-${nfseNumber}.xml`,
-            content: Buffer.from(xmlString, 'utf-8'),
-            contentType: 'application/xml',
-          },
-        ],
         idempotencyKey: job.id,
       });
 

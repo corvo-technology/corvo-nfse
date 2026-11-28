@@ -211,11 +211,13 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     email: string | undefined,
     idempotencyKey: string | undefined,
     call: InvoiceCall,
+    regenerateLink?: boolean,
   ) {
     return data(
       await this.resending.request(id, call.tenantId, call.environment, 55, {
         toEmail: email,
         idempotencyKey,
+        regenerateLink,
       }),
     );
   }

@@ -21,6 +21,7 @@ import {
   DeleteObjectsCommand,
   DeleteBucketCommand,
 } from '@aws-sdk/client-s3';
+import { configureHttpGlobalPrefix } from '@/bootstrap-http';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { DEFAULT_SERVICE_CODE } from '@/modules/invoice/infra/fiscal/service-defaults';
 import { FiscalPortalBreaker } from '@/modules/invoice/application/fiscal-portal-breaker';
@@ -238,7 +239,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     app = (await builder(AppModule).compile()).createNestApplication({
       logger: false,
     });
-    app.setGlobalPrefix('v1');
+    configureHttpGlobalPrefix(app, 'v1');
     app.useGlobalPipes(
       new ValidationPipe({
         transform: true,
@@ -561,7 +562,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .send({ ...companyBody, taxId: '19131243000197' })
       .expect(201);
   });
-  it('simulates an invoice with no certificate, prepares real XML/PDF and sends both attachments', async () => {
+  it('simulates an invoice with no certificate, prepares real XML/PDF and e-mails the download link', async () => {
     await app.get(IWebhookConfigRepository).save(
       {
         id: randomUUID(),
@@ -613,11 +614,10 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     expect(finished.status).toBe('authorized');
     expect(finished.documentsReadyAt).toBeInstanceOf(Date);
     expect(emails[0].subject).toContain('[TESTE]');
-    expect(emails[0].attachments[0].content.subarray(0, 5).toString()).toBe(
-      '%PDF-',
-    );
-    expect(emails[0].attachments[1].content.toString()).toContain(
-      'SIMULAÇÃO SEM VALIDADE FISCAL',
+    expect(emails[0].attachments).toBeUndefined();
+    expect(emails[0].html).toContain('Baixar PDF');
+    expect(emails[0].text).toMatch(
+      /Ver a nota: https:\/\/api\.corvo\.test\/d\/[A-Za-z0-9_-]{43}/,
     );
     expect(
       await db
@@ -683,6 +683,87 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(emails).toHaveLength(2);
   });
+  it('serves the permanent link of the e-mail from the API address: page, files, replaced link and cancelled note', async () => {
+    const tokenOf = (message: any): string =>
+      /\/d\/([A-Za-z0-9_-]{43})\/pdf/.exec(message.html)![1];
+    const server = () => request(app.getHttpServer());
+    const first = tokenOf(emails[0]);
+    // Sending again reuses the link of the note.
+    expect(tokenOf(emails[1])).toBe(first);
+
+    const page = await server().get(`/d/${first}`).expect(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(page.headers['cache-control']).toBe('no-store');
+    expect(page.headers['content-security-policy']).toContain(
+      "default-src 'none'",
+    );
+    expect(page.headers['x-ratelimit-limit']).toBeDefined();
+    expect(page.text).toContain('NFS-e nº');
+    expect(page.text).toContain('Baixar PDF');
+    expect(page.text).toContain('Baixar XML');
+    // It never shows who the note was issued to.
+    expect(page.text).not.toContain('Cliente');
+    // Served at the domain root only.
+    await server().get(`/v1/d/${first}`).expect(404);
+
+    const pdf = await server().get(`/d/${first}/pdf`).expect(302);
+    expect(pdf.headers.location).toContain(
+      `/test/invoices/${invoiceId}/invoice.pdf`,
+    );
+    const file = await fetch(pdf.headers.location);
+    expect(
+      Buffer.from(await file.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
+    const xml = await server().get(`/d/${first}/xml`).expect(302);
+    expect(xml.headers.location).toContain(
+      `/test/invoices/${invoiceId}/invoice.xml`,
+    );
+
+    // An unknown or malformed token is the same "invalid link" page.
+    await server().get('/d/not-a-token').expect(404);
+    const unknown = await server()
+      .get(`/d/${'A'.repeat(43)}`)
+      .expect(404);
+    expect(unknown.text).toContain('Link inválido ou substituído');
+
+    // Regenerating: the new e-mail carries a new link and the old one stops working.
+    await api('post', `/invoices/${invoiceId}/email`)
+      .send({ regenerateLink: true })
+      .expect(202);
+    await waitFor(
+      async () => emails.length,
+      (count) => count === 3,
+    );
+    const second = tokenOf(emails[2]);
+    expect(second).not.toBe(first);
+    const replaced = await server().get(`/d/${first}`).expect(404);
+    expect(replaced.text).toContain('Link inválido ou substituído');
+    await server().get(`/d/${first}/pdf`).expect(404);
+    await server().get(`/d/${second}`).expect(200);
+
+    // A cancelled note: the page says so and offers nothing to download.
+    const table = `"${process.env.DB_SCHEMA}".nfse_invoices`;
+    await db.query(
+      `UPDATE ${table} SET status = 'cancelled', cancelled_at = now() WHERE id = $1`,
+      [invoiceId],
+    );
+    try {
+      const cancelled = await server().get(`/d/${second}`).expect(200);
+      expect(cancelled.text).toContain('Nota cancelada em');
+      expect(cancelled.text).not.toContain('Baixar PDF');
+      expect(cancelled.text).not.toContain('Baixar XML');
+      const back = await server().get(`/d/${second}/pdf`).expect(302);
+      expect(back.headers.location).toBe(`/d/${second}`);
+    } finally {
+      await db.query(
+        `UPDATE ${table} SET status = 'authorized', cancelled_at = NULL WHERE id = $1`,
+        [invoiceId],
+      );
+    }
+  }, 30000);
   it('reserves the last monthly allowance atomically and settles live credits once', async () => {
     const wallet = db.getRepository(CreditTransactionOrmEntity);
     await wallet.save({

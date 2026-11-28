@@ -2,7 +2,6 @@ import { Job } from 'bullmq';
 import { NfseEmailJobData } from '@/infra/queues/nfse-email-job.types';
 import { NfseEmailProcessor } from './nfse-email.processor';
 import type { LockPort } from '@/infra/redis/lock.port';
-import type { IDocumentStorage } from '@/infra/storage/domain/document-storage';
 import type { IInvoiceRepository } from '../domain/invoice.repository';
 import {
   PermanentEmailError,
@@ -19,9 +18,13 @@ const fakeLock: LockPort = {
   withRenewingLock: jest.fn(),
 };
 
-const fakeDocStorage: Partial<IDocumentStorage> = {
-  getPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF-fake')),
-  getXml: jest.fn().mockResolvedValue('<xml>fake</xml>'),
+const fakeLinks = {
+  urlsFor: jest.fn(),
+};
+const LINKS = {
+  page: 'https://api.test/d/tok',
+  pdf: 'https://api.test/d/tok/pdf',
+  xml: 'https://api.test/d/tok/xml',
 };
 
 const fakeInvoiceRepo: Partial<IInvoiceRepository> = {
@@ -128,10 +131,7 @@ describe('NfseEmailProcessor', () => {
       ttlMs: 30_000,
       release: jest.fn(),
     });
-    (fakeDocStorage.getPdf as jest.Mock).mockResolvedValue(
-      Buffer.from('%PDF-fake'),
-    );
-    (fakeDocStorage.getXml as jest.Mock).mockResolvedValue('<xml>fake</xml>');
+    fakeLinks.urlsFor.mockResolvedValue(LINKS);
     (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(null);
     (fakeInvoiceRepo.updateEmailStatus as jest.Mock).mockResolvedValue(
       undefined,
@@ -143,7 +143,7 @@ describe('NfseEmailProcessor', () => {
     fakeWorkflow = { emailSent: jest.fn(), emailFailed: jest.fn() };
     processor = new NfseEmailProcessor(
       fakeLock,
-      fakeDocStorage as IDocumentStorage,
+      fakeLinks as never,
       fakeInvoiceRepo as IInvoiceRepository,
       fakeCompanyRepo as any,
       fakeEmailProvider as MillionSendEmailProvider,
@@ -153,7 +153,7 @@ describe('NfseEmailProcessor', () => {
   });
 
   describe('happy path', () => {
-    it('sends email with correct attachments and idempotencyKey = job.id', async () => {
+    it('sends email with the download link (no attachments) and idempotencyKey = job.id', async () => {
       (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(
         buildInvoice({ customerEmail: 'cliente@example.com' }),
       );
@@ -167,15 +167,11 @@ describe('NfseEmailProcessor', () => {
       expect(call.html).toContain('Empresa Teste');
       expect(call.text).toContain('Empresa Teste');
       expect(call.idempotencyKey).toBe('job-email-1');
-      expect(call.attachments).toHaveLength(2);
-      expect(call.attachments![0]).toMatchObject({
-        filename: 'nfse-42.pdf',
-        contentType: 'application/pdf',
-      });
-      expect(call.attachments![1]).toMatchObject({
-        filename: 'nfse-42.xml',
-        contentType: 'application/xml',
-      });
+      expect(call.attachments).toBeUndefined();
+      expect(call.html).toContain('href="https://api.test/d/tok/pdf"');
+      expect(call.html).toContain('href="https://api.test/d/tok/xml"');
+      expect(call.text).toContain('Baixar PDF: https://api.test/d/tok/pdf');
+      expect(call.text).toContain('Ver a nota: https://api.test/d/tok');
     });
 
     it('sends to the edited address when the job carries toEmail', async () => {
@@ -224,22 +220,18 @@ describe('NfseEmailProcessor', () => {
       );
     });
 
-    it('fetches PDF and XML from document storage', async () => {
+    it('asks for the permanent link of the note', async () => {
       (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(
         buildInvoice({ customerEmail: 'cliente@example.com' }),
       );
       await processor.process(makeJob());
 
-      expect(fakeDocStorage.getPdf).toHaveBeenCalledWith(
-        'tenant-1',
-        'inv-1',
-        'live',
-      );
-      expect(fakeDocStorage.getXml).toHaveBeenCalledWith(
-        'tenant-1',
-        'inv-1',
-        'live',
-      );
+      expect(fakeLinks.urlsFor).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        environment: 'live',
+        kind: 'nfse',
+        invoiceId: 'inv-1',
+      });
     });
   });
 
@@ -254,8 +246,7 @@ describe('NfseEmailProcessor', () => {
         );
         await expect(processor.process(makeJob())).resolves.toBeUndefined();
         expect(fakeInvoiceRepo.updateEmailStatus).not.toHaveBeenCalled();
-        expect(fakeDocStorage.getPdf).not.toHaveBeenCalled();
-        expect(fakeDocStorage.getXml).not.toHaveBeenCalled();
+        expect(fakeLinks.urlsFor).not.toHaveBeenCalled();
         expect(fakeEmailProvider.send).not.toHaveBeenCalled();
       },
     );
@@ -348,9 +339,7 @@ describe('NfseEmailProcessor', () => {
       (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(
         buildInvoice({ customerEmail: 'cliente@example.com' }),
       );
-      (fakeDocStorage.getPdf as jest.Mock).mockRejectedValue(
-        new Error('S3 down'),
-      );
+      fakeLinks.urlsFor.mockRejectedValue(new Error('S3 down'));
 
       await expect(processor.process(makeJob())).rejects.toThrow('S3 down');
       expect(fakeInvoiceRepo.updateEmailStatus).not.toHaveBeenCalled();

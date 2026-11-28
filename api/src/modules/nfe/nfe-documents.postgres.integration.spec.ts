@@ -124,7 +124,7 @@ describePostgres('NF-e documents on PostgreSQL (simulated SEFAZ)', () => {
     expect((await s.row(id)).documents_ready_at).toBeNull();
   });
 
-  it('sends the e-mail once, with the XML and the DANFE attached, and says email_sent', async () => {
+  it('sends the e-mail once, with the download link instead of attachments, and says email_sent', async () => {
     const id = await s.issue('FAKE-100');
     await prepared(id);
     await s.dispatch('nfe.send_email', id);
@@ -133,15 +133,15 @@ describePostgres('NF-e documents on PostgreSQL (simulated SEFAZ)', () => {
     const mail = (s.mailer.send.mock.calls as unknown[][])[0][0] as {
       to: string[];
       subject: string;
-      attachments: Array<{ filename: string; contentType: string }>;
+      html: string;
+      attachments?: unknown[];
       idempotencyKey: string;
     };
     expect(mail.to).toEqual(['maria@example.com']);
     expect(mail.subject).toMatch(/^\[TESTE\] Sua nota fiscal eletrônica nº /);
-    expect(mail.attachments.map((a) => a.contentType)).toEqual([
-      'application/xml',
-      'application/pdf',
-    ]);
+    expect(mail.attachments).toBeUndefined();
+    expect(mail.html).toContain('/d/token/pdf');
+    expect(mail.html).toContain('/d/token/xml');
     expect(mail.idempotencyKey).toBe(`nfe-email-${id}`);
     const row = await s.row(id);
     expect(row.email_status).toBe('sent');

@@ -12323,6 +12323,11 @@ components:
           format: email
           maxLength: 254
           type: string
+        regenerateLink:
+          description: >-
+            Replace the download link of the note: the link of the e-mails already sent stops
+            working and this e-mail carries a new one.
+          type: boolean
       type: object
     ResolveOperation:
       properties:

@@ -453,7 +453,14 @@ export function createNfeStack(
   const mailer = { send: jest.fn().mockResolvedValue({ id: 'mail-1' }) };
   const emailService = new NfeEmailService(
     documents,
-    storage,
+    {
+      urlsFor: () =>
+        Promise.resolve({
+          page: 'https://api.test/d/token',
+          pdf: 'https://api.test/d/token/pdf',
+          xml: 'https://api.test/d/token/xml',
+        }),
+    } as never,
     {
       findByIdAndTenantId: (
         _id: string,

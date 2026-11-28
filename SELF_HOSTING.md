@@ -160,7 +160,7 @@ The web app sends the visitor's IP to the API together with `PROXY_SHARED_SECRET
 
 ### External integrations
 
-Email login codes and invoice attachments use your email provider. Billing exists only in `cloud` mode: it uses your Stripe account and its webhook endpoint is `/v1/webhooks/stripe` on your public API domain; in `self_hosted` mode they answer `404 BILLING_DISABLED`. Sales and payment platforms (Stripe, AbacatePay, Woovi, PushinPay, Hotmart, Kiwify) are connected by each user in the dashboard and send their webhooks to your public API domain. WhatsApp/Meta credentials are not required to start the NFS-e application.
+Email login codes and invoice e-mails use your email provider. Invoice e-mails carry a permanent download link served by your API domain (`PUBLIC_API_URL`, path `/d/<token>`), not attachments, so that address must be reachable by the people who receive the notes. Billing exists only in `cloud` mode: it uses your Stripe account and its webhook endpoint is `/v1/webhooks/stripe` on your public API domain; in `self_hosted` mode they answer `404 BILLING_DISABLED`. Sales and payment platforms (Stripe, AbacatePay, Woovi, PushinPay, Hotmart, Kiwify) are connected by each user in the dashboard and send their webhooks to your public API domain. WhatsApp/Meta credentials are not required to start the NFS-e application.
 
 ## Migrations and updates
 

@@ -79,6 +79,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
 
   let service: InvoiceService;
   let audit: FakeAccountAudit;
+  const downloadLinks = { revoke: jest.fn() };
   // Module-level so tests can assert on the same mock queue instance
   let capturedQueueAddCalls: unknown[][] = [];
   let testQueueAddCalls: unknown[][] = [];
@@ -158,6 +159,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       audit,
+      downloadLinks as never,
     );
   });
 
@@ -407,6 +409,29 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
 
       expect(result.status).toBe('queued');
       expect(result.emailId).toBe('valid_key-123');
+    });
+
+    it('replaces the download link only when asked', async () => {
+      const invoice = makeAuthorizedInvoice({ customerEmail: 'a@b.com' });
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+      downloadLinks.revoke.mockClear();
+
+      await service.requestEmail('inv-1', 'tenant-1');
+      expect(downloadLinks.revoke).not.toHaveBeenCalled();
+
+      await service.requestEmail(
+        'inv-1',
+        'tenant-1',
+        undefined,
+        'test',
+        undefined,
+        true,
+      );
+      expect(downloadLinks.revoke).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        kind: 'nfse',
+        invoiceId: 'inv-1',
+      });
     });
 
     it('a test invoice e-mail goes to the test queue and a live one to the live queue', async () => {

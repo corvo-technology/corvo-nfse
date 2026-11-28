@@ -15,7 +15,8 @@ export type SystemPurpose =
   | 'verified-provider-event'
   | 'integration-inbound'
   | 'platform-admin'
-  | 'data_retention';
+  | 'data_retention'
+  | 'download-link';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

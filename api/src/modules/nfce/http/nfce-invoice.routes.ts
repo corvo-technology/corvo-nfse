@@ -246,11 +246,13 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     email: string | undefined,
     idempotencyKey: string | undefined,
     call: InvoiceCall,
+    regenerateLink?: boolean,
   ) {
     return data(
       await this.resending.request(id, call.tenantId, call.environment, 65, {
         toEmail: email,
         idempotencyKey,
+        regenerateLink,
       }),
     );
   }

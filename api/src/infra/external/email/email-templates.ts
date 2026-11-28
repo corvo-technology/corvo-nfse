@@ -226,6 +226,34 @@ function truncate(value: string, max: number): string {
 
 export type InvoiceEmailRow = { label: string; value: string };
 
+/** The permanent addresses the invoice e-mails carry instead of attachments. */
+export type DownloadLinksInput = { page: string; pdf: string; xml: string };
+
+/** "Baixar PDF" and "Baixar XML" buttons and the address of the page of the note. */
+function downloadButtonsHtml(
+  links: DownloadLinksInput,
+  color: string = GREEN,
+): string {
+  const style = (primary: boolean) =>
+    `display:inline-block;padding:12px 22px;margin:0 8px 8px 0;font-size:15px;font-weight:600;border-radius:10px;text-decoration:none;${primary ? `color:#ffffff;background:${color}` : `color:${color};background:#ffffff;border:1px solid ${color}`}`;
+  return `<p style="margin:20px 0 0"><a href="${escapeHtml(links.pdf)}" style="${style(true)}">Baixar PDF</a><a href="${escapeHtml(links.xml)}" style="${style(false)}">Baixar XML</a></p>
+<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#6b7280">Ver a nota: <a href="${escapeHtml(links.page)}" style="color:#6b7280;word-break:break-all">${escapeHtml(links.page)}</a></p>`;
+}
+
+function downloadLinksText(links: DownloadLinksInput): string {
+  return [
+    `Baixar PDF: ${links.pdf}`,
+    `Baixar XML: ${links.xml}`,
+    `Ver a nota: ${links.page}`,
+  ].join('\n');
+}
+
+/** The same buttons as blocks, for the layout used by the NF-e and NFC-e e-mails. */
+const downloadBlock = (links: DownloadLinksInput): Block => ({
+  html: downloadButtonsHtml(links),
+  text: downloadLinksText(links),
+});
+
 /** The e-mail that delivers an invoice to the taker. It looks like it comes from the issuing company, not from Corvo. */
 function invoiceEmailLayout(input: {
   subject: string;
@@ -233,7 +261,7 @@ function invoiceEmailLayout(input: {
   headline: string;
   rows: InvoiceEmailRow[];
   service: { description: string; amount: string };
-  attachmentsLine: string;
+  links: DownloadLinksInput;
   footer: string;
 }): RenderedEmail {
   const rowsHtml = input.rows
@@ -256,7 +284,7 @@ ${divider}
 <table role="presentation" width="100%" style="border-collapse:collapse">${rowsHtml}</table>
 ${divider}
 <table role="presentation" width="100%" style="border-collapse:collapse"><tr><td style="padding:0 16px 0 0;font-size:14px;font-weight:700;color:#111827;vertical-align:top;word-break:break-word">${escapeHtml(input.service.description)}</td><td style="padding:0;font-size:14px;font-weight:700;color:#111827;text-align:right;vertical-align:top;white-space:nowrap">${escapeHtml(input.service.amount)}</td></tr></table>
-<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#374151">${escapeHtml(input.attachmentsLine)}</p>
+${downloadButtonsHtml(input.links, '#111827')}
 </td></tr>
 <tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.5;color:#9ca3af;text-align:center">${escapeHtml(input.footer)}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -264,7 +292,7 @@ ${divider}
     `${input.greeting}\n${input.headline}`,
     input.rows.map((r) => `${r.label}: ${r.value}`).join('\n'),
     `${input.service.description}: ${input.service.amount}`,
-    input.attachmentsLine,
+    downloadLinksText(input.links),
     input.footer,
   ].join('\n\n');
   return { subject: input.subject, html, text };
@@ -288,6 +316,7 @@ export function nfseDocumentsReadyEmail(input: {
   description: string;
   /** Authorization protocol, shown only when we have one. */
   protocol?: string | null;
+  links: DownloadLinksInput;
   isTest: boolean;
 }): RenderedEmail {
   const company = senderDisplayName(input.companyName);
@@ -309,7 +338,7 @@ export function nfseDocumentsReadyEmail(input: {
       description: truncate(input.description, SERVICE_MAX),
       amount: input.amount,
     },
-    attachmentsLine: 'O PDF e o XML da nota estão anexados a este e-mail.',
+    links: input.links,
     footer: invoiceFooter(company),
   });
 }
@@ -323,6 +352,7 @@ export function nfeAuthorizedEmail(input: {
   series: string;
   issueDate: string;
   accessKey: string;
+  links: DownloadLinksInput;
   isTest: boolean;
 }): RenderedEmail {
   const subject = `Sua nota fiscal eletrônica nº ${input.number} - ${input.companyName}`;
@@ -341,8 +371,9 @@ export function nfeAuthorizedEmail(input: {
         ['Chave de acesso', input.accessKey],
       ]),
       paragraph(
-        'Seguem anexos o XML da nota e o DANFE em PDF. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
+        'Baixe o DANFE em PDF e o XML da nota pelos botões abaixo. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
       ),
+      downloadBlock(input.links),
       ...(input.isTest
         ? [
             note(
@@ -359,7 +390,7 @@ export function nfeAuthorizedEmail(input: {
   return input.isTest ? { ...email, subject: `[TESTE] ${subject}` } : email;
 }
 
-/** The e-mail of an authorized NFC-e to the consumer who gave an address: the cupom (DANFCE) and the XML. */
+/** The e-mail of an authorized NFC-e to the consumer who gave an address: links to the cupom (DANFCE) and the XML. */
 export function nfceAuthorizedEmail(input: {
   companyName: string;
   customerName: string;
@@ -368,6 +399,7 @@ export function nfceAuthorizedEmail(input: {
   series: string;
   issueDate: string;
   accessKey: string;
+  links: DownloadLinksInput;
   isTest: boolean;
 }): RenderedEmail {
   const subject = `Sua NFC-e nº ${input.number} - ${input.companyName}`;
@@ -386,8 +418,9 @@ export function nfceAuthorizedEmail(input: {
         ['Chave de acesso', input.accessKey],
       ]),
       paragraph(
-        'Seguem anexos o cupom (DANFCE) em PDF e o XML da nota. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
+        'Baixe o cupom (DANFCE) em PDF e o XML da nota pelos botões abaixo. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
       ),
+      downloadBlock(input.links),
       ...(input.isTest
         ? [
             note(

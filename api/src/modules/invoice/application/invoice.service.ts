@@ -1,3 +1,4 @@
+import { DownloadLinkService } from '@/modules/download-links/download-link.service';
 import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { queueFor, queuesHolding } from '@/infra/redis/queue-routing';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
@@ -129,6 +130,7 @@ export class InvoiceService {
     private readonly webhooks: InvoiceWebhookPublisher,
     private readonly providers: NfseProviderFactory,
     private readonly audit: AccountAuditRecorder,
+    private readonly downloadLinks: DownloadLinkService,
   ) {}
 
   async emit(
@@ -665,6 +667,7 @@ export class InvoiceService {
     idempotencyKey?: string,
     environment: ExecutionEnvironment = 'test',
     toEmail?: string,
+    regenerateLink = false,
   ): Promise<{ emailId: string; status: string }> {
     let invoice: Invoice;
     try {
@@ -726,6 +729,14 @@ export class InvoiceService {
       if (existing)
         return { emailId, status: invoice.lastEmailStatus ?? 'queued' };
     }
+
+    // The e-mail about to be queued carries a new link (the worker makes it); the old one stops working.
+    if (regenerateLink)
+      await this.downloadLinks.revoke({
+        tenantId,
+        kind: 'nfse',
+        invoiceId: id,
+      });
 
     await this.invoiceRepo.updateEmailStatus(id, tenantId, 'queued');
 

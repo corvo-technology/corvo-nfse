@@ -25,6 +25,11 @@ const nfse = {
   number: '42',
   issueDate: '07/11/2026',
   description: 'Consultoria',
+  links: {
+    page: 'https://api.corvo.tech/d/tok',
+    pdf: 'https://api.corvo.tech/d/tok/pdf',
+    xml: 'https://api.corvo.tech/d/tok/xml',
+  },
 };
 
 describe('email templates', () => {
@@ -232,6 +237,19 @@ describe('email templates', () => {
     expect(email.text).not.toContain('Protocolo');
   });
 
+  it('carries the download links instead of attachments in the NFS-e e-mail', () => {
+    const email = nfseDocumentsReadyEmail({ ...nfse, isTest: false });
+    expect(email.html).toContain('href="https://api.corvo.tech/d/tok/pdf"');
+    expect(email.html).toContain('href="https://api.corvo.tech/d/tok/xml"');
+    expect(email.html).toContain('Baixar PDF');
+    expect(email.html).toContain('Baixar XML');
+    expect(email.text).toContain(
+      'Baixar PDF: https://api.corvo.tech/d/tok/pdf',
+    );
+    expect(email.text).toContain('Ver a nota: https://api.corvo.tech/d/tok');
+    expect(email.text).not.toContain('anexado');
+  });
+
   it('shows the protocol only when there is one, and greets without a name', () => {
     const withProtocol = nfseDocumentsReadyEmail({
       ...nfse,
@@ -290,7 +308,7 @@ describe('email templates', () => {
     expect(email.subject).not.toMatch(/[\r\n]/);
   });
 
-  it('writes the NF-e e-mail in plain pt-BR, with the key and the attachments named', () => {
+  it('writes the NF-e e-mail in plain pt-BR, with the key and the download links, no attachments', () => {
     const nfe = {
       companyName: 'Acme',
       customerName: 'Ana',
@@ -299,13 +317,19 @@ describe('email templates', () => {
       series: '1',
       issueDate: '26/11/2026',
       accessKey: '35261111222333000181550010000000101123456783',
+      links: nfse.links,
       isTest: false,
     };
     const live = nfeAuthorizedEmail(nfe);
     expect(live.subject).toBe('Sua nota fiscal eletrônica nº 10 - Acme');
     expect(live.text).toContain('Chave de acesso: 3526');
-    expect(live.text).toContain('XML da nota');
     expect(live.text).toContain('DANFE em PDF');
+    expect(live.text).not.toContain('anexo');
+    expect(live.html).toContain('href="https://api.corvo.tech/d/tok/pdf"');
+    expect(live.html).toContain('Baixar XML');
+    expect(live.text).toContain('Baixar PDF: https://api.corvo.tech/d/tok/pdf');
+    expect(live.text).toContain('Baixar XML: https://api.corvo.tech/d/tok/xml');
+    expect(live.text).toContain('Ver a nota: https://api.corvo.tech/d/tok');
     expect(live.html).not.toContain('icon-192.png');
     expect(live.text).not.toContain('homologação');
     const test = nfeAuthorizedEmail({ ...nfe, isTest: true });
@@ -324,12 +348,14 @@ describe('email templates', () => {
       series: '1',
       issueDate: '26/11/2026',
       accessKey: '35261111222333000181650010000000311123456780',
+      links: nfse.links,
       isTest: false,
     };
     const live = nfceAuthorizedEmail(nfce);
     expect(live.subject).toBe('Sua NFC-e nº 31 - Acme');
     expect(live.text).toContain('Olá! A empresa Acme');
     expect(live.text).toContain('DANFCE');
+    expect(live.text).toContain('Baixar XML: https://api.corvo.tech/d/tok/xml');
     expect(live.text).toContain('Chave de acesso: 3526');
     expect(live.text).not.toContain('homologação');
     const test = nfceAuthorizedEmail({
@@ -351,6 +377,7 @@ describe('email templates', () => {
       series: '1',
       issueDate: '26/11/2026',
       accessKey: '1',
+      links: nfse.links,
       isTest: false,
     });
     expect(email.html).toContain('A &amp; B &lt;x&gt;');

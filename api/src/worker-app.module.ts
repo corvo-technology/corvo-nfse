@@ -65,6 +65,7 @@ import { PortalReachabilityModule } from '@/modules/portal-reachability/portal-r
 import { PortalSyncModule } from '@/modules/portal-sync/portal-sync.module';
 import { NfceModule } from '@/modules/nfce/nfce.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
+import { DownloadLinksModule } from '@/modules/download-links/download-links.module';
 import { AccountAuditModule } from '@/modules/account-audit/account-audit.module';
 import { AccountAuditRetentionScheduler } from '@/modules/account-audit/jobs/account-audit-retention.scheduler';
 import { OutboxRetentionScheduler } from '@/modules/invoice/jobs/outbox-retention.scheduler';
@@ -112,6 +113,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     // Registers the nfe.* handlers on the outbox registry the relay above reads.
     NfeModule,
     NfceModule,
+    DownloadLinksModule,
     PortalReachabilityModule,
     LifecycleEmailsModule,
   ],

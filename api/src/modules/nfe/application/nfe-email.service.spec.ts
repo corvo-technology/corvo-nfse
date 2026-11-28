@@ -19,13 +19,19 @@ function readyDocument(email: string | null, overrides: object = {}) {
 }
 
 function build(doc: NfeDocument | null) {
-  const storage = { getFile: jest.fn().mockResolvedValue(Buffer.from('x')) };
+  const links = {
+    urlsFor: jest.fn().mockResolvedValue({
+      page: 'https://api.test/d/tok',
+      pdf: 'https://api.test/d/tok/pdf',
+      xml: 'https://api.test/d/tok/xml',
+    }),
+  };
   const mailer = { send: jest.fn().mockResolvedValue({ id: 'm' }) };
   const transitions = { touch: jest.fn().mockResolvedValue(undefined) };
   const webhooks = { publish: jest.fn().mockResolvedValue(undefined) };
   const service = new NfeEmailService(
     { findById: jest.fn().mockResolvedValue(doc) } as never,
-    storage as never,
+    links as never,
     {
       findByIdAndTenantId: jest
         .fn()
@@ -35,7 +41,7 @@ function build(doc: NfeDocument | null) {
     webhooks as never,
     mailer as never,
   );
-  return { service, storage, mailer, transitions, webhooks };
+  return { service, links, mailer, transitions, webhooks };
 }
 
 const run = (service: NfeEmailService) => service.send('d', 't', 'test', false);
@@ -57,7 +63,7 @@ describe('NfeEmailService', () => {
     }
   });
 
-  it('sends to the recipient with both files attached and marks it sent', async () => {
+  it('sends to the recipient with the download link, no attachments, and marks it sent', async () => {
     const { service, mailer, transitions, webhooks } = build(
       readyDocument('maria@example.com'),
     );
@@ -65,10 +71,15 @@ describe('NfeEmailService', () => {
     expect(mailer.send).toHaveBeenCalledTimes(1);
     const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
       to: string[];
-      attachments: unknown[];
+      html: string;
+      text: string;
+      attachments?: unknown[];
     };
     expect(mail.to).toEqual(['maria@example.com']);
-    expect(mail.attachments).toHaveLength(2);
+    expect(mail.attachments).toBeUndefined();
+    expect(mail.html).toContain('href="https://api.test/d/tok/pdf"');
+    expect(mail.html).toContain('href="https://api.test/d/tok/xml"');
+    expect(mail.text).toContain('Ver a nota: https://api.test/d/tok');
     expect(transitions.touch).toHaveBeenCalledTimes(1);
     expect(webhooks.publish).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'nfe' }),
@@ -92,7 +103,7 @@ describe('NfeEmailService', () => {
       {
         findById: jest.fn().mockResolvedValue(readyDocument('a@b.com')),
       } as never,
-      { getFile: jest.fn().mockResolvedValue(Buffer.from('x')) } as never,
+      { urlsFor: jest.fn() } as never,
       {} as never,
       { touch: jest.fn() } as never,
       { publish: jest.fn() } as never,
@@ -115,10 +126,10 @@ describe('NfeEmailService', () => {
       const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
         to: string[];
         idempotencyKey: string;
-        attachments: unknown[];
+        attachments?: unknown[];
       };
       expect(mail.to).toEqual(['outro@example.com']);
-      expect(mail.attachments).toHaveLength(2);
+      expect(mail.attachments).toBeUndefined();
       expect(mail.idempotencyKey).toMatch(/^nfe-email-.+-r1$/);
       expect(transitions.touch).toHaveBeenCalledTimes(1);
     });

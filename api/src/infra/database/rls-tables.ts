@@ -34,4 +34,5 @@ export const TENANT_RLS_TABLES = [
   'accountant_package_sends',
   'account_audit_events',
   'lifecycle_email_sends',
+  'invoice_download_links',
 ] as const;

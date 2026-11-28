@@ -118,6 +118,8 @@ const allowlist: Record<string, string> = {
     'system housekeeping across all tenants (runAsSystem import-housekeeping), no single tenant',
   'modules/import/infra/typeorm-import.repository.ts#failStuck#update':
     'system housekeeping across all tenants (runAsSystem import-housekeeping), no single tenant',
+  'modules/download-links/infra/download-link.repository.ts#findActiveByTokenHash#findOne':
+    'the unguessable token of a download link is the credential that discovers the tenant (runAsSystem download-link)',
   'modules/integrations/infra/typeorm-integration-connection.repository.ts#findByPublicId#findOne':
     'the unguessable public id of an inbound webhook is the credential that discovers the tenant (runAsSystem integration-inbound)',
 };

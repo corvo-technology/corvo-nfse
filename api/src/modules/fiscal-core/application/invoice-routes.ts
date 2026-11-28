@@ -71,6 +71,7 @@ export interface InvoiceRoutes {
     email: string | undefined,
     idempotencyKey: string | undefined,
     call: InvoiceCall,
+    regenerateLink?: boolean,
   ): Promise<unknown>;
   discard(id: string, call: InvoiceCall): Promise<unknown>;
   sync(id: string, call: InvoiceCall): Promise<unknown>;

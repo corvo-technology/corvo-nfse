@@ -173,6 +173,7 @@ describe('InvoiceController', () => {
         undefined,
         'test',
         undefined,
+        undefined,
       );
       expect(result).toEqual({
         data: {
@@ -205,6 +206,34 @@ describe('InvoiceController', () => {
         undefined,
         'test',
         'novo@b.com',
+        undefined,
+      );
+    });
+
+    it('passes regenerateLink to the service', async () => {
+      invoiceService.requestEmail.mockResolvedValue({
+        emailId: 'inv_1',
+        status: 'queued',
+      });
+      const controller = new InvoiceController(
+        invoiceService as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      await controller.requestEmail(
+        invoiceId,
+        { authContext: { activeTenantId: tenantId } } as never,
+        undefined,
+        { regenerateLink: true },
+      );
+      expect(invoiceService.requestEmail).toHaveBeenCalledWith(
+        invoiceId,
+        tenantId,
+        undefined,
+        'test',
+        undefined,
+        true,
       );
     });
 

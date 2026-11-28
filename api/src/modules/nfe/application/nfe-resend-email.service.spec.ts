@@ -19,16 +19,22 @@ function document(snapshot: object = {}, email: string | null = 'a@b.com') {
 function build(doc: NfeDocument | null) {
   const findById = jest.fn().mockResolvedValue(doc);
   const touch = jest.fn().mockResolvedValue(undefined);
+  const revoke = jest.fn().mockResolvedValue(undefined);
   const service = new NfeResendEmailService(
     { findById } as never,
     { touch } as never,
+    { revoke } as never,
   );
-  return { service, findById, touch };
+  return { service, findById, touch, revoke };
 }
 
 const ask = (
   service: NfeResendEmailService,
-  options: { toEmail?: string; idempotencyKey?: string } = {},
+  options: {
+    toEmail?: string;
+    idempotencyKey?: string;
+    regenerateLink?: boolean;
+  } = {},
   model: 55 | 65 = 55,
 ) => service.request('d', 't', 'test', model, options);
 
@@ -51,6 +57,18 @@ describe('NfeResendEmailService', () => {
       payload: expect.objectContaining({ emailId: 'req-1' }),
     });
     expect(options.messages[0].payload).not.toHaveProperty('toEmail');
+  });
+
+  it('replaces the download link of the note only when asked', async () => {
+    const { service, revoke } = build(document());
+    await ask(service);
+    expect(revoke).not.toHaveBeenCalled();
+    await ask(service, { regenerateLink: true }, 65);
+    expect(revoke).toHaveBeenCalledWith({
+      tenantId: 't',
+      kind: 'nfce',
+      invoiceId: expect.any(String),
+    });
   });
 
   it('makes its own id without a key and carries the other address', async () => {

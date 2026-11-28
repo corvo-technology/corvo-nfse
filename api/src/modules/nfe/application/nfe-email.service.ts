@@ -7,18 +7,13 @@ import {
   MillionSendEmailProvider,
   PermanentEmailError,
 } from '@/infra/external/email/mmsend-email.provider';
-import {
-  DOCUMENT_STORAGE,
-  type IDocumentStorage,
-  type StorageRef,
-} from '@/infra/storage/domain/document-storage';
+import { DownloadLinkService } from '@/modules/download-links/download-link.service';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { FiscalWebhookPublisher } from '@/modules/fiscal-core/application/fiscal-webhook.publisher';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { formatBrl } from '@/shared/utils/currency';
 import type { NfeDocument } from '../domain/nfe-document';
 import { INfeDocumentRepository } from '../domain/nfe-document.repository';
-import { DANFCE_FILE, DANFE_FILE, NFE_PROC_FILE } from './nfe-files';
 import { keyOf } from './nfe-outcome.service';
 import {
   NfeTransitionService,
@@ -31,8 +26,8 @@ const dateBr = new Intl.DateTimeFormat('pt-BR', {
 });
 
 /**
- * The e-mail of an authorized NF-e or NFC-e to its recipient: the `nfeProc` and the DANFE (the
- * DANFCE, for a NFC-e: only when the consumer gave an address) attached, in the
+ * The e-mail of an authorized NF-e or NFC-e to its recipient: the permanent download link of the XML and
+ * the DANFE (the DANFCE, for a NFC-e: only when the consumer gave an address), in the
  * same pipeline and template format as the NFS-e one (`[TESTE]` in the subject for a test
  * company). Runs once per NF-e (its outbox message has a dedupe key and the provider call an
  * idempotency key). The recipient's address and the XML never go to a log.
@@ -44,7 +39,7 @@ export class NfeEmailService {
   constructor(
     @Inject(INfeDocumentRepository)
     private readonly documents: INfeDocumentRepository,
-    @Inject(DOCUMENT_STORAGE) private readonly storage: IDocumentStorage,
+    private readonly downloadLinks: DownloadLinkService,
     private readonly companies: ICompanyRepository,
     private readonly transitions: NfeTransitionService,
     private readonly webhooks: FiscalWebhookPublisher,
@@ -156,17 +151,14 @@ export class NfeEmailService {
   ): Promise<Date> {
     if (!this.mailer) throw new Error('The e-mail provider is not available');
     const s = doc.toSnapshot();
-    const ref: StorageRef = {
-      type: 'nfe',
-      id: doc.id,
+    const isNfce = s.model === 65;
+    // The e-mail carries the permanent link of the note instead of the files.
+    const links = await this.downloadLinks.urlsFor({
       tenantId: doc.tenantId,
       environment: doc.environment,
-    };
-    const isNfce = s.model === 65;
-    const [xml, pdf] = await Promise.all([
-      this.storage.getFile(ref, NFE_PROC_FILE),
-      this.storage.getFile(ref, isNfce ? DANFCE_FILE : DANFE_FILE),
-    ]);
+      kind: isNfce ? 'nfce' : 'nfe',
+      invoiceId: doc.id,
+    });
     const company = await this.companies.findByIdAndTenantId(
       s.companyId,
       s.tenantId,
@@ -183,6 +175,7 @@ export class NfeEmailService {
       series: String(s.series ?? ''),
       issueDate: dateBr.format(s.issuedAt ?? s.authorizedAt ?? new Date()),
       accessKey: s.accessKey ?? '-',
+      links,
       isTest: s.environment === 'test',
     });
     await this.mailer.send({
@@ -190,18 +183,6 @@ export class NfeEmailService {
       subject,
       html,
       text,
-      attachments: [
-        {
-          filename: `${isNfce ? 'nfce' : 'nfe'}-${number}.xml`,
-          content: xml,
-          contentType: 'application/xml',
-        },
-        {
-          filename: `${isNfce ? 'danfce' : 'danfe'}-${number}.pdf`,
-          content: pdf,
-          contentType: 'application/pdf',
-        },
-      ],
       idempotencyKey: `${isNfce ? 'nfce' : 'nfe'}-email-${doc.id}${emailId ? `-${emailId}` : ''}`,
     });
     return new Date();

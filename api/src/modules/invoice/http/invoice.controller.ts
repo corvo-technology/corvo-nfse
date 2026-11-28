@@ -511,7 +511,7 @@ export class InvoiceController {
   @ApiOperation({
     summary: 'Request invoice email to customer',
     description:
-      'Sends an authorized NFS-e, NF-e or NFC-e again by e-mail (the PDF and the XML), to the customer on the note or to `email`. A note that is not authorized yet answers 409 DOCUMENTS_NOT_READY; a cancelled one, 409 INVOICE_CANCELLED_NO_EMAIL. The same `Idempotency-Key` is one send.',
+      'Sends an authorized NFS-e, NF-e or NFC-e again by e-mail, to the customer on the note or to `email`. The e-mail carries a permanent download link (PDF and XML) instead of attachments; `regenerateLink: true` replaces it, and the link of the e-mails already sent stops working. A note that is not authorized yet answers 409 DOCUMENTS_NOT_READY; a cancelled one, 409 INVOICE_CANCELLED_NO_EMAIL. The same `Idempotency-Key` is one send.',
   })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiHeader({ name: 'idempotency-key', required: false })
@@ -532,10 +532,12 @@ export class InvoiceController {
           idempotencyKey,
           executionEnvironment(req.authContext!),
           dto?.email,
+          dto?.regenerateLink,
         );
         return data({ emailId: result.emailId, status: result.status });
       },
-      (routes, call) => routes.email(id, dto?.email, idempotencyKey, call),
+      (routes, call) =>
+        routes.email(id, dto?.email, idempotencyKey, call, dto?.regenerateLink),
     );
   }
 

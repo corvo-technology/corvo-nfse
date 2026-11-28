@@ -437,7 +437,10 @@ Resposta HTTP 202:
 }
 ```
 
-O worker baixa PDF/XML do S3 e envia como anexos. Na criação, `email.send=true`
+O e-mail não leva anexos: leva um link permanente (`https://<API>/d/<token>`) com
+os botões "Baixar PDF" e "Baixar XML". O mesmo link vale para todos os
+reenvios da nota; para trocá-lo (o link dos e-mails já enviados deixa de
+funcionar) envie `regenerateLink: true` no corpo. Na criação, `email.send=true`
 agenda esse envio automaticamente após preparar documentos; esta rota solicita
 um reenvio manual. Reutilizar `Idempotency-Key` evita repetir o reenvio já
 enfileirado/concluído. Usar uma chave nova para enviar novamente.

@@ -4,6 +4,7 @@ import {
   forwardRef,
   type OnModuleInit,
 } from '@nestjs/common';
+import { DownloadLinksModule } from '@/modules/download-links/download-links.module';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TableAuthorityEndpointResolver } from '@/infra/external/nfe/sefaz/endpoints';
@@ -100,6 +101,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     // The schedules (InvoiceModule -> InvoiceScheduleModule) import this module too.
     forwardRef(() => InvoiceModule),
     WebhooksConfigModule,
+    DownloadLinksModule,
     BillingUsageModule,
     CreditsModule,
     EmailModule,

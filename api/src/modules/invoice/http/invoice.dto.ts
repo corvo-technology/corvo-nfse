@@ -573,4 +573,12 @@ export class RequestInvoiceEmailDto {
   @IsEmail()
   @MaxLength(254)
   email?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Replace the download link of the note: the link of the e-mails already sent stops working and this e-mail carries a new one.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  regenerateLink?: boolean;
 }

@@ -113,17 +113,15 @@ describePostgres('NFC-e documents on PostgreSQL (DANFCE)', () => {
     const mail = calls[0][0] as {
       to: string[];
       subject: string;
-      attachments: Array<{ filename: string; contentType: string }>;
+      html: string;
+      attachments?: unknown[];
       idempotencyKey: string;
     };
     expect(mail.to).toEqual(['maria@example.com']);
     expect(mail.subject).toContain('Sua NFC-e');
-    expect(mail.attachments.map((a) => a.contentType)).toEqual([
-      'application/xml',
-      'application/pdf',
-    ]);
-    expect(mail.attachments[0].filename).toMatch(/^nfce-\d+\.xml$/);
-    expect(mail.attachments[1].filename).toMatch(/^danfce-\d+\.pdf$/);
+    expect(mail.attachments).toBeUndefined();
+    expect(mail.html).toContain('/d/token/pdf');
+    expect(mail.html).toContain('/d/token/xml');
     expect(mail.idempotencyKey).toBe(`nfce-email-${id}`);
     expect((await s.row(id)).email_status).toBe('sent');
     expect(s.deliveries.at(-1)).toMatchObject({
