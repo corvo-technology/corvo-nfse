@@ -157,7 +157,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{t("items")}</h2>
         <p className="text-sm text-text-3">{tf("taxNotice")}</p>
-        <NfeItemsEditor companyId={form.companyId} items={form.items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} />
+        <NfeItemsEditor companyId={form.companyId} items={form.items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} defaultPCredSN={settings?.pCredSN} />
         <p className="text-right text-sm text-text-2">{tf("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
 

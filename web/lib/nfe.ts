@@ -18,7 +18,7 @@ export interface NfeRecipient { taxId: string; name: string; indIeDest: 1 | 2 | 
 /** CSOSN the form offers: 101 (with credit), 102, 400 (not taxed) and 500 (ICMS-ST already charged). */
 export type NfeCsosn = "101" | "102" | "400" | "500";
 export const NFE_CSOSNS: readonly NfeCsosn[] = ["101", "102", "400", "500"];
-export interface NfeItemTaxInput { origin?: number; csosn?: string; pisCst?: string; cofinsCst?: string }
+export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples credit rate (%) of this item; left out, the company one is used. */ pCredSN?: number; pisCst?: string; cofinsCst?: string }
 export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
@@ -35,7 +35,7 @@ export interface NfceRecipientInput { taxId?: string; name?: string; email?: str
 export interface NfceCreateInput { companyId: string; recipient?: NfceRecipientInput; indPres?: NfceIndPres; items: NfeItemInput[]; payments: NfcePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 export interface NfeLastError { type: "communication" | "validation" | "configuration"; code: string; message: string; hint?: string; issues?: ValidationIssue[] }
-export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; tax?: { origin?: number; csosn?: string } }
+export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; tax?: { origin?: number; csosn?: string; pCredSN?: number | string | null } }
 export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;
@@ -70,7 +70,7 @@ export interface NfeSettings {
 export type NfeReadinessStatus = "ready" | "ie_suggested" | "ie_choose" | "no_registration" | "not_enabled" | "not_credentialed" | "ie_mismatch" | "unavailable" | "sefaz_rejected" | "no_certificate" | "company_incomplete";
 /** Can the company issue NF-e/NFC-e? Checked at the SEFAZ cadastro (`readiness` of `GET /companies/{id}/nfe-settings?check=sefaz`). */
 export interface NfeReadiness { companyId: string; ready: boolean; status: NfeReadinessStatus; message: string; stateRegistration: string | null; suggestedStateRegistration: string | null; registrations: { stateRegistration: string; enabled: boolean }[]; /** With `sefaz_rejected`: what the SEFAZ answered. */ sefazCStat?: string | null; sefazReason?: string | null; missing: NfeMissingField[]; checkedAt: string | null }
-export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: NfeCsosn; /** Simples credit rate (%), the one in the PGDAS; asked when the default CSOSN is 101. */ pCredSN?: number; defaultOrigin?: number }
+export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: NfeCsosn; /** Simples credit rate (%), the one in the PGDAS; asked when the default CSOSN is 101. `null` clears it; left out, it stays. */ pCredSN?: number | null; defaultOrigin?: number }
 export interface NfeListQuery extends PageParams { companyId?: string; status?: NfeStatus; /** NF-e when omitted. */ type?: NfeKind }
 export interface NfeDownload { downloadUrl: string; expiresAt: string; fileName: string; mimeType: string }
 

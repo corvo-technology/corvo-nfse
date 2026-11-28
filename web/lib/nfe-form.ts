@@ -3,7 +3,7 @@ import { maskCurrency } from "./masks";
 import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeItemInput } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;
@@ -65,13 +65,20 @@ export const lineTotal = (item: Pick<NfeItemForm, "quantity" | "unitPrice">): nu
 const IE_EXAMPLES: Record<string, string> = { SP: "110.042.490.114", RJ: "99.999.99-3", MG: "062.307.904/0081", RS: "096/3277812", PR: "123.45678-50", SC: "251.040.852", BA: "123456-63", GO: "10.987.654-7", PE: "0321418-40", CE: "06.000001-5", DF: "07.300001.001-09" };
 export const ieExample = (uf: string): string => IE_EXAMPLES[uf.trim().toUpperCase()] ?? "110042490114";
 
+/** The tax of an item: its CSOSN, and its own credit rate only when the person typed one for CSOSN 101. */
+export function itemTax(item: NfeItemForm): NfeItemInput["tax"] | undefined {
+  if (!item.csosn) return undefined;
+  const rate = toNumber(item.pCredSN ?? "");
+  return { csosn: item.csosn, ...(item.csosn === "101" && rate > 0 ? { pCredSN: rate } : {}) };
+}
+
 export function toCreateInput(form: NfeFormState): NfeCreateInput {
   const r = form.recipient;
   const items: NfeItemInput[] = form.items.map((item, index) => ({
     // `cProd` is mandatory in the XML, but nobody should have to invent it: ITEM-1, ITEM-2...
     code: text(item.code) || `ITEM-${index + 1}`, description: text(item.description), ncm: text(item.ncm).replace(/\D/g, ""), cfop: text(item.cfop), unit: text(item.unit) || "UN",
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
-    ...(item.csosn ? { tax: { csosn: item.csosn } } : {}),
+    ...(itemTax(item) ? { tax: itemTax(item) } : {}),
   }));
   return {
     companyId: form.companyId,
@@ -101,7 +108,7 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
   return {
     companyId: doc.companyId, natOp: doc.natOp,
     recipient,
-    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "" })),
+    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "", pCredSN: item.tax?.pCredSN == null ? "" : String(item.tax.pCredSN).replace(".", ",") })),
     payments: paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) })),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,

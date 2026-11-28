@@ -23,6 +23,8 @@ interface NfeItemsEditorProps {
   errors: Record<string, string>;
   /** CSOSN of the company, shown as what "default" means. */
   defaultCsosn?: string;
+  /** Simples credit rate (%) of the company: the placeholder of the credit field of an item with CSOSN 101. */
+  defaultPCredSN?: number | null;
   /** CFOP that fits the recipient (5102 / 6102); empty while unknown. */
   suggestedCfop?: string;
 }
@@ -30,7 +32,7 @@ interface NfeItemsEditorProps {
 const NCM_LOOKUP = "https://portalunico.siscomex.gov.br/classif/#/sumario?perfil=publico";
 
 /** The products of the note: add, remove and edit. The totals shown are only a preview. */
-export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, suggestedCfop }: NfeItemsEditorProps) {
+export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsosn, defaultPCredSN, suggestedCfop }: NfeItemsEditorProps) {
   const t = useTranslations("Nfe.form.items");
   const locale = useLocale();
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
@@ -72,6 +74,11 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
                 </Select>
               )}
             </Field>
+            {item.csosn === "101" && (
+              <Field className="sm:col-span-2" label={t("pCredSN")} hint={t("pCredSNHint")} error={error("tax.pCredSN")} optionalLabel={t("optional")}>
+                {(c) => <Input {...c} inputMode="decimal" autoComplete="off" placeholder={defaultPCredSN ? String(defaultPCredSN).replace(".", ",") : "2,50"} value={item.pCredSN ?? ""} onChange={(e) => set(index, { pCredSN: e.target.value.replace(/[^\d.,]/g, "").slice(0, 6) })} />}
+              </Field>
+            )}
             <p className="-mt-1 text-[12.5px] text-text-3 sm:col-span-6"><a href={NCM_LOOKUP} target="_blank" rel="noreferrer" className="underline">{t("ncmLookup")}</a></p>
             <Field className="sm:col-span-2" label={t("unit")} error={error("unit")}>{(c) => <Input {...c} maxLength={6} placeholder="UN" value={item.unit} onChange={(e) => set(index, { unit: e.target.value.toUpperCase() })} />}</Field>
             <Field className="sm:col-span-2" label={t("quantity")} error={error("quantity")} required>{(c) => <Input {...c} inputMode="decimal" placeholder="1" value={item.quantity} onChange={(e) => set(index, { quantity: e.target.value.replace(/[^\d.,]/g, "") })} />}</Field>

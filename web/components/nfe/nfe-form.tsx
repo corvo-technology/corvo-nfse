@@ -194,7 +194,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{t("items.title")}</h2>
         <p className="text-sm text-text-3">{t("taxNotice")}</p>
-        <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} suggestedCfop={cfop} />
+        <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} defaultPCredSN={settings?.pCredSN} suggestedCfop={cfop} />
         <p className="text-right text-sm text-text-2">{t("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type TaxPreview, type TaxPreviewWarning } from "@/lib/nfe";
@@ -42,6 +43,8 @@ export function useTaxCalculation({ type, companyId, items, recipient }: TaxCalc
   const { fiscalEnvironment } = useAuth();
   const [result, setResult] = useState<{ payload: string; data: TaxPreview } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The credit rate is missing: the person fixes it in the company settings (the emission stays possible).
+  const [pcredMissing, setPcredMissing] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const inFlight = useRef(false);
 
@@ -54,17 +57,19 @@ export function useTaxCalculation({ type, companyId, items, recipient }: TaxCalc
     inFlight.current = true;
     setCalculating(true);
     setError(null);
+    setPcredMissing(false);
     try {
       const data = await calculateNfeTaxes(JSON.parse(payload));
       if (posthogConfigured) posthog.capture("nfe_taxes_calculated", { type, fiscal_environment: fiscalEnvironment, items: items.length });
       setResult({ payload, data });
     } catch (cause) {
       setResult(null);
+      setPcredMissing(cause instanceof ApiError && [...(cause.details ?? []).map((item) => item.code), cause.code].some((code) => typeof code === "string" && errorCodeKey(code) === "pcred_sn_required"));
       setError(cause instanceof ApiError && cause.status === 503 ? t("unavailable") : apiErrorMessage(cause, (key) => te.has(key), (key) => te(key), t("failed")));
     } finally { inFlight.current = false; setCalculating(false); }
   }
 
-  return { ready, calculating, error, result: result?.data ?? null, stale: result !== null && result.payload !== payload, calculate };
+  return { ready, calculating, error, pcredMissing, companyId, result: result?.data ?? null, stale: result !== null && result.payload !== payload, calculate };
 }
 
 export type TaxCalculation = ReturnType<typeof useTaxCalculation>;
@@ -77,11 +82,11 @@ export function TaxResults({ calculation, items }: { calculation: TaxCalculation
   const locale = useLocale();
   const money = (value: unknown) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(num(value) ?? 0);
   const percent = (value: unknown) => `${new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 2 }).format(num(value) ?? 0)}%`;
-  const { error, result, stale } = calculation;
+  const { error, result, stale, pcredMissing, companyId } = calculation;
   if (!error && !result) return null;
   return (
     <div data-testid="tax-preview" className="flex flex-col gap-3">
-      {error && <p role="alert" className="text-[12.5px] text-danger">{error}</p>}
+      {error && <p role="alert" className="text-[12.5px] text-danger">{error}{pcredMissing && companyId && <> <Link href={`/app/companies/${companyId}`} className="underline">{t("pcredLink")}</Link></>}</p>}
       {result && (stale
         ? <p role="status" className="text-[12.5px] text-text-4">{ts("stale")}</p>
         : <section aria-label={t("title")} className="flex flex-col gap-3 rounded-[10px] border border-border-soft p-3.5 text-[13px]">

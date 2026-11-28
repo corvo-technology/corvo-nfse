@@ -214,10 +214,9 @@ describe("NfeSettingsForm", () => {
     mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [] }));
     renderForm();
     await screen.findByText("All set: the company can issue NF-e.");
-    expect(screen.queryByLabelText(/Simples ICMS credit rate/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Default CSOSN of the items"), { target: { value: "101" } });
     const rate = screen.getByLabelText(/Simples ICMS credit rate/) as HTMLInputElement;
-    expect(screen.getByText(/It is in the PGDAS/)).toBeTruthy();
+    expect(screen.getByText(/it is in the PGDAS/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
     await screen.findByText("Enter the credit rate (above 0 and up to 100) to use CSOSN 101.");
     expect(mocks.update).not.toHaveBeenCalled();
@@ -236,6 +235,19 @@ describe("NfeSettingsForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalled());
     expect(mocks.update.mock.calls[0][1]).toMatchObject({ defaultCsosn: "500" });
-    expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("pCredSN");
+    // Empty field: null clears the rate on the API.
+    expect(mocks.update.mock.calls[0][1]).toMatchObject({ pCredSN: null });
+  });
+
+  it("shows the credit rate with CSOSN 102 (optional) and sends it when filled", async () => {
+    mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [] }));
+    mocks.update.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [], pCredSN: 1.8 }));
+    renderForm();
+    await screen.findByText("All set: the company can issue NF-e.");
+    const rate = screen.getByLabelText(/Simples ICMS credit rate/) as HTMLInputElement;
+    expect(screen.getByText(/Used when the note has an item with CSOSN 101/)).toBeTruthy();
+    fireEvent.change(rate, { target: { value: "1,8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("c1", expect.objectContaining({ defaultCsosn: "102", pCredSN: 1.8 })));
   });
 });

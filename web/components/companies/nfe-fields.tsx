@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { ieExample } from "@/lib/nfe-form";
 import type { NfeCsosn } from "@/lib/nfe";
 
-export interface NfeFieldValues { stateRegistration: string; series: string; nfceSeries: string; natOp: string; csosn: NfeCsosn; /** Simples credit rate (%), as typed; only used with CSOSN 101. */ pCredSN: string }
+export interface NfeFieldValues { stateRegistration: string; series: string; nfceSeries: string; natOp: string; csosn: NfeCsosn; /** Simples credit rate (%), as typed; used by items with CSOSN 101 (mandatory when that is the default). */ pCredSN: string }
 
 /** What a new company starts with: the same defaults the API uses when nothing is sent. */
 export const NFE_FIELD_DEFAULTS: NfeFieldValues = { stateRegistration: "", series: "1", nfceSeries: "1", natOp: "Venda de mercadoria", csosn: "102", pCredSN: "" };
@@ -67,8 +67,8 @@ export function NfeFields({ values, onChange, uf = "", disabled, nfce = false, s
           )}
         </Field>
       )}
-      {showCsosn && values.csosn === "101" && (
-        <Field label={t("pCredSN")} hint={t("pCredSNHint")} error={pCredError} required>
+      {showCsosn && (
+        <Field label={t("pCredSN")} hint={t("pCredSNHint")} error={pCredError} required={values.csosn === "101"} optionalLabel={values.csosn === "101" ? undefined : t("optional")}>
           {(control) => <Input {...control} inputMode="decimal" autoComplete="off" placeholder="2,50" value={values.pCredSN} disabled={disabled} onChange={(event) => onChange({ pCredSN: event.target.value.replace(/[^\d.,]/g, "").slice(0, 6) })} />}
         </Field>
       )}

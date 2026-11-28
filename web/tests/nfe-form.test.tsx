@@ -224,6 +224,30 @@ describe("NF-e form: schedule and repeat", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
+  it("an item with CSOSN 101 asks for its own credit rate, sends it, and shows the API error on that field", async () => {
+    const form = filled();
+    form.items = [{ ...form.items[0], csosn: "101" }];
+    form.payments = [{ tPag: "17", amount: "20,00" }];
+    renderForm(form);
+    const rate = screen.getByLabelText(/Simples credit \(%\)/) as HTMLInputElement;
+    fireEvent.change(rate, { target: { value: "2,5" } });
+    expect(toCreateInput({ ...form, items: [{ ...form.items[0], pCredSN: "2,5" }] }).items[0].tax).toEqual({ csosn: "101", pCredSN: 2.5 });
+    // Nothing typed: only the CSOSN goes, the API uses the company rate.
+    expect(toCreateInput(form).items[0].tax).toEqual({ csosn: "101" });
+    mocks.validate.mockRejectedValue(new ApiError(422, "x", "ERROR_NFE_VALIDATION_FAILED", undefined, [{ field: "items[0].tax.pCredSN", code: "ERROR_PCRED_SN_REQUIRED", message: "x" }]));
+    fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+    await waitFor(() => expect(mocks.validate).toHaveBeenCalled());
+    expect(mocks.validate.mock.calls[0][0].items[0].tax).toEqual({ csosn: "101", pCredSN: 2.5 });
+    const message = await screen.findByText(messages.ApiErrors.pcred_sn_required);
+    expect(message.closest("fieldset")).toBeTruthy();
+    expect(screen.queryByText(/items\[0\]\.tax\.pCredSN:/)).toBeNull();
+  });
+
+  it("an item without CSOSN 101 has no credit rate field", () => {
+    renderForm();
+    expect(screen.queryByLabelText(/Simples credit \(%\)/)).toBeNull();
+  });
+
   it("fixing a rejected note has no scheduling", () => {
     renderForm(filled(), "n1");
     expect(screen.queryByLabelText("Schedule for a date")).toBeNull();

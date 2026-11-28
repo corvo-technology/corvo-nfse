@@ -78,11 +78,12 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (saving) return;
-    if (values.csosn === "101" && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
+    const hasRate = values.pCredSN.trim() !== "";
+    if ((values.csosn === "101" || hasRate) && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
     setPCredError(null);
     setSaving(true); setSaved(false); setError(null); setIeError(null); setWarning(null);
     try {
-      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, ...(values.csosn === "101" ? { pCredSN: pCred } : {}) });
+      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null });
       fill(result);
       setWarning(result.registrationWarning ?? null);
       setSaved(true);
