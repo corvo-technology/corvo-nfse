@@ -254,7 +254,11 @@ export class InvoiceController {
       'With `type: "nfe"` or `"nfce"` (needs nfe.documents.issue) it previews the taxes of goods for a company of the Simples Nacional: send `companyId` and `items[]` {ncm, cfop, quantity, unitPrice, origin?, tax? {csosn, pCredSN?, ...}}. Per item it returns the approximate taxes (Lei 12.741/2012, IBPT table of the UF of the issuer: `approximateTaxes`, `vTotTrib`), the Simples credit of CSOSN 101 (`icmsSn.pCredSN`, `vCredICMSSN`) and the IBS/CBS group (`ibsCbs`, null while the NF-e does not require it), plus the totals. An NCM missing in the table gives a warning and no `vTotTrib`: a rate is never guessed. The emission fills the same values. ' +
       'No credit, number or document is reserved.',
   })
-  @ApiExtraModels(InvoiceCalculationResponseDto, ProductCalculationResponseDto)
+  @ApiExtraModels(
+    InvoiceCalculationResponseDto,
+    ProductCalculateRequestDto,
+    ProductCalculationResponseDto,
+  )
   @ApiBody({
     schema: {
       oneOf: [

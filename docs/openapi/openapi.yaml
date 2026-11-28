@@ -5749,7 +5749,7 @@ paths:
             schema:
               oneOf:
                 - $ref: '#/components/schemas/CreateInvoice'
-                - $ref: '#/components/schemas/ProductCalculateRequestDto'
+                - $ref: '#/components/schemas/ProductCalculateRequest'
         required: true
       responses:
         '200':
@@ -7854,6 +7854,104 @@ components:
           $ref: '#/components/schemas/TaxAmount'
         iss:
           $ref: '#/components/schemas/TaxAmount'
+      type: object
+    CalculateItem:
+      properties:
+        cest:
+          example: '2806400'
+          nullable: true
+          pattern: ^\d{7}$
+          type: string
+        cfop:
+          description: CFOP, 4 digits.
+          example: '5102'
+          maxLength: 20
+          type: string
+        code:
+          example: SKU1
+          maxLength: 60
+          minLength: 1
+          type: string
+        description:
+          maxLength: 120
+          minLength: 1
+          type: string
+        discount:
+          description: Up to 2 decimals.
+          minimum: 0
+          type: number
+        freight:
+          description: Up to 2 decimals.
+          minimum: 0
+          type: number
+        gtin:
+          description: GTIN, or leave out for "SEM GTIN".
+          nullable: true
+          pattern: ^(\d{8}|\d{12}|\d{13}|\d{14})$
+          type: string
+        insurance:
+          description: Up to 2 decimals.
+          minimum: 0
+          type: number
+        ncm:
+          description: NCM, 8 digits.
+          example: '61091000'
+          maxLength: 20
+          type: string
+        origin:
+          description: >-
+            Origin of the goods (`orig`). Same as `tax.origin`, which wins when both are sent; left
+            out, the one of the company settings.
+          maximum: 8
+          minimum: 0
+          type: number
+        other:
+          description: Up to 2 decimals.
+          minimum: 0
+          type: number
+        quantity:
+          description: Up to 4 decimals.
+          example: 2
+          maximum: 99999999999
+          minimum: 0.0001
+          type: number
+        tax:
+          allOf:
+            - $ref: '#/components/schemas/NfeItemTax'
+          description: Left out, the Simples defaults of the company apply (ICMSSN102, PIS/COFINS CST 49).
+        unit:
+          example: UN
+          maxLength: 6
+          minLength: 1
+          type: string
+        unitPrice:
+          description: Up to 10 decimals.
+          example: 10
+          maximum: 99999999999
+          minimum: 0
+          type: number
+        vTotTrib:
+          description: >-
+            Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
+            out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
+            wins.
+          minimum: 0
+          type: number
+      required:
+        - ncm
+        - cfop
+        - quantity
+        - unitPrice
+      type: object
+    CalculateRecipient:
+      properties:
+        state:
+          description: >-
+            UF of the recipient. Accepted so the same body as the emission works; the approximate
+            taxes use the UF of the issuer.
+          example: SP
+          pattern: ^[A-Za-z]{2}$
+          type: string
       type: object
     CalculationMetadata:
       properties:
@@ -12274,6 +12372,29 @@ components:
         - city
         - state
         - zip
+      type: object
+    ProductCalculateRequest:
+      properties:
+        companyId:
+          format: uuid
+          type: string
+        items:
+          items:
+            $ref: '#/components/schemas/CalculateItem'
+          maxItems: 990
+          minItems: 1
+          type: array
+        recipient:
+          $ref: '#/components/schemas/CalculateRecipient'
+        type:
+          enum:
+            - nfe
+            - nfce
+          type: string
+      required:
+        - companyId
+        - items
+        - type
       type: object
     PurchasePreview:
       properties:
