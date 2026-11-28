@@ -31,7 +31,10 @@ export class MemoryRedis {
     return Promise.resolve('OK');
   };
   del = (...keys: string[]) => {
-    keys.forEach((k) => this.values.delete(k));
+    keys.forEach((k) => {
+      this.values.delete(k);
+      this.sets.delete(k);
+    });
     return Promise.resolve(keys.length);
   };
   sadd = (key: string, member: string) => {
@@ -40,6 +43,7 @@ export class MemoryRedis {
     this.sets.set(key, set);
     return Promise.resolve(1);
   };
+  scard = (key: string) => Promise.resolve(this.sets.get(key)?.size ?? 0);
   smembers = (key: string) => Promise.resolve([...(this.sets.get(key) ?? [])]);
   multi = () => {
     const queued: Array<() => Promise<unknown>> = [];

@@ -179,6 +179,10 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
       repo.claimBatch(now, 10, new Date(now.getTime() + 60_000)),
     );
     expect(claimed.map((m) => m.dedupeKey)).toContain('fair-b-0');
+    // Take what is left of this test, so it does not take the place of the next test's messages.
+    await runAsSystem('outbox-relay', () =>
+      repo.claimBatch(now, 100, new Date(now.getTime() + 60_000)),
+    );
   });
 
   it('two concurrent claimers never receive the same message', async () => {
