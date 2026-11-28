@@ -459,9 +459,6 @@ export class InvoicePdfQuery {
   layout?: 'a4' | '80mm';
 }
 
-/** `GET /v1/invoices/external/{externalId}` takes no query: the empty class makes the pipe refuse any. */
-export class ExternalIdLookupQuery {}
-
 export class ExternalIdParam {
   @IsString()
   @MinLength(1)

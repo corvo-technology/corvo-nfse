@@ -27,6 +27,7 @@ import {
   StreamableFile,
   UnauthorizedException,
   NotFoundException,
+  BadRequestException,
   ConflictException,
   Optional,
 } from '@nestjs/common';
@@ -76,10 +77,26 @@ import {
   GetDownloadUrlDto,
   InvoicePdfQuery,
   ListInvoicesQuery,
-  ExternalIdLookupQuery,
   ExternalIdParam,
   RequestInvoiceEmailDto,
 } from './invoice.dto';
+
+/** `GET /v1/invoices/external/{externalId}` takes no query parameter: any one is a 400, like an unknown field elsewhere. */
+function rejectQuery(query: Record<string, unknown>): void {
+  const names = Object.keys(query);
+  if (names.length === 0) return;
+  throw new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    code: 'validation_error',
+    message: 'Request validation failed',
+    details: names.map((field) => ({
+      field,
+      code: 'unknown_field',
+      message: `${field} is not a parameter of this route`,
+    })),
+  });
+}
 
 /** `options.type` SCHEDULE or RECURRING: the request creates a schedule instead of a note. */
 function isScheduling(options: unknown): boolean {
@@ -337,9 +354,10 @@ export class InvoiceController {
   })
   async findByExternalId(
     @Param() params: ExternalIdParam,
-    @Query() _query: ExternalIdLookupQuery,
+    @Query() query: Record<string, unknown>,
     @Req() req: RequestWithAuthContext,
   ) {
+    rejectQuery(query);
     const call = this.callOf(req);
     const matches: Array<{
       id: string;
