@@ -19,7 +19,7 @@ export interface XsdJobResult {
 }
 
 export interface XmllintPoolOptions {
-  /** Worker threads kept alive (started on demand). Default 2. */
+  /** Worker threads kept alive (started on demand). Default 1 (caps memory: each run holds up to 32 MiB of WebAssembly). */
   readonly size?: number;
   /** A job that takes longer than this kills its worker and fails. Default 15 s. */
   readonly timeoutMs?: number;
@@ -129,7 +129,7 @@ export class XmllintPool {
   private closed = false;
 
   constructor(options: XmllintPoolOptions = {}) {
-    this.size = Math.max(1, options.size ?? 2);
+    this.size = Math.max(1, options.size ?? 1);
     this.timeoutMs = options.timeoutMs ?? 15_000;
     this.maxJobsPerWorker = options.maxJobsPerWorker ?? 2000;
     this.maxQueue = options.maxQueue ?? 500;
