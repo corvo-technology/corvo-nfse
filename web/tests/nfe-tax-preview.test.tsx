@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NfeForm } from "@/components/nfe/nfe-form";
 import { TAX_PREVIEW_DELAY_MS } from "@/components/nfe/tax-preview";
 import { emptyForm } from "@/lib/nfe-form";
+import { ApiError } from "@/lib/api";
 import type { Company } from "@/lib/types";
 import messages from "@/messages/en.json";
 
@@ -21,9 +22,9 @@ const filled = () => {
   return form;
 };
 const answer = {
-  items: [{ nItem: 1, vProd: "20.00", icmsSn: { csosn: "101", pCredSN: "2.5", vCredICMSSN: "0.50" }, approximateTaxes: { federal: "3.10", state: 3.6, municipal: "0.00", total: "6.70", percent: "33.5", source: "IBPT", version: "26.2.A" }, ibsCbs: null, warnings: ["NCM sem alíquota própria"] }],
-  totals: { vProd: "20.00", vTotTrib: "6.70", vCredICMSSN: "0.50", ibsCbs: null },
-  warnings: ["Prévia: a nota calcula ao emitir"],
+  items: [{ nItem: 1, vProd: "20.00", vTotTrib: "6.70", icmsSn: { csosn: "101", pCredSN: "2.5000", vCredICMSSN: "0.50" }, approximateTaxes: { federal: "3.10", state: 3.6, municipal: "0.00", total: "6.70", percent: "33.5", source: "IBPT", version: "26.2.A" }, ibsCbs: null, warnings: [{ code: "SOME_NEW_CODE", message: "NCM sem alíquota própria" }] }],
+  totals: { vProd: "20.00", vTotTrib: "6.70", vTotTribPercent: "33.50", vCredICMSSN: "0.50", ibsCbs: null },
+  warnings: [{ code: "IBPT_TABLE_EXPIRED", message: "expired (api text)" }, { code: "IBS_CBS_NOT_SUPPORTED", message: "ibs (api text)" }, "Prévia: a nota calcula ao emitir"],
 };
 const renderForm = (initial = filled()) => render(<NextIntlClientProvider locale="en" messages={messages}><NfeForm companies={companies} initial={initial} /></NextIntlClientProvider>);
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -47,6 +48,11 @@ describe("NF-e tax preview", () => {
     expect(card.textContent).toContain("R$0.50");
     expect(card.textContent).toContain("NCM sem alíquota própria");
     expect(card.textContent).toContain("Prévia: a nota calcula ao emitir");
+    // Warnings are objects: a known code gets the friendly text, an unknown one keeps the API's message.
+    expect(card.textContent).toContain("The IBPT table has expired; the rates of the last version were used.");
+    expect(card.textContent).toContain("The IBS/CBS group is required on this date");
+    expect(card.textContent).not.toContain("expired (api text)");
+    expect(card.textContent).toContain("(33.5% of the value)");
     expect(mocks.calculate).toHaveBeenCalledTimes(1);
     expect(mocks.calculate.mock.calls[0][0]).toMatchObject({ type: "nfe", companyId: "c1", items: [{ ncm: "61091000", cfop: "5102", quantity: 2, unitPrice: 10, tax: { csosn: "101" } }] });
     expect(mocks.calculate.mock.calls[0][0]).not.toHaveProperty("recipient");
@@ -79,5 +85,39 @@ describe("NF-e tax preview", () => {
     await wait(TAX_PREVIEW_DELAY_MS);
     expect(screen.getByText("Could not calculate right now; the note calculates when issued.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Issue NF-e" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("without the IBPT table says it is not loaded yet, once", async () => {
+    mocks.calculate.mockResolvedValue({ ...answer, items: [{ ...answer.items[0], approximateTaxes: null, warnings: [{ code: "IBPT_TABLE_UNAVAILABLE", message: "x" }] }], totals: { ...answer.totals, vTotTrib: null, vTotTribPercent: null }, warnings: [] });
+    renderForm();
+    await wait(TAX_PREVIEW_DELAY_MS);
+    const text = screen.getByTestId("tax-preview").textContent ?? "";
+    expect(text).toContain("The IBPT table is not loaded yet");
+    expect(text).not.toContain("There is no IBPT table for the company's state");
+  });
+
+  it("shows the friendly text of the item warning for an NCM that is not in the table", async () => {
+    mocks.calculate.mockResolvedValue({ ...answer, items: [{ ...answer.items[0], approximateTaxes: null, warnings: [{ code: "IBPT_NCM_NOT_FOUND", message: "x" }] }], warnings: [] });
+    renderForm();
+    await wait(TAX_PREVIEW_DELAY_MS);
+    expect(screen.getByTestId("tax-preview").textContent).toContain("This NCM is not in the IBPT table");
+  });
+
+  it.each([
+    ["PRODUCT_REGIME_UNSUPPORTED", "The product tax calculation is only for Simples Nacional or MEI companies."],
+    ["COMPANY_NFE_INCOMPLETE", "Complete the company registration"],
+    ["ICMS_500_INCOMPLETE", "For CSOSN 500, send vBCSTRet, pST and vICMSSTRet together."],
+  ])("maps the error %s to a friendly text", async (code, expected) => {
+    mocks.calculate.mockRejectedValue(new ApiError(422, "x", code));
+    renderForm();
+    await wait(TAX_PREVIEW_DELAY_MS);
+    expect(screen.getByTestId("tax-preview").textContent).toContain(expected);
+  });
+
+  it("maps the required pCredSN from the details of a 422", async () => {
+    mocks.calculate.mockRejectedValue(new ApiError(422, "x", "ERROR_NFE_VALIDATION_FAILED", undefined, [{ field: "items[0].tax.pCredSN", code: "ERROR_PCRED_SN_REQUIRED", message: "x" }]));
+    renderForm();
+    await wait(TAX_PREVIEW_DELAY_MS);
+    expect(screen.getByTestId("tax-preview").textContent).toContain("CSOSN 101 needs the credit rate (pCredSN)");
   });
 });

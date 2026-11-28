@@ -79,9 +79,11 @@ const withKey = (data: unknown, idempotencyKey: string, method = "POST"): Reques
 
 /** Money as the API sends it: a number or a text like "12.50". */
 type Money = string | number;
+/** A warning of the preview: the API sends `{code, message}`; a plain text is accepted too. */
+export type TaxPreviewWarning = { code: string; message: string } | string;
 export interface TaxPreviewApproximate { federal: Money; state: Money; municipal: Money; total: Money; percent: Money; source: string; version: string }
-export interface TaxPreviewItem { nItem: number; vProd: Money; icmsSn: { csosn: string; pCredSN?: Money | null; vCredICMSSN?: Money | null }; approximateTaxes: TaxPreviewApproximate | null; ibsCbs: Record<string, unknown> | null; warnings: string[] }
-export interface TaxPreview { items: TaxPreviewItem[]; totals: { vProd: Money; vTotTrib?: Money | null; vCredICMSSN?: Money | null; ibsCbs?: Record<string, unknown> | null }; warnings: string[] }
+export interface TaxPreviewItem { nItem: number; vProd: Money; icmsSn: { csosn: string; pCredSN?: Money | null; vCredICMSSN?: Money | null }; approximateTaxes: TaxPreviewApproximate | null; ibsCbs: Record<string, unknown> | null; vTotTrib?: Money | null; warnings: TaxPreviewWarning[] }
+export interface TaxPreview { items: TaxPreviewItem[]; totals: { vProd: Money; vTotTrib?: Money | null; vTotTribPercent?: Money | null; vCredICMSSN?: Money | null; ibsCbs?: Record<string, unknown> | null }; warnings: TaxPreviewWarning[] }
 /** The tax preview of a NF-e or NFC-e: nothing is numbered, sent or charged. */
 export const calculateNfeTaxes = async (input: { type: NfeKind; companyId: string; items: NfeItemInput[]; recipient?: NfeRecipient | NfceRecipientInput }, signal?: AbortSignal) => unwrap(await request<Envelope<TaxPreview>>("/invoices/calculate", { ...body(input), signal }));
 

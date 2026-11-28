@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type NfeRecipient, type NfceRecipientInput, type TaxPreview } from "@/lib/nfe";
+import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type NfeRecipient, type NfceRecipientInput, type TaxPreview, type TaxPreviewWarning } from "@/lib/nfe";
+import { apiErrorMessage, errorCodeKey } from "@/lib/api-errors";
 import { Card } from "@/components/ui/card";
 
 /** Wait this long after the last change before asking the API (the person is still typing). */
@@ -20,7 +21,10 @@ const filled = (value: string | undefined) => (value ?? "").trim() !== "";
 /** Only a note that could be issued is worth a calculation: no half-typed NCM or empty price. */
 const itemReady = (item: NfeItemInput) => filled(item.description) && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0;
 
-type Answer = { payload: string } & ({ status: "error" } | { status: "ready"; data: TaxPreview });
+type Answer = { payload: string } & ({ status: "error"; cause: unknown } | { status: "ready"; data: TaxPreview });
+
+/** The warning as `{code, message}`: a plain text has no code. */
+const warningParts = (warning: TaxPreviewWarning) => (typeof warning === "string" ? { code: "", message: warning } : { code: warning.code ?? "", message: warning.message ?? "" });
 
 const num = (value: unknown): number | null => {
   if (value === null || value === undefined || value === "") return null;
@@ -32,6 +36,7 @@ const num = (value: unknown): number | null => {
 export function TaxPreviewCard({ type, companyId, items, recipient }: TaxPreviewCardProps) {
   const t = useTranslations("Nfe.form.taxPreview");
   const locale = useLocale();
+  const te = useTranslations("ApiErrors");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const money = (value: unknown) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(num(value) ?? 0);
   const percent = (value: unknown) => `${new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { maximumFractionDigits: 2 }).format(num(value) ?? 0)}%`;
@@ -46,7 +51,7 @@ export function TaxPreviewCard({ type, companyId, items, recipient }: TaxPreview
     const timer = setTimeout(() => {
       calculateNfeTaxes(JSON.parse(payload), abort.signal)
         .then((data) => { if (!abort.signal.aborted) setAnswer({ payload, status: "ready", data }); })
-        .catch(() => { if (!abort.signal.aborted) setAnswer({ payload, status: "error" }); });
+        .catch((error) => { if (!abort.signal.aborted) setAnswer({ payload, status: "error", cause: error }); });
     }, TAX_PREVIEW_DELAY_MS);
     return () => { clearTimeout(timer); abort.abort(); };
   }, [payload]);
@@ -61,8 +66,8 @@ export function TaxPreviewCard({ type, companyId, items, recipient }: TaxPreview
       </div>
       {state.status === "idle" && <p className="text-sm text-text-3">{t("empty")}</p>}
       {state.status === "loading" && <p role="status" className="text-sm text-text-3">{t("loading")}</p>}
-      {state.status === "error" && <p role="status" className="banner banner-warn">{t("error")}</p>}
-      {state.status === "ready" && <Result data={state.data} items={items} money={money} percent={percent} />}
+      {state.status === "error" && <p role="status" className="banner banner-warn">{apiErrorMessage(state.cause, (key) => te.has(key), (key) => te(key), t("error"))}</p>}
+      {state.status === "ready" && <Result te={te} data={state.data} items={items} money={money} percent={percent} />}
     </Card>
   );
 }
@@ -73,11 +78,18 @@ function ibsCbsRows(value: Record<string, unknown> | null | undefined): [string,
   return Object.entries(value).filter(([, v]) => ["string", "number"].includes(typeof v)).map(([k, v]) => [k, String(v)]);
 }
 
-function Result({ data, items, money, percent }: { data: TaxPreview; items: NfeItemInput[]; money: (v: unknown) => string; percent: (v: unknown) => string }) {
+function Result({ te, data, items, money, percent }: { te: ReturnType<typeof useTranslations>; data: TaxPreview; items: NfeItemInput[]; money: (v: unknown) => string; percent: (v: unknown) => string }) {
   const t = useTranslations("Nfe.form.taxPreview");
   const totalCredit = num(data.totals.vCredICMSSN);
   const totalApprox = num(data.totals.vTotTrib);
   const totalIbs = ibsCbsRows(data.totals.ibsCbs);
+  const totalPercent = num(data.totals.vTotTribPercent);
+  /** A friendly text by code (in the person's language); an unknown code keeps the API's own message. */
+  const warningText = (warning: TaxPreviewWarning) => {
+    const { code, message } = warningParts(warning);
+    const key = code ? errorCodeKey(code) : "";
+    return key && te.has(key) ? te(key) : message || code;
+  };
   return (
     <div className="flex flex-col gap-4">
       {data.items.map((item, index) => {
@@ -94,26 +106,26 @@ function Result({ data, items, money, percent }: { data: TaxPreview; items: NfeI
                 <p className="text-[12.5px] text-text-3">{t("federal")} {money(approx.federal)} · {t("state")} {money(approx.state)} · {t("municipal")} {money(approx.municipal)}</p>
                 <p className="text-[12.5px] text-text-3">{t("source", { source: approx.source, version: approx.version })}</p>
               </div>
-            ) : <p className="text-[12.5px] text-text-3">{t("noApprox")}</p>}
+            ) : <p className="text-[12.5px] text-text-3">{item.warnings.some((w) => warningParts(w).code === "IBPT_TABLE_UNAVAILABLE") ? t("ibptUnavailable") : t("noApprox")}</p>}
             {credit !== null && credit > 0 && (
               <p className="text-text-2">{t("credit", { csosn: item.icmsSn.csosn })}: <strong className="font-mono">{money(credit)}</strong>{num(item.icmsSn.pCredSN) !== null && <span className="text-text-3"> ({t("creditRate", { rate: num(item.icmsSn.pCredSN) ?? 0 })})</span>}</p>
             )}
             {ibs.length > 0 && <p className="text-[12.5px] text-text-3">{t("ibsCbs")}: {ibs.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
-            {item.warnings.map((warning) => <p key={warning} role="note" className="text-[12.5px] text-warn">{warning}</p>)}
+            {item.warnings.filter((warning) => !(approx === null && warningParts(warning).code === "IBPT_TABLE_UNAVAILABLE")).map((warning, i) => <p key={`${warningParts(warning).code}-${i}`} role="note" className="text-[12.5px] text-warn">{warningText(warning)}</p>)}
           </section>
         );
       })}
       <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm text-text-2">
         <p className="font-medium">{t("totals")}</p>
         <p>{t("totalProducts")}: <span className="font-mono">{money(data.totals.vProd)}</span></p>
-        {totalApprox !== null && <p>{t("totalApprox")}: <span className="font-mono">{money(totalApprox)}</span></p>}
+        {totalApprox !== null && <p>{t("totalApprox")}: <span className="font-mono">{money(totalApprox)}</span>{totalPercent !== null && <span className="text-text-3"> ({t("percent", { percent: percent(totalPercent) })})</span>}</p>}
         {totalCredit !== null && totalCredit > 0 && <p>{t("totalCredit")}: <span className="font-mono">{money(totalCredit)}</span></p>}
         {totalIbs.length > 0 && <p className="text-[12.5px] text-text-3">{t("ibsCbs")}: {totalIbs.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
       </div>
       {data.warnings.length > 0 && (
         <div role="note" className="banner banner-warn flex flex-col gap-1">
           <p className="font-medium">{t("warnings")}</p>
-          {data.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+          {data.warnings.map((warning, i) => <p key={`${warningParts(warning).code}-${i}`}>{warningText(warning)}</p>)}
         </div>
       )}
     </div>

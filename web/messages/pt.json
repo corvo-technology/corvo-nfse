@@ -4129,6 +4129,7 @@
         "total": "Total",
         "percent": "{percent} do valor",
         "source": "Fonte: {source}, versão {version}",
+        "ibptUnavailable": "Tabela IBPT ainda não carregada: o valor aproximado dos tributos não foi calculado.",
         "noApprox": "Sem valor aproximado para este item.",
         "credit": "Crédito de ICMS do Simples (CSOSN {csosn})",
         "creditRate": "Alíquota {rate}%",
