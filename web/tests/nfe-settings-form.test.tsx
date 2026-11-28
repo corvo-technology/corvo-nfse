@@ -209,4 +209,33 @@ describe("NfeSettingsForm", () => {
     await screen.findByText("NF-e data saved.");
     expect(screen.getByText("A inscrição estadual 110042490114 não está habilitada.")).toBeTruthy();
   });
+
+  it("CSOSN 101 asks for the Simples credit rate and does not save without it", async () => {
+    mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [] }));
+    renderForm();
+    await screen.findByText("All set: the company can issue NF-e.");
+    expect(screen.queryByLabelText(/Simples ICMS credit rate/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Default CSOSN of the items"), { target: { value: "101" } });
+    const rate = screen.getByLabelText(/Simples ICMS credit rate/) as HTMLInputElement;
+    expect(screen.getByText(/It is in the PGDAS/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await screen.findByText("Enter the credit rate (above 0 and up to 100) to use CSOSN 101.");
+    expect(mocks.update).not.toHaveBeenCalled();
+    mocks.update.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [], defaultCsosn: "101", pCredSN: 2.5 }));
+    fireEvent.change(rate, { target: { value: "2,5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("c1", expect.objectContaining({ defaultCsosn: "101", pCredSN: 2.5 })));
+  });
+
+  it("offers CSOSN 500 and sends no credit rate with it", async () => {
+    mocks.get.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [] }));
+    mocks.update.mockResolvedValue(settings({ stateRegistration: "110042490114", crt: 1, missing: [], defaultCsosn: "500" }));
+    renderForm();
+    await screen.findByText("All set: the company can issue NF-e.");
+    fireEvent.change(screen.getByLabelText("Default CSOSN of the items"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save NF-e data" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    expect(mocks.update.mock.calls[0][1]).toMatchObject({ defaultCsosn: "500" });
+    expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("pCredSN");
+  });
 });

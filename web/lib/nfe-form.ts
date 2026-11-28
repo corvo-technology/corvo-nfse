@@ -1,9 +1,9 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency } from "./masks";
-import type { NfeCreateInput, NfeDocument, NfeItemInput } from "./nfe";
+import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeItemInput } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | "102" | "400"; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;
@@ -101,7 +101,7 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
   return {
     companyId: doc.companyId, natOp: doc.natOp,
     recipient,
-    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: item.tax?.csosn === "400" ? "400" : item.tax?.csosn === "102" ? "102" : "" })),
+    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "" })),
     payments: paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) })),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,

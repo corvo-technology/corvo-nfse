@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { emptyItem, lineTotal, maskNcm, type NfeItemForm } from "@/lib/nfe-form";
+import { NFE_CSOSNS } from "@/lib/nfe";
 import { maskCurrency } from "@/lib/masks";
 import Link from "next/link";
 import { toItemFields, useProducts, type SavedProduct } from "@/lib/nfe-products";
@@ -67,8 +68,7 @@ export function NfeItemsEditor({ companyId, items, onChange, errors, defaultCsos
               {(c) => (
                 <Select {...c} value={item.csosn} onChange={(e) => set(index, { csosn: e.target.value as NfeItemForm["csosn"] })}>
                   <option value="">{defaultCsosn ? t("csosnDefaultWith", { csosn: defaultCsosn }) : t("csosnDefault")}</option>
-                  <option value="102">102</option>
-                  <option value="400">400</option>
+                  {NFE_CSOSNS.map((csosn) => <option key={csosn} value={csosn}>{csosn}</option>)}
                 </Select>
               )}
             </Field>

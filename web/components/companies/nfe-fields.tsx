@@ -5,11 +5,12 @@ import { useTranslations } from "next-intl";
 import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ieExample } from "@/lib/nfe-form";
+import type { NfeCsosn } from "@/lib/nfe";
 
-export interface NfeFieldValues { stateRegistration: string; series: string; nfceSeries: string; natOp: string; csosn: "102" | "400" }
+export interface NfeFieldValues { stateRegistration: string; series: string; nfceSeries: string; natOp: string; csosn: NfeCsosn; /** Simples credit rate (%), as typed; only used with CSOSN 101. */ pCredSN: string }
 
 /** What a new company starts with: the same defaults the API uses when nothing is sent. */
-export const NFE_FIELD_DEFAULTS: NfeFieldValues = { stateRegistration: "", series: "1", nfceSeries: "1", natOp: "Venda de mercadoria", csosn: "102" };
+export const NFE_FIELD_DEFAULTS: NfeFieldValues = { stateRegistration: "", series: "1", nfceSeries: "1", natOp: "Venda de mercadoria", csosn: "102", pCredSN: "" };
 
 /** Series are small whole numbers: digits only, no spinner arrows of a number input. */
 const digits = (value: string) => value.replace(/\D/g, "").slice(0, 3);
@@ -25,6 +26,8 @@ interface NfeFieldsProps {
   /** The CSOSN only exists for Simples Nacional and MEI. */
   showCsosn?: boolean;
   ieError?: string;
+  /** The credit rate is mandatory with CSOSN 101: the form shows this when it is empty or wrong. */
+  pCredError?: string;
   /** The IE is asked but not required (a company that is still being created). */
   ieOptionalLabel?: string;
   ieHint?: string;
@@ -33,7 +36,7 @@ interface NfeFieldsProps {
 }
 
 /** The fields of the NF-e/NFC-e data, shared by the company page and the creation flow. Render them inside a two-column grid. */
-export function NfeFields({ values, onChange, uf = "", disabled, nfce = false, showCsosn = true, ieError, ieOptionalLabel, ieHint, afterIe }: NfeFieldsProps) {
+export function NfeFields({ values, onChange, uf = "", disabled, nfce = false, showCsosn = true, ieError, pCredError, ieOptionalLabel, ieHint, afterIe }: NfeFieldsProps) {
   const t = useTranslations("Nfe.settings");
   return (
     <>
@@ -55,11 +58,18 @@ export function NfeFields({ values, onChange, uf = "", disabled, nfce = false, s
       {showCsosn && (
         <Field label={t("csosn")} hint={t("csosnHint")}>
           {(control) => (
-            <Select {...control} value={values.csosn} disabled={disabled} onChange={(event) => onChange({ csosn: event.target.value as "102" | "400" })}>
+            <Select {...control} value={values.csosn} disabled={disabled} onChange={(event) => onChange({ csosn: event.target.value as NfeCsosn })}>
               <option value="102">{t("csosn102")}</option>
+              <option value="101">{t("csosn101")}</option>
               <option value="400">{t("csosn400")}</option>
+              <option value="500">{t("csosn500")}</option>
             </Select>
           )}
+        </Field>
+      )}
+      {showCsosn && values.csosn === "101" && (
+        <Field label={t("pCredSN")} hint={t("pCredSNHint")} error={pCredError} required>
+          {(control) => <Input {...control} inputMode="decimal" autoComplete="off" placeholder="2,50" value={values.pCredSN} disabled={disabled} onChange={(event) => onChange({ pCredSN: event.target.value.replace(/[^\d.,]/g, "").slice(0, 6) })} />}
         </Field>
       )}
     </>

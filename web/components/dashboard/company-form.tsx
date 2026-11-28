@@ -274,7 +274,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
           if (!ie) outcome = "needs_ie";
           else {
             try {
-              await updateNfeSettings(result.id, { stateRegistration: ie, defaultSeries: Number(nfeValues.series || 1), nfceDefaultSeries: Number(nfeValues.nfceSeries || 1), defaultNatOp: nfeValues.natOp.trim() || undefined, defaultCsosn: nfeValues.csosn });
+              await updateNfeSettings(result.id, { stateRegistration: ie, defaultSeries: Number(nfeValues.series || 1), nfceDefaultSeries: Number(nfeValues.nfceSeries || 1), defaultNatOp: nfeValues.natOp.trim() || undefined, defaultCsosn: nfeValues.csosn, ...(nfeValues.csosn === "101" && Number(nfeValues.pCredSN.replace(",", ".")) > 0 ? { pCredSN: Number(nfeValues.pCredSN.replace(",", ".")) } : {}) });
               outcome = "saved";
             } catch { outcome = "failed"; }
           }

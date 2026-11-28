@@ -13,6 +13,7 @@ import { issueErrors, paidPreview, PAYMENT_MEANS, toMoneyText, totalsPreview, ty
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { TaxPreviewCard } from "@/components/nfe/tax-preview";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,8 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
         <NfeItemsEditor companyId={form.companyId} items={form.items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} />
         <p className="text-right text-sm text-text-2">{tf("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
+
+      <TaxPreviewCard type="nfce" companyId={form.companyId} items={toNfceInput(form).items} />
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{tf("payments.title")}</h2>

@@ -13,6 +13,7 @@ import { emptyPayment, ieExample, issueErrors, paidPreview, PAYMENT_MEANS, sugge
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { TaxPreviewCard } from "@/components/nfe/tax-preview";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { ISSUE_NOW, NfeScheduleOptions, type NfeWhen } from "@/components/nfe/nfe-schedule-options";
 import { customerToRecipient, useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
@@ -81,6 +82,9 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const err = (field: string) => errors[field];
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
   const total = totalsPreview(items);
+  // The preview asks with what would be sent; the recipient only when it is all there (the API refuses half an address).
+  const previewInput = toCreateInput({ ...form, items });
+  const previewRecipient = form.recipient.taxId.trim() !== "" && form.recipient.name.trim() !== "" && /^[A-Za-z]{2}$/.test(form.recipient.state.trim()) && /^\d{7}$/.test(form.recipient.cityCode) && form.recipient.street.trim() !== "" && form.recipient.number.trim() !== "" && form.recipient.district.trim() !== "" && form.recipient.zip.trim() !== "" && form.recipient.city.trim() !== "" && (form.recipient.indIeDest !== "1" || form.recipient.stateRegistration.trim() !== "") ? previewInput.recipient : undefined;
   const paid = paidPreview(form.payments, form.change);
   const translate = (code: string, fallback: string) => (te.has(code) ? te(code) : fallback);
 
@@ -174,6 +178,8 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} suggestedCfop={cfop} />
         <p className="text-right text-sm text-text-2">{t("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
+
+      <TaxPreviewCard type="nfe" companyId={form.companyId} items={previewInput.items} recipient={previewRecipient} />
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{t("payments.title")}</h2>
