@@ -98,7 +98,7 @@ function checkExternalIdLookup(
       : [
           {
             field: 'externalId',
-            code: 'invalid_value',
+            code: externalId.length < 1 ? 'too_short' : 'too_long',
             message: `externalId must have 1 to ${EXTERNAL_ID_MAX} characters`,
           },
         ]),
