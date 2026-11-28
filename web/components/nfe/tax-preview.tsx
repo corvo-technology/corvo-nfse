@@ -15,7 +15,7 @@ interface TaxCalculationInput {
   companyId: string;
   /** The items as they would be sent; the calculation is only offered when every one of them is complete. */
   items: NfeItemInput[];
-  recipient?: NfeRecipient | NfceRecipientInput;
+  recipient?: NfeRecipient | NfceRecipientInput | { indIeDest: 1 | 2 | 9 };
 }
 
 const filled = (value: string | undefined) => (value ?? "").trim() !== "";

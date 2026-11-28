@@ -112,6 +112,39 @@ describe('ProductCalculationService', () => {
     expect(result.totals.vCredICMSSN).toBe('0.25');
   });
 
+  describe('CSOSN 101 for a buyer that does not pay ICMS', () => {
+    const run = (type: 'nfe' | 'nfce', indIeDest?: number, csosn = '101') =>
+      new ProductCalculationService(
+        {
+          findById: jest.fn().mockResolvedValue({ addressState: 'SP' }),
+        } as unknown as CompanyService,
+        {
+          find: jest.fn().mockResolvedValue(settings({ pCredSN: '1.2500' })),
+        } as unknown as ICompanyNfeSettingsRepository,
+        new ProductFiscalService(fixtureIbptTable()),
+      ).calculate('t1', 'test', {
+        companyId: 'c1',
+        type,
+        ...(indIeDest ? { recipient: { indIeDest } } : {}),
+        items: [item({ tax: { csosn } })] as never,
+      });
+
+    it('warns on a NFC-e and on a NF-e to a non-contributor, never blocks', async () => {
+      for (const result of [await run('nfce'), await run('nfe', 9)]) {
+        expect(result.warnings).toEqual([
+          expect.objectContaining({ code: 'CSOSN_101_NON_CONTRIBUTOR' }),
+        ]);
+        expect(result.totals.vCredICMSSN).toBe('0.25');
+      }
+    });
+
+    it('does not warn for a contributor, an unknown recipient or another CSOSN', async () => {
+      expect((await run('nfe', 1)).warnings).toEqual([]);
+      expect((await run('nfe')).warnings).toEqual([]);
+      expect((await run('nfce', undefined, '102')).warnings).toEqual([]);
+    });
+  });
+
   it('tax.origin wins over origin', async () => {
     const result = await setup()([item({ origin: 1, tax: { origin: 0 } })]);
     expect(result.items[0].approximateTaxes?.federal).toBe('2.00');

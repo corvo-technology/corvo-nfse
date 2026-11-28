@@ -53,6 +53,15 @@ export class CalculateRecipientDto {
   @IsString()
   @Matches(/^[A-Za-z]{2}$/)
   state?: string;
+
+  @ApiPropertyOptional({
+    enum: [1, 2, 9],
+    description:
+      'Whether the recipient pays ICMS: 1 contributor, 2 exempt, 9 non-contributor. With CSOSN 101 and 9 the answer warns `CSOSN_101_NON_CONTRIBUTOR`.',
+  })
+  @IsOptional()
+  @NumericOption('indIeDest', [1, 2, 9])
+  indIeDest?: 1 | 2 | 9;
 }
 
 /**

@@ -114,6 +114,26 @@ describe('NF-e XML with the product fiscal engine', () => {
     expect(await valid(built)).toEqual({ ok: true });
   });
 
+  it('CSOSN 101: infCpl carries the mandatory credit sentence (CGSN 140/2018 art. 59), with the customer text and the IBPT line, valid XSD', async () => {
+    const built = xmlOf(
+      await nfeDraft(
+        { ...withItem({ tax: { csosn: '101' } }), additionalInfo: 'Pedido 77' },
+        '1.25',
+      ),
+    );
+    const { infCpl } = parse(built.xml).NFe.infNFe.infAdic ?? { infCpl: '' };
+    expect(infCpl).toBe(
+      'Pedido 77 PERMITE O APROVEITAMENTO DO CRÉDITO DE ICMS NO VALOR DE R$ 0,25; CORRESPONDENTE À ALÍQUOTA DE 1,25%, NOS TERMOS DO ART. 23 DA LEI COMPLEMENTAR Nº 123, DE 2006 Val Aprox Tributos R$ 5,60 (28,00%) Fonte: IBPT',
+    );
+    expect(infCpl.length).toBeLessThanOrEqual(5000);
+    expect(await valid(built)).toEqual({ ok: true });
+  });
+
+  it('CSOSN 102 has no credit sentence', async () => {
+    const built = xmlOf(await nfeDraft(SIMPLES_102));
+    expect(built.xml).not.toContain('PERMITE O APROVEITAMENTO');
+  });
+
   it('CSOSN 101 with the rate and the credit sent in the item', async () => {
     const built = xmlOf(
       await nfeDraft(

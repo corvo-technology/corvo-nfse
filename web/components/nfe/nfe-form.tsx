@@ -124,7 +124,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     finally { inFlight.current = false; setBusy(null); }
   }
 
-  const calculation = useTaxCalculation({ type: "nfe", companyId: form.companyId, items: previewInput.items, recipient: previewRecipient });
+  const calculation = useTaxCalculation({ type: "nfe", companyId: form.companyId, items: previewInput.items, recipient: previewRecipient ?? { indIeDest: previewInput.recipient.indIeDest } });
   // What is still missing is only told here: the API checks everything again when issuing.
   const r = form.recipient;
   const missing: string[] = [];

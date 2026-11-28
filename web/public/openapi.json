@@ -11062,6 +11062,15 @@
       },
       "CalculateRecipient": {
         "properties": {
+          "indIeDest": {
+            "description": "Whether the recipient pays ICMS: 1 contributor, 2 exempt, 9 non-contributor. With CSOSN 101 and 9 the answer warns `CSOSN_101_NON_CONTRIBUTOR`.",
+            "enum": [
+              1,
+              2,
+              9
+            ],
+            "type": "number"
+          },
           "state": {
             "description": "UF of the recipient. Accepted so the same body as the emission works; the approximate taxes use the UF of the issuer.",
             "example": "SP",

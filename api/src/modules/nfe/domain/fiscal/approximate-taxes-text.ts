@@ -58,3 +58,34 @@ export function approximateTaxesLine(
   const line = `Val Aprox Tributos R$ ${brl(totals.vTotTrib)} (${brl(totals.percent)}%)`;
   return totals.fromIbpt ? `${line} Fonte: IBPT` : line;
 }
+
+/** `1.2500` as `1,25`: up to 4 places, never fewer than 2. */
+const rate = (value: string): string =>
+  Number(value).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+
+/**
+ * The sentence the Resolução CGSN 140/2018 (art. 59) requires when a Simples Nacional note gives the
+ * ICMS credit (CSOSN 101): the value and the rate, under art. 23 of LC 123/2006. One sentence per
+ * rate when the items have different ones; null when no item gives a credit.
+ */
+export function simplesCreditLine(
+  items: readonly Pick<NfeDraftItem, 'calc' | 'tax'>[],
+): string | null {
+  const byRate = new Map<string, number>();
+  for (const { calc, tax } of items) {
+    if (tax.csosn !== '101' || !calc?.pCredSN || !calc.vCredICMSSN) continue;
+    const cents = toCents(calc.vCredICMSSN);
+    if (cents <= 0) continue;
+    byRate.set(calc.pCredSN, (byRate.get(calc.pCredSN) ?? 0) + cents);
+  }
+  if (byRate.size === 0) return null;
+  return [...byRate]
+    .map(
+      ([pCredSN, cents]) =>
+        `PERMITE O APROVEITAMENTO DO CRÉDITO DE ICMS NO VALOR DE R$ ${brl(centsToString(cents))}; CORRESPONDENTE À ALÍQUOTA DE ${rate(pCredSN)}%, NOS TERMOS DO ART. 23 DA LEI COMPLEMENTAR Nº 123, DE 2006`,
+    )
+    .join('. ');
+}

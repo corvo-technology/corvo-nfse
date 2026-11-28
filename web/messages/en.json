@@ -2182,6 +2182,8 @@
     "icms_500_incomplete": "For CSOSN 500, send vBCSTRet, pST and vICMSSTRet together.",
     "ibpt_table_unavailable": "There is no IBPT table for the company's state: the approximate taxes were not calculated.",
     "ibpt_ncm_not_found": "This NCM is not in the IBPT table: the approximate taxes were not calculated.",
+    "csosn_101_non_contributor": "The Simples credit (CSOSN 101) only applies to a buyer that pays ICMS; for a final consumer use CSOSN 102.",
+    "cfop_invalid": "The CFOP must have 4 digits.",
     "ibpt_table_expired": "The IBPT table has expired; the rates of the last version were used.",
     "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but Corvo does not calculate it for products yet.",
     "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",

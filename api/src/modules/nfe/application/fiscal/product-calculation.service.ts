@@ -22,6 +22,9 @@ import {
 /** What the preview takes: the items of the emission, with only what the tax needs required. */
 export interface ProductCalculationInput {
   companyId: string;
+  /** Which note the preview is for; the credit of CSOSN 101 only fits a NF-e to an ICMS contributor. */
+  type?: 'nfe' | 'nfce';
+  recipient?: { indIeDest?: number };
   items: (Pick<NfeItemInput, 'ncm' | 'cfop' | 'quantity' | 'unitPrice'> &
     Partial<NfeItemInput> & { origin?: number })[];
 }
@@ -67,11 +70,17 @@ export interface ProductCalculation {
  * The same NCM check as the emission and the dry-run, and the CFOP format (the destination is
  * unknown here, so only the 4 digits): a preview of a note that could never be issued is a 422.
  */
-async function itemFormatIssues(items: ProductCalculationInput['items']) {
+async function itemFormatIssues(
+  items: ProductCalculationInput['items'],
+  environment: ExecutionEnvironment,
+) {
   return [
-    ...(await ncmValidator.validate({
-      items: items.map((item) => ({ ncm: item.ncm.trim() })),
-    } as unknown as NfeDraft)),
+    ...(await ncmValidator.validate(
+      {
+        items: items.map((item) => ({ ncm: item.ncm.trim() })),
+      } as unknown as NfeDraft,
+      { environment },
+    )),
     ...items.flatMap((item, index) =>
       /^\d{4}$/.test(item.cfop.trim())
         ? []
@@ -83,6 +92,27 @@ async function itemFormatIssues(items: ProductCalculationInput['items']) {
             },
           ],
     ),
+  ];
+}
+
+/**
+ * The credit of CSOSN 101 only fits a buyer that pays ICMS: a NFC-e (consumer) or a NF-e to a
+ * non-contributor (`indIeDest` 9) with it is a warning, never a block.
+ */
+function nonContributorWarning(
+  input: ProductCalculationInput,
+  taxes: readonly { csosn: string }[],
+): ProductCalculationWarning[] {
+  const consumer =
+    input.type === 'nfce' ||
+    (input.type === 'nfe' && input.recipient?.indIeDest === 9);
+  if (!consumer || !taxes.some((tax) => tax.csosn === '101')) return [];
+  return [
+    {
+      code: 'CSOSN_101_NON_CONTRIBUTOR',
+      message:
+        'O crédito do Simples (CSOSN 101) só vale para comprador contribuinte de ICMS; para consumidor final use CSOSN 102',
+    },
   ];
 }
 
@@ -123,7 +153,7 @@ export class ProductCalculationService {
         details: { missing: ['address_state'] },
       });
 
-    const formatIssues = await itemFormatIssues(input.items);
+    const formatIssues = await itemFormatIssues(input.items, environment);
     if (formatIssues.length > 0) throw nfeValidationFailed(formatIssues);
 
     const items = input.items.map((item) => ({
@@ -202,9 +232,12 @@ export class ProductCalculationService {
         vCredICMSSN: centsToString(outcome?.vCredICMSSN ?? 0),
         ibsCbs: outcome?.ibsCbs ?? null,
       },
-      warnings: result.warnings
-        .filter((w) => w.nItem === undefined)
-        .map(({ code, message }) => ({ code, message })),
+      warnings: [
+        ...result.warnings
+          .filter((w) => w.nItem === undefined)
+          .map(({ code, message }) => ({ code, message })),
+        ...nonContributorWarning(input, taxes),
+      ],
     };
   }
 }

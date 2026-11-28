@@ -117,7 +117,10 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
   async calculate(body: unknown, call: InvoiceCall) {
     const dto = await validateDto(ProductCalculateDto, withoutType(body));
     return data(
-      await this.calculation.calculate(call.tenantId, call.environment, dto),
+      await this.calculation.calculate(call.tenantId, call.environment, {
+        ...dto,
+        type: 'nfce',
+      }),
     );
   }
 
