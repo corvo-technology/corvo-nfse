@@ -240,6 +240,7 @@ import {
   createNfeSettingsGetHandler,
   createNfeSettingsUpdateHandler,
   createNfeValidateHandler,
+  createProductCalculateHandler,
 } from './tools/nfe.tools';
 
 type ToolHandler = (params: unknown, ctx: AuthContext) => Promise<unknown>;
@@ -536,7 +537,20 @@ export class McpService {
     this.server.registerTool(
       NFSE_CALCULATE_TOOL,
       this.wrapWithScopeCheck(
-        createNfseCalculateHandler(this.calculationService),
+        byType(
+          async (raw, ctx) => {
+            // Any of the two permissions lets the call in; the NFS-e needs its own.
+            await this.nfe.requirePermission(ctx, 'nfse.invoices.issue');
+            return createNfseCalculateHandler(this.calculationService)(
+              raw,
+              ctx,
+            );
+          },
+          {
+            nfe: createProductCalculateHandler(this.nfe, 'nfe'),
+            nfce: createProductCalculateHandler(this.nfe, 'nfce'),
+          },
+        ),
         'nfse:read',
         toolPermission(NFSE_CALCULATE_TOOL),
       ),

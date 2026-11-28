@@ -45,10 +45,41 @@ function prod(item: NfeDraftItem, description: string): XmlNode {
   };
 }
 
-/** Simples Nacional without credit (ICMSSN102) and zeroed PIS/COFINS "outras operações". */
+/**
+ * The ICMS of the Simples Nacional by CSOSN: 101 with the credit the engine calculated, 500 with the
+ * informational data the customer sent, 102 and 400 plain (ICMSSN102).
+ */
+function icms(item: NfeDraftItem): XmlNode {
+  const { origin, csosn } = item.tax;
+  const { calc } = item;
+  if (csosn === '101' && calc?.pCredSN != null && calc.vCredICMSSN != null)
+    return {
+      ICMSSN101: {
+        orig: origin,
+        CSOSN: csosn,
+        pCredSN: calc.pCredSN,
+        vCredICMSSN: calc.vCredICMSSN,
+      },
+    };
+  if (csosn === '500')
+    return {
+      ICMSSN500: {
+        orig: origin,
+        CSOSN: csosn,
+        vBCSTRet: calc?.icms500?.vBCSTRet,
+        pST: calc?.icms500?.pST,
+        vICMSSubstituto: calc?.icms500?.vICMSSubstituto,
+        vICMSSTRet: calc?.icms500?.vICMSSTRet,
+      },
+    };
+  return { ICMSSN102: { orig: origin, CSOSN: csosn } };
+}
+
+/** Simples Nacional ICMS, zeroed PIS/COFINS "outras operações" and the approximate taxes of the item. */
 function imposto(item: NfeDraftItem): XmlNode {
   return {
-    ICMS: { ICMSSN102: { orig: item.tax.origin, CSOSN: item.tax.csosn } },
+    vTotTrib: item.calc?.vTotTrib ?? undefined,
+    ICMS: icms(item),
     PIS: {
       PISOutr: {
         CST: item.tax.pisCst,

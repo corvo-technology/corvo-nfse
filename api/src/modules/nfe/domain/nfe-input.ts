@@ -30,6 +30,14 @@ export interface NfeItemTaxInput {
   csosn?: string;
   pisCst?: string;
   cofinsCst?: string;
+  /** CSOSN 101: credit rate (percent) and value; left out, the company rate and item value x rate. */
+  pCredSN?: number;
+  vCredICMSSN?: number;
+  /** CSOSN 500, informational: only what the customer sends goes to the XML. */
+  vBCSTRet?: number;
+  pST?: number;
+  vICMSSubstituto?: number;
+  vICMSSTRet?: number;
 }
 
 export interface NfeItemInput {
@@ -46,6 +54,8 @@ export interface NfeItemInput {
   freight?: number;
   insurance?: number;
   other?: number;
+  /** Approximate taxes of the item; left out, the IBPT table fills it. */
+  vTotTrib?: number;
   tax?: NfeItemTaxInput;
 }
 

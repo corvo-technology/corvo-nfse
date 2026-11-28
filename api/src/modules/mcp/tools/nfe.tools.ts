@@ -729,6 +729,26 @@ export const NFE_ONLY_TOOL_NAMES = [
   NFE_SETTINGS_UPDATE_TOOL.name,
 ] as const;
 
+/** `nfse_calculate` with type "nfe" or "nfce": the tax preview of goods (nothing is saved or charged). */
+export function createProductCalculateHandler(
+  nfe: McpNfe,
+  kind: McpGoodsType,
+): Handler {
+  return async (raw, ctx) => {
+    const params = await parse(NfeValidateInput, raw);
+    return nfe.run<Record<string, unknown>>(
+      ctx,
+      'nfe.documents.issue',
+      (r, c) =>
+        r.calculate(
+          { ...params.nfe, companyId: params.company_id, type: kind },
+          c,
+        ),
+      kind,
+    );
+  };
+}
+
 export function createNfeValidateHandler(nfe: McpNfe): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeValidateInput, raw);

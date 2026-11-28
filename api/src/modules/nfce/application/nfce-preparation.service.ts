@@ -9,6 +9,7 @@ import {
   nfeValidationFailed,
 } from '@/modules/nfe/application/nfe-errors';
 import { nfeIssuerOf } from '@/modules/nfe/application/nfe-issuer';
+import { ProductFiscalService } from '@/modules/nfe/application/fiscal/product-fiscal.service';
 import type { PreparedNfe } from '@/modules/nfe/application/nfe-preparation.service';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { buildNfceDraft } from '../domain/nfce-draft';
@@ -26,6 +27,7 @@ export class NfcePreparation {
     @Inject(ICompanyNfeSettingsRepository)
     private readonly settingsRepository: ICompanyNfeSettingsRepository,
     private readonly preconditions: NfeEmissionPreconditions,
+    private readonly productFiscal: ProductFiscalService,
   ) {}
 
   async prepare(
@@ -51,16 +53,28 @@ export class NfcePreparation {
     if (blocked) throw nfeConfigurationError(blocked);
     const issuer = nfeIssuerOf(company, settings);
     // `settings` is set: `nfeIssuerOf` would have thrown otherwise.
-    const draft = buildNfceDraft(
+    const built = buildNfceDraft(
       input,
       issuer,
       settings as NfeSettings,
       environment,
     );
-    const issues = await runValidators(NFCE_PRE_SEND_VALIDATORS, draft, {
+    const issues = await runValidators(NFCE_PRE_SEND_VALIDATORS, built, {
       environment,
     });
     if (issues.length > 0) throw nfeValidationFailed(issues);
-    return { company, settings: settings as NfeSettings, issuer, draft };
+    // Same engine as the NF-e: vTotTrib, the Simples credit and the like; what the customer sent wins.
+    const { draft, warnings } = await this.productFiscal.enrich(
+      built,
+      input.items,
+      settings as NfeSettings,
+    );
+    return {
+      company,
+      settings: settings as NfeSettings,
+      issuer,
+      draft,
+      warnings,
+    };
   }
 }

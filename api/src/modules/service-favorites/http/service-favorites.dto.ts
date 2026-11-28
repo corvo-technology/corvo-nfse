@@ -150,11 +150,11 @@ export class CreateServiceFavoriteDto {
 
   @ApiPropertyOptional({
     nullable: true,
-    enum: ['102', '400'],
+    enum: ['102', '101', '400', '500'],
     description: 'Product: CSOSN. Leave out to follow the company.',
   })
   @ValidateIf(sentOnProduct)
-  @IsIn(['102', '400'])
+  @IsIn(['102', '101', '400', '500'])
   csosn?: string | null;
 
   @ApiPropertyOptional({ nullable: true, minimum: 0, maximum: 8 })

@@ -3,6 +3,7 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { Decimal } from '@/shared/types/money';
 import type { Uf } from '@/modules/fiscal-core/domain/ports/authority.port';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { ICadastroLookup } from '../domain/cadastro-lookup';
@@ -47,6 +48,8 @@ export interface NfeSettingsView {
   defaultOrigin: number;
   defaultPisCst: string;
   defaultCofinsCst: string;
+  /** Credit rate of the Simples Nacional (percent), or null while it was not informed. */
+  pCredSN: number | null;
   enabledAt: Date | null;
   /** What the company still lacks to issue an NF-e. */
   missing: NfeMissingField[];
@@ -306,6 +309,13 @@ export class CompanyNfeSettingsService {
       defaultPisCst: input.defaultPisCst ?? NFE_SETTINGS_DEFAULTS.defaultPisCst,
       defaultCofinsCst:
         input.defaultCofinsCst ?? NFE_SETTINGS_DEFAULTS.defaultCofinsCst,
+      // Like the deprecated flag above: a field that is not sent keeps the stored value; null clears it.
+      pCredSN:
+        input.pCredSN === undefined
+          ? ((await this.settings.find(companyId, tenantId))?.pCredSN ?? null)
+          : input.pCredSN === null
+            ? null
+            : new Decimal(input.pCredSN).toFixed(4),
     });
     // The IE just saved against the SEFAZ cadastro: a warning when it will be refused, never a block.
     const checked = await this.assess(company, tenantId, environment, ie);
@@ -429,6 +439,7 @@ function view(
     defaultPisCst: stored?.defaultPisCst ?? NFE_SETTINGS_DEFAULTS.defaultPisCst,
     defaultCofinsCst:
       stored?.defaultCofinsCst ?? NFE_SETTINGS_DEFAULTS.defaultCofinsCst,
+    pCredSN: stored?.pCredSN ? Number(stored.pCredSN) : null,
     enabledAt: stored?.enabledAt ?? null,
     missing,
     registrationWarning,

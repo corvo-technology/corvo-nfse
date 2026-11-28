@@ -13,6 +13,8 @@ const FREE_ITEM_FIELDS: ReadonlySet<keyof NfeItem> = new Set([
   'ncm',
   'cest',
   'unit',
+  // Follows the NCM and the settings (IBPT table, pCredSN); the engine recomputes it on every try.
+  'calc',
 ]);
 
 /** `10.0000000000` and `10` are the same amount: the database pads, the request does not. */

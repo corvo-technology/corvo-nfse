@@ -5,7 +5,7 @@ import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
-import type { NfeSettingsInput } from '../domain/nfe-settings';
+import type { NfeSettingsToSave } from '../domain/nfe-settings';
 import { TypeOrmCompanyNfeSettingsRepository } from './typeorm-company-nfe-settings.repository';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -24,8 +24,8 @@ const companyA = randomUUID();
 const companyB = randomUUID();
 
 const input = (
-  overrides: Partial<Required<NfeSettingsInput>> = {},
-): Required<NfeSettingsInput> => ({
+  overrides: Partial<NfeSettingsToSave> = {},
+): NfeSettingsToSave => ({
   stateRegistration: '110042490114',
   crt: 1,
   defaultSeries: 1,
@@ -36,6 +36,7 @@ const input = (
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  pCredSN: null,
   ...overrides,
 });
 
@@ -154,6 +155,19 @@ describePostgres(
         [companyA],
       );
       expect(count).toBe('1');
+    });
+
+    it('keeps pCredSN with 4 decimals and refuses a rate above 100', async () => {
+      const saved = await repo.upsert(
+        companyA,
+        tenantA,
+        input({ defaultCsosn: '101', pCredSN: '1.2500' }),
+      );
+      expect(saved).toMatchObject({ defaultCsosn: '101', pCredSN: '1.2500' });
+      await expect(
+        repo.upsert(companyA, tenantA, input({ pCredSN: '100.5000' })),
+      ).rejects.toThrow();
+      await repo.upsert(companyA, tenantA, input());
     });
 
     it('does not touch the reserved columns on update', async () => {

@@ -60,7 +60,8 @@ export class ServiceFavoriteCreateInput {
   @Min(0)
   @Max(99999999999)
   unit_price?: number;
-  @ValidateIf(sentOnProduct) @IsIn(['102', '400']) csosn?: string | null;
+  @ValidateIf(sentOnProduct) @IsIn(['102', '101', '400', '500']) csosn?:
+    string | null;
   @ValidateIf(sentOnProduct) @IsInt() @Min(0) @Max(8) origin?: number | null;
   @ValidateIf((_o, value) => value !== undefined && value !== null)
   @IsInt()
@@ -155,7 +156,10 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
         type: 'number',
         description: 'Product: price of one unit in reais',
       },
-      csosn: { type: ['string', 'null'], description: 'Product: 102 or 400' },
+      csosn: {
+        type: ['string', 'null'],
+        description: 'Product: 102, 101, 400 or 500',
+      },
       origin: {
         type: ['integer', 'null'],
         description: 'Product: origin, 0 to 8',

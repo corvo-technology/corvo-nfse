@@ -11,6 +11,7 @@ import type {
 import type { SchemaValidator } from '@/modules/fiscal-core/domain/ports/xml.port';
 import { XmllintSchemaValidator } from '@/infra/external/nfe/sefaz/schema-validator';
 import { inputFixture } from '../testing/draft-fixture';
+import { ProductFiscalService } from './fiscal/product-fiscal.service';
 import { NfePreparation } from './nfe-preparation.service';
 import { NfeValidateService } from './nfe-validate.service';
 
@@ -44,6 +45,7 @@ const settings: NfeSettings = {
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  pCredSN: null,
   enabledAt: null,
 };
 
@@ -66,6 +68,9 @@ function setup(
         find: jest.fn().mockResolvedValue(settings),
       } as unknown as ICompanyNfeSettingsRepository,
       { check } as unknown as NfeEmissionPreconditions,
+      new ProductFiscalService({
+        lookup: () => Promise.resolve({ status: 'unavailable' }),
+      }),
     ),
     { peekNext: peek },
     options.schema ?? new XmllintSchemaValidator(),

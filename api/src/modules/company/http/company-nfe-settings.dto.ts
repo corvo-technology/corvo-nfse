@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -81,13 +82,28 @@ export class UpdateCompanyNfeSettingsDto {
   defaultNatOp?: string;
 
   @ApiPropertyOptional({
-    enum: ['102', '400'],
+    enum: ['102', '101', '400', '500'],
     default: '102',
-    description: 'Default CSOSN of the items (Simples Nacional, no credit).',
+    description:
+      'Default CSOSN of the items (Simples Nacional): 102 and 400 without credit, 101 with credit (needs `pCredSN`), 500 ICMS charged before by substitution.',
   })
   @IsOptional()
-  @IsIn(['102', '400'])
-  defaultCsosn?: '102' | '400';
+  @IsIn(['102', '101', '400', '500'])
+  defaultCsosn?: '102' | '101' | '400' | '500';
+
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 0,
+    maximum: 100,
+    example: 1.25,
+    description:
+      'Rate of the credit allowed by the Simples Nacional (`pCredSN`), in percent, up to 4 decimals. Required to issue with CSOSN 101 (the value of the credit, `vCredICMSSN`, is the value of the item times this rate). Left out, the saved value stays; `null` clears it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCredSN?: number | null;
 
   @ApiPropertyOptional({
     minimum: 0,

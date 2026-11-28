@@ -118,11 +118,73 @@ export class NfeItemTaxDto {
   @NumericOption('origin', [0, 1, 2, 3, 4, 5, 6, 7, 8])
   origin?: number;
 
-  @ApiPropertyOptional({ enum: ['102', '400'] })
+  @ApiPropertyOptional({
+    enum: ['102', '101', '400', '500'],
+    description:
+      'Simples Nacional CSOSN. 101 gives the credit (needs the `pCredSN` of the company settings or of this item); 500 is ICMS charged before by substitution.',
+  })
   @IsOptional()
   @IsString()
   @Matches(/^\d{3}$/)
   csosn?: string;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CSOSN 101: rate of the credit in percent (up to 4 decimals). Left out, the one of the company settings is used.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pCredSN?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'CSOSN 101: value of the credit (`vCredICMSSN`), up to 2 decimals. Left out, it is the value of the item times `pCredSN`.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  vCredICMSSN?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'CSOSN 500, informational: base of the ICMS-ST withheld before. Send it with `pST` and `vICMSSTRet`.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  vBCSTRet?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 100,
+    description:
+      'CSOSN 500, informational: ICMS-ST rate in percent (up to 4 decimals).',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  pST?: number;
+
+  @ApiPropertyOptional({
+    description: 'CSOSN 500, informational: ICMS of the substitute.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  vICMSSubstituto?: number;
+
+  @ApiPropertyOptional({
+    description: 'CSOSN 500, informational: ICMS-ST withheld before.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  vICMSSTRet?: number;
 
   @ApiPropertyOptional({ example: '49' })
   @IsOptional()
@@ -216,6 +278,15 @@ export class NfeItemDto {
   @IsNumber(money)
   @Min(0)
   other?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.',
+  })
+  @IsOptional()
+  @IsNumber(money)
+  @Min(0)
+  vTotTrib?: number;
 
   @ApiPropertyOptional({
     type: NfeItemTaxDto,
