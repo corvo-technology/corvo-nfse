@@ -7945,6 +7945,14 @@ components:
       type: object
     CalculateRecipient:
       properties:
+        address:
+          additionalProperties: true
+          description: Ignored by the preview.
+          type: object
+        email:
+          description: Ignored by the preview.
+          nullable: true
+          type: string
         indIeDest:
           description: >-
             Whether the recipient pays ICMS: 1 contributor, 2 exempt, 9 non-contributor. With CSOSN
@@ -7954,12 +7962,22 @@ components:
             - 2
             - 9
           type: number
+        name:
+          description: Ignored by the preview.
+          type: string
         state:
           description: >-
             UF of the recipient. Accepted so the same body as the emission works; the approximate
             taxes use the UF of the issuer.
           example: SP
           pattern: ^[A-Za-z]{2}$
+          type: string
+        stateRegistration:
+          description: Ignored by the preview.
+          nullable: true
+          type: string
+        taxId:
+          description: Ignored by the preview.
           type: string
       type: object
     CalculationMetadata:

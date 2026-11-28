@@ -120,6 +120,32 @@ describe('POST /v1/invoices/calculate for goods (e2e)', () => {
     expect(res.status).toBe(200);
   });
 
+  it('accepts the whole recipient of the emission body and ignores it', async () => {
+    const res = await calculate({
+      type: 'nfe',
+      companyId,
+      recipient: {
+        taxId: '123.456.789-09',
+        name: 'Maria da Silva',
+        email: 'maria@example.com',
+        indIeDest: 9,
+        stateRegistration: null,
+        address: {
+          street: 'Rua das Flores',
+          number: '10',
+          complement: null,
+          district: 'Centro',
+          zip: '01001000',
+          cityCode: '3550308',
+          city: 'São Paulo',
+          state: 'SP',
+        },
+      },
+      items: [item()],
+    });
+    expect(res.status).toBe(200);
+  });
+
   it('an NCM that is not in the table gives a warning and no vTotTrib', async () => {
     const res = await calculate({
       type: 'nfe',

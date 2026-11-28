@@ -85,9 +85,12 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const err = (field: string) => errors[field];
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
   const total = totalsPreview(items);
-  // The preview asks with what would be sent; the recipient only when it is all there (the API refuses half an address).
   const previewInput = toCreateInput({ ...form, items });
-  const previewRecipient = form.recipient.taxId.trim() !== "" && form.recipient.name.trim() !== "" && /^[A-Za-z]{2}$/.test(form.recipient.state.trim()) && /^\d{7}$/.test(form.recipient.cityCode) && form.recipient.street.trim() !== "" && form.recipient.number.trim() !== "" && form.recipient.district.trim() !== "" && form.recipient.zip.trim() !== "" && form.recipient.city.trim() !== "" && (form.recipient.indIeDest !== "1" || form.recipient.stateRegistration.trim() !== "") ? previewInput.recipient : undefined;
+  // Is the recipient complete (the API refuses half an address)? Only told in the "missing" list; the preview never sends it.
+  const recipientReady = form.recipient.taxId.trim() !== "" && form.recipient.name.trim() !== "" && /^[A-Za-z]{2}$/.test(form.recipient.state.trim()) && /^\d{7}$/.test(form.recipient.cityCode) && form.recipient.street.trim() !== "" && form.recipient.number.trim() !== "" && form.recipient.district.trim() !== "" && form.recipient.zip.trim() !== "" && form.recipient.city.trim() !== "" && (form.recipient.indIeDest !== "1" || form.recipient.stateRegistration.trim() !== "");
+  // What the calculation needs from the recipient: whether it pays ICMS, and its UF when filled.
+  const uf = form.recipient.state.trim();
+  const previewRecipient = { indIeDest: previewInput.recipient.indIeDest, ...(/^[A-Za-z]{2}$/.test(uf) ? { state: uf.toUpperCase() } : {}) };
   const paid = paidPreview(form.payments, form.change);
   const translate = (code: string, fallback: string) => (te.has(code) ? te(code) : fallback);
 
@@ -124,14 +127,14 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     finally { inFlight.current = false; setBusy(null); }
   }
 
-  const calculation = useTaxCalculation({ type: "nfe", companyId: form.companyId, items: previewInput.items, recipient: previewRecipient ?? { indIeDest: previewInput.recipient.indIeDest } });
+  const calculation = useTaxCalculation({ type: "nfe", companyId: form.companyId, items: previewInput.items, recipient: previewRecipient });
   // What is still missing is only told here: the API checks everything again when issuing.
   const r = form.recipient;
   const missing: string[] = [];
   if (!form.companyId) missing.push(t("summary.fields.company"));
   if (!previewInput.items.length || !previewInput.items.every((item) => item.description.trim() !== "" && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0)) missing.push(t("summary.fields.items"));
   if (r.taxId.trim() === "" || r.name.trim() === "") missing.push(t("summary.fields.recipient"));
-  else if (!previewRecipient) missing.push(t("summary.fields.recipientAddress"));
+  else if (!recipientReady) missing.push(t("summary.fields.recipientAddress"));
   if (Math.abs(paid - total) >= 0.005) missing.push(t("summary.fields.payments"));
   const issueLabel = resubmitId ? t("resubmit") : scheduling ? t(when.mode === "recurring" ? "schedule.submitRecurring" : "schedule.submitOnce") : t("issue");
   const company = companies.find((c) => c.id === form.companyId);

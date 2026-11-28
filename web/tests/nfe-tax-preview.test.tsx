@@ -54,8 +54,16 @@ describe("NF-e tax preview", () => {
     expect(text).toContain("Estimate before issuing");
     expect(mocks.calculate).toHaveBeenCalledTimes(1);
     expect(mocks.calculate.mock.calls[0][0]).toMatchObject({ type: "nfe", companyId: "c1", items: [{ ncm: "61091000", cfop: "5102", quantity: 2, unitPrice: 10, tax: { csosn: "101" } }] });
-    // The recipient is incomplete: only whether it pays ICMS goes, so the API can warn about CSOSN 101.
+    // Only whether it pays ICMS goes (so the API can warn about CSOSN 101), never the whole recipient.
     expect(mocks.calculate.mock.calls[0][0].recipient).toEqual({ indIeDest: 9 });
+  });
+
+  it("sends only indIeDest and state of a complete recipient", async () => {
+    const form = filled();
+    form.recipient = { ...form.recipient, taxId: "123.456.789-09", name: "Maria", indIeDest: "9", street: "Rua A", number: "1", district: "Centro", zip: "01001-000", city: "São Paulo", state: "sp", cityCode: "3550308" };
+    renderForm(form);
+    await calc();
+    expect(mocks.calculate.mock.calls[0][0].recipient).toEqual({ indIeDest: 9, state: "SP" });
   });
 
   it("shows the friendly text of the CSOSN 101 non-contributor warning", async () => {

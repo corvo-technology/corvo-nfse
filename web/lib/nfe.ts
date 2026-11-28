@@ -85,7 +85,7 @@ export interface TaxPreviewApproximate { federal: Money; state: Money; municipal
 export interface TaxPreviewItem { nItem: number; vProd: Money; icmsSn: { csosn: string; pCredSN?: Money | null; vCredICMSSN?: Money | null }; approximateTaxes: TaxPreviewApproximate | null; ibsCbs: Record<string, unknown> | null; vTotTrib?: Money | null; warnings: TaxPreviewWarning[] }
 export interface TaxPreview { items: TaxPreviewItem[]; totals: { vProd: Money; vTotTrib?: Money | null; vTotTribPercent?: Money | null; vCredICMSSN?: Money | null; ibsCbs?: Record<string, unknown> | null }; warnings: TaxPreviewWarning[] }
 /** The tax preview of a NF-e or NFC-e: nothing is numbered, sent or charged. */
-export const calculateNfeTaxes = async (input: { type: NfeKind; companyId: string; items: NfeItemInput[]; recipient?: NfeRecipient | NfceRecipientInput | { indIeDest: 1 | 2 | 9 } }, signal?: AbortSignal) => unwrap(await request<Envelope<TaxPreview>>("/invoices/calculate", { ...body(input), signal }));
+export const calculateNfeTaxes = async (input: { type: NfeKind; companyId: string; items: NfeItemInput[]; recipient?: { indIeDest?: 1 | 2 | 9; state?: string } }, signal?: AbortSignal) => unwrap(await request<Envelope<TaxPreview>>("/invoices/calculate", { ...body(input), signal }));
 
 /** The dry-run: nothing is numbered, sent or charged. A 422 carries `details` with the fields. */
 export const validateNfe = async (input: NfeCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<{ valid: true; accessKeyPreview: string }>>("/invoices/validate", { ...body({ type: "nfe", ...input }), signal }));

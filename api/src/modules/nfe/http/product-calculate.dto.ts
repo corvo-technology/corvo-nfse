@@ -62,6 +62,33 @@ export class CalculateRecipientDto {
   @IsOptional()
   @NumericOption('indIeDest', [1, 2, 9])
   indIeDest?: 1 | 2 | 9;
+
+  // The rest of the emission recipient is accepted and ignored: the preview does not need it, and
+  // it is only checked when the note is validated or issued.
+  @ApiPropertyOptional({ description: 'Ignored by the preview.' })
+  @IsOptional()
+  taxId?: string;
+
+  @ApiPropertyOptional({ description: 'Ignored by the preview.' })
+  @IsOptional()
+  name?: string;
+
+  @ApiPropertyOptional({ description: 'Ignored by the preview.' })
+  @IsOptional()
+  email?: string | null;
+
+  @ApiPropertyOptional({ description: 'Ignored by the preview.' })
+  @IsOptional()
+  stateRegistration?: string | null;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Ignored by the preview.',
+  })
+  @IsOptional()
+  @IsObject()
+  address?: Record<string, unknown>;
 }
 
 /**

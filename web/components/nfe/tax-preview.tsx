@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
-import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type NfeRecipient, type NfceRecipientInput, type TaxPreview, type TaxPreviewWarning } from "@/lib/nfe";
+import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type TaxPreview, type TaxPreviewWarning } from "@/lib/nfe";
 import { ApiError } from "@/lib/api";
 import { apiErrorMessage, errorCodeKey } from "@/lib/api-errors";
 import { useAuth } from "@/lib/auth";
@@ -15,7 +15,7 @@ interface TaxCalculationInput {
   companyId: string;
   /** The items as they would be sent; the calculation is only offered when every one of them is complete. */
   items: NfeItemInput[];
-  recipient?: NfeRecipient | NfceRecipientInput | { indIeDest: 1 | 2 | 9 };
+  recipient?: { indIeDest?: 1 | 2 | 9; state?: string };
 }
 
 const filled = (value: string | undefined) => (value ?? "").trim() !== "";
