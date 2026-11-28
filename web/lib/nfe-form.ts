@@ -3,7 +3,7 @@ import { maskCurrency } from "./masks";
 import type { NfeCreateInput, NfeDocument, NfeItemInput } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | "102" | "400"; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | "102" | "101" | "400" | "500"; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;

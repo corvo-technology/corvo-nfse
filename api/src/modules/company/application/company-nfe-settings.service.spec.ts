@@ -51,6 +51,7 @@ function build(
     defaultOrigin: 0,
     defaultPisCst: '49',
     defaultCofinsCst: '49',
+    pCredSN: null,
     enabledAt: null,
   };
   const repo = {
@@ -89,6 +90,7 @@ const settingsRow = (companyId: string): NfeSettings => ({
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  pCredSN: null,
   enabledAt: null,
 });
 
@@ -158,6 +160,30 @@ describe('CompanyNfeSettingsService', () => {
       'c',
       tenantId,
       expect.objectContaining({ nfceAutoOffline: true }),
+    );
+  });
+
+  it('saves pCredSN with 4 decimals, keeps it when left out and clears it with null', async () => {
+    const { service, repo } = build(company('SP'));
+    const ie = { stateRegistration: '110042490114' };
+    await service.update('c', tenantId, 'test', { ...ie, pCredSN: 1.25 });
+    expect(repo.upsert).toHaveBeenLastCalledWith(
+      'c',
+      tenantId,
+      expect.objectContaining({ pCredSN: '1.2500' }),
+    );
+    await service.update('c', tenantId, 'test', { ...ie, pCredSN: null });
+    expect(repo.upsert).toHaveBeenLastCalledWith(
+      'c',
+      tenantId,
+      expect.objectContaining({ pCredSN: null }),
+    );
+    repo.find.mockResolvedValue({ ...settingsRow('c'), pCredSN: '2.0000' });
+    await service.update('c', tenantId, 'test', ie);
+    expect(repo.upsert).toHaveBeenLastCalledWith(
+      'c',
+      tenantId,
+      expect.objectContaining({ pCredSN: '2.0000' }),
     );
   });
 

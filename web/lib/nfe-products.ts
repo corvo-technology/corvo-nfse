@@ -23,7 +23,7 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
     cfop: /^\d{4}$/.test(item.cfop) ? item.cfop : null,
     unit: item.unit.trim().toUpperCase().slice(0, 6) || "UN",
     unitPrice: Math.max(0, toNumber(item.unitPrice)),
-    csosn: item.csosn === "102" || item.csosn === "400" ? item.csosn : null,
+    csosn: item.csosn || null,
   };
 }
 

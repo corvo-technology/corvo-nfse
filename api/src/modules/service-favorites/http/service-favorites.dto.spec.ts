@@ -40,7 +40,7 @@ describe('CreateServiceFavoriteDto', () => {
         description: 'x',
         ncm: '61091000',
         unitPrice: 1,
-        csosn: '500',
+        csosn: '900',
         cfop: '51',
       }),
     ).toEqual(expect.arrayContaining(['csosn', 'cfop']));

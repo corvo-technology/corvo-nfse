@@ -176,7 +176,7 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   nfe_settings_get: NFE_VIEW,
   nfe_settings_update: NFE_MANAGE,
   nfe_validate: NFE_ISSUE,
-  nfse_calculate: NFSE_ISSUE,
+  nfse_calculate: ISSUE_ANY,
   nfse_cancel: [NFSE_ISSUE, NFE_MANAGE],
   nfse_download_pdf: VIEW_ANY,
   nfse_email_resend: ISSUE_ANY,

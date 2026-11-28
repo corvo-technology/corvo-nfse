@@ -5741,13 +5741,15 @@ paths:
         `Retry-After`) means the tax calculator is unavailable.
 
 
-        Permission: `nfse.invoices.issue`.
+        Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
       operationId: invoices_calculate
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateInvoice'
+              oneOf:
+                - $ref: '#/components/schemas/CreateInvoice'
+                - $ref: '#/components/schemas/ProductCalculateRequestDto'
         required: true
       responses:
         '200':
@@ -5815,6 +5817,7 @@ paths:
         - Invoices
       x-required-permissions:
         - nfse.invoices.issue
+        - nfe.documents.issue
   /invoices/inutilizations:
     get:
       description: >-
@@ -8486,7 +8489,9 @@ components:
           description: 'Product: CSOSN. Leave out to follow the company.'
           enum:
             - '102'
+            - '101'
             - '400'
+            - '500'
             - null
           nullable: true
           type: string
@@ -10885,7 +10890,10 @@ components:
         items:
           items:
             additionalProperties: true
-            description: Each item with its amounts as 2-place strings and the Simples tax groups used.
+            description: >-
+              Each item with its amounts as 2-place strings and the Simples tax groups used.
+              `fiscal` has what the fiscal engine filled: `vTotTrib`, `approximateTaxes` (IBPT),
+              `pCredSN` and `vCredICMSSN` (CSOSN 101), `icms500`; null on a note issued before it.
             type: object
           type: array
         lastError:
@@ -11403,6 +11411,13 @@ components:
           maximum: 99999999999
           minimum: 0
           type: number
+        vTotTrib:
+          description: >-
+            Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
+            out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
+            wins.
+          minimum: 0
+          type: number
       required:
         - code
         - description
@@ -11419,19 +11434,56 @@ components:
           pattern: ^\d{2}$
           type: string
         csosn:
+          description: >-
+            Simples Nacional CSOSN. 101 gives the credit (needs the `pCredSN` of the company
+            settings or of this item); 500 is ICMS charged before by substitution.
           enum:
             - '102'
+            - '101'
             - '400'
+            - '500'
           pattern: ^\d{3}$
           type: string
         origin:
           maximum: 8
           minimum: 0
           type: number
+        pCredSN:
+          description: >-
+            CSOSN 101: rate of the credit in percent (up to 4 decimals). Left out, the one of the
+            company settings is used.
+          maximum: 100
+          minimum: 0
+          type: number
         pisCst:
           example: '49'
           pattern: ^\d{2}$
           type: string
+        pST:
+          description: 'CSOSN 500, informational: ICMS-ST rate in percent (up to 4 decimals).'
+          maximum: 100
+          minimum: 0
+          type: number
+        vBCSTRet:
+          description: >-
+            CSOSN 500, informational: base of the ICMS-ST withheld before. Send it with `pST` and
+            `vICMSSTRet`.
+          minimum: 0
+          type: number
+        vCredICMSSN:
+          description: >-
+            CSOSN 101: value of the credit (`vCredICMSSN`), up to 2 decimals. Left out, it is the
+            value of the item times `pCredSN`.
+          minimum: 0
+          type: number
+        vICMSSTRet:
+          description: 'CSOSN 500, informational: ICMS-ST withheld before.'
+          minimum: 0
+          type: number
+        vICMSSubstituto:
+          description: 'CSOSN 500, informational: ICMS of the substitute.'
+          minimum: 0
+          type: number
       type: object
     NfeNumberGap:
       properties:
@@ -11665,7 +11717,9 @@ components:
         defaultCsosn:
           enum:
             - '102'
+            - '101'
             - '400'
+            - '500'
           type: string
         defaultNatOp:
           example: Venda de mercadoria
@@ -11709,6 +11763,12 @@ components:
           maximum: 999
           minimum: 0
           type: integer
+        pCredSN:
+          description: Credit rate of the Simples Nacional (percent); required to issue with CSOSN 101.
+          maximum: 100
+          minimum: 0
+          nullable: true
+          type: number
         readiness:
           anyOf:
             - $ref: '#/components/schemas/NfeReadiness'
@@ -11738,6 +11798,7 @@ components:
         - nfceAutoOffline
         - defaultNatOp
         - defaultCsosn
+        - pCredSN
         - defaultOrigin
         - defaultPisCst
         - defaultCofinsCst
@@ -12611,7 +12672,9 @@ components:
         csosn:
           enum:
             - '102'
+            - '101'
             - '400'
+            - '500'
             - null
           nullable: true
           type: string
@@ -13000,10 +13063,14 @@ components:
           type: string
         defaultCsosn:
           default: '102'
-          description: Default CSOSN of the items (Simples Nacional, no credit).
+          description: >-
+            Default CSOSN of the items (Simples Nacional): 102 and 400 without credit, 101 with
+            credit (needs `pCredSN`), 500 ICMS charged before by substitution.
           enum:
             - '102'
+            - '101'
             - '400'
+            - '500'
           type: string
         defaultNatOp:
           default: Venda de mercadoria
@@ -13043,6 +13110,17 @@ components:
           description: Series used by default on new NFC-e (apart from the NF-e one).
           maximum: 999
           minimum: 0
+          type: number
+        pCredSN:
+          description: >-
+            Rate of the credit allowed by the Simples Nacional (`pCredSN`), in percent, up to 4
+            decimals. Required to issue with CSOSN 101 (the value of the credit, `vCredICMSSN`, is
+            the value of the item times this rate). Left out, the saved value stays; `null` clears
+            it.
+          example: 1.25
+          maximum: 100
+          minimum: 0
+          nullable: true
           type: number
         stateRegistration:
           description: >-

@@ -14,6 +14,10 @@
         "outDir": "dist"
       },
       {
+        "include": "modules/nfe/infra/ibpt/data/*.json.gz",
+        "outDir": "dist"
+      },
+      {
         "include": "infra/external/nfe/sefaz/certs/*",
         "outDir": "dist"
       },

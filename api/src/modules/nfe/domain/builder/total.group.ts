@@ -1,9 +1,13 @@
 import { centsToString } from '../totals';
+import { approximateTaxesTotals } from '../fiscal/approximate-taxes-text';
 import type { BuildContext, XmlNode } from './context';
 
 const ZERO = '0.00';
 
-/** `total/ICMSTot`: only the goods totals; every tax total is zero in the Simples phase. */
+/**
+ * `total/ICMSTot`: the goods totals and, when the items have it, the approximate taxes (`vTotTrib`);
+ * every other tax total is zero in the Simples phase.
+ */
 export function totalGroup(ctx: BuildContext): XmlNode {
   const { totals } = ctx.draft;
   return {
@@ -27,6 +31,7 @@ export function totalGroup(ctx: BuildContext): XmlNode {
       vCOFINS: ZERO,
       vOutro: centsToString(totals.vOutro),
       vNF: centsToString(totals.vNF),
+      vTotTrib: approximateTaxesTotals(ctx.draft.items)?.vTotTrib,
     },
   };
 }

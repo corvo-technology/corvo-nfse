@@ -13,7 +13,7 @@ import {
   type Crt,
   type NfeCsosn,
   type NfeSettings,
-  type NfeSettingsInput,
+  type NfeSettingsToSave,
 } from '../domain/nfe-settings';
 import { CompanyFiscalProfileOrmEntity } from './company-fiscal-profile.orm-entity';
 import { CompanyNfeSettingsOrmEntity } from './company-nfe-settings.orm-entity';
@@ -47,7 +47,7 @@ export class TypeOrmCompanyNfeSettingsRepository implements ICompanyNfeSettingsR
   async upsert(
     companyId: string,
     tenantId: string,
-    input: Required<NfeSettingsInput>,
+    input: NfeSettingsToSave,
   ): Promise<NfeSettings> {
     return runWithTenant(tenantId, async () => {
       const repo = this.settings();
@@ -65,6 +65,7 @@ export class TypeOrmCompanyNfeSettingsRepository implements ICompanyNfeSettingsR
           defaultOrigin: input.defaultOrigin,
           defaultPisCst: input.defaultPisCst,
           defaultCofinsCst: input.defaultCofinsCst,
+          pCredSn: input.pCredSN,
         },
         ['companyId'],
       );
@@ -114,6 +115,7 @@ function toDomain(row: CompanyNfeSettingsOrmEntity): NfeSettings {
     defaultOrigin: row.defaultOrigin,
     defaultPisCst: row.defaultPisCst,
     defaultCofinsCst: row.defaultCofinsCst,
+    pCredSN: row.pCredSn,
     enabledAt: row.enabledAt,
   };
 }

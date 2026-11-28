@@ -10,6 +10,8 @@ import { buildDraft, type NfeDraft, type NfeIssuer } from '../domain/nfe-draft';
 import type { NfeInput } from '../domain/nfe-input';
 import { NFE_PRE_SEND_VALIDATORS } from '../domain/validators';
 import { nfeIssuerOf } from './nfe-issuer';
+import { ProductFiscalService } from './fiscal/product-fiscal.service';
+import type { ProductFiscalWarning } from '../domain/fiscal/product-fiscal';
 import { nfeConfigurationError, nfeValidationFailed } from './nfe-errors';
 
 export interface PreparedNfe {
@@ -17,6 +19,8 @@ export interface PreparedNfe {
   settings: NfeSettings;
   issuer: NfeIssuer;
   draft: NfeDraft;
+  /** Notes of the fiscal engine (an NCM missing in the IBPT table...); they never block. */
+  warnings: ProductFiscalWarning[];
 }
 
 /**
@@ -30,6 +34,7 @@ export class NfePreparation {
     @Inject(ICompanyNfeSettingsRepository)
     private readonly settingsRepository: ICompanyNfeSettingsRepository,
     private readonly preconditions: NfeEmissionPreconditions,
+    private readonly productFiscal: ProductFiscalService,
   ) {}
 
   async prepare(
@@ -55,16 +60,28 @@ export class NfePreparation {
     if (blocked) throw nfeConfigurationError(blocked);
     const issuer = nfeIssuerOf(company, settings);
     // `settings` is set: `nfeIssuerOf` would have thrown otherwise.
-    const draft = buildDraft(
+    const built = buildDraft(
       input,
       issuer,
       settings as NfeSettings,
       environment,
     );
-    const issues = await runValidators(NFE_PRE_SEND_VALIDATORS, draft, {
+    const issues = await runValidators(NFE_PRE_SEND_VALIDATORS, built, {
       environment,
     });
     if (issues.length > 0) throw nfeValidationFailed(issues);
-    return { company, settings: settings as NfeSettings, issuer, draft };
+    // The fiscal engine fills vTotTrib, the Simples credit and the like; what the customer sent wins.
+    const { draft, warnings } = await this.productFiscal.enrich(
+      built,
+      input.items,
+      settings as NfeSettings,
+    );
+    return {
+      company,
+      settings: settings as NfeSettings,
+      issuer,
+      draft,
+      warnings,
+    };
   }
 }

@@ -3,7 +3,7 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
 import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
-import type { NfeItemTax } from './nfe-item';
+import type { NfeItemCalc, NfeItemTax } from './nfe-item';
 import type { NfeInput } from './nfe-input';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
 import {
@@ -41,6 +41,8 @@ export interface NfeDraftItem {
   unitPrice: string;
   tax: NfeItemTax;
   amounts: NfeItemAmounts;
+  /** Filled by the fiscal engine after the draft is built; null until then. */
+  calc: NfeItemCalc | null;
 }
 
 export interface NfeDraftPayment {
@@ -136,6 +138,7 @@ export function buildDraftBody(
       unitPrice: new Decimal(item.unitPrice).toFixed(10),
       tax: taxes[index],
       amounts: totals.items[index],
+      calc: null,
     })),
     totals,
     payments: input.payments.map((p) => ({

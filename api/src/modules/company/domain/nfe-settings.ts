@@ -2,7 +2,15 @@ import type { RegistrationCheck } from './nfe-registration';
 
 /** 1 = Simples Nacional, 4 = Simples Nacional MEI (the only regimes of the NF-e phase 1). */
 export type Crt = 1 | 4;
-export type NfeCsosn = '102' | '400';
+/** 102 and 400: no credit. 101: with credit (needs `pCredSN`). 500: ICMS charged before by substitution. */
+export type NfeCsosn = '102' | '101' | '400' | '500';
+
+export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
+  '102',
+  '101',
+  '400',
+  '500',
+];
 
 /**
  * The CRT that follows the company's tax regime (its fiscal profile): MEI is 4 and Simples
@@ -29,6 +37,8 @@ export interface NfeSettings {
   defaultOrigin: number;
   defaultPisCst: string;
   defaultCofinsCst: string;
+  /** Credit rate of the Simples Nacional (`pCredSN`, percent, up to 4 places); needed for CSOSN 101. */
+  pCredSN: string | null;
   enabledAt: Date | null;
   /** The last conclusive answer of the SEFAZ consulta about the IE saved above, when there is one. */
   registrationCheck?: RegistrationCheck | null;
@@ -48,7 +58,14 @@ export interface NfeSettingsInput {
   defaultOrigin?: number;
   defaultPisCst?: string;
   defaultCofinsCst?: string;
+  /** Percent, 0 to 100, up to 4 places. Left out, the stored value stays; `null` clears it. */
+  pCredSN?: number | null;
 }
+
+/** What the repository saves: every editable field set; `pCredSN` already as 4-place text. */
+export type NfeSettingsToSave = Required<Omit<NfeSettingsInput, 'pCredSN'>> & {
+  pCredSN: string | null;
+};
 
 export const NFE_SETTINGS_DEFAULTS = {
   defaultSeries: 1,
