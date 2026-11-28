@@ -8,7 +8,9 @@ import {
 } from '@/modules/company/domain/nfe-settings';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { NfeItemInput } from '../../domain/nfe-input';
+import type { NfeDraft } from '../../domain/nfe-draft';
 import { applyTaxDefaults } from '../../domain/tax-defaults';
+import { ncmValidator } from '../../domain/validators/ncm.validator';
 import { centsToString, computeTotals } from '../../domain/totals';
 import { nfeConfigurationError, nfeValidationFailed } from '../nfe-errors';
 import {
@@ -62,6 +64,29 @@ export interface ProductCalculation {
 }
 
 /**
+ * The same NCM check as the emission and the dry-run, and the CFOP format (the destination is
+ * unknown here, so only the 4 digits): a preview of a note that could never be issued is a 422.
+ */
+async function itemFormatIssues(items: ProductCalculationInput['items']) {
+  return [
+    ...(await ncmValidator.validate({
+      items: items.map((item) => ({ ncm: item.ncm.trim() })),
+    } as unknown as NfeDraft)),
+    ...items.flatMap((item, index) =>
+      /^\d{4}$/.test(item.cfop.trim())
+        ? []
+        : [
+            {
+              field: `items[${index}].cfop`,
+              code: 'CFOP_INVALID',
+              message: 'The CFOP must have 4 digits',
+            },
+          ],
+    ),
+  ];
+}
+
+/**
  * `POST /v1/invoices/calculate` with `type: "nfe"` or `"nfce"`: the same engine the emission runs,
  * on the items as they stand, without numbering, charging or writing anything. It is a preview, so
  * it asks less than an emission: the company only needs a UF (the IBPT table is the one of its
@@ -97,6 +122,9 @@ export class ProductCalculationService {
         message: 'Complete o cadastro da empresa para emitir NF-e',
         details: { missing: ['address_state'] },
       });
+
+    const formatIssues = await itemFormatIssues(input.items);
+    if (formatIssues.length > 0) throw nfeValidationFailed(formatIssues);
 
     const items = input.items.map((item) => ({
       ...item,

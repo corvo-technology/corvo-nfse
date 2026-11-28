@@ -138,6 +138,26 @@ describe('ProductCalculationService', () => {
     expect(result.items[0].icmsSn.pCredSN).toBe('3.0000');
   });
 
+  it('an NCM or CFOP with the wrong size is a 422 on the field, like the emission', async () => {
+    await expect(
+      setup()([item({ ncm: '123' }), item({ cfop: '51' })]),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'NFE_VALIDATION_FAILED',
+        details: [
+          expect.objectContaining({
+            field: 'items[0].ncm',
+            code: 'NCM_INVALID',
+          }),
+          expect.objectContaining({
+            field: 'items[1].cfop',
+            code: 'CFOP_INVALID',
+          }),
+        ],
+      },
+    });
+  });
+
   it('an unsupported CSOSN is refused', async () => {
     await expect(
       setup()([item({ tax: { csosn: '900' } })]),
