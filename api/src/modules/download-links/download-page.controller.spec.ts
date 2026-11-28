@@ -1,17 +1,6 @@
 import type { Response } from 'express';
 import { DownloadPageController } from './http/download-page.controller';
 import type { DownloadPageService } from './download-page.service';
-import type { DownloadView } from './http/download-page.html';
-
-const view: DownloadView = {
-  kind: 'nfe',
-  issuer: 'Acme',
-  number: '7',
-  amount: 'R$ 10,00',
-  issueDate: '28/11/2026',
-  state: 'available',
-  isTest: false,
-};
 
 interface FakeResponse {
   headers: Record<string, string>;
@@ -53,30 +42,13 @@ function build(pages: Partial<Record<keyof DownloadPageService, jest.Mock>>) {
 }
 
 describe('DownloadPageController', () => {
-  it('serves the page with the headers of a private, unindexed page', async () => {
+  it('sends the old page address of an e-mail already sent to the PDF', () => {
     const res = response();
-    const html = await build({ view: jest.fn().mockResolvedValue(view) }).page(
-      'tok',
-      res as unknown as Response,
-    );
-    expect(html).toContain('NF-e nº 7');
+    build({}).page('tok', res as unknown as Response);
+    expect(res.statusCode).toBe(302);
+    expect(res.location).toBe('/d/tok/pdf');
     expect(res.headers['X-Robots-Tag']).toBe('noindex, nofollow');
-    expect(res.headers['Cache-Control']).toBe('no-store');
-    expect(res.headers['Content-Security-Policy']).toContain(
-      "default-src 'none'",
-    );
-    expect(res.headers['Content-Type']).toContain('text/html');
-    expect(res.statusCode).toBe(200);
-  });
-
-  it('answers 404 with the invalid-link page for an unknown or replaced token', async () => {
-    const res = response();
-    const html = await build({ view: jest.fn().mockResolvedValue(null) }).page(
-      'tok',
-      res as unknown as Response,
-    );
-    expect(html).toContain('Link inválido ou substituído');
-    expect(res.statusCode).toBe(404);
+    expect(res.headers['Referrer-Policy']).toBe('no-referrer');
   });
 
   it('redirects a file to the short-lived signed address', async () => {
@@ -100,23 +72,30 @@ describe('DownloadPageController', () => {
     expect(fileUrl).toHaveBeenCalledWith('tok', 'xml');
   });
 
-  it('sends a closed (cancelled) note back to its page and a bad token to 404', async () => {
+  it('answers 410 for a cancelled note and 404 for a bad token, with the safe headers', async () => {
     const closed = response();
     await build({ fileUrl: jest.fn().mockResolvedValue('closed') }).pdf(
       'tok',
       closed as unknown as Response,
     );
-    expect(closed.location).toBe('/d/tok');
+    expect(closed.statusCode).toBe(410);
+    expect(closed.body).toBe('Esta nota foi cancelada.');
+    expect(closed.headers['Cache-Control']).toBe('no-store');
+    expect(closed.headers['X-Robots-Tag']).toBe('noindex, nofollow');
+    expect(closed.headers['Referrer-Policy']).toBe('no-referrer');
+    expect(closed.headers['Content-Security-Policy']).toContain(
+      "default-src 'none'",
+    );
     const missing = response();
     await build({ fileUrl: jest.fn().mockResolvedValue('not-found') }).xml(
       'tok',
       missing as unknown as Response,
     );
     expect(missing.statusCode).toBe(404);
-    expect(String(missing.body)).toContain('Link inválido ou substituído');
+    expect(missing.body).toBe('Link inválido ou substituído.');
   });
 
-  it('shows an unavailable page, not a stack trace, when the file cannot be reached', async () => {
+  it('answers 503 with a short message, not a stack trace, when the file cannot be reached', async () => {
     const res = response();
     await build({
       fileUrl: jest.fn().mockRejectedValue(new Error('S3 down')),

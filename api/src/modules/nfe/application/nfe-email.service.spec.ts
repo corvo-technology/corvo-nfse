@@ -21,7 +21,6 @@ function readyDocument(email: string | null, overrides: object = {}) {
 function build(doc: NfeDocument | null) {
   const links = {
     urlsFor: jest.fn().mockResolvedValue({
-      page: 'https://api.test/d/tok',
       pdf: 'https://api.test/d/tok/pdf',
       xml: 'https://api.test/d/tok/xml',
     }),
@@ -79,7 +78,7 @@ describe('NfeEmailService', () => {
     expect(mail.attachments).toBeUndefined();
     expect(mail.html).toContain('href="https://api.test/d/tok/pdf"');
     expect(mail.html).toContain('href="https://api.test/d/tok/xml"');
-    expect(mail.text).toContain('Ver a nota: https://api.test/d/tok');
+    expect(mail.text).not.toContain('Ver a nota');
     expect(transitions.touch).toHaveBeenCalledTimes(1);
     expect(webhooks.publish).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'nfe' }),

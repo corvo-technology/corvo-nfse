@@ -89,9 +89,14 @@ const SENSITIVE_QUERY_PARAMETER_PATTERN = new RegExp(
   'gi',
 );
 
+/** The permanent download link of an invoice e-mail carries its secret in the path: `/d/<token>[/pdf|/xml]`. */
+const DOWNLOAD_TOKEN_PATH_PATTERN = /(^|\/)d\/[A-Za-z0-9_-]{43}(?=[/?#]|$)/g;
+
 export function sanitizeRequestUrl(value: unknown): unknown {
   if (typeof value !== 'string') return value;
-  return value.replace(SENSITIVE_QUERY_PARAMETER_PATTERN, '$1[REDACTED]');
+  return value
+    .replace(SENSITIVE_QUERY_PARAMETER_PATTERN, '$1[REDACTED]')
+    .replace(DOWNLOAD_TOKEN_PATH_PATTERN, '$1d/[REDACTED]');
 }
 
 export function sanitizeHttpRequest(

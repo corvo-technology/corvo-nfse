@@ -456,7 +456,6 @@ export function createNfeStack(
     {
       urlsFor: () =>
         Promise.resolve({
-          page: 'https://api.test/d/token',
           pdf: 'https://api.test/d/token/pdf',
           xml: 'https://api.test/d/token/xml',
         }),

@@ -22,7 +22,6 @@ const fakeLinks = {
   urlsFor: jest.fn(),
 };
 const LINKS = {
-  page: 'https://api.test/d/tok',
   pdf: 'https://api.test/d/tok/pdf',
   xml: 'https://api.test/d/tok/xml',
 };
@@ -171,7 +170,7 @@ describe('NfseEmailProcessor', () => {
       expect(call.html).toContain('href="https://api.test/d/tok/pdf"');
       expect(call.html).toContain('href="https://api.test/d/tok/xml"');
       expect(call.text).toContain('Baixar PDF: https://api.test/d/tok/pdf');
-      expect(call.text).toContain('Ver a nota: https://api.test/d/tok');
+      expect(call.text).not.toContain('Ver a nota');
     });
 
     it('sends to the edited address when the job carries toEmail', async () => {

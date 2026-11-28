@@ -227,25 +227,20 @@ function truncate(value: string, max: number): string {
 export type InvoiceEmailRow = { label: string; value: string };
 
 /** The permanent addresses the invoice e-mails carry instead of attachments. */
-export type DownloadLinksInput = { page: string; pdf: string; xml: string };
+export type DownloadLinksInput = { pdf: string; xml: string };
 
-/** "Baixar PDF" and "Baixar XML" buttons and the address of the page of the note. */
+/** "Baixar PDF" and "Baixar XML" buttons; each one downloads the file straight away. */
 function downloadButtonsHtml(
   links: DownloadLinksInput,
   color: string = GREEN,
 ): string {
   const style = (primary: boolean) =>
     `display:inline-block;padding:12px 22px;margin:0 8px 8px 0;font-size:15px;font-weight:600;border-radius:10px;text-decoration:none;${primary ? `color:#ffffff;background:${color}` : `color:${color};background:#ffffff;border:1px solid ${color}`}`;
-  return `<p style="margin:20px 0 0"><a href="${escapeHtml(links.pdf)}" style="${style(true)}">Baixar PDF</a><a href="${escapeHtml(links.xml)}" style="${style(false)}">Baixar XML</a></p>
-<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#6b7280">Ver a nota: <a href="${escapeHtml(links.page)}" style="color:#6b7280;word-break:break-all">${escapeHtml(links.page)}</a></p>`;
+  return `<p style="margin:20px 0 0"><a href="${escapeHtml(links.pdf)}" style="${style(true)}">Baixar PDF</a><a href="${escapeHtml(links.xml)}" style="${style(false)}">Baixar XML</a></p>`;
 }
 
 function downloadLinksText(links: DownloadLinksInput): string {
-  return [
-    `Baixar PDF: ${links.pdf}`,
-    `Baixar XML: ${links.xml}`,
-    `Ver a nota: ${links.page}`,
-  ].join('\n');
+  return [`Baixar PDF: ${links.pdf}`, `Baixar XML: ${links.xml}`].join('\n');
 }
 
 /** The same buttons as blocks, for the layout used by the NF-e and NFC-e e-mails. */

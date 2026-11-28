@@ -6,16 +6,16 @@ import { PublicRoute } from '@/modules/auth/application/public-route.decorator';
 import { RawResponse } from '@/shared/http/response.interceptor';
 import { DownloadPageService } from '../download-page.service';
 import {
+  CANCELLED_MESSAGE,
   DOWNLOAD_PAGE_CSP,
-  renderDownloadPage,
-  renderInvalidLinkPage,
-  renderUnavailablePage,
-} from './download-page.html';
+  INVALID_LINK_MESSAGE,
+  UNAVAILABLE_MESSAGE,
+} from './download-page.messages';
 
 const MINUTE_MS = 60_000;
 
-function pageHeaders(res: Response): void {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+function safeHeaders(res: Response): void {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Security-Policy', DOWNLOAD_PAGE_CSP);
@@ -23,9 +23,10 @@ function pageHeaders(res: Response): void {
 }
 
 /**
- * The permanent link of an invoice e-mail, served on the API address only (outside `/v1`): a small
- * page with the note and two buttons that redirect to a short-lived signed address of the file.
- * Nothing here is part of the public API contract, so it stays out of the OpenAPI document.
+ * The permanent link of an invoice e-mail, served on the API address only (outside `/v1`): each
+ * button of the e-mail opens `/d/<token>/pdf` or `/d/<token>/xml`, which redirects to a short-lived
+ * signed address of the file. Nothing here is part of the public API contract, so it stays out of
+ * the OpenAPI document.
  */
 @ApiExcludeController()
 @PublicRoute()
@@ -36,19 +37,12 @@ export class DownloadPageController {
 
   constructor(private readonly pages: DownloadPageService) {}
 
+  /** E-mails sent before the page was removed still point here: take them to the PDF. */
   @Get(':token')
   @Throttle({ default: { limit: 60, ttl: MINUTE_MS } })
-  async page(
-    @Param('token') token: string,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<string> {
-    pageHeaders(res);
-    const view = await this.pages.view(token);
-    if (!view) {
-      res.status(404);
-      return renderInvalidLinkPage();
-    }
-    return renderDownloadPage(view, token);
+  page(@Param('token') token: string, @Res() res: Response): void {
+    safeHeaders(res);
+    res.redirect(302, `/d/${encodeURIComponent(token)}/pdf`);
   }
 
   @Get(':token/pdf')
@@ -68,16 +62,15 @@ export class DownloadPageController {
     format: 'pdf' | 'xml',
     res: Response,
   ): Promise<void> {
-    pageHeaders(res);
+    safeHeaders(res);
     try {
       const found = await this.pages.fileUrl(token, format);
       if (found === 'not-found') {
-        res.status(404).send(renderInvalidLinkPage());
+        res.status(404).send(INVALID_LINK_MESSAGE);
         return;
       }
-      // A cancelled note: back to its page, which says so.
       if (found === 'closed') {
-        res.redirect(302, `/d/${encodeURIComponent(token)}`);
+        res.status(410).send(CANCELLED_MESSAGE);
         return;
       }
       res.redirect(302, found.url);
@@ -86,7 +79,7 @@ export class DownloadPageController {
         { err: error },
         'Download link: the file is unavailable',
       );
-      res.status(503).send(renderUnavailablePage());
+      res.status(503).send(UNAVAILABLE_MESSAGE);
     }
   }
 }

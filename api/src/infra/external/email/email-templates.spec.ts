@@ -26,7 +26,6 @@ const nfse = {
   issueDate: '07/11/2026',
   description: 'Consultoria',
   links: {
-    page: 'https://api.corvo.tech/d/tok',
     pdf: 'https://api.corvo.tech/d/tok/pdf',
     xml: 'https://api.corvo.tech/d/tok/xml',
   },
@@ -246,7 +245,7 @@ describe('email templates', () => {
     expect(email.text).toContain(
       'Baixar PDF: https://api.corvo.tech/d/tok/pdf',
     );
-    expect(email.text).toContain('Ver a nota: https://api.corvo.tech/d/tok');
+    expect(email.text).not.toContain('Ver a nota');
     expect(email.text).not.toContain('anexado');
   });
 
@@ -329,7 +328,7 @@ describe('email templates', () => {
     expect(live.html).toContain('Baixar XML');
     expect(live.text).toContain('Baixar PDF: https://api.corvo.tech/d/tok/pdf');
     expect(live.text).toContain('Baixar XML: https://api.corvo.tech/d/tok/xml');
-    expect(live.text).toContain('Ver a nota: https://api.corvo.tech/d/tok');
+    expect(live.text).not.toContain('Ver a nota');
     expect(live.html).not.toContain('icon-192.png');
     expect(live.text).not.toContain('homologação');
     const test = nfeAuthorizedEmail({ ...nfe, isTest: true });

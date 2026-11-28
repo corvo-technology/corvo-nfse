@@ -617,8 +617,9 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     expect(emails[0].attachments).toBeUndefined();
     expect(emails[0].html).toContain('Baixar PDF');
     expect(emails[0].text).toMatch(
-      /Ver a nota: https:\/\/api\.corvo\.test\/d\/[A-Za-z0-9_-]{43}/,
+      /Baixar PDF: https:\/\/api\.corvo\.test\/d\/[A-Za-z0-9_-]{43}\/pdf/,
     );
+    expect(emails[0].text).not.toContain('Ver a nota');
     expect(
       await db
         .getRepository(CreditTransactionOrmEntity)
@@ -691,23 +692,19 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     // Sending again reuses the link of the note.
     expect(tokenOf(emails[1])).toBe(first);
 
-    const page = await server().get(`/d/${first}`).expect(200);
-    expect(page.headers['content-type']).toContain('text/html');
-    expect(page.headers['x-robots-tag']).toBe('noindex, nofollow');
-    expect(page.headers['cache-control']).toBe('no-store');
-    expect(page.headers['content-security-policy']).toContain(
-      "default-src 'none'",
-    );
-    expect(page.headers['x-ratelimit-limit']).toBeDefined();
-    expect(page.text).toContain('NFS-e nº');
-    expect(page.text).toContain('Baixar PDF');
-    expect(page.text).toContain('Baixar XML');
-    // It never shows who the note was issued to.
-    expect(page.text).not.toContain('Cliente');
+    // The old page address (e-mails already sent) goes straight to the PDF.
+    const old = await server().get(`/d/${first}`).expect(302);
+    expect(old.headers.location).toBe(`/d/${first}/pdf`);
     // Served at the domain root only.
     await server().get(`/v1/d/${first}`).expect(404);
 
     const pdf = await server().get(`/d/${first}/pdf`).expect(302);
+    expect(pdf.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(pdf.headers['cache-control']).toBe('no-store');
+    expect(pdf.headers['content-security-policy']).toContain(
+      "default-src 'none'",
+    );
+    expect(pdf.headers['x-ratelimit-limit']).toBeDefined();
     expect(pdf.headers.location).toContain(
       `/test/invoices/${invoiceId}/invoice.pdf`,
     );
@@ -722,10 +719,10 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       `/test/invoices/${invoiceId}/invoice.xml`,
     );
 
-    // An unknown or malformed token is the same "invalid link" page.
-    await server().get('/d/not-a-token').expect(404);
+    // An unknown or malformed token is the same "invalid link" answer.
+    await server().get('/d/not-a-token/pdf').expect(404);
     const unknown = await server()
-      .get(`/d/${'A'.repeat(43)}`)
+      .get(`/d/${'A'.repeat(43)}/pdf`)
       .expect(404);
     expect(unknown.text).toContain('Link inválido ou substituído');
 
@@ -739,24 +736,21 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     );
     const second = tokenOf(emails[2]);
     expect(second).not.toBe(first);
-    const replaced = await server().get(`/d/${first}`).expect(404);
+    const replaced = await server().get(`/d/${first}/pdf`).expect(404);
     expect(replaced.text).toContain('Link inválido ou substituído');
-    await server().get(`/d/${first}/pdf`).expect(404);
-    await server().get(`/d/${second}`).expect(200);
+    await server().get(`/d/${first}/xml`).expect(404);
+    await server().get(`/d/${second}/pdf`).expect(302);
 
-    // A cancelled note: the page says so and offers nothing to download.
+    // A cancelled note: nothing to download, and the answer says so.
     const table = `"${process.env.DB_SCHEMA}".nfse_invoices`;
     await db.query(
       `UPDATE ${table} SET status = 'cancelled', cancelled_at = now() WHERE id = $1`,
       [invoiceId],
     );
     try {
-      const cancelled = await server().get(`/d/${second}`).expect(200);
-      expect(cancelled.text).toContain('Nota cancelada em');
-      expect(cancelled.text).not.toContain('Baixar PDF');
-      expect(cancelled.text).not.toContain('Baixar XML');
-      const back = await server().get(`/d/${second}/pdf`).expect(302);
-      expect(back.headers.location).toBe(`/d/${second}`);
+      const cancelled = await server().get(`/d/${second}/pdf`).expect(410);
+      expect(cancelled.text).toBe('Esta nota foi cancelada.');
+      await server().get(`/d/${second}/xml`).expect(410);
     } finally {
       await db.query(
         `UPDATE ${table} SET status = 'authorized', cancelled_at = NULL WHERE id = $1`,
