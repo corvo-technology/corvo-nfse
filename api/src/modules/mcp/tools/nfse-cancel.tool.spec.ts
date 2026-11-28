@@ -10,20 +10,54 @@ const ctx = {
 } as unknown as AuthContext;
 const invoiceId = '09947127-2702-4f6d-9da8-cb463608d812';
 
+const authorized = {
+  toJSON: () => ({
+    id: invoiceId,
+    status: 'authorized',
+    nfseNumber: '12',
+    amount: 150,
+    customerSnapshot: { name: 'Ana Souza', taxId: '52998224725' },
+  }),
+};
+
 describe('nfse_cancel tool', () => {
+  it('without confirm only previews the note and cancels nothing', async () => {
+    const cancel = jest.fn();
+    const findById = jest.fn().mockResolvedValue(authorized);
+    const result = await createNfseCancelHandler({ cancel, findById })(
+      { invoice_id: invoiceId, reason: 'issue_error' },
+      ctx,
+    );
+    expect(cancel).not.toHaveBeenCalled();
+    expect(findById).toHaveBeenCalledWith(invoiceId, 'tenant-1', 'test');
+    expect(result).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: {
+        type: 'nfse',
+        invoice_id: invoiceId,
+        number: '12',
+        customer_name: 'Ana Souza',
+        amount: 150,
+      },
+    });
+  });
+
   it('delegates to InvoiceService.cancel in the caller tenant and environment', async () => {
     const cancel = jest.fn().mockResolvedValue({
       id: invoiceId,
       status: 'cancelling',
       cancelledAt: null,
     });
-    const handler = createNfseCancelHandler({ cancel });
+    const handler = createNfseCancelHandler({ cancel, findById: jest.fn() });
     await expect(
       handler(
         {
           invoice_id: invoiceId,
           reason: 'issue_error',
           description: 'Valor informado incorretamente',
+          confirm: true,
         },
         ctx,
       ),
@@ -46,7 +80,7 @@ describe('nfse_cancel tool', () => {
 
   it('rejects an unknown reason before calling the service', async () => {
     const cancel = jest.fn();
-    const handler = createNfseCancelHandler({ cancel });
+    const handler = createNfseCancelHandler({ cancel, findById: jest.fn() });
     await expect(
       handler({ invoice_id: invoiceId, reason: 'because' }, ctx),
     ).rejects.toThrow('Invalid input: reason');

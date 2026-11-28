@@ -437,7 +437,7 @@ export class McpService {
     this.server.registerTool(
       NFSE_SUBSTITUTE_TOOL,
       this.wrapWithScopeCheck(
-        createNfseSubstituteHandler(this.substitutions),
+        createNfseSubstituteHandler(this.substitutions, this.invoiceService),
         'nfse:write',
       ),
     );
@@ -478,7 +478,10 @@ export class McpService {
     for (const [tool, handler] of [
       [IMPORT_CREATE_TOOL, createImportCreateHandler(this.importIntake)],
       [IMPORT_FIX_ROW_TOOL, createImportFixRowHandler(this.importReview)],
-      [IMPORT_EMIT_TOOL, createImportEmitHandler(this.importEmit)],
+      [
+        IMPORT_EMIT_TOOL,
+        createImportEmitHandler(this.importEmit, this.importReview),
+      ],
       [IMPORT_DISCARD_TOOL, createImportDiscardHandler(this.importReview)],
     ] as const)
       this.server.registerTool(

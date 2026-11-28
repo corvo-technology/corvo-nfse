@@ -770,6 +770,32 @@ export class NfseWorkflowService {
     }
   }
 
+  /**
+   * An invoice left in the queue for days is not issued behind anyone's back: it goes to manual
+   * review, where a person retries it (same path as any review) or discards it.
+   * Returns false when the invoice is no longer `queued` (it moved on meanwhile).
+   */
+  async sendAbandonedToReview(
+    invoiceId: string,
+    tenantId: string,
+    reason: string,
+  ): Promise<boolean> {
+    return runWithTenant(tenantId, async () => {
+      const invoice = await this.invoices.findByIdAndTenantId(
+        invoiceId,
+        tenantId,
+      );
+      if (invoice?.status !== 'queued') return false;
+      try {
+        await this.toManualReview(invoice, reason);
+      } catch (error: unknown) {
+        if (error instanceof ConcurrentInvoiceTransitionError) return false;
+        throw error;
+      }
+      return true;
+    });
+  }
+
   private async toManualReview(
     invoice: Invoice,
     reason: string,

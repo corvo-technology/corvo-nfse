@@ -3,7 +3,10 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import type { IOutboxRepository } from '../domain/outbox.repository';
+import type {
+  IOutboxRepository,
+  StalledWindow,
+} from '../domain/outbox.repository';
 import type {
   NewOutboxMessage,
   OutboxMessage,
@@ -158,27 +161,37 @@ export class TypeOrmOutboxRepository implements IOutboxRepository {
     return this.rowsOf(raw).length > 0;
   }
 
-  async reviveStalledInvoices(
-    tenantId: string,
-    createdBefore: Date,
-    limit: number,
-  ): Promise<number> {
-    const invoices = this.dataSource.driver.escape(
-      this.dataSource.getMetadata(InvoiceOrmEntity).tableName,
-    );
-    const schema = this.dataSource.getMetadata(InvoiceOrmEntity).schema;
-    const invoiceTable = schema
-      ? `${this.dataSource.driver.escape(schema)}.${invoices}`
+  private invoiceTable(): string {
+    const metadata = this.dataSource.getMetadata(InvoiceOrmEntity);
+    const invoices = this.dataSource.driver.escape(metadata.tableName);
+    return metadata.schema
+      ? `${this.dataSource.driver.escape(metadata.schema)}.${invoices}`
       : invoices;
-    const raw: unknown = await this.manager().query(
-      `WITH stalled AS (
-         SELECT i.id FROM ${invoiceTable} i
-         WHERE i.tenant_id = $1 AND i.status = 'queued' AND i.created_at < $2
+  }
+
+  /** Stalled = still `queued`, due already, none of its messages waiting or running. */
+  private stalledSelect(): string {
+    return `SELECT i.id FROM ${this.invoiceTable()} i
+         WHERE i.tenant_id = $1 AND i.status = 'queued'
+           AND (i.scheduled_for IS NULL OR i.scheduled_for <= now())
            AND NOT EXISTS (
              SELECT 1 FROM ${this.table()} p
-             WHERE p.tenant_id = $1 AND p.aggregate_id = i.id AND p.status IN ('pending','claimed'))
+             WHERE p.tenant_id = $1 AND p.aggregate_id = i.id AND p.status IN ('pending','claimed'))`;
+  }
+
+  async reviveStalledInvoices(
+    tenantId: string,
+    window: StalledWindow,
+    limit: number,
+  ): Promise<number> {
+    const since =
+      'GREATEST(i.created_at, COALESCE(i.scheduled_for, i.created_at))';
+    const raw: unknown = await this.manager().query(
+      `WITH stalled AS (
+         ${this.stalledSelect()}
+           AND ${since} < $2 AND ${since} >= $3
          ORDER BY i.created_at
-         LIMIT $3
+         LIMIT $4
        )
        UPDATE ${this.table()} m
        SET status = 'pending', attempts = 0, available_at = now(), lease_until = NULL,
@@ -188,9 +201,25 @@ export class TypeOrmOutboxRepository implements IOutboxRepository {
          AND m.type IN ('invoice.calculate-taxes', 'invoice.emit')
          AND m.status IN ('completed', 'dead') AND m.updated_at < $2
        RETURNING m.aggregate_id`,
-      [tenantId, createdBefore, limit],
+      [tenantId, window.olderThan, window.newerThan, limit],
     );
     return new Set(this.rowsOf(raw).map((row) => row.aggregate_id)).size;
+  }
+
+  async findAbandonedInvoiceIds(
+    tenantId: string,
+    queuedBefore: Date,
+    limit: number,
+  ): Promise<string[]> {
+    const since =
+      'GREATEST(i.created_at, COALESCE(i.scheduled_for, i.created_at))';
+    const raw: unknown = await this.manager().query(
+      `${this.stalledSelect()} AND ${since} < $2
+         ORDER BY i.created_at
+         LIMIT $3`,
+      [tenantId, queuedBefore, limit],
+    );
+    return this.rowsOf(raw).map((row) => (row as unknown as { id: string }).id);
   }
 
   async markDead(

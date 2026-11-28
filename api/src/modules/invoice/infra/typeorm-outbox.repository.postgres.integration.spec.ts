@@ -328,6 +328,9 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
   describe('reviveStalledInvoices', () => {
     const old = new Date(Date.now() - 3_600_000);
     const cutoff = new Date(Date.now() - 1_800_000);
+    const floor = new Date(Date.now() - 48 * 3_600_000);
+    const window = { olderThan: cutoff, newerThan: floor };
+    const threeDays = new Date(Date.now() - 72 * 3_600_000);
     let company: string;
     beforeAll(async () => {
       company = randomUUID();
@@ -375,7 +378,7 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
       await message(dead, 'invoice.calculate-taxes', 'completed', old);
       await message(dead, 'invoice.emit', 'dead', old);
       const revived = await runWithTenant(tenantA, () =>
-        repo.reviveStalledInvoices(tenantA, cutoff, 100),
+        repo.reviveStalledInvoices(tenantA, window, 100),
       );
       expect(revived).toBeGreaterThanOrEqual(1);
       expect(await statusOf(dead)).toEqual(['pending', 'pending']);
@@ -396,7 +399,7 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
       const authorized = await invoice('authorized', old);
       await message(authorized, 'invoice.emit', 'dead', old);
       await runWithTenant(tenantA, () =>
-        repo.reviveStalledInvoices(tenantA, cutoff, 100),
+        repo.reviveStalledInvoices(tenantA, window, 100),
       );
       expect(await statusOf(scheduled)).toEqual(['pending']);
       expect(await statusOf(inFlight)).toEqual(['claimed']);
@@ -404,11 +407,61 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
       expect(await statusOf(authorized)).toEqual(['dead']);
     });
 
+    it('revives a 1 hour old invoice but not one stuck for 3 days, which is listed as abandoned', async () => {
+      const hour = await invoice('queued', old);
+      await message(hour, 'invoice.emit', 'dead', old);
+      const abandoned = await invoice('queued', threeDays);
+      await message(
+        abandoned,
+        'invoice.calculate-taxes',
+        'completed',
+        threeDays,
+      );
+      await message(abandoned, 'invoice.emit', 'dead', threeDays);
+      await runWithTenant(tenantA, () =>
+        repo.reviveStalledInvoices(tenantA, window, 100),
+      );
+      expect(await statusOf(hour)).toEqual(['pending']);
+      expect(await statusOf(abandoned)).toEqual(['completed', 'dead']);
+      const ids = await runWithTenant(tenantA, () =>
+        repo.findAbandonedInvoiceIds(tenantA, floor, 100),
+      );
+      expect(ids).toContain(abandoned);
+      expect(ids).not.toContain(hour);
+    });
+
+    it('never lists a scheduled, in-flight, recent or final invoice as abandoned', async () => {
+      const scheduled = await invoice('queued', threeDays);
+      await message(scheduled, 'invoice.emit', 'pending', threeDays);
+      const future = await invoice('queued', threeDays);
+      await admin.query(
+        `UPDATE "${schema}".nfse_invoices SET scheduled_for = now() + interval '1 day' WHERE id=$1`,
+        [future],
+      );
+      const inFlight = await invoice('queued', threeDays);
+      await message(inFlight, 'invoice.emit', 'claimed', threeDays);
+      const recent = await invoice('queued', old);
+      const authorized = await invoice('authorized', threeDays);
+      const ids = await runWithTenant(tenantA, () =>
+        repo.findAbandonedInvoiceIds(tenantA, floor, 100),
+      );
+      for (const id of [scheduled, future, inFlight, recent, authorized])
+        expect(ids).not.toContain(id);
+    });
+
+    it('does not list another workspace abandoned invoices', async () => {
+      const mine = await invoice('queued', threeDays);
+      const ids = await runWithTenant(tenantB, () =>
+        repo.findAbandonedInvoiceIds(tenantB, floor, 100),
+      );
+      expect(ids).not.toContain(mine);
+    });
+
     it('never touches another workspace', async () => {
       const mine = await invoice('queued', old);
       await message(mine, 'invoice.emit', 'dead', old);
       const revived = await runWithTenant(tenantB, () =>
-        repo.reviveStalledInvoices(tenantB, cutoff, 100),
+        repo.reviveStalledInvoices(tenantB, window, 100),
       );
       expect(revived).toBe(0);
       expect(await statusOf(mine)).toEqual(['dead']);

@@ -259,10 +259,39 @@ describe('MCP import tools', () => {
     ).rejects.toThrow(/line/);
   });
 
-  it('import_emit emits, and is safe to call again after topping up credits', async () => {
-    const { emitter } = build();
-    const out = await createImportEmitHandler(emitter as never)(
+  it('import_emit without confirm only previews and issues nothing', async () => {
+    const { emitter, review } = build();
+    review.listRows.mockResolvedValue({
+      items: [
+        { data: { companyTaxId: '11222333000181' } },
+        { data: { companyTaxId: '11222333000181' } },
+      ],
+      nextCursor: null,
+    });
+    const out = await createImportEmitHandler(emitter as never, review)(
       { import_id: ID },
+      ctx(),
+    );
+    expect(emitter.emit).not.toHaveBeenCalled();
+    expect(out).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: {
+        import_id: ID,
+        rows_to_issue: 2,
+        total_amount: 150.5,
+        companies: [{ company: '11222333000181', rows: 2 }],
+        emails_will_be_sent: false,
+        currency: 'BRL',
+      },
+    });
+  });
+
+  it('import_emit emits, and is safe to call again after topping up credits', async () => {
+    const { emitter, review } = build();
+    const out = await createImportEmitHandler(emitter as never, review)(
+      { import_id: ID, confirm: true },
       ctx(),
     );
     expect(emitter.emit).toHaveBeenCalledWith(TENANT, 'live', ID);

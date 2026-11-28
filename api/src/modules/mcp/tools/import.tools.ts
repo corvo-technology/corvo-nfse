@@ -12,11 +12,13 @@ import {
 } from '@/modules/import/http/import.response';
 import {
   ImportCreateInput,
+  ImportEmitInput,
   ImportFixRowInput,
   ImportIdInput,
   ImportListInput,
   ImportRowsInput,
 } from '../dto/tool-input.dto';
+import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
 import { invalidInput } from './tool-input-errors';
 
 /** A spreadsheet sent through the assistant is text inside a message: bigger files go through the API upload. */
@@ -120,10 +122,12 @@ export const IMPORT_FIX_ROW_TOOL = {
 export const IMPORT_EMIT_TOOL = {
   name: 'import_emit',
   description:
-    'Issue every valid row of the import, in chunks. Safe to call twice. If credits ran out, rows are left awaiting_credits: top up, then call import_emit again and only those rows are sent. Follow progress with import_get.',
+    'Issue every valid row of the import, in chunks. Safe to call twice. If credits ran out, rows are left awaiting_credits: top up, then call import_emit again and only those rows are sent. Follow progress with import_get. Issuing many notes cannot be undone.' +
+    CONFIRM_NOTE +
+    ' The preview shows the rows to issue, the total amount, the companies and whether e-mails go out (they do not through this tool).',
   inputSchema: {
     type: 'object',
-    properties: IMPORT_ID,
+    properties: { ...IMPORT_ID, confirm: CONFIRM_PROPERTY },
     required: ['import_id'],
   },
 } as const;
@@ -232,9 +236,63 @@ export function createImportFixRowHandler(review: ImportReviewService) {
   };
 }
 
-export function createImportEmitHandler(emitter: ImportEmitService) {
+const PREVIEW_PAGE = 200;
+const PREVIEW_MAX_PAGES = 10;
+
+/** The companies of the rows ready to issue: the one of the import, or the ones named in the rows. */
+async function companiesOf(
+  review: Pick<ImportReviewService, 'listRows'>,
+  ctx: AuthContext,
+  importId: string,
+  defaultCompanyId: string | null,
+): Promise<{ company: string; rows: number }[]> {
+  const counts = new Map<string, number>();
+  let cursor: string | undefined;
+  for (let page = 0; page < PREVIEW_MAX_PAGES; page += 1) {
+    const rows = await review.listRows(
+      ctx.tenantId,
+      executionEnvironment(ctx),
+      importId,
+      { status: 'valid', cursor, limit: PREVIEW_PAGE },
+    );
+    for (const row of rows.items) {
+      const data = row.data as { companyId?: string; companyTaxId?: string };
+      const company =
+        data.companyId ?? data.companyTaxId ?? defaultCompanyId ?? 'unknown';
+      counts.set(company, (counts.get(company) ?? 0) + 1);
+    }
+    if (!rows.nextCursor) break;
+    cursor = rows.nextCursor;
+  }
+  return [...counts].map(([company, count]) => ({ company, rows: count }));
+}
+
+export function createImportEmitHandler(
+  emitter: ImportEmitService,
+  review: Pick<ImportReviewService, 'get' | 'listRows'>,
+) {
   return async (raw: unknown, ctx: AuthContext) => {
-    const p = await parse(ImportIdInput, raw);
+    const p = await parse(ImportEmitInput, raw);
+    if (p.confirm !== true) {
+      const view = await review.get(
+        ctx.tenantId,
+        executionEnvironment(ctx),
+        p.import_id,
+      );
+      const { counters } = view;
+      return previewResult({
+        action: 'import_emit',
+        import_id: view.id,
+        file_name: view.fileName,
+        status: view.status,
+        rows_to_issue: counters.valid + counters.awaitingCredits,
+        total_amount: counters.validAmount + counters.awaitingAmount,
+        currency: 'BRL',
+        rows_with_problems: counters.invalid,
+        companies: await companiesOf(review, ctx, view.id, view.companyId),
+        emails_will_be_sent: false,
+      });
+    }
     return toImportResponse(
       await emitter.emit(ctx.tenantId, executionEnvironment(ctx), p.import_id),
     );

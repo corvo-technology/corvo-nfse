@@ -1,9 +1,20 @@
 import type { AuthContext } from '../auth/auth-context';
+import { TOOL_ANNOTATIONS } from './tool-annotations';
+
+/** MCP tool annotations: hints for the client, never a security boundary. */
+export interface ToolAnnotations {
+  title: string;
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}
 
 export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations?: ToolAnnotations;
 }
 
 // MCP JSON-RPC request types
@@ -78,6 +89,7 @@ export function mcpInstructions(selfHosted: boolean): string {
     );
   }
   lines.push(
+    `These tools do something big or irreversible, so they need a preview and a confirm: import_emit, nfse_issue_batch, nfse_cancel (also for NF-e and NFC-e), nfse_substitute, nfe_inutilize, customer_delete${selfHosted ? '' : ' and credits_purchase'}. Called without confirm: true they change nothing and return a preview: show it to the person, and only call again with confirm: true after they agree. Never send confirm: true on the first call or without the person's answer.`,
     'If an invoice is in manual_review, explain it to the person and suggest nfse_review with retry; use discard only after the person explicitly confirms.',
     'NF-e (goods, model 55) and NFC-e (sale to the consumer, model 65) are available to every account, in homologação (test) only for now: live answers NFE_PRODUCTION_DISABLED. The shared tools take type "nfe" or "nfce" (nfse_issue, nfse_list, nfse_get, nfse_cancel, nfse_review, nfse_get_download_url, nfse_download_pdf; type "all" in nfse_list). Before the first note run nfe_settings_get with check_sefaz=true (its `readiness` asks the SEFAZ whether the company has an enabled state registration; a service-only company has none and cannot issue NF-e/NFC-e), fill the company with nfe_settings_update (the IE can be left out: the one found at the SEFAZ is used), always run nfe_validate (with type "nfe" or "nfce") before nfse_issue (its `warnings` say when the last SEFAZ check found the company may not be able to issue; they do not block the validation), use nfe_repeat to issue a new NF-e or NFC-e copying a previous one (nfse_email_resend also takes type), and use nfe_correct (NF-e only: the NFC-e has no correction letter), nfe_number_gaps and nfe_inutilize (model 55 or 65) for the rest. A NFC-e can be cancelled within 30 minutes of the authorization. Corvo does not calculate taxes: the person informs CFOP, NCM and CSOSN.',
     'If the person asks whether their system got a notice (webhook), use webhook_deliveries_list with the invoice_id; for a failed one, offer webhook_delivery_retry.',
@@ -117,7 +129,11 @@ export class McpServer {
     options: { visibleWhen?: ToolVisibility } = {},
   ): void {
     this.tools.set(definition.name, {
-      definition,
+      definition: {
+        ...definition,
+        annotations:
+          definition.annotations ?? TOOL_ANNOTATIONS[definition.name],
+      },
       handler,
       visibleWhen: options.visibleWhen,
     });
@@ -132,6 +148,9 @@ export class McpServer {
         name: definition.name,
         description: definition.description,
         inputSchema: definition.inputSchema,
+        ...(definition.annotations
+          ? { annotations: definition.annotations }
+          : {}),
       });
     }
     return listed;

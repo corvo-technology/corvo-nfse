@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -20,6 +21,12 @@ import {
   AVULSO_UNIT_CENTS,
 } from '@/modules/credits/domain/avulso';
 import { McpToolResult, type McpContent } from '../mcp.server';
+import {
+  CONFIRM_NOTE,
+  CONFIRM_PROPERTY,
+  previewResult,
+  type PreviewResult,
+} from './confirmation';
 import { invalidInput } from './tool-input-errors';
 
 export const CREDITS_PURCHASE_TOOL = {
@@ -28,7 +35,9 @@ export const CREDITS_PURCHASE_TOOL = {
     `Create a charge to buy avulso invoice credits (R$ ${(AVULSO_UNIT_CENTS / 100).toFixed(2)} per note, minimum ${AVULSO_MIN_UNITS} notes, they never expire). ` +
     `Unit price is ${AVULSO_UNIT_CENTS / 100} BRL: before calling, confirm the quantity and the total amount with the person. ` +
     'method "pix" returns a QR Code image, the copy-and-paste code and a payment link; method "card" returns a Stripe checkout link. ' +
-    'The person always completes the payment: show the QR Code or the link, then follow it with payment_status. This tool only creates the charge.',
+    'The person always completes the payment: show the QR Code or the link, then follow it with payment_status. This tool only creates the charge.' +
+    CONFIRM_NOTE +
+    ' The preview shows the quantity, the total in BRL and the method.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -52,6 +61,7 @@ export const CREDITS_PURCHASE_TOOL = {
         description:
           'Pix only: name of the buyer. Omit to use the company name.',
       },
+      confirm: CONFIRM_PROPERTY,
     },
     required: ['units', 'method'],
   },
@@ -62,6 +72,7 @@ class CreditsPurchaseInput {
   @IsIn(['pix', 'card']) method!: 'pix' | 'card';
   @IsOptional() @IsString() @MaxLength(20) tax_id?: string;
   @IsOptional() @IsString() @MaxLength(120) name?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', {
@@ -107,7 +118,7 @@ export function createCreditsPurchaseHandler(
   return async function creditsPurchaseHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<McpToolResult> {
+  ): Promise<McpToolResult | PreviewResult<object>> {
     const params = plainToInstance(
       CreditsPurchaseInput,
       (rawParams ?? {}) as Record<string, unknown>,
@@ -120,6 +131,15 @@ export function createCreditsPurchaseHandler(
       String.fromCharCode(160),
       ' ',
     );
+    if (params.confirm !== true)
+      return previewResult({
+        action: 'credits_purchase',
+        units: params.units,
+        unit_price_cents: AVULSO_UNIT_CENTS,
+        amount_cents: amountCents,
+        amount,
+        method: params.method,
+      });
     let result: Awaited<ReturnType<typeof checkout.start>>;
     try {
       result = await checkout.start(

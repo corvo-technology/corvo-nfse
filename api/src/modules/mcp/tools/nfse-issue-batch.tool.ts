@@ -5,6 +5,12 @@ import type { InvoiceBatchService } from '@/modules/invoice/application/invoice-
 import type { BatchItemError } from '@/modules/invoice/application/invoice-batch-error';
 import { NfseIssueBatchInput, NfseIssueInput } from '../dto/tool-input.dto';
 import { NFSE_ISSUE_PROPERTIES, toCreateInvoiceDto } from './nfse-issue.tool';
+import {
+  CONFIRM_NOTE,
+  CONFIRM_PROPERTY,
+  previewResult,
+  type PreviewResult,
+} from './confirmation';
 import { describeValidationErrors, invalidInput } from './tool-input-errors';
 
 export const NFSE_ISSUE_BATCH_TOOL = {
@@ -15,7 +21,9 @@ export const NFSE_ISSUE_BATCH_TOOL = {
     'ALWAYS send a stable idempotency_key per item (for example "<file>-row-<n>"): if the call times out, repeat the same batch and nothing is issued twice. ' +
     'Items are checked one by one: invalid items come back rejected with an error and are not saved, the valid ones are saved together. ' +
     'Read results by index (the item position, starting at 0), report the rejected rows with their error.message so the user can fix them, and resend only those. Accepted items are already saved: never resend them as new invoices. ' +
-    'Items with replayed true were already saved by an earlier call with the same idempotency_key. Issuance is asynchronous: follow each invoice with nfse_query.',
+    'Items with replayed true were already saved by an earlier call with the same idempotency_key. Issuance is asynchronous: follow each invoice with nfse_query.' +
+    CONFIRM_NOTE +
+    ' The preview shows the number of invoices, the total amount, the companies and how many e-mails go out; items that would be rejected are listed with their error.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -30,6 +38,7 @@ export const NFSE_ISSUE_BATCH_TOOL = {
           properties: NFSE_ISSUE_PROPERTIES,
         },
       },
+      confirm: CONFIRM_PROPERTY,
     },
     required: ['invoices'],
   },
@@ -49,12 +58,15 @@ export function createNfseIssueBatchHandler(batchService: InvoiceBatchService) {
   return async function nfseIssueBatchHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<{
-    total: number;
-    accepted: number;
-    rejected: number;
-    results: BatchToolResult[];
-  }> {
+  ): Promise<
+    | PreviewResult<object>
+    | {
+        total: number;
+        accepted: number;
+        rejected: number;
+        results: BatchToolResult[];
+      }
+  > {
     const input = plainToInstance(
       NfseIssueBatchInput,
       rawParams as Record<string, unknown>,
@@ -74,6 +86,8 @@ export function createNfseIssueBatchHandler(batchService: InvoiceBatchService) {
       toSend.push(mapped.dto);
       sentIndexes.push(index);
     }
+
+    if (input.confirm !== true) return batchPreview(toSend, results);
 
     if (toSend.length > 0) {
       const outcome = await batchService.emitBatch(toSend, ctx.tenantId, ctx);
@@ -101,6 +115,35 @@ export function createNfseIssueBatchHandler(batchService: InvoiceBatchService) {
       results,
     };
   };
+}
+
+type PreviewDto = {
+  companyId?: string;
+  companyTaxId?: string;
+  amount?: number;
+  options?: { email?: boolean };
+};
+
+/** What the batch would do, from the items alone: nothing is saved or sent. */
+function batchPreview(valid: unknown[], results: BatchToolResult[]) {
+  const companies = new Map<string, number>();
+  let total = 0;
+  let emails = 0;
+  for (const dto of valid as PreviewDto[]) {
+    const company = dto.companyId ?? dto.companyTaxId ?? 'unknown';
+    companies.set(company, (companies.get(company) ?? 0) + 1);
+    total += Number(dto.amount ?? 0);
+    if (dto.options?.email) emails += 1;
+  }
+  return previewResult({
+    action: 'issue_batch',
+    invoices_to_issue: valid.length,
+    total_amount: Math.round(total * 100) / 100,
+    currency: 'BRL',
+    companies: [...companies].map(([company, count]) => ({ company, count })),
+    emails_to_send: emails,
+    would_be_rejected: results.filter((r) => r),
+  });
 }
 
 async function mapItem(

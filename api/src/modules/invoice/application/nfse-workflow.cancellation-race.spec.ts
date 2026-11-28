@@ -114,3 +114,48 @@ describe('NfseWorkflowService — cancellation race', () => {
     expect(provider.issue).not.toHaveBeenCalled();
   });
 });
+
+describe('NfseWorkflowService — abandoned queued invoice', () => {
+  const reason = 'Nota ficou parada na fila.';
+
+  it('moves it to manual review with the reason and a timeline event', async () => {
+    const invoice = queuedInvoice();
+    const transition = jest.fn().mockResolvedValue(true);
+    const { service } = build(invoice, transition);
+    await expect(
+      service.sendAbandonedToReview(invoice.id, tenantId, reason),
+    ).resolves.toBe(true);
+    expect(invoice.status).toBe('manual_review');
+    expect(invoice.toSnapshot().lastErrorMessage).toBe(reason);
+    const event = (
+      transition.mock.calls[0] as [unknown, { toSnapshot(): unknown }]
+    )[1].toSnapshot();
+    expect(event).toMatchObject({
+      fromStatus: 'queued',
+      toStatus: 'manual_review',
+      reason,
+    });
+  });
+
+  it('leaves alone an invoice that is no longer queued', async () => {
+    const invoice = queuedInvoice();
+    invoice.requestCancellation(cancellationReason('other'));
+    const transition = jest.fn();
+    const { service } = build(invoice, transition);
+    await expect(
+      service.sendAbandonedToReview(invoice.id, tenantId, reason),
+    ).resolves.toBe(false);
+    expect(transition).not.toHaveBeenCalled();
+  });
+
+  it('gives up quietly when the invoice changed meanwhile', async () => {
+    const invoice = queuedInvoice();
+    const transition = jest
+      .fn()
+      .mockRejectedValue(new ConcurrentInvoiceTransitionError(invoice.id));
+    const { service } = build(invoice, transition);
+    await expect(
+      service.sendAbandonedToReview(invoice.id, tenantId, reason),
+    ).resolves.toBe(false);
+  });
+});
