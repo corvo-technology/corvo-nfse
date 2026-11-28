@@ -30,6 +30,7 @@ import {
   XML_LAYOUT,
 } from './dps-layout';
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
+import { rememberValidatedDpsXml } from './validated-dps-xml';
 import type { ForeignCustomer } from '../../foreign-customer';
 
 const STEP = 'DpsBuilder';
@@ -616,10 +617,12 @@ export class DpsBuilder {
 
     try {
       const xmlLayout = XML_LAYOUT[layout.id];
-      const validation = await validateDpsXml(
-        buildDpsXml(dps, { layout: xmlLayout }),
-        { throwOnInvalid: false, layout: xmlLayout },
-      );
+      const dpsXml = buildDpsXml(dps, { layout: xmlLayout });
+      const validation = await validateDpsXml(dpsXml, {
+        throwOnInvalid: false,
+        layout: xmlLayout,
+      });
+      if (validation.valid) rememberValidatedDpsXml(dpsXml, xmlLayout);
       if (!validation.valid) {
         return err(
           fiscalError({
