@@ -459,13 +459,6 @@ export class InvoicePdfQuery {
   layout?: 'a4' | '80mm';
 }
 
-export class ExternalIdParam {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(100)
-  externalId!: string;
-}
-
 export class ListInvoicesQuery extends CursorQuery {
   @ApiPropertyOptional({
     enum: INVOICE_LIST_TYPES,

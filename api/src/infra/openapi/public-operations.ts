@@ -290,7 +290,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     description:
       'Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details.matches` (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.',
     ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
-    errors: [409],
+    errors: [400, 409],
     paramDescriptions: {
       externalId:
         'Your reference of the note, as sent in `externalId` when issuing (URL-encode it). Up to 100 characters.',

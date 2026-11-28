@@ -8141,8 +8141,6 @@
             "name": "externalId",
             "required": true,
             "schema": {
-              "maxLength": 100,
-              "minLength": 1,
               "type": "string"
             }
           }
@@ -8186,6 +8184,9 @@
                 "$ref": "#/components/headers/X-Request-Id"
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
           },
           "401": {
             "$ref": "#/components/responses/Error401"

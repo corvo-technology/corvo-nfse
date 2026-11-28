@@ -77,24 +77,39 @@ import {
   GetDownloadUrlDto,
   InvoicePdfQuery,
   ListInvoicesQuery,
-  ExternalIdParam,
   RequestInvoiceEmailDto,
 } from './invoice.dto';
 
-/** `GET /v1/invoices/external/{externalId}` takes no query parameter: any one is a 400, like an unknown field elsewhere. */
-function rejectQuery(query: Record<string, unknown>): void {
-  const names = Object.keys(query);
-  if (names.length === 0) return;
+const EXTERNAL_ID_MAX = 100;
+
+/** `GET /v1/invoices/external/{externalId}`: no query parameter at all, and 1 to 100 characters of externalId; else 400. */
+function checkExternalIdLookup(
+  externalId: string,
+  query: Record<string, unknown>,
+): void {
+  const details = [
+    ...Object.keys(query).map((field) => ({
+      field,
+      code: 'unknown_field',
+      message: `${field} is not a parameter of this route`,
+    })),
+    ...(externalId.length >= 1 && externalId.length <= EXTERNAL_ID_MAX
+      ? []
+      : [
+          {
+            field: 'externalId',
+            code: 'invalid_value',
+            message: `externalId must have 1 to ${EXTERNAL_ID_MAX} characters`,
+          },
+        ]),
+  ];
+  if (details.length === 0) return;
   throw new BadRequestException({
     statusCode: 400,
     error: 'Bad Request',
     code: 'validation_error',
     message: 'Request validation failed',
-    details: names.map((field) => ({
-      field,
-      code: 'unknown_field',
-      message: `${field} is not a parameter of this route`,
-    })),
+    details,
   });
 }
 
@@ -353,11 +368,11 @@ export class InvoiceController {
       'Same answer as `GET /v1/invoices/{id}` for the note that carries this externalId. It searches NFS-e, NF-e and NFC-e. 404 when none has it; 409 `EXTERNAL_ID_AMBIGUOUS` (with the matches in `details`) when more than one has, since an externalId is not unique: then use the id.',
   })
   async findByExternalId(
-    @Param() params: ExternalIdParam,
+    @Param('externalId') externalId: string,
     @Query() query: Record<string, unknown>,
     @Req() req: RequestWithAuthContext,
   ) {
-    rejectQuery(query);
+    checkExternalIdLookup(externalId, query);
     const call = this.callOf(req);
     const matches: Array<{
       id: string;
@@ -365,12 +380,12 @@ export class InvoiceController {
       status: string;
       createdAt: Date;
     }> = this.types
-      ? await this.types.byExternalId(params.externalId, call, VIEW)
-      : await this.nfseMatches(params.externalId, call);
+      ? await this.types.byExternalId(externalId, call, VIEW)
+      : await this.nfseMatches(externalId, call);
     if (matches.length === 0)
       throw new NotFoundException({
         code: 'INVOICE_NOT_FOUND',
-        message: `Invoice not found with externalId: ${params.externalId}`,
+        message: `Invoice not found with externalId: ${externalId}`,
       });
     if (matches.length > 1)
       throw new ConflictException({

@@ -2101,21 +2101,6 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         expect.arrayContaining([{ companyId, series: 8, start: 1, end: 12 }]),
       );
     });
-  });
-
-  it('covers every operation, except the ones that need an outside service or a payment event', () => {
-    // These need a live Woovi/AbacatePay event, a delivery to a real URL or an outbound e-mail.
-    // Their controllers return plain objects (wrapped in { data } by the interceptor) and are
-    // reviewed by hand; a new public operation must get a case above or be listed here.
-    const outside = [
-      'POST /companies/{companyId}/accountant-package/send',
-      'PUT /integrations/connections/{id}/credentials',
-      'PATCH /integrations/operations/{id}/customer',
-      'POST /integrations/operations/{id}/retry',
-      'POST /webhooks/{id}/test',
-      'POST /webhooks/deliveries/{id}/retry',
-    ];
-    expect(allOperations().filter((key) => !covered.has(key))).toEqual(outside);
 
     it('finds a note by its externalId: list filter, path lookup, none, several, another tenant', async () => {
       const issue = async (key: string, externalId: string) =>
@@ -2206,18 +2191,37 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         `INSERT INTO "${schema}".tenants (id) VALUES ($1)`,
         [otherTenant],
       );
-      await dataSource.query(
-        `INSERT INTO "${schema}".nfe_documents
-           (id, tenant_id, company_id, environment, model, series, number, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, idempotency_key, request_hash, external_id)
-         SELECT gen_random_uuid(), $1, company_id, environment, model, series, 9999, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, gen_random_uuid()::text, request_hash, 'EXT-OTHER'
-           FROM "${schema}".nfe_documents WHERE id = $2`,
-        [otherTenant, one],
-      );
+      // The other tenant has no company here: the foreign keys are switched off for this one insert.
+      await dataSource.transaction(async (manager) => {
+        await manager.query(`SET LOCAL session_replication_role = replica`);
+        await manager.query(
+          `INSERT INTO "${schema}".nfe_documents
+             (id, tenant_id, company_id, environment, model, series, number, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, idempotency_key, request_hash, external_id)
+           SELECT gen_random_uuid(), $1, company_id, environment, model, series, number, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, gen_random_uuid()::text, request_hash, 'EXT-OTHER'
+             FROM "${schema}".nfe_documents WHERE id = $2`,
+          [otherTenant, one],
+        );
+      });
       await call('GET /invoices/external/{externalId}', {
         path: '/invoices/external/EXT-OTHER',
         status: 404,
       });
     });
+  });
+
+  it('covers every operation, except the ones that need an outside service or a payment event', () => {
+    // These need a live Woovi/AbacatePay event, a delivery to a real URL or an outbound e-mail.
+    // Their controllers return plain objects (wrapped in { data } by the interceptor) and are
+    // reviewed by hand; a new public operation must get a case above or be listed here.
+    const outside = [
+      'POST /companies/{companyId}/accountant-package/send',
+      'PUT /integrations/connections/{id}/credentials',
+      'PATCH /integrations/operations/{id}/customer',
+      'POST /integrations/operations/{id}/retry',
+      'POST /webhooks/{id}/test',
+      'POST /webhooks/deliveries/{id}/retry',
+    ];
+    expect(allOperations().filter((key) => !covered.has(key))).toEqual(outside);
   });
 
   it('every answer matches the published contract', () => {
