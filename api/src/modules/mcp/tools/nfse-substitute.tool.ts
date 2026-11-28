@@ -8,11 +8,19 @@ import {
   CANCELLATION_DESCRIPTION_MIN,
 } from '@/modules/invoice/domain/cancellation-reason';
 import { NfseSubstituteInput } from '../dto/tool-input.dto';
+import type { InvoiceService } from '@/modules/invoice/application/invoice.service';
+import {
+  CONFIRM_NOTE,
+  CONFIRM_PROPERTY,
+  previewResult,
+  type PreviewResult,
+} from './confirmation';
+import { toPublicInvoice } from './public-shapes';
 import { invalidInput } from './tool-input-errors';
 
 export const NFSE_SUBSTITUTE_TOOL = {
   name: 'nfse_substitute',
-  description: `Correct an authorized invoice by issuing a substitute. Only the service description, the purchase order and the notes can change: the customer, the competence date and the amount stay as issued (the tax authority refuses a substitute that changes them for MEI and Simples Nacional; to correct those, cancel the invoice and issue another). The original stays authorized until the substitute is authorized and only then becomes cancelled. The substitute uses a credit. Confirm the change with the user before calling.`,
+  description: `Correct an authorized invoice by issuing a substitute. Only the service description, the purchase order and the notes can change: the customer, the competence date and the amount stay as issued (the tax authority refuses a substitute that changes them for MEI and Simples Nacional; to correct those, cancel the invoice and issue another). The original stays authorized until the substitute is authorized and only then becomes cancelled. The substitute uses a credit.${CONFIRM_NOTE}`,
   inputSchema: {
     type: 'object',
     properties: {
@@ -40,6 +48,7 @@ export const NFSE_SUBSTITUTE_TOOL = {
         maxLength: 2000,
         description: 'New notes; an empty text removes them',
       },
+      confirm: CONFIRM_PROPERTY,
     },
     required: ['invoice_id', 'description'],
   },
@@ -47,25 +56,55 @@ export const NFSE_SUBSTITUTE_TOOL = {
 
 export function createNfseSubstituteHandler(
   substitutions: Pick<InvoiceSubstitutionService, 'substitute'>,
+  invoices: Pick<InvoiceService, 'findById'>,
 ) {
   return async function nfseSubstituteHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<{
-    invoice_id: string;
-    status: string;
-    substitutes_invoice_id: string | null;
-  }> {
+  ): Promise<
+    | PreviewResult<object>
+    | {
+        invoice_id: string;
+        status: string;
+        substitutes_invoice_id: string | null;
+      }
+  > {
     const params = plainToInstance(
       NfseSubstituteInput,
       rawParams as Record<string, unknown>,
     );
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
+    const environment = executionEnvironment(ctx);
+    if (params.confirm !== true) {
+      const original = await invoices.findById(
+        params.invoice_id,
+        ctx.activeTenantId,
+        environment,
+      );
+      const note = toPublicInvoice(original);
+      return previewResult({
+        action: 'substitute',
+        original: {
+          invoice_id: note.id,
+          status: note.status,
+          number: note.number,
+          customer_name: note.customer_name,
+          amount: note.amount,
+        },
+        changes: {
+          service_description: params.service_description ?? null,
+          purchase_order: params.purchase_order ?? null,
+          notes: params.notes ?? null,
+        },
+        description: params.description,
+        uses_credit: true,
+      });
+    }
     const invoice = await substitutions.substitute(
       params.invoice_id,
       ctx.activeTenantId,
-      executionEnvironment(ctx),
+      environment,
       {
         description: params.description,
         ...(params.service_description !== undefined

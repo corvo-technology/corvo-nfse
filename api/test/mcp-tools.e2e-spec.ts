@@ -85,6 +85,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     const tools = res.body.result.tools as Array<{
       name: string;
       inputSchema: Record<string, unknown>;
+      annotations?: Record<string, unknown>;
     }>;
     const names = tools.map((t) => t.name);
     expect(names).toEqual(
@@ -113,7 +114,20 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     );
     for (const tool of tools) {
       expect(tool.inputSchema).toMatchObject({ type: 'object' });
+      expect(tool.annotations).toEqual({
+        title: expect.any(String),
+        readOnlyHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+        idempotentHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+      });
     }
+    const byName = new Map(tools.map((t) => [t.name, t.annotations]));
+    expect(byName.get('nfse_list')).toMatchObject({ readOnlyHint: true });
+    expect(byName.get('nfse_cancel')).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+    });
   });
 
   it('rejects a request with an invalid/unknown token with 401', async () => {
@@ -386,7 +400,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
        ON CONFLICT (id) DO NOTHING`,
       [companyId, tenantId, 'Empresa Lote E2E', taxId],
     );
-    const call = () =>
+    const call = (confirm = true) =>
       mcpPost(fullToken.accessToken, {
         jsonrpc: '2.0',
         id: 60,
@@ -413,6 +427,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
                 idempotency_key: 'e2e-batch-row-3',
               },
             ],
+            confirm,
           },
         },
       }).expect(200);
@@ -430,6 +445,19 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     };
     const payload = (res: { body: any }) =>
       JSON.parse(res.body.result.content[0].text) as Payload;
+
+    // Without confirm: only a preview, nothing is saved.
+    const previewRes = await call(false);
+    expect(JSON.parse(previewRes.body.result.content[0].text)).toMatchObject({
+      status: 'preview',
+      done: false,
+      preview: { invoices_to_issue: 2, total_amount: 30 },
+    });
+    expect(
+      await dataSource
+        .getRepository(InvoiceOrmEntity)
+        .count({ where: { tenantId, companyId } }),
+    ).toBe(0);
 
     const first = payload(await call());
     expect(first).toMatchObject({ total: 3, accepted: 2, rejected: 1 });

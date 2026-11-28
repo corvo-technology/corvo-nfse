@@ -3396,6 +3396,24 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "heading",
           "level": 2,
+          "body": "Preview and confirm for big actions"
+        },
+        {
+          "kind": "text",
+          "body": "Seven tools do something big or irreversible, so they ask for a confirmation in two steps: `import_emit`, `nfse_issue_batch`, `nfse_cancel` (also for `type` `nfe` and `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete` and `credits_purchase`. Called without `confirm: true` they change nothing and answer `{ status: \"preview\", done: false, message, preview }`: what would happen (the note, the amount, the quantity of rows, the companies, whether e-mails go out). The agent shows it to you and only calls again with `confirm: true` after you agree. A single `nfse_issue` stays direct."
+        },
+        {
+          "kind": "callout",
+          "tone": "warn",
+          "body": "Breaking change for MCP clients that call these tools directly: without `confirm: true` the call now returns the preview and does nothing. Add `confirm: true` after the person agrees."
+        },
+        {
+          "kind": "text",
+          "body": "Every tool also sends the MCP annotations in `tools/list` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the reading tools are marked read only, the ones that issue, cancel, delete, send or pay are marked destructive, so the client can ask you before running them."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
           "body": "NF-e (products)"
         },
         {
@@ -3409,7 +3427,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             "`nfe_repeat` (`nfse:write`): issues a new NF-e or NFC-e copying a previous one (`invoice_id`, `type`, `idempotency_key`, optional `additional_info`). The number, key and date are new; a note that is not a normal sale answers `NFE_REPEAT_NOT_NORMAL`. `nfse_email_resend` also takes `type` to send an NF-e or NFC-e e-mail again.",
             "`nfe_settings_get` (`nfse:read`) and `nfe_settings_update` (`nfse:write`): IE, CRT, series and defaults of the company, and what is missing to issue; with `check_sefaz: true` it also asks the SEFAZ whether the IE is enabled (`readiness`).",
             "`nfe_correct` (`nfse:write`): correction letter for an authorized NF-e (on a NFC-e it answers `INVOICE_OPERATION_NOT_SUPPORTED`).",
-            "`nfe_number_gaps` (`nfse:read`) and `nfe_inutilize` (`nfse:write`): skipped numbers and the inutilization of a range, with `model` 55 (NF-e, default) or 65 (NFC-e); ask the person to confirm before inutilizing. `nfe_settings_update` also sets `nfce_default_series`, the NFC-e series.",
+            "`nfe_number_gaps` (`nfse:read`) and `nfe_inutilize` (`nfse:write`): skipped numbers and the inutilization of a range, with `model` 55 (NF-e, default) or 65 (NFC-e); it only previews until `confirm: true`. `nfe_settings_update` also sets `nfce_default_series`, the NFC-e series.",
             "These show in the tool list for every account; cancelling, correcting and inutilizing need a role with `nfe.documents.manage`, issuing and validating `nfe.documents.issue`."
           ]
         },

@@ -250,6 +250,7 @@ describe('MCP tools for NF-e (e2e)', () => {
         type: 'nfe',
         invoice_id: issued.json.invoice_id,
         description: 'cancelamento de teste pelo agente',
+        confirm: true,
       });
       expect(res.isError).toBe(true);
       expect(res.text.length).toBeGreaterThan(0);

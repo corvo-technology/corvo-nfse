@@ -185,7 +185,11 @@ describe('permissão', () => {
     const { nfe, routes } = build({ role: 'billing' });
     await expect(
       createNfeCancelHandler(nfe)(
-        { invoice_id: ID, description: 'cancelamento de teste ok' },
+        {
+          invoice_id: ID,
+          description: 'cancelamento de teste ok',
+          confirm: true,
+        },
         ctx,
       ),
     ).rejects.toThrow('nfe.documents.manage');
@@ -203,6 +207,7 @@ describe('permissão', () => {
           start: 1,
           end: 2,
           justification: 'justificativa longa o bastante',
+          confirm: true,
         },
         ctx,
       ),
@@ -419,6 +424,7 @@ describe('type nfe nas ferramentas compartilhadas', () => {
         type: 'nfe',
         invoice_id: ID,
         description: 'cliente desistiu da compra',
+        confirm: true,
       },
       ctx,
     );
@@ -428,6 +434,38 @@ describe('type nfe nas ferramentas compartilhadas', () => {
       { justification: 'cliente desistiu da compra' },
       expect.anything(),
     );
+  });
+
+  it('nfse_cancel e nfe_inutilize sem confirm só mostram a prévia e não chamam a rota', async () => {
+    const { nfe, routes } = build();
+    const cancel = await createNfeCancelHandler(nfe)(
+      { invoice_id: ID, description: 'cliente desistiu da compra' },
+      ctx,
+    );
+    expect(cancel).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: { type: 'nfe', invoice_id: ID, status: 'authorized' },
+    });
+    const inutilize = await createNfeInutilizeHandler(nfe)(
+      {
+        company_id: COMPANY,
+        model: 65,
+        series: 1,
+        start: 3,
+        end: 6,
+        justification: 'numeração pulada por falha',
+      },
+      ctx,
+    );
+    expect(inutilize).toMatchObject({
+      status: 'preview',
+      done: false,
+      preview: { model: 65, series: 1, start: 3, end: 6, numbers: 4 },
+    });
+    expect(routes.cancel).not.toHaveBeenCalled();
+    expect(routes.createInutilization).not.toHaveBeenCalled();
   });
 
   it('downloads: dão o link do tipo pedido e recusam o PDF inline', async () => {
@@ -536,6 +574,7 @@ describe('ferramentas só de NF-e', () => {
         end: 4,
         justification: 'numeração pulada por falha',
         idempotency_key: 'k',
+        confirm: true,
       },
       ctx,
     );
@@ -707,7 +746,11 @@ describe('type nfce', () => {
     );
     expect(
       await createNfeCancelHandler(nfe, 'nfce')(
-        { invoice_id: ID, description: 'cancelamento dentro de 30 minutos' },
+        {
+          invoice_id: ID,
+          description: 'cancelamento dentro de 30 minutos',
+          confirm: true,
+        },
         ctx,
       ),
     ).toEqual({ type: 'nfce', invoice_id: ID, status: 'cancelling' });
@@ -802,6 +845,7 @@ describe('type nfce', () => {
         start: 3,
         end: 4,
         justification: 'numeração pulada por falha',
+        confirm: true,
       },
       ctx,
     );

@@ -16,6 +16,7 @@ There are no tagged releases yet: the maintained version is the current code on 
 - Stripe promotion codes at checkout (#136).
 
 ### Changed
+- **MCP: ações grandes pedem confirmação.** `import_emit`, `nfse_issue_batch`, `nfse_cancel`, `nfse_substitute`, `nfe_inutilize`, `customer_delete` e `credits_purchase` só mostram uma prévia até a chamada trazer `confirm: true` (muda para quem chama essas ferramentas direto). Todas as ferramentas agora informam se só leem ou se são destrutivas (anotações do MCP).
 - **NFC-e: a contingência off-line agora é sempre automática.** Com a SEFAZ fora do alcance, a NFC-e sai off-line sozinha; não há mais o que ligar. O campo `nfceAutoOffline` de `PUT /v1/companies/:id/nfe-settings` continua sendo aceito, mas está obsoleto e é ignorado.
 - **Tela da empresa:** a Inscrição estadual aparece no resumo, o bloco de NF-e/NFC-e vem logo depois do certificado, avisos da SEFAZ não aparecem mais junto do "Tudo certo", os campos de série não têm mais as setinhas, e ao criar a empresa dá para já informar os dados de nota de produto.
 - Transactional e-mails are built in code, with no templates to maintain in the e-mail provider's dashboard (#131).

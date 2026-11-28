@@ -232,6 +232,7 @@ export class NfseCancelInput {
   @IsString()
   @MaxLength(CANCELLATION_DESCRIPTION_MAX)
   description?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export class NfseIssueBatchInput {
@@ -243,6 +244,7 @@ export class NfseIssueBatchInput {
   @ArrayNotEmpty()
   @ArrayMaxSize(50)
   invoices!: unknown[];
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export class ScheduleListInput {
@@ -307,6 +309,10 @@ export class ImportIdInput {
   @IsUUID() import_id!: string;
 }
 
+export class ImportEmitInput extends ImportIdInput {
+  @IsOptional() @IsBoolean() confirm?: boolean;
+}
+
 export class ImportRowsInput extends ImportIdInput {
   @IsOptional()
   @IsIn(['valid', 'invalid', 'queued', 'accepted', 'rejected'])
@@ -332,6 +338,10 @@ export class CustomerListInput {
 
 export class CustomerDeleteInput {
   @IsString() @IsNotEmpty() tax_id!: string;
+}
+
+export class CustomerDeleteConfirmInput extends CustomerDeleteInput {
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export class CustomerAddressInput {
@@ -376,4 +386,5 @@ export class NfseSubstituteInput {
   @IsOptional() @IsString() service_description?: string;
   @IsOptional() @IsString() @MaxLength(60) purchase_order?: string;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }

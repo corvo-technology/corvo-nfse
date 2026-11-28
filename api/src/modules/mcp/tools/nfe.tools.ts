@@ -22,6 +22,7 @@ import type { NfeSettingsView } from '@/modules/company/application/company-nfe-
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type { InvoiceSchedule } from '@/modules/invoice-schedule/domain/invoice-schedule';
 import { McpNfe, type McpGoodsType } from './nfe-access';
+import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
 import { invalidInput } from './tool-input-errors';
 
@@ -145,6 +146,7 @@ class NfeRepeatInput extends NfeIdInput {
 
 class NfeCancelInput extends NfeIdInput {
   @IsString() @MaxLength(2000) description!: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeCorrectInput extends NfeIdInput {
@@ -167,6 +169,7 @@ class NfeInutilizeInput extends CompanyInput {
   @IsInt() @Min(1) @Max(999999999) end!: number;
   @IsString() @MaxLength(2000) justification!: string;
   @IsOptional() @IsString() @MaxLength(255) idempotency_key?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeGapsInput {
@@ -418,6 +421,27 @@ export function createNfeCancelHandler(
 ): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeCancelInput, raw);
+    if (params.confirm !== true) {
+      const target = toPublicNfe(
+        await nfe.run(
+          ctx,
+          'nfe.documents.view',
+          (r, c) => r.get(params.invoice_id, c),
+          kind,
+        ),
+      );
+      return previewResult({
+        action: 'cancel',
+        type: kind,
+        invoice_id: target.id,
+        status: target.status,
+        series: target.series,
+        number: target.number,
+        customer_name: target.recipientName,
+        amount: target.amount,
+        description: params.description,
+      });
+    }
     const doc = await nfe.run<{ id: string; status: string }>(
       ctx,
       'nfe.documents.manage',
@@ -598,7 +622,8 @@ export const NFE_CORRECT_TOOL = {
 export const NFE_INUTILIZE_TOOL = {
   name: 'nfe_inutilize',
   description:
-    'Inutilize a range of NF-e (model 55, default) or NFC-e (model 65) numbers that will never be used (for example the gaps from nfe_number_gaps). Ask the person to confirm first: it cannot be undone. Justification of 15 to 255 characters.',
+    'Inutilize a range of NF-e (model 55, default) or NFC-e (model 65) numbers that will never be used (for example the gaps from nfe_number_gaps). It cannot be undone. Justification of 15 to 255 characters.' +
+    CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -620,6 +645,7 @@ export const NFE_INUTILIZE_TOOL = {
         type: 'string',
         description: 'Repeat the same key to avoid doing it twice.',
       },
+      confirm: CONFIRM_PROPERTY,
     },
     required: ['company_id', 'series', 'start', 'end', 'justification'],
   },
@@ -798,6 +824,20 @@ export function createNfeCorrectHandler(nfe: McpNfe): Handler {
 export function createNfeInutilizeHandler(nfe: McpNfe): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeInutilizeInput, raw);
+    if (params.end < params.start)
+      throw new Error('Invalid input: end: must not be before start');
+    if (params.confirm !== true)
+      return previewResult({
+        action: 'inutilize',
+        type: typeOfModel(params.model),
+        model: params.model ?? 55,
+        company_id: params.company_id,
+        series: params.series,
+        start: params.start,
+        end: params.end,
+        numbers: params.end - params.start + 1,
+        justification: params.justification,
+      });
     return nfe.run(
       ctx,
       'nfe.documents.manage',

@@ -9,10 +9,11 @@ import type {
 } from '@/modules/invoice/domain/customer-directory';
 import { parseCustomerTaxId } from '@/shared/tax-id';
 import {
-  CustomerDeleteInput,
+  CustomerDeleteConfirmInput,
   CustomerListInput,
   CustomerUpdateInput,
 } from '../dto/tool-input.dto';
+import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
 import { invalidInput } from './tool-input-errors';
 
 const TAX_ID = {
@@ -86,15 +87,16 @@ export const CUSTOMER_UPDATE_TOOL = {
 export const CUSTOMER_DELETE_TOOL = {
   name: 'customer_delete',
   description:
-    'Forget a saved customer. Invoices already issued do not change; the name is no longer filled in for that CPF/CNPJ.',
+    'Forget a saved customer. Invoices already issued do not change; the name is no longer filled in for that CPF/CNPJ.' +
+    CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
-    properties: TAX_ID,
+    properties: { ...TAX_ID, confirm: CONFIRM_PROPERTY },
     required: ['tax_id'],
   },
 } as const;
 
-type Directory = Pick<CustomerDirectory, 'list' | 'update' | 'remove'>;
+type Directory = Pick<CustomerDirectory, 'find' | 'list' | 'update' | 'remove'>;
 
 const scopeOf = (ctx: AuthContext): CustomerScope => ({
   tenantId: ctx.activeTenantId,
@@ -202,8 +204,18 @@ export function createCustomerUpdateHandler(directory: Directory) {
 
 export function createCustomerDeleteHandler(directory: Directory) {
   return async (rawParams: unknown, ctx: AuthContext) => {
-    const params = await parse(CustomerDeleteInput, rawParams);
+    const params = await parse(CustomerDeleteConfirmInput, rawParams);
     const taxId = taxIdOf(params.tax_id);
+    if (params.confirm !== true) {
+      const customer = await directory.find(scopeOf(ctx), taxId);
+      if (!customer) throw new Error('Customer not found');
+      return previewResult({
+        action: 'delete',
+        tax_id: customer.taxId,
+        name: customer.name,
+        email: customer.email,
+      });
+    }
     if (!(await directory.remove(scopeOf(ctx), taxId)))
       throw new Error('Customer not found');
     return { tax_id: taxId, deleted: true };

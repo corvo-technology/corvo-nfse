@@ -3393,6 +3393,24 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "heading",
           "level": 2,
+          "body": "Prévia e confirmação nas ações grandes"
+        },
+        {
+          "kind": "text",
+          "body": "Sete ferramentas fazem algo grande ou sem volta, então pedem confirmação em dois passos: `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete` e `credits_purchase`. Chamadas sem `confirm: true` não mudam nada e respondem `{ status: \"preview\", done: false, message, preview }`: o que aconteceria (a nota, o valor, a quantidade de linhas, as empresas, se algum e-mail sai). O agente mostra para você e só chama de novo com `confirm: true` depois que você concordar. A emissão de uma nota só (`nfse_issue`) continua direta."
+        },
+        {
+          "kind": "callout",
+          "tone": "warn",
+          "body": "Mudança que quebra clientes MCP que chamam essas ferramentas direto: sem `confirm: true` a chamada agora devolve a prévia e não faz nada. Acrescente `confirm: true` depois que a pessoa concordar."
+        },
+        {
+          "kind": "text",
+          "body": "Toda ferramenta também manda as anotações do MCP em `tools/list` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): as de leitura vêm marcadas como só leitura, e as que emitem, cancelam, apagam, enviam ou pagam vêm marcadas como destrutivas, para o cliente poder perguntar a você antes de rodar."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
           "body": "NF-e (produtos)"
         },
         {
@@ -3406,7 +3424,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             "`nfe_repeat` (`nfse:write`): emite uma NF-e ou NFC-e nova copiando uma anterior (`invoice_id`, `type`, `idempotency_key`, `additional_info` opcional). Número, chave e data são novos; nota que não é venda normal responde `NFE_REPEAT_NOT_NORMAL`. O `nfse_email_resend` também aceita `type` para reenviar o e-mail de uma NF-e ou NFC-e.",
             "`nfe_settings_get` (`nfse:read`) e `nfe_settings_update` (`nfse:write`): IE, CRT, série e padrões da empresa, e o que falta para emitir; com `check_sefaz: true` também pergunta à SEFAZ se a IE está habilitada (`readiness`).",
             "`nfe_correct` (`nfse:write`): carta de correção de uma NF-e autorizada (numa NFC-e responde `INVOICE_OPERATION_NOT_SUPPORTED`).",
-            "`nfe_number_gaps` (`nfse:read`) e `nfe_inutilize` (`nfse:write`): números pulados e a inutilização de uma faixa, com `model` 55 (NF-e, padrão) ou 65 (NFC-e); peça a confirmação da pessoa antes de inutilizar. `nfe_settings_update` também grava `nfce_default_series`, a série da NFC-e.",
+            "`nfe_number_gaps` (`nfse:read`) e `nfe_inutilize` (`nfse:write`): números pulados e a inutilização de uma faixa, com `model` 55 (NF-e, padrão) ou 65 (NFC-e); só mostra a prévia até `confirm: true`. `nfe_settings_update` também grava `nfce_default_series`, a série da NFC-e.",
             "Essas aparecem na lista de ferramentas de toda conta; cancelar, corrigir e inutilizar exigem papel com `nfe.documents.manage`, e emitir e validar, `nfe.documents.issue`."
           ]
         },

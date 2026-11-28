@@ -25,7 +25,12 @@ const saved = {
 };
 
 describe('customer tools', () => {
-  const directory = { list: jest.fn(), update: jest.fn(), remove: jest.fn() };
+  const directory = {
+    find: jest.fn(),
+    list: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
   beforeEach(() => jest.clearAllMocks());
 
   it('customer_list searches in the connected environment and answers in snake_case', async () => {
@@ -140,6 +145,7 @@ describe('customer tools', () => {
 
   it('reports an unknown customer and an invalid document', async () => {
     directory.update.mockResolvedValue(null);
+    directory.find.mockResolvedValue(null);
     directory.remove.mockResolvedValue(false);
     await expect(
       createCustomerUpdateHandler(directory)(
@@ -148,18 +154,42 @@ describe('customer tools', () => {
       ),
     ).rejects.toThrow('Customer not found');
     await expect(
-      createCustomerDeleteHandler(directory)({ tax_id: '11222333000181' }, ctx),
+      createCustomerDeleteHandler(directory)(
+        { tax_id: '11222333000181', confirm: true },
+        ctx,
+      ),
     ).rejects.toThrow('Customer not found');
     await expect(
       createCustomerDeleteHandler(directory)({ tax_id: '123' }, ctx),
     ).rejects.toThrow(/not a valid CPF or CNPJ/);
     expect(directory.remove).toHaveBeenCalledTimes(1);
+    await expect(
+      createCustomerDeleteHandler(directory)({ tax_id: '11222333000181' }, ctx),
+    ).rejects.toThrow('Customer not found');
+  });
+
+  it('customer_delete without confirm only previews and deletes nothing', async () => {
+    directory.find.mockResolvedValue(saved);
+    const result = await createCustomerDeleteHandler(directory)(
+      { tax_id: '11222333000181' },
+      ctx,
+    );
+    expect(directory.remove).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: { tax_id: '11222333000181', name: 'Acme Ltda' },
+    });
   });
 
   it('customer_delete forgets the customer', async () => {
     directory.remove.mockResolvedValue(true);
     await expect(
-      createCustomerDeleteHandler(directory)({ tax_id: '529.982.247-25' }, ctx),
+      createCustomerDeleteHandler(directory)(
+        { tax_id: '529.982.247-25', confirm: true },
+        ctx,
+      ),
     ).resolves.toEqual({ tax_id: '52998224725', deleted: true });
     expect(directory.remove).toHaveBeenCalledWith(scope, '52998224725');
   });
