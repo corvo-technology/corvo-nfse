@@ -149,12 +149,12 @@ class NfeRepeatInput extends NfeIdInput {
 }
 
 class NfeCancelInput extends NfeIdInput {
-  @IsString() @MaxLength(2000) description!: string;
+  @IsString() @MinLength(15) @MaxLength(255) description!: string;
   @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeCorrectInput extends NfeIdInput {
-  @IsString() @MaxLength(5000) correction!: string;
+  @IsString() @MinLength(15) @MaxLength(1000) correction!: string;
 }
 
 class NfeDownloadInput extends NfeIdInput {
@@ -171,7 +171,7 @@ class NfeInutilizeInput extends CompanyInput {
   @IsInt() @Min(0) @Max(999) series!: number;
   @IsInt() @Min(1) @Max(999999999) start!: number;
   @IsInt() @Min(1) @Max(999999999) end!: number;
-  @IsString() @MaxLength(2000) justification!: string;
+  @IsString() @MinLength(15) @MaxLength(255) justification!: string;
   @IsOptional() @IsString() @MaxLength(255) idempotency_key?: string;
   @IsOptional() @IsBoolean() confirm?: boolean;
 }
@@ -607,7 +607,7 @@ export const NFE_REPEAT_TOOL = {
 export const NFE_CORRECT_TOOL = {
   name: 'nfe_correct',
   description:
-    'Send a correction letter (CC-e) for an authorized NF-e. It cannot change values, taxes, the parties or the dates. 15 to 1000 characters. Follow the result with nfse_get and type "nfe" (events). A NFC-e has no correction letter: this tool answers INVOICE_OPERATION_NOT_SUPPORTED for it (cancel within 30 minutes and issue another).',
+    'Send a correction letter (CC-e) for an authorized NF-e. It cannot change values, taxes, the parties or the dates. 15 to 1000 characters. The letter is sent to the SEFAZ and starts as pending: check its final status with nfse_get and type "nfe" (invoice.fiscalEvents: sequence, text, status, protocol, date). A NFC-e has no correction letter: this tool answers INVOICE_OPERATION_NOT_SUPPORTED for it (cancel within 30 minutes and issue another).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -815,13 +815,18 @@ export function createNfeCorrectHandler(nfe: McpNfe): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeCorrectInput, raw);
     // By the id: a NFC-e answers with the API's own INVOICE_OPERATION_NOT_SUPPORTED.
-    return nfe.runOwned(
+    const event = await nfe.runOwned<Record<string, unknown>>(
       ctx,
       'nfe.documents.manage',
       params.invoice_id,
       (r, c) =>
         r.correct(params.invoice_id, { correction: params.correction }, c),
     );
+    return {
+      ...event,
+      next_step:
+        'The SEFAZ answers a little later (status pending until then). To see the final status, protocol and date of this letter call nfse_get with type "nfe" and this invoice_id: it lists the letters in invoice.fiscalEvents.',
+    };
   };
 }
 

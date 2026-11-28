@@ -9,6 +9,7 @@ import { ListInvoicesQuery } from '@/modules/invoice/http/invoice.dto';
 import { NfseListInput } from '../dto/tool-input.dto';
 import { TYPE_ALL_PROPERTY } from './nfe.tools';
 import { toDetailedInvoice } from './public-shapes';
+import { invalidInput } from './tool-input-errors';
 
 export const NFSE_LIST_TOOL = {
   name: 'nfse_list',
@@ -51,9 +52,7 @@ export function createNfseListHandler(invoiceService: InvoiceService) {
     );
     const inputErrors = await validate(params);
     if (inputErrors.length > 0) {
-      throw new Error(
-        `Invalid input: ${inputErrors.map((e) => e.property).join(', ')}`,
-      );
+      throw invalidInput(inputErrors);
     }
 
     // Validate against the real HTTP query DTO: it enforces the InvoiceStatus
@@ -66,9 +65,7 @@ export function createNfseListHandler(invoiceService: InvoiceService) {
     });
     const queryErrors = await validate(query);
     if (queryErrors.length > 0) {
-      throw new Error(
-        `Invalid input: ${queryErrors.map((e) => e.property).join(', ')}`,
-      );
+      throw invalidInput(queryErrors);
     }
 
     const page = await invoiceService.list(

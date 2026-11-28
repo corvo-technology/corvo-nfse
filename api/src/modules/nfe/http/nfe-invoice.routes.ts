@@ -163,7 +163,10 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       { model: 55 },
     );
     if (!doc) throw nfeNotFound();
-    return data(toNfeResponse(doc));
+    return data({
+      ...toNfeResponse(doc),
+      fiscalEvents: await this.timeline.fiscalEvents(id, call.tenantId),
+    });
   }
 
   async resubmit(

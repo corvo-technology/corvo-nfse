@@ -367,6 +367,93 @@ describe('type nfe nas ferramentas compartilhadas', () => {
     expect(out.events).toEqual([{ kind: 'status' }]);
   });
 
+  it('nfse_get: mostra as cartas de correção (fiscalEvents) com status e protocolo', async () => {
+    const { nfe, routes } = build();
+    routes.get.mockResolvedValue({
+      data: {
+        id: ID,
+        status: 'authorized',
+        fiscalEvents: [
+          {
+            sequence: 1,
+            type: 'correction',
+            status: 'registered',
+            text: 'corrigir o endereço de entrega',
+            protocol: '135260000000001',
+            createdAt: '2026-11-28T10:00:00.000Z',
+          },
+        ],
+      },
+    });
+    const out = (await createNfeGetHandler(nfe)({ invoice_id: ID }, ctx)) as {
+      invoice: { fiscalEvents: Array<Record<string, unknown>> };
+    };
+    expect(out.invoice.fiscalEvents).toEqual([
+      expect.objectContaining({
+        sequence: 1,
+        status: 'registered',
+        protocol: '135260000000001',
+      }),
+    ]);
+  });
+
+  it('nfe_correct: diz onde ver o resultado final da carta', async () => {
+    const { nfe, routes } = build();
+    routes.correct.mockResolvedValue({
+      data: { id: 'ev-1', sequence: 1, status: 'pending' },
+    });
+    const out = (await createNfeCorrectHandler(nfe)(
+      { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
+      ctx,
+    )) as Record<string, unknown>;
+    expect(out).toMatchObject({ id: 'ev-1', status: 'pending' });
+    expect(out.next_step).toEqual(expect.stringContaining('nfse_get'));
+    expect(out.next_step).toEqual(expect.stringContaining('fiscalEvents'));
+  });
+
+  it('nfe_inutilize, nfe_cancel e nfe_correct recusam texto curto já na prévia', async () => {
+    const { nfe, routes } = build();
+    await expect(
+      createNfeInutilizeHandler(nfe)(
+        {
+          company_id: COMPANY,
+          series: 1,
+          start: 3,
+          end: 4,
+          justification: 'x',
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/Invalid input: justification: .*15/);
+    await expect(
+      createNfeCancelHandler(nfe)(
+        { invoice_id: ID, description: 'curto' },
+        ctx,
+      ),
+    ).rejects.toThrow(/Invalid input: description: .*15/);
+    await expect(
+      createNfeCorrectHandler(nfe)(
+        { invoice_id: ID, correction: 'curta' },
+        ctx,
+      ),
+    ).rejects.toThrow(/Invalid input: correction: .*15/);
+    await expect(
+      createNfeInutilizeHandler(nfe)(
+        {
+          company_id: COMPANY,
+          series: 1,
+          start: 3,
+          end: 4,
+          justification: 'x'.repeat(256),
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/justification/);
+    expect(routes.cancel).not.toHaveBeenCalled();
+    expect(routes.correct).not.toHaveBeenCalled();
+    expect(routes.createInutilization).not.toHaveBeenCalled();
+  });
+
   it('nfse_list type nfe: lista compacta com CPF mascarado e cursor', async () => {
     const { nfe, routes } = build();
     const out = (await createNfeListHandler(nfe)(

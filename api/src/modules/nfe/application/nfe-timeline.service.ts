@@ -5,6 +5,7 @@ import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import type { NfeTimelineEntry } from '../http/nfe-event.dto';
 import { buildNfeTimeline } from './nfe-timeline.builder';
 import { nfeNotFound } from './nfe-errors';
+import { toNfeEventResponse } from '../http/nfe-event.dto';
 
 /** `GET /v1/invoices/{id}/events`: the states the NF-e went through and its fiscal events, oldest first. */
 @Injectable()
@@ -27,5 +28,11 @@ export class NfeTimelineService {
       this.events.list(id, tenantId),
     ]);
     return buildNfeTimeline(history, events);
+  }
+
+  /** The cancellation and the correction letters of the NF-e with their own status, oldest first. */
+  async fiscalEvents(id: string, tenantId: string) {
+    const events = await this.events.list(id, tenantId);
+    return events.map(toNfeEventResponse);
   }
 }

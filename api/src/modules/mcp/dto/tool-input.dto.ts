@@ -216,12 +216,14 @@ export class WebhookDeliveryRetryInput {
 }
 
 export class NfseDownloadPdfInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsOptional() @IsBoolean() inline?: boolean;
 }
 
 export class NfseGetDownloadUrlInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsIn(['pdf', 'xml']) format!: 'pdf' | 'xml';
 }
 

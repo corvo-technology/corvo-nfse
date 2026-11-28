@@ -1467,6 +1467,23 @@ describe('OpenAPI contract against the real API (e2e)', () => {
           .filter((e: { kind: string }) => e.kind === 'event')
           .map((e: { sequence: number }) => e.sequence),
       ).toEqual([1, 2]);
+      // The same letters, with their own status, on the note itself.
+      const withLetters = await call('GET /invoices/{id}', {
+        path: `/invoices/${toCorrect}`,
+        status: 200,
+      });
+      expect(
+        withLetters.body.data.fiscalEvents.map(
+          (e: { sequence: number; type: string; status: string }) => [
+            e.sequence,
+            e.type,
+            e.status,
+          ],
+        ),
+      ).toEqual([
+        [1, 'correction', 'pending'],
+        [2, 'correction', 'pending'],
+      ]);
 
       // Inutilization: bad range, a free range, the same key again, an overlap, the list.
       const inut = {

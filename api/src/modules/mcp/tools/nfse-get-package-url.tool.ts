@@ -5,6 +5,7 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { InvoicePackageService } from '@/modules/invoice/application/package/invoice-package.service';
 import type { PackageLinkService } from '@/modules/invoice/application/package/package-link.service';
+import { invalidInput } from './tool-input-errors';
 
 export class NfseGetPackageUrlInput {
   @IsString() tax_id!: string;
@@ -52,9 +53,7 @@ export function createNfseGetPackageUrlHandler(
     );
     const errors = await validate(params);
     if (errors.length > 0) {
-      throw new Error(
-        `Invalid input: ${errors.map((error) => error.property).join(', ')}`,
-      );
+      throw invalidInput(errors);
     }
     const environment = executionEnvironment(ctx);
     const company = await companies.findByTaxId(

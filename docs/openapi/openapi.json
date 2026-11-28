@@ -14807,6 +14807,13 @@
             "nullable": true,
             "type": "string"
           },
+          "fiscalEvents": {
+            "description": "NF-e only, and only on `GET /invoices/{id}`: the cancellation and the correction letters (CC-e) with their own `status` (`pending`, `registered` or `rejected`), `protocol` and dates, oldest first. Absent on a list and on a NFC-e.",
+            "items": {
+              "$ref": "#/components/schemas/NfeEvent"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "type": "string"

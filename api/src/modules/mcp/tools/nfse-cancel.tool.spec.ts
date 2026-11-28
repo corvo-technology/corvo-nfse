@@ -83,7 +83,9 @@ describe('nfse_cancel tool', () => {
     const handler = createNfseCancelHandler({ cancel, findById: jest.fn() });
     await expect(
       handler({ invoice_id: invoiceId, reason: 'because' }, ctx),
-    ).rejects.toThrow('Invalid input: reason');
+    ).rejects.toThrow(
+      /Invalid input: reason: .*issue_error, service_not_provided, other/,
+    );
     expect(cancel).not.toHaveBeenCalled();
   });
 
