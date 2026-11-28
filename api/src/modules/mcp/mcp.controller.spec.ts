@@ -56,6 +56,80 @@ describe('McpController', () => {
     expect(reply).toMatchObject({ id: null, error: { code: -32600 } });
   });
 
+  describe('batch limits', () => {
+    it('answers a JSON-RPC error, running nothing, when the batch is over 20 messages', async () => {
+      const { post } = build();
+      const batch = Array.from({ length: 21 }, (_, i) => ({
+        jsonrpc: '2.0',
+        id: i + 1,
+        method: 'ping',
+      }));
+      const reply = await post(batch);
+      expect(reply).toMatchObject({ id: null, error: { code: -32600 } });
+      expect(await post(batch.slice(0, 20))).toHaveLength(20);
+    });
+
+    it('runs at most 4 messages at the same time and keeps the order', async () => {
+      const server = new McpServer();
+      let running = 0;
+      let peak = 0;
+      jest.spyOn(server, 'handleRequest').mockImplementation(async (r) => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        running -= 1;
+        return { jsonrpc: '2.0', id: r.id as number, result: {} };
+      });
+      const controller = new McpController(
+        { getServer: () => server } as unknown as McpService,
+        { recordUsage: jest.fn() } as unknown as McpConnectionRepository,
+      );
+      const res = { status: jest.fn().mockReturnThis() } as unknown as Response;
+      const batch = Array.from({ length: 20 }, (_, i) => ({
+        jsonrpc: '2.0',
+        id: i + 1,
+        method: 'ping',
+      }));
+      const reply = (await controller.post(
+        { body: batch, authContext: auth } as unknown as Request,
+        res,
+      )) as Array<{ id: number }>;
+      expect(peak).toBe(4);
+      expect(reply.map((r) => r.id)).toEqual(batch.map((m) => m.id));
+    });
+
+    it('charges every extra tool call of a batch to the tenant budget and stops when it runs out', async () => {
+      const server = new McpServer();
+      const handle = jest.spyOn(server, 'handleRequest');
+      const check = jest
+        .fn()
+        .mockResolvedValueOnce({ allowed: true, remaining: 1, resetAt: 0 })
+        .mockResolvedValue({ allowed: false, remaining: 0, resetAt: 0 });
+      const controller = new McpController(
+        { getServer: () => server } as unknown as McpService,
+        { recordUsage: jest.fn() } as unknown as McpConnectionRepository,
+        { check } as never,
+      );
+      const call = (id: number) => ({
+        jsonrpc: '2.0',
+        id,
+        method: 'tools/call',
+        params: { name: 'nfse_email_resend', arguments: {} },
+      });
+      await expect(
+        controller.post(
+          {
+            body: [call(1), call(2), call(3), call(4)],
+            authContext: auth,
+          } as unknown as Request,
+          { status: jest.fn() } as unknown as Response,
+        ),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(handle).not.toHaveBeenCalled();
+    });
+  });
+
   it('refuses the optional SSE stream with 405 on GET', () => {
     const { controller, res } = build();
     controller.get(res);

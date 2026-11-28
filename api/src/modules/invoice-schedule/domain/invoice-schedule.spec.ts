@@ -280,4 +280,12 @@ describe('update', () => {
     ).toThrow(ScheduleValidationError);
     expect(s.props.status).toBe('active');
   });
+
+  it('refuses an anchor date before the year 2000', () => {
+    const s = recurring();
+    expect(() => s.update({ anchorOn: '0001-01-03' }, '2026-11-10')).toThrow(
+      expect.objectContaining({ code: 'out_of_range' }),
+    );
+    expect(s.props.anchorOn).not.toBe('0001-01-03');
+  });
 });

@@ -1,3 +1,5 @@
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { Readable } from 'node:stream';
 import { parse } from 'csv-parse';
 import ExcelJS from 'exceljs';
@@ -141,34 +143,94 @@ const MAX_UNZIPPED_BYTES = 50 * 1024 * 1024;
 /** Rows read before giving up: the limit plus the header, with a little room to notice the excess. */
 const ROW_SCAN_LIMIT = MAX_IMPORT_ROWS + 2;
 
-/** Sum of the sizes the zip says its entries unpack to, read from the central directory. */
-function unzippedSize(bytes: Buffer): number {
+const MAX_ZIP_ENTRIES = 2000;
+const inflateRaw = promisify(zlib.inflateRaw);
+
+const tooLarge = () =>
+  new ImportError(
+    'ERROR_IMPORT_UNREADABLE',
+    'The Excel file is too large once unpacked',
+  );
+const unreadable = () =>
+  new ImportError(
+    'ERROR_IMPORT_UNREADABLE',
+    'The Excel file could not be read',
+  );
+
+/**
+ * Checks the bytes the zip REALLY unpacks to, never the sizes it declares (those are written by
+ * whoever made the file). Each entry is inflated with an output ceiling equal to what is left of
+ * the budget, so a bomb stops at the limit and the memory used here stays bounded. Anything odd
+ * (ZIP64, encryption, other methods, sizes that do not match) is refused.
+ */
+async function assertUnzippedSize(bytes: Buffer): Promise<void> {
   const eocd = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (eocd < 0 || eocd + 20 > bytes.length) return Infinity;
+  if (eocd < 0 || eocd + 22 > bytes.length) throw unreadable();
   const entries = bytes.readUInt16LE(eocd + 10);
   let at = bytes.readUInt32LE(eocd + 16);
+  if (
+    entries === 0xffff ||
+    at === 0xffffffff ||
+    bytes.readUInt32LE(eocd + 12) === 0xffffffff ||
+    entries > MAX_ZIP_ENTRIES
+  )
+    throw unreadable();
   let total = 0;
   for (let i = 0; i < entries; i++) {
     if (at + 46 > bytes.length || bytes.readUInt32LE(at) !== 0x02014b50)
-      return Infinity;
-    total += bytes.readUInt32LE(at + 24);
+      throw unreadable();
+    const flags = bytes.readUInt16LE(at + 8);
+    const method = bytes.readUInt16LE(at + 10);
+    const compressed = bytes.readUInt32LE(at + 20);
+    const declared = bytes.readUInt32LE(at + 24);
+    const local = bytes.readUInt32LE(at + 42);
+    if (
+      flags & 0x1 ||
+      compressed === 0xffffffff ||
+      declared === 0xffffffff ||
+      local === 0xffffffff ||
+      (method !== 0 && method !== 8)
+    )
+      throw unreadable();
     at +=
       46 +
       bytes.readUInt16LE(at + 28) +
       bytes.readUInt16LE(at + 30) +
       bytes.readUInt16LE(at + 32);
+    if (local + 30 > bytes.length || bytes.readUInt32LE(local) !== 0x04034b50)
+      throw unreadable();
+    const start =
+      local +
+      30 +
+      bytes.readUInt16LE(local + 26) +
+      bytes.readUInt16LE(local + 28);
+    if (start + compressed > bytes.length) throw unreadable();
+    const data = bytes.subarray(start, start + compressed);
+    let real: number;
+    if (method === 0) real = data.length;
+    else {
+      try {
+        real = (
+          await inflateRaw(data, {
+            maxOutputLength: Math.max(1, MAX_UNZIPPED_BYTES - total),
+          })
+        ).length;
+      } catch (error) {
+        if ((error as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE')
+          throw tooLarge();
+        throw unreadable();
+      }
+    }
+    total += real;
+    if (total > MAX_UNZIPPED_BYTES) throw tooLarge();
+    if (real !== declared) throw unreadable();
   }
-  return total;
 }
 
 async function parseXlsx(bytes: Buffer): Promise<ParsedSheet> {
   if (!bytes.subarray(0, 2).equals(ZIP_MAGIC))
     throw new ImportError('ERROR_IMPORT_UNREADABLE', 'Not an Excel file');
-  if (unzippedSize(bytes) > MAX_UNZIPPED_BYTES)
-    throw new ImportError(
-      'ERROR_IMPORT_UNREADABLE',
-      'The Excel file is too large once unpacked',
-    );
+  await assertUnzippedSize(bytes);
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(bytes as unknown as ArrayBuffer);

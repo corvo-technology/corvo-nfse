@@ -20,6 +20,8 @@ type Unavailable = Extract<ClassificationValidation, { status: 'unavailable' }>;
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1_000;
 const VERSION_TTL_MS = 60 * 1_000;
+/** The competence date comes from the caller, so the cache must not grow with it. */
+const CACHE_MAX_ENTRIES = 500;
 
 const VERSION_PATH = '/calculadora/dados-abertos/versao';
 const NBS_LIST_PATH = '/calculadora/dados-abertos/nbs/lista';
@@ -276,6 +278,20 @@ export class RtcFiscalCatalog {
     this.version = next;
   }
 
+  /** Stores a response: expired entries go first, then the least recently used, up to the size limit. */
+  private remember(key: string, value: unknown, now: number): void {
+    for (const [entryKey, entry] of this.cache) {
+      if (entry.expiresAt <= now) this.cache.delete(entryKey);
+    }
+    this.cache.delete(key);
+    while (this.cache.size >= CACHE_MAX_ENTRIES) {
+      const oldest = this.cache.keys().next();
+      if (oldest.done) break;
+      this.cache.delete(oldest.value);
+    }
+    this.cache.set(key, { value, expiresAt: now + CACHE_TTL_MS });
+  }
+
   /** One cached calculator call, keyed by (endpoint, params, date). */
   private async call(args: {
     readonly path: string;
@@ -292,8 +308,14 @@ export class RtcFiscalCatalog {
 
     const cached = this.cache.get(key);
     const now = this.now();
-    if (cached !== undefined && cached.expiresAt > now) {
-      return { ok: true, body: cached.value };
+    if (cached !== undefined) {
+      if (cached.expiresAt > now) {
+        // Most recently used goes last, so the oldest one is the first to leave.
+        this.cache.delete(key);
+        this.cache.set(key, cached);
+        return { ok: true, body: cached.value };
+      }
+      this.cache.delete(key);
     }
 
     let response: RtcHttpResponse;
@@ -326,7 +348,7 @@ export class RtcFiscalCatalog {
           failure: unavailable('the calculator returned a non-JSON body', true),
         };
       }
-      this.cache.set(key, { value: payload, expiresAt: now + CACHE_TTL_MS });
+      this.remember(key, payload, now);
       return { ok: true, body: payload };
     }
     if (response.status === 429 || response.status >= 500) {

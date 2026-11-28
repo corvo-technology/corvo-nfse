@@ -14,7 +14,11 @@ import {
   Res,
   UseGuards,
   HttpCode,
+  HttpException,
+  Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import {
@@ -30,6 +34,30 @@ import {
 } from './domain/mcp-connection.repository';
 import type { AuthContext } from '../auth/auth-context';
 
+/** Most JSON-RPC messages one HTTP request may carry, and how many of them run at the same time. */
+export const MCP_MAX_BATCH = 20;
+const MCP_BATCH_CONCURRENCY = 4;
+
+/** Runs `task` over `items` with at most `limit` in flight, keeping the order of the results. */
+async function mapLimited<T, R>(
+  items: T[],
+  limit: number,
+  task: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await task(items[index]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
+  return results;
+}
+
 @ApiTags('MCP')
 @Controller('mcp')
 @RawResponse()
@@ -42,6 +70,8 @@ export class McpController {
     mcpService: McpService,
     @Inject(MCP_CONNECTION_REPOSITORY)
     private readonly connections: McpConnectionRepository,
+    @Optional() private readonly limiter?: RedisRateLimiter,
+    @Optional() private readonly config?: ConfigService,
   ) {
     this.server = mcpService.getServer();
   }
@@ -66,8 +96,18 @@ export class McpController {
       .authContext;
     const body = req.body as McpRequest | McpRequest[];
     const requests = Array.isArray(body) ? body : [body];
-    const results = await Promise.all(
-      requests.map((r) => this.server.handleRequest(r, authContext)),
+    if (requests.length > MCP_MAX_BATCH)
+      return {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message: `Batch too large: at most ${MCP_MAX_BATCH} messages per request`,
+        },
+      };
+    await this.chargeBatch(authContext, requests);
+    const results = await mapLimited(requests, MCP_BATCH_CONCURRENCY, (r) =>
+      this.server.handleRequest(r, authContext),
     );
     await this.recordUsage(authContext, requests, results);
     const replies = results.filter(
@@ -79,6 +119,30 @@ export class McpController {
       return;
     }
     return Array.isArray(body) ? replies : replies[0];
+  }
+
+  /**
+   * The rate limit guard charges one request per HTTP call. Each further tool call in a batch
+   * is charged to the tenant budget too, so a batch costs what the same calls sent one by one would.
+   */
+  private async chargeBatch(
+    auth: AuthContext,
+    requests: McpRequest[],
+  ): Promise<void> {
+    if (!this.limiter || !auth.tenantId) return;
+    const calls = requests.filter((r) => r?.method === 'tools/call').length;
+    const max = this.config?.get<number>('RATE_LIMIT_TENANT') ?? 600;
+    for (let i = 1; i < calls; i++) {
+      const result = await this.limiter.check(`tenant:${auth.tenantId}`, {
+        max,
+        windowMs: 60_000,
+      });
+      if (!result.allowed)
+        throw new HttpException(
+          { code: 'ERROR_RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
+          429,
+        );
+    }
   }
 
   /** Best-effort: usage numbers must never fail a tool call. */

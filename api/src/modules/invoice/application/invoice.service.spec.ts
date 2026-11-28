@@ -330,6 +330,46 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
     });
   });
 
+  describe('requestEmail rate limit', () => {
+    const build = (limiter: { check: jest.Mock }) =>
+      new InvoiceService(
+        invoiceRepo,
+        eventRepo,
+        documentStorage,
+        companyService,
+        certificateService,
+        queueService,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { isSimulated: () => true } as never,
+        audit,
+        downloadLinks as never,
+        limiter as never,
+      );
+
+    it('charges the tenant budget of 10 per minute inside the service, so MCP is bound too', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+        makeAuthorizedInvoice(),
+      );
+      const check = jest
+        .fn()
+        .mockResolvedValueOnce({ allowed: true, remaining: 9, resetAt: 0 })
+        .mockResolvedValueOnce({ allowed: false, remaining: 0, resetAt: 0 });
+      const limited = build({ check });
+      await limited.requestEmail('inv-1', 'tenant-1', undefined, 'test');
+      await expect(
+        limited.requestEmail('inv-1', 'tenant-1', undefined, 'test'),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(check).toHaveBeenCalledWith('invoice-email:tenant-1', {
+        max: 10,
+        windowMs: 60_000,
+      });
+      expect(capturedQueueAddCalls).toHaveLength(1);
+    });
+  });
+
   describe('requestEmail', () => {
     it('returns 404 when invoice does not exist for tenant', async () => {
       invoiceRepo.findByIdAndTenantId.mockResolvedValue(null);

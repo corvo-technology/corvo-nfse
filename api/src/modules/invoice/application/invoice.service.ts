@@ -19,7 +19,10 @@ import {
   ServiceUnavailableException,
   ConflictException,
   UnprocessableEntityException,
+  HttpException,
+  Optional,
 } from '@nestjs/common';
+import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { createHash } from 'crypto';
 import { randomUUID } from 'crypto';
 import { Invoice } from '../domain/invoice';
@@ -66,6 +69,8 @@ import { InvoiceIntakeService } from './invoice-intake.service';
 import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { recordSafely } from '@/shared/audit/record-safely';
+
+const EMAIL_LIMIT_PER_MINUTE = 10;
 
 export type PreparedEmission =
   | { kind: 'replay'; invoice: Invoice }
@@ -131,6 +136,7 @@ export class InvoiceService {
     private readonly providers: NfseProviderFactory,
     private readonly audit: AccountAuditRecorder,
     private readonly downloadLinks: DownloadLinkService,
+    @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {}
 
   async emit(
@@ -661,6 +667,20 @@ export class InvoiceService {
     }
   }
 
+  /** At most EMAIL_LIMIT_PER_MINUTE e-mails queued per tenant per minute, whatever the entry point. */
+  private async chargeEmailBudget(tenantId: string): Promise<void> {
+    if (!this.rateLimiter) return;
+    const result = await this.rateLimiter.check(`invoice-email:${tenantId}`, {
+      max: EMAIL_LIMIT_PER_MINUTE,
+      windowMs: 60_000,
+    });
+    if (!result.allowed)
+      throw new HttpException(
+        { code: 'ERROR_RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
+        429,
+      );
+  }
+
   async requestEmail(
     id: string,
     tenantId: string,
@@ -729,6 +749,9 @@ export class InvoiceService {
       if (existing)
         return { emailId, status: invoice.lastEmailStatus ?? 'queued' };
     }
+
+    // Here, not only on the HTTP route, so every way in (API, MCP) shares the same budget.
+    await this.chargeEmailBudget(tenantId);
 
     // The e-mail about to be queued carries a new link (the worker makes it); the old one stops working.
     if (regenerateLink)
