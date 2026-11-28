@@ -607,31 +607,38 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
     expect(result.errorMessage).toContain('E0001');
   });
 
-  it('fails an XSD-invalid IBSCBS DPS before any transmission with INVALID_FISCAL_INPUT', async () => {
-    const ibscbs = preparedDps.infDPS.IBSCBS;
-    if (ibscbs === undefined)
-      throw new Error('expected the prepared DPS to carry the IBSCBS group');
-    const invalidDps: DPS = {
-      ...preparedDps,
-      infDPS: {
-        ...preparedDps.infDPS,
-        IBSCBS: {
-          ...ibscbs,
-          valores: {
-            ...ibscbs.valores,
-            trib: { gIBSCBS: { CST: 'ABC', cClassTrib: '000001' } },
-          },
-        },
+  it('fails an XSD-invalid IBSCBS DPS before any transmission (the DpsBuilder is the only XSD check)', async () => {
+    const invalidInput: DpsBuildInput = {
+      ...buildInput(),
+      result: {
+        ...localCalculation,
+        classification: { ...localCalculation.classification, cst: 'ABC' },
       },
     };
     recordPosts(authorizedReply(synthChaveAcesso(25, EMITENTE_CNPJ)));
 
-    const result = await provider.issue(payload({ preparedDps: invalidDps }));
+    const built = await new DpsBuilder().build(invalidInput, RTC_V1_01);
 
-    expect(result.success).toBe(false);
-    expect(result.requiresReconciliation).toBe(false);
-    expect(result.errorCode).toBe('INVALID_FISCAL_INPUT');
+    // The note never gets a DPS to sign or send: the workflow rejects it before processing.
+    expect(built.ok).toBe(false);
+    if (built.ok) throw new Error('expected the XSD-invalid DPS to be refused');
+    expect(built.error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+    expect(built.error.category).toBe('VALIDATION');
     expect(posts).toHaveLength(0);
+  });
+
+  it('signs a DPS the DpsBuilder already validated without running the XSD again', async () => {
+    recordPosts(authorizedReply(synthChaveAcesso(27, EMITENTE_CNPJ)));
+
+    const result = await provider.issue(payload());
+
+    expect(result.success).toBe(true);
+    expect(posts).toHaveLength(1);
+    expect(emitirDpsProntaCalls).toHaveBeenCalledTimes(1);
+    expect(emitirDpsProntaCalls.mock.calls[0]?.[1]).toMatchObject({
+      dryRun: true,
+      skipValidation: true,
+    });
   });
 
   it('reconciles the authorized IBSCBS XML against the local fiscal snapshot', async () => {

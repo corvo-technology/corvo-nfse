@@ -11,11 +11,11 @@ import {
   TipoAmbienteDps,
   TipoRetISSQN,
   TipoTribISSQN,
-  validateDpsXml,
   type BuildDpsParams,
   type DPS,
   type RtcInfoIbsCbs,
 } from 'open-nfse';
+import { validateDpsXmlShared } from '@/infra/xsd/dps-xsd-validator';
 import { SPECIAL_TAX_REGIME_CODES } from '@/modules/company/domain/fiscal-profile';
 import type { Obligation } from '../applicability/tax-applicability';
 import type { FiscalCalculationResult } from '../fiscal-calculation-result';
@@ -616,9 +616,10 @@ export class DpsBuilder {
 
     try {
       const xmlLayout = XML_LAYOUT[layout.id];
-      const validation = await validateDpsXml(
+      // The only XSD check of a note: the provider signs it without validating again.
+      const validation = await validateDpsXmlShared(
         buildDpsXml(dps, { layout: xmlLayout }),
-        { throwOnInvalid: false, layout: xmlLayout },
+        xmlLayout,
       );
       if (!validation.valid) {
         return err(
