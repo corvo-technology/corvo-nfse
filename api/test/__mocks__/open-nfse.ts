@@ -41,7 +41,13 @@ export function createInMemoryRetryStore() {
 }
 
 export function parsePfx(_pfx: unknown, _password: string) {
-  return { keyPem: 'MOCK-KEY', certPem: 'MOCK-CERT' };
+  return {
+    keyPem: 'MOCK-KEY',
+    certPem: 'MOCK-CERT',
+    issuedOn: new Date('2020-01-01T00:00:00Z'),
+    expiresOn: new Date('2999-01-01T00:00:00Z'),
+    subject: 'MOCK',
+  };
 }
 
 export class NfseClient {

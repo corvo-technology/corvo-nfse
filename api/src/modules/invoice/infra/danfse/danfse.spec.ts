@@ -122,6 +122,25 @@ describe('generateDanfse', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(1);
   });
+
+  it('renders every PDF the same with the fonts opened once', async () => {
+    const nfse = parseNfseXml(xml);
+    const first = await generateDanfse(nfse);
+    const second = await generateDanfse(nfse);
+    const info = (pdf: Buffer) => {
+      const text = pdf.toString('latin1');
+      return {
+        pages: text.match(/\/Type \/Page\b/g)?.length,
+        fonts: text.match(/\/BaseFont \/[A-Z]{6}\+[A-Za-z-]+/g)?.length,
+        eof: text.trimEnd().endsWith('%%EOF'),
+      };
+    };
+    expect(info(second)).toEqual(info(first));
+    expect(info(first)).toMatchObject({ pages: 1, eof: true });
+    expect(info(first).fonts).toBeGreaterThan(0);
+    // Only dates, the document id and the order of the two images may change.
+    expect(second.length).toBe(first.length);
+  }, 30_000);
 });
 
 describe('foreign addresses (endExt) and recipient', () => {

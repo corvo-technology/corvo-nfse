@@ -19,7 +19,6 @@ import type { Dispatcher } from 'undici';
 import { GovRouteSelector } from '@/modules/portal-reachability/gov-route.selector';
 import {
   NfseClient,
-  parsePfx,
   Ambiente,
   TipoAmbiente,
   TipoAmbienteDps,
@@ -53,6 +52,7 @@ import { issueParams, type SefinEnvironment } from './issue-params';
 import { explainRejection, rejectionCode } from './rejection-guidance';
 import { failureMessage } from './connection-failure';
 import { GovRateLimiter } from './gov-rate-limiter';
+import { ParsedCertificateCache } from './parsed-certificate.cache';
 
 const CANCELLATION_REASON: Record<
   FiscalCancellationReason,
@@ -83,6 +83,8 @@ export class OpenNfseProvider
   private readonly layoutPolicy: DpsLayoutPolicy;
   /** Sefin environments whose DPS lookup takes the 42 digits without the "DPS" prefix (see `dpsStatus`). */
   private readonly dpsIdWithoutPrefix = new Set<SefinEnvironment>();
+  /** Opened A1 certificates, kept in memory only (see `ParsedCertificateCache`). */
+  private readonly certificates = new ParsedCertificateCache();
 
   constructor(
     @InjectDataSource() private readonly database: DataSource,
@@ -215,7 +217,10 @@ export class OpenNfseProvider
    * government, `undefined` (direct) otherwise. The client keeps mTLS end to end through the tunnel.
    */
   private async routeFor(
-    payload: Pick<IIssuePayload, 'environment' | 'pfxBuffer' | 'p12Password'>,
+    payload: Pick<
+      IIssuePayload,
+      'environment' | 'pfxBuffer' | 'p12Password' | 'tenantId'
+    >,
   ): Promise<Dispatcher | undefined> {
     if (!this.routes || !(await this.routes.useProxy())) return undefined;
     try {
@@ -223,7 +228,11 @@ export class OpenNfseProvider
         this.sefinFor(payload.environment) === 'restricted'
           ? 'sefin.producaorestrita.nfse.gov.br'
           : 'sefin.nfse.gov.br';
-      const pem = parsePfx(payload.pfxBuffer, payload.p12Password);
+      const pem = this.certificates.get(
+        payload.tenantId,
+        payload.pfxBuffer,
+        payload.p12Password,
+      );
       return await this.routes.dispatcherFor(host, 'nfse', pem);
     } catch {
       return undefined;
@@ -231,14 +240,22 @@ export class OpenNfseProvider
   }
 
   private client(
-    payload: Pick<IIssuePayload, 'environment' | 'pfxBuffer' | 'p12Password'>,
+    payload: Pick<
+      IIssuePayload,
+      'environment' | 'pfxBuffer' | 'p12Password' | 'tenantId'
+    >,
     retryStore?: RetryStore,
     at: Date = new Date(),
     dispatcher?: Dispatcher,
   ): NfseClient {
     return new NfseClient({
       ambiente: this.ambienteFor(payload.environment),
-      certificado: { pfx: payload.pfxBuffer, password: payload.p12Password },
+      // The client opens the certificate once per note; the cache makes that a lookup.
+      certificado: this.certificates.provider(
+        payload.tenantId,
+        payload.pfxBuffer,
+        payload.p12Password,
+      ),
       retryStore,
       // Every endpoint of the client is Sefin/ADN, so the proxy only ever sees allowlisted hosts.
       ...(dispatcher ? { dispatcher } : {}),
@@ -388,7 +405,12 @@ export class OpenNfseProvider
     let signed: DpsDryRunResult;
     let idDps: string;
     if (prepared) {
-      signed = await client.emitirDpsPronta(prepared, { dryRun: true });
+      // The DpsBuilder already validated this exact XML against the same schema, so the
+      // client does not run the (slow) XSD validation a second time.
+      signed = await client.emitirDpsPronta(prepared, {
+        dryRun: true,
+        skipValidation: true,
+      });
       idDps = prepared.infDPS.Id;
     } else {
       signed = await client.emitir({
