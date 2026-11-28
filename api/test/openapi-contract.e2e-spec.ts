@@ -1700,6 +1700,111 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
     });
 
+    it('finds a note by its externalId: list filter, path lookup, none, several, another tenant', async () => {
+      const issue = async (key: string, externalId: string) =>
+        (
+          await call('POST /invoices', {
+            body: nfceBody({ externalId }),
+            headers: { 'Idempotency-Key': key },
+            status: 202,
+          })
+        ).body.data.id as string;
+      const one = await issue('e2e-ext-1', 'EXT-ONE');
+      const twinA = await issue('e2e-ext-2', 'EXT-TWIN');
+      const twinB = await issue('e2e-ext-3', 'EXT-TWIN');
+
+      // List: exact match, for every type.
+      for (const type of ['nfce', 'all'])
+        expect(
+          (
+            await call('GET /invoices', {
+              query: { type, externalId: 'EXT-ONE' },
+              status: 200,
+            })
+          ).body.data.map((n: { id: string }) => n.id),
+        ).toEqual([one]);
+      const nfeList = await call('GET /invoices', {
+        query: { type: 'nfe', externalId: 'EXT-ONE' },
+        status: 200,
+      });
+      expect(nfeList.body.data).toEqual([]);
+      const partial = await call('GET /invoices', {
+        query: { type: 'all', externalId: 'EXT-O' },
+        status: 200,
+      });
+      expect(partial.body.data).toEqual([]);
+
+      // Path lookup: the same body as GET /invoices/{id}.
+      const found = await call('GET /invoices/external/{externalId}', {
+        path: '/invoices/external/EXT-ONE',
+        status: 200,
+      });
+      const byId = await call('GET /invoices/{id}', {
+        path: `/invoices/${one}`,
+        status: 200,
+      });
+      expect(found.body.data).toEqual(byId.body.data);
+      expect(found.body.data.type).toBe('nfce');
+      // URL-encoded.
+      await setNfce(one, `external_id = 'a/b c#1'`);
+      const encoded = await call('GET /invoices/external/{externalId}', {
+        path: `/invoices/external/${encodeURIComponent('a/b c#1')}`,
+        status: 200,
+      });
+      expect(encoded.body.data.id).toBe(one);
+      await setNfce(one, `external_id = 'EXT-ONE'`);
+
+      const none = await call('GET /invoices/external/{externalId}', {
+        path: '/invoices/external/NOPE',
+        status: 404,
+      });
+      expect(none.body.code).toBe('ERROR_INVOICE_NOT_FOUND');
+
+      const several = await call('GET /invoices/external/{externalId}', {
+        path: '/invoices/external/EXT-TWIN',
+        status: 409,
+      });
+      expect(several.body.code).toBe('ERROR_EXTERNAL_ID_AMBIGUOUS');
+      expect(
+        several.body.details.matches.map((m: { id: string }) => m.id).sort(),
+      ).toEqual([twinA, twinB].sort());
+      expect(several.body.details.matches[0]).toEqual({
+        id: expect.any(String),
+        type: 'nfce',
+        status: 'queued',
+        createdAt: expect.any(String),
+      });
+
+      // No type and no other query; more than 100 characters is refused.
+      await call('GET /invoices/external/{externalId}', {
+        path: '/invoices/external/EXT-ONE',
+        query: { type: 'nfce' },
+        status: 400,
+      });
+      await call('GET /invoices/external/{externalId}', {
+        path: `/invoices/external/${'x'.repeat(101)}`,
+        status: 400,
+      });
+
+      // The note of another tenant (same externalId) is not found.
+      const otherTenant = randomUUID();
+      await dataSource.query(
+        `INSERT INTO "${schema}".tenants (id) VALUES ($1)`,
+        [otherTenant],
+      );
+      await dataSource.query(
+        `INSERT INTO "${schema}".nfe_documents
+           (id, tenant_id, company_id, environment, model, series, number, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, idempotency_key, request_hash, external_id)
+         SELECT gen_random_uuid(), $1, company_id, environment, model, series, 9999, status, nat_op, id_dest, ind_final, ind_pres, recipient, totals, payment, transport, attempt, gen_random_uuid()::text, request_hash, 'EXT-OTHER'
+           FROM "${schema}".nfe_documents WHERE id = $2`,
+        [otherTenant, one],
+      );
+      await call('GET /invoices/external/{externalId}', {
+        path: '/invoices/external/EXT-OTHER',
+        status: 404,
+      });
+    });
+
     it('issues, replays, lists and reads a NFC-e; the other operations follow its state', async () => {
       const missing = await call('POST /invoices', {
         body: nfceBody(),

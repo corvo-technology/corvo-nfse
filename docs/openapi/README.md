@@ -88,6 +88,7 @@ Where each part lives:
 | `invoices_discard` | POST | `/invoices/{id}/discard` | 0.2.0 | Give up a rejected NF-e |
 | `invoices_downloadPdf` | GET | `/invoices/{id}/pdf` | 0.2.0 | Download invoice PDF |
 | `invoices_downloadXml` | GET | `/invoices/{id}/xml` | 0.2.0 | Download invoice XML |
+| `invoices_getByExternalId` | GET | `/invoices/external/{externalId}` | 0.2.0 | Get invoice by your own reference (externalId) |
 | `invoices_get` | GET | `/invoices/{id}` | 0.2.0 | Get invoice by ID |
 | `invoices_listEvents` | GET | `/invoices/{id}/events` | 0.2.0 | Get invoice status transition events |
 | `invoices_listInutilizations` | GET | `/invoices/inutilizations` | 0.2.0 | List NF-e or NFC-e inutilizations |

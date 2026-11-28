@@ -77,4 +77,40 @@ describe('InvoiceTypeRouter with nfce', () => {
       'test',
     );
   });
+
+  it('byExternalId searches every type the key reads, with the externalId', async () => {
+    const { router, summaries } = build();
+    router.register(routesOf('nfe'));
+    router.register(routesOf('nfce'));
+    (summaries.list as jest.Mock).mockResolvedValue({ data: [{ id: 'a' }] });
+    await expect(
+      router.byExternalId('PED-1', callOf('admin'), GATE),
+    ).resolves.toEqual([{ id: 'a' }]);
+    expect(summaries.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalId: 'PED-1',
+        types: ['nfse', 'nfe', 'nfce'],
+      }),
+      't1',
+      'test',
+    );
+  });
+
+  it('byExternalId is refused when the key reads no type', async () => {
+    const { router, summaries } = build();
+    const call = {
+      tenantId: 't1',
+      environment: 'test',
+      auth: {
+        role: 'member',
+        principalType: 'tenant_member',
+        activeTenantId: 't1',
+        permissions: [],
+      },
+    } as unknown as InvoiceCall;
+    await expect(
+      router.byExternalId('PED-1', call, GATE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(summaries.list).not.toHaveBeenCalled();
+  });
 });

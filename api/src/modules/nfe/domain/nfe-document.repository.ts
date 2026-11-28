@@ -8,6 +8,8 @@ export interface ListNfeFilters {
   model?: 55 | 65;
   companyId?: string;
   status?: NfeStatus;
+  /** Exact match on the integrator's own reference. */
+  externalId?: string;
 }
 
 export abstract class INfeDocumentRepository {

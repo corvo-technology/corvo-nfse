@@ -26,6 +26,8 @@ import {
   HttpCode,
   StreamableFile,
   UnauthorizedException,
+  NotFoundException,
+  ConflictException,
   Optional,
 } from '@nestjs/common';
 import {
@@ -74,6 +76,8 @@ import {
   GetDownloadUrlDto,
   InvoicePdfQuery,
   ListInvoicesQuery,
+  ExternalIdLookupQuery,
+  ExternalIdParam,
   RequestInvoiceEmailDto,
 } from './invoice.dto';
 
@@ -306,6 +310,7 @@ export class InvoiceController {
         {
           companyId: query.companyId,
           status: query.status,
+          externalId: query.externalId,
           limit: query.limit,
           cursor: query.cursor,
         },
@@ -320,6 +325,67 @@ export class InvoiceController {
       query,
       executionEnvironment(req.authContext!),
     );
+  }
+
+  @Get('external/:externalId')
+  @ApiKeyEndpoint()
+  @RequireDocumentPermission(VIEW)
+  @ApiOperation({
+    summary: 'Get invoice by your own reference (externalId)',
+    description:
+      'Same answer as `GET /v1/invoices/{id}` for the note that carries this externalId. It searches NFS-e, NF-e and NFC-e. 404 when none has it; 409 `EXTERNAL_ID_AMBIGUOUS` (with the matches in `details`) when more than one has, since an externalId is not unique: then use the id.',
+  })
+  async findByExternalId(
+    @Param() params: ExternalIdParam,
+    @Query() _query: ExternalIdLookupQuery,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    const call = this.callOf(req);
+    const matches: Array<{
+      id: string;
+      type: string;
+      status: string;
+      createdAt: Date;
+    }> = this.types
+      ? await this.types.byExternalId(params.externalId, call, VIEW)
+      : await this.nfseMatches(params.externalId, call);
+    if (matches.length === 0)
+      throw new NotFoundException({
+        code: 'INVOICE_NOT_FOUND',
+        message: `Invoice not found with externalId: ${params.externalId}`,
+      });
+    if (matches.length > 1)
+      throw new ConflictException({
+        code: 'EXTERNAL_ID_AMBIGUOUS',
+        message:
+          'More than one invoice has this externalId: use the id of one of them (GET /v1/invoices/{id})',
+        details: {
+          matches: matches.map((m) => ({
+            id: m.id,
+            type: m.type,
+            status: m.status,
+            createdAt: m.createdAt,
+          })),
+        },
+      });
+    return this.findById(matches[0].id, req);
+  }
+
+  private async nfseMatches(externalId: string, call: InvoiceCall) {
+    const page = await this.invoiceService.list(
+      call.tenantId,
+      { externalId, limit: 20 },
+      call.environment,
+    );
+    return page.data.map((invoice) => {
+      const s = invoice.toSnapshot();
+      return {
+        id: s.id,
+        type: 'nfse',
+        status: s.status,
+        createdAt: s.createdAt,
+      };
+    });
   }
 
   @Get(':id')

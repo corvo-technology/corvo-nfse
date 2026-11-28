@@ -57,4 +57,33 @@ describePostgres('TypeormInvoiceSummaries on PostgreSQL', () => {
     );
     expect(onlyNfce.data.map((row) => row.id)).toEqual([nfce]);
   });
+
+  it('filters by externalId (exact), of the tenant only', async () => {
+    const a = await document(55, 10);
+    const b = await document(65, 11);
+    await h.admin.query(
+      `UPDATE "${h.schema}".nfe_documents SET external_id = 'PED-7' WHERE id = ANY($1)`,
+      [[a, b]],
+    );
+    const found = await summaries.list(
+      { types: ['nfe', 'nfce'], externalId: 'PED-7', limit: 100 },
+      h.tenantId,
+      'test',
+    );
+    expect(found.data.map((row) => row.id).sort()).toEqual([a, b].sort());
+    for (const text of ['PED-', 'ped-7', 'PED-7 ']) {
+      const none = await summaries.list(
+        { types: ['nfe', 'nfce'], externalId: text, limit: 100 },
+        h.tenantId,
+        'test',
+      );
+      expect(none.data).toEqual([]);
+    }
+    const otherTenant = await summaries.list(
+      { types: ['nfe', 'nfce'], externalId: 'PED-7', limit: 100 },
+      randomUUID(),
+      'test',
+    );
+    expect(otherTenant.data).toEqual([]);
+  });
 });

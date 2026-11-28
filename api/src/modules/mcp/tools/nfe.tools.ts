@@ -133,6 +133,7 @@ class NfeIdInput {
 
 class NfeListInput {
   @IsOptional() @IsUUID() company_id?: string;
+  @IsOptional() @IsString() @MaxLength(255) external_id?: string;
   @IsOptional() @IsString() status?: string;
   @IsOptional() @IsNumber() @Min(1) @Max(1000) limit?: number;
   @IsOptional() @IsString() cursor?: string;
@@ -354,6 +355,7 @@ export function createNfeListHandler(
             cursor: params.cursor,
             companyId: params.company_id,
             status: params.status,
+            externalId: params.external_id,
           },
           c,
         ),
@@ -397,6 +399,7 @@ export function createAllListHandler(nfe: McpNfe, nfse: Handler): Handler {
     const page = await nfe.summaries(ctx, {
       companyId: params.company_id,
       status: params.status,
+      externalId: params.external_id,
       limit: params.limit ?? 50,
       cursor: params.cursor,
     });

@@ -199,7 +199,13 @@ import { BillingService } from '@/modules/billing/application/billing.service';
 import { WooviPaymentsService } from '@/modules/billing/application/woovi-payments.service';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { toolPermission, type MemberPermission } from './mcp-client-policy';
-import { NFSE_GET_TOOL, createNfseGetHandler } from './tools/nfse-get.tool';
+import {
+  NFSE_GET_TOOL,
+  createNfseGetHandler,
+  withExternalId,
+  type ExternalIdMatch,
+} from './tools/nfse-get.tool';
+import { executionEnvironment } from '../auth/execution-environment.guard';
 import {
   COMPANY_NUMBERING_CHECK_TOOL,
   createCompanyNumberingCheckHandler,
@@ -302,6 +308,29 @@ export class McpService {
     this.registerTools();
     this.registerNfeTools();
     this.registerBillingTools();
+  }
+
+  /** The notes (any type the member may read) that carry this externalId, for `nfse_get`. */
+  private async findByExternalId(
+    ctx: AuthContext,
+    externalId: string,
+  ): Promise<ExternalIdMatch[]> {
+    const found = await this.nfe.byExternalId(ctx, externalId);
+    if (found) return found;
+    const page = await this.invoiceService.list(
+      ctx.activeTenantId,
+      { externalId, limit: 20 },
+      executionEnvironment(ctx),
+    );
+    return page.data.map((invoice) => {
+      const s = invoice.toSnapshot();
+      return {
+        id: s.id,
+        type: 'nfse',
+        status: s.status,
+        createdAt: s.createdAt,
+      };
+    });
   }
 
   private registerTools(): void {
@@ -631,10 +660,13 @@ export class McpService {
       ],
       [
         NFSE_GET_TOOL,
-        byType(createNfseGetHandler(this.invoiceService), {
-          nfe: createNfeGetHandler(this.nfe),
-          nfce: createNfeGetHandler(this.nfe, 'nfce'),
-        }),
+        withExternalId(
+          (ctx, externalId) => this.findByExternalId(ctx, externalId),
+          byType(createNfseGetHandler(this.invoiceService), {
+            nfe: createNfeGetHandler(this.nfe),
+            nfce: createNfeGetHandler(this.nfe, 'nfce'),
+          }),
+        ),
       ],
       [
         COMPANY_FISCAL_STATUS_TOOL,

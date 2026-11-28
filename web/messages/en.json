@@ -2327,6 +2327,7 @@
     "rtc_invalid_response": "The tax calculator returned an invalid result. Try again.",
     "rtc_inconsistent_result": "The tax calculator returned an inconsistent result. Try again.",
     "invoice_not_found": "Invoice not found.",
+    "external_id_ambiguous": "More than one invoice has this externalId. Use the id of the one you want.",
     "invalid_invoice_transition": "This invoice cannot move to that state right now.",
     "invoice_not_cancellable": "This invoice cannot be cancelled in its current state.",
     "invalid_cancellation_reason": "Invalid cancellation reason.",

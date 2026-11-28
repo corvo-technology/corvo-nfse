@@ -6289,7 +6289,7 @@
     },
     "/invoices": {
       "get": {
-        "description": "Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: \"nfe\"`:** The NF-e of the environment of the key, newest first. Filter by `companyId` and `status`.\n\n**With `type: \"nfce\"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters. Answers 404 while NFC-e (or NF-e, for `type: \"nfe\"`) is not released for the workspace.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "description": "Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: \"nfe\"`:** The NF-e of the environment of the key, newest first. Filter by `companyId`, `status` and `externalId`.\n\n**With `type: \"nfce\"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters. Answers 404 while NFC-e (or NF-e, for `type: \"nfe\"`) is not released for the workspace.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
         "operationId": "invoices_list",
         "parameters": [
           {
@@ -6313,7 +6313,7 @@
             }
           },
           {
-            "description": "`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`). `all` lists every type in one summary shape (`companyId` and `status` only).",
+            "description": "`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status` and `externalId` only).",
             "in": "query",
             "name": "type",
             "required": false,
@@ -6325,6 +6325,15 @@
                 "nfce",
                 "all"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the notes created with this `externalId` (your own reference), exact match, for every type. It is not unique: more than one note can have it.",
+            "in": "query",
+            "name": "externalId",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           },
@@ -6398,15 +6407,6 @@
             "description": "Only invoices with a competence date on or before this date (ISO 8601).",
             "in": "query",
             "name": "to",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only the invoice created with this `externalId`.",
-            "in": "query",
-            "name": "externalId",
             "required": false,
             "schema": {
               "type": "string"
@@ -8127,6 +8127,97 @@
         ],
         "x-required-permissions": [
           "nfse.invoices.issue"
+        ]
+      }
+    },
+    "/invoices/external/{externalId}": {
+      "get": {
+        "description": "Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details.matches` (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "operationId": "invoices_getByExternalId",
+        "parameters": [
+          {
+            "description": "Your reference of the note, as sent in `externalId` when issuing (URL-encode it). Up to 100 characters.",
+            "in": "path",
+            "name": "externalId",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Invoice"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Nfe"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get invoice by your own reference (externalId)",
+        "tags": [
+          "Invoices"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.view",
+          "nfe.documents.view"
         ]
       }
     },
@@ -10554,6 +10645,7 @@
               "ERROR_COMPANY_BLOCKED",
               "ERROR_COMPANY_ALREADY_EXISTS",
               "ERROR_INVOICE_NOT_FOUND",
+              "ERROR_EXTERNAL_ID_AMBIGUOUS",
               "ERROR_INVALID_INVOICE_TRANSITION",
               "ERROR_CONCURRENT_INVOICE_TRANSITION",
               "ERROR_INVOICE_NOT_CANCELLABLE",
