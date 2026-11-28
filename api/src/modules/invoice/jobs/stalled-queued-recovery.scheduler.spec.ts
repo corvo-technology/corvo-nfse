@@ -56,11 +56,19 @@ describe('StalledQueuedRecoveryScheduler', () => {
     ];
     expect(tenant).toBe('a');
     expect(limit).toBe(100);
-    expect(before - window.olderThan.getTime()).toBeGreaterThanOrEqual(
-      STALLED_REVIVE_MIN_AGE_MS,
+    // The window is taken while the job runs: between `before` and `after`.
+    const after = Date.now();
+    expect(window.olderThan.getTime()).toBeGreaterThanOrEqual(
+      before - STALLED_REVIVE_MIN_AGE_MS,
     );
-    expect(before - window.newerThan.getTime()).toBeGreaterThanOrEqual(
-      STALLED_REVIVE_MAX_AGE_MS,
+    expect(window.olderThan.getTime()).toBeLessThanOrEqual(
+      after - STALLED_REVIVE_MIN_AGE_MS,
+    );
+    expect(window.newerThan.getTime()).toBeGreaterThanOrEqual(
+      before - STALLED_REVIVE_MAX_AGE_MS,
+    );
+    expect(window.newerThan.getTime()).toBeLessThanOrEqual(
+      after - STALLED_REVIVE_MAX_AGE_MS,
     );
     expect(STALLED_REVIVE_MIN_AGE_MS).toBe(30 * 60_000);
     expect(STALLED_REVIVE_MAX_AGE_MS).toBe(48 * 3_600_000);
