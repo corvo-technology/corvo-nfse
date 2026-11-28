@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import {
@@ -31,6 +32,7 @@ export class CompanyNfeSettingsController {
   constructor(private readonly service: CompanyNfeSettingsService) {}
 
   @Get()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiKeyEndpoint()
   @RequirePermission('nfe.documents.view')
   @ApiOperation({ summary: 'Get the NF-e settings of the company' })

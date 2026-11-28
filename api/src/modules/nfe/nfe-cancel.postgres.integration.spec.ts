@@ -88,13 +88,12 @@ describePostgres('NF-e cancellation on PostgreSQL (simulated SEFAZ)', () => {
     const authorizedBefore = hooks('nfe.document.authorized').length;
     await s.dispatch('nfe.cancel', id);
     const [event] = await eventsOf(id);
-    expect(event).toMatchObject({ status: 'rejected', c_stat: '573' });
+    expect(event).toMatchObject({ status: 'rejected', c_stat: '501' });
     expect(await statusOf(id)).toBe('authorized');
     const rejected = hooks('nfe.document.cancellation_rejected');
     expect(rejected).toHaveLength(1);
     expect(rejected[0].data).toMatchObject({
-      cStat: '573',
-      xMotivo: 'Rejeição: Duplicidade de Evento',
+      cStat: '501',
     });
     // Going back to authorized does not announce "authorized" again.
     expect(hooks('nfe.document.authorized')).toHaveLength(authorizedBefore);
@@ -103,6 +102,54 @@ describePostgres('NF-e cancellation on PostgreSQL (simulated SEFAZ)', () => {
     await s.dispatch('nfe.cancel', id);
     expect(await eventsOf(id)).toHaveLength(1);
     expect(await statusOf(id)).toBe('cancelled');
+  });
+
+  it('a repeated cancellation answered 573 (duplicate) is looked up by key, not refused: the NF-e ends cancelled', async () => {
+    const id = (current = await s.issue('FAKE-100'));
+    await s.cancelService.cancel(
+      id,
+      h.tenantId,
+      'test',
+      `${JUSTIFICATION} FAKE-EVT-TIMEOUT`,
+    );
+    // The SEFAZ registers it but the answer is lost.
+    await s.dispatch('nfe.cancel', id);
+    const [lost] = await eventsOf(id);
+    expect(lost.status).toBe('pending_check');
+    // The message is delivered again before the look: the SEFAZ answers 573 (it already has it).
+    await h.admin.query(
+      `UPDATE "${h.schema}".nfe_document_events SET status = 'pending' WHERE id = $1`,
+      [lost.id],
+    );
+    await s.dispatch('nfe.cancel', id);
+    const [asked] = await eventsOf(id);
+    expect(asked).toMatchObject({ status: 'pending_check', c_stat: '573' });
+    expect(await statusOf(id)).toBe('cancelling');
+    expect(hooks('nfe.document.cancellation_rejected')).toHaveLength(0);
+
+    await s.dispatch('nfe.reconcile', id);
+    const [event] = await eventsOf(id);
+    expect(event.status).toBe('registered');
+    expect(await statusOf(id)).toBe('cancelled');
+    expect(hooks('nfe.document.cancelled')).toHaveLength(1);
+    expect(hooks('nfe.document.cancellation_rejected')).toHaveLength(0);
+  });
+
+  it('573 when the SEFAZ shows no such event: it keeps looking (never resends, never reverts to authorized)', async () => {
+    const id = (current = await s.issue('FAKE-100'));
+    await s.cancelService.cancel(id, h.tenantId, 'test', JUSTIFICATION);
+    s.hooks.beforeEvent = () => ({
+      kind: 'rejected',
+      code: '573',
+      message: 'Rejeição: Duplicidade de Evento',
+    });
+    await s.dispatch('nfe.cancel', id);
+    s.hooks.beforeEvent = undefined;
+    expect((await eventsOf(id))[0].status).toBe('pending_check');
+    await s.dispatch('nfe.reconcile', id);
+    expect((await eventsOf(id))[0].status).toBe('pending_check');
+    expect(await statusOf(id)).toBe('cancelling');
+    expect(await s.messages('nfe.cancel', id)).toHaveLength(1);
   });
 
   it('a timeout leaves the event pending_check; the look finds it registered (procEventoNFe)', async () => {

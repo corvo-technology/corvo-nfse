@@ -75,6 +75,9 @@ export class NfeConsultService {
     const doc = await this.documents.findById(id, tenantId, environment);
     if (!doc) throw nfeNotFound();
     const status = doc.status;
+    // A note that went back to authorized after a refused cancellation: has the SEFAZ cancelled it?
+    if (status === 'authorized' && mode === 'manual')
+      return this.recheckCancelled(doc, tenantId, environment);
     if (status !== 'reconciliation_required' && status !== 'manual_review') {
       // Asked by hand about a note that is already settled: the answer is the note itself.
       if (mode === 'automatic' || SETTLED.includes(status)) return doc;
@@ -155,12 +158,70 @@ export class NfeConsultService {
           ),
           doc,
         );
-      if (found.status === 'not_found' && this.mayResend(doc))
+      // With `NFE_PRODUCTION_ENABLED` off a live note is only looked at, never sent again.
+      if (
+        found.status === 'not_found' &&
+        this.mayResend(doc) &&
+        (environment !== 'live' || this.access.productionEnabled())
+      )
         return this.resend(doc, uf, ctx, authority, mode, consult);
     } else if (answer.kind !== 'rejected') {
       await this.breaker.recordFailure(environment, authority);
     }
     return this.later(doc, undefined, true, mode);
+  }
+
+  /**
+   * Only a look (never a send): when the SEFAZ says the key is cancelled, the note follows it. This
+   * fixes a note that a refused cancellation (duplicity) had put back to `authorized`.
+   */
+  private async recheckCancelled(
+    doc: NfeDocument,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<NfeDocument> {
+    const snapshot = doc.toSnapshot();
+    if (!snapshot.accessKey) return doc;
+    if (environment === 'live' && !this.access.productionEnabled()) return doc;
+    const company = await this.companies.findById(
+      doc.companyId,
+      tenantId,
+      environment,
+    );
+    const settings = await this.settingsRepository.find(
+      doc.companyId,
+      tenantId,
+    );
+    const uf = nfeIssuerOf(company, settings).uf;
+    const tpEmis = endpointTpEmis(snapshot.accessKey);
+    const certificate = await this.access.certificate(
+      doc.companyId,
+      tenantId,
+      environment,
+    );
+    const ctx = this.access.context(
+      uf,
+      environment,
+      certificate,
+      snapshot.model,
+      tpEmis,
+    );
+    const answer = (await this.gateways
+      .get<SignedNfe>(gatewayTypeOf(snapshot.model))
+      .consult.consultByKey(
+        snapshot.accessKey,
+        ctx,
+      )) as GatewayOutcome<NfeConsultResult>;
+    if (answer.kind !== 'ok' || answer.value.status !== 'cancelled') return doc;
+    await this.transitions.apply(keyOf(doc), 'cancelling', {
+      from: ['authorized'],
+    });
+    return (
+      await this.transitions.apply(keyOf(doc), 'cancelled', {
+        from: ['cancelling'],
+        info: { cStat: answer.value.cStat, xMotivo: answer.value.xMotivo },
+      })
+    ).document;
   }
 
   /** The SEFAZ has not seen the key for longer than the window: the same signed XML goes again. */

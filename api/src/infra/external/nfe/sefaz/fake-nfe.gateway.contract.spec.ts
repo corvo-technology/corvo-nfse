@@ -150,7 +150,7 @@ describe('FakeNfeGateway scenarios', () => {
     expect(second).toEqual(first);
   });
 
-  it('events succeed, except FAKE-EVT-REJ which is rejected with 573', async () => {
+  it('events succeed, except FAKE-EVT-REJ which is rejected (501 for a cancellation)', async () => {
     const gateway = make();
     const ok = nfe('FAKE-100');
     const bad = nfe('FAKE-EVT-REJ');
@@ -191,7 +191,7 @@ describe('FakeNfeGateway scenarios', () => {
         { accessKey: bad.accessKey, reason: 'x', justification: 'qualquer' },
         ctx,
       ),
-    ).toMatchObject({ kind: 'rejected', code: '573' });
+    ).toMatchObject({ kind: 'rejected', code: '501' });
   });
 
   const eventXml = (tpEvento: string, nSeq: number) =>

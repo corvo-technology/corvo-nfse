@@ -21,6 +21,10 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { NfeSettingsView } from '@/modules/company/application/company-nfe-settings.service';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type { InvoiceSchedule } from '@/modules/invoice-schedule/domain/invoice-schedule';
+import {
+  INUTILIZATION_MAX_AHEAD,
+  INUTILIZATION_MAX_RANGE,
+} from '@/modules/nfe/application/nfe-sefaz-access';
 import { McpNfe, type McpGoodsType } from './nfe-access';
 import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
@@ -622,7 +626,7 @@ export const NFE_CORRECT_TOOL = {
 export const NFE_INUTILIZE_TOOL = {
   name: 'nfe_inutilize',
   description:
-    'Inutilize a range of NF-e (model 55, default) or NFC-e (model 65) numbers that will never be used (for example the gaps from nfe_number_gaps). It cannot be undone. Justification of 15 to 255 characters.' +
+    'Inutilize a range of NF-e (model 55, default) or NFC-e (model 65) numbers that will never be used (for example the gaps from nfe_number_gaps). It cannot be undone. At most 1000 numbers per request, and the range may not start more than 1000 numbers after the last number used. Justification of 15 to 255 characters.' +
     CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
@@ -836,6 +840,12 @@ export function createNfeInutilizeHandler(nfe: McpNfe): Handler {
         start: params.start,
         end: params.end,
         numbers: params.end - params.start + 1,
+        max_numbers_per_request: INUTILIZATION_MAX_RANGE,
+        ...(params.end - params.start + 1 > INUTILIZATION_MAX_RANGE
+          ? {
+              warning: `This range has more than ${INUTILIZATION_MAX_RANGE} numbers and will be refused (INUTILIZATION_RANGE_TOO_LARGE): split it. A range that starts more than ${INUTILIZATION_MAX_AHEAD} numbers after the last number used is also refused (INUTILIZATION_RANGE_TOO_FAR).`,
+            }
+          : {}),
         justification: params.justification,
       });
     return nfe.run(

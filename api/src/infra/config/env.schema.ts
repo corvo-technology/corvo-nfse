@@ -45,6 +45,10 @@ export const envSchema = z
     NFE_PRODUCTION_ENABLED: booleanFromEnv.default(false),
     /** Where `test` NF-e go: `sefaz` (homologation) or `fake` (in-process simulator, automated tests). */
     NFE_TEST_PROVIDER: z.enum(['sefaz', 'fake']).default('sefaz'),
+    /** Most numbers one inutilization request may void. */
+    NFE_INUTILIZATION_MAX_RANGE: z.coerce.number().int().min(1).default(1000),
+    /** How far above the last number used an inutilization may start (it raises the numbering to its end). */
+    NFE_INUTILIZATION_MAX_AHEAD: z.coerce.number().int().min(0).default(1000),
     NFE_SEFAZ_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
     /** Responsible technician written in `infRespTec` (Corvo as the software house). All four or none. */
     NFE_RESP_TEC_CNPJ: z.string().trim().optional(),

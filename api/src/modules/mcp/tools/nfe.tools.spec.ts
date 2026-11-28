@@ -462,7 +462,34 @@ describe('type nfe nas ferramentas compartilhadas', () => {
     expect(inutilize).toMatchObject({
       status: 'preview',
       done: false,
-      preview: { model: 65, series: 1, start: 3, end: 6, numbers: 4 },
+      preview: {
+        model: 65,
+        series: 1,
+        start: 3,
+        end: 6,
+        numbers: 4,
+        max_numbers_per_request: 1000,
+      },
+    });
+    expect(
+      (inutilize as { preview: Record<string, unknown> }).preview.warning,
+    ).toBeUndefined();
+    const large = await createNfeInutilizeHandler(nfe)(
+      {
+        company_id: COMPANY,
+        series: 1,
+        start: 1,
+        end: 5000,
+        justification: 'numeração pulada por falha',
+      },
+      ctx,
+    );
+    expect(large).toMatchObject({
+      status: 'preview',
+      preview: {
+        numbers: 5000,
+        warning: expect.stringContaining('INUTILIZATION_RANGE_TOO_LARGE'),
+      },
     });
     expect(routes.cancel).not.toHaveBeenCalled();
     expect(routes.createInutilization).not.toHaveBeenCalled();

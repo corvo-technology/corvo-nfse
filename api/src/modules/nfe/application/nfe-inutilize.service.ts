@@ -16,6 +16,8 @@ import {
   nfeInutilizationRangeInUse,
   nfeInutilizationRangeInvalid,
   nfeInutilizationRangeOverlap,
+  nfeInutilizationRangeTooFar,
+  nfeInutilizationRangeTooLarge,
 } from './nfe-errors';
 import { NfeEventContext } from './nfe-event-context';
 import { inutilizeMessage } from './nfe-messages';
@@ -83,6 +85,9 @@ export class NfeInutilizeService {
       input.start > input.end
     )
       throw nfeInutilizationRangeInvalid();
+    const { maxRange, maxAhead } = this.access.inutilizationLimits();
+    if (input.end - input.start + 1 > maxRange)
+      throw nfeInutilizationRangeTooLarge(maxRange);
     this.context.assertEnvironment(environment);
 
     const model = input.model ?? 55;
@@ -95,6 +100,17 @@ export class NfeInutilizeService {
       );
       if (existing) return this.replay(existing, requestHash);
     }
+
+    // The numbering goes up to `end`: a range far ahead would burn the numbers in between.
+    const next = await this.numbering.peekNext({
+      tenantId,
+      companyId: input.companyId,
+      environment,
+      model,
+      series: input.series,
+    });
+    if (input.start - (next.number - 1) > maxAhead)
+      throw nfeInutilizationRangeTooFar(next.number - 1, maxAhead);
 
     const issuer = await this.context.issuer(
       input.companyId,

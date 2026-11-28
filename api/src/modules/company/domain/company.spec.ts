@@ -2,6 +2,37 @@ import { Company } from './company';
 import { VALID_CNPJ } from '@/shared/fiscal/fixtures';
 
 describe('Company', () => {
+  describe('names without line breaks', () => {
+    const base = {
+      taxId: VALID_CNPJ,
+      taxRegime: 'Simples Nacional' as const,
+      municipalityCode: '3550308',
+    };
+
+    it('takes control characters out of legalName and tradeName on create', () => {
+      const company = Company.create(
+        {
+          ...base,
+          legalName: 'Acme\r\nBcc: x@y.com',
+          tradeName: ' Loja\u0000\t do  Zé\n',
+        },
+        'tenant-123',
+      );
+      expect(company.legalName).toBe('Acme Bcc: x@y.com');
+      expect(company.tradeName).toBe('Loja do Zé');
+    });
+
+    it('does the same on update', () => {
+      const company = Company.create(
+        { ...base, legalName: 'Acme' },
+        'tenant-123',
+      );
+      company.update({ legalName: 'Nova\r\nLtda', tradeName: 'A\nB' });
+      expect(company.legalName).toBe('Nova Ltda');
+      expect(company.tradeName).toBe('A B');
+    });
+  });
+
   describe('create', () => {
     it('creates a company with valid input', () => {
       const input = {

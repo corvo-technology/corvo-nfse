@@ -350,7 +350,7 @@ export function nfeAuthorizedEmail(input: {
   links: DownloadLinksInput;
   isTest: boolean;
 }): RenderedEmail {
-  const subject = `Sua nota fiscal eletrônica nº ${input.number} - ${input.companyName}`;
+  const subject = `Sua nota fiscal eletrônica nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
   const email = emailLayout(
     subject,
     [
@@ -397,7 +397,7 @@ export function nfceAuthorizedEmail(input: {
   links: DownloadLinksInput;
   isTest: boolean;
 }): RenderedEmail {
-  const subject = `Sua NFC-e nº ${input.number} - ${input.companyName}`;
+  const subject = `Sua NFC-e nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
   const email = emailLayout(
     subject,
     [

@@ -16,7 +16,10 @@ import { INfeDocumentRepository } from '../domain/nfe-document.repository';
 import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { NfeEventContext, certificateProblemOf } from './nfe-event-context';
-import { NfeEventOutcomeService } from './nfe-event-outcome.service';
+import {
+  NfeEventOutcomeService,
+  isDuplicateCancel,
+} from './nfe-event-outcome.service';
 import { eventReconcileMessage, eventSendMessage } from './nfe-messages';
 import { NfeSefazAccess } from './nfe-sefaz-access';
 import { gatewayTypeOf } from './nfe-transition.service';
@@ -142,6 +145,9 @@ export class NfeEventReconcile {
         cStat: answer.value.cStat,
         xMotivo: answer.value.xMotivo,
       });
+    // The SEFAZ said "duplicate" for it: resending would only be refused again, so keep looking.
+    if (isDuplicateCancel(event, event.cStat ?? ''))
+      return this.lookAgain(event, doc, look);
     if (
       answer.value.status === 'authorized' ||
       answer.value.status === 'cancelled'

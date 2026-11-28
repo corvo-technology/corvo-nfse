@@ -22,6 +22,11 @@ export interface RegisteredEvent {
 
 const isCancel = (event: NfeFiscalEvent) => event.tpEvento === CANCEL_TP_EVENTO;
 
+/** 573 (duplicate event) and 218 (NF-e already cancelled): the SEFAZ has the cancellation; look by key. */
+export const DUPLICATE_EVENT_CSTATS = new Set(['573', '218']);
+export const isDuplicateCancel = (event: NfeFiscalEvent, cStat: string) =>
+  isCancel(event) && DUPLICATE_EVENT_CSTATS.has(cStat);
+
 /**
  * Turns what the SEFAZ answered about a cancellation or a correction letter into the next state
  * of the event (and of the document, for a cancellation). The event moves only from the state the
@@ -184,6 +189,7 @@ export class NfeEventOutcomeService {
     event: NfeFiscalEvent,
     doc: NfeDocument,
     message: NewOutboxMessage,
+    patch: { cStat: string; xMotivo: string } | undefined = undefined,
   ): Promise<void> {
     await this.transitions.touch(keyOf(doc), {
       change: async () => {
@@ -192,6 +198,7 @@ export class NfeEventOutcomeService {
           event.tenantId,
           ['pending'],
           'pending_check',
+          patch,
         );
       },
       messages: [message],

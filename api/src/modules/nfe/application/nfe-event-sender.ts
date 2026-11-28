@@ -14,7 +14,10 @@ import { INfeDocumentRepository } from '../domain/nfe-document.repository';
 import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { NfeEventContext, certificateProblemOf } from './nfe-event-context';
-import { NfeEventOutcomeService } from './nfe-event-outcome.service';
+import {
+  NfeEventOutcomeService,
+  isDuplicateCancel,
+} from './nfe-event-outcome.service';
 import { eventReconcileMessage, eventSendMessage } from './nfe-messages';
 import { NfeSefazAccess } from './nfe-sefaz-access';
 import { gatewayTypeOf } from './nfe-transition.service';
@@ -148,6 +151,19 @@ export class NfeEventSender {
         return this.outcomes.registered(event, doc, receiptOf(outcome.value));
       case 'rejected':
         await this.breaker.recordSuccess(environment, authority);
+        // "Already registered / already cancelled" is not a refusal: the SEFAZ has it, so ask by key.
+        if (isDuplicateCancel(event, outcome.code))
+          return this.outcomes.pendingCheck(
+            event,
+            doc,
+            eventReconcileMessage(
+              doc,
+              event,
+              1,
+              new Date(Date.now() + reconciliationDelayMs(1)),
+            ),
+            { cStat: outcome.code, xMotivo: outcome.message },
+          );
         return this.outcomes.rejected(
           event,
           doc,

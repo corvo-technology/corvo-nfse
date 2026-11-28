@@ -37,6 +37,10 @@ const SIMULATED_CERTIFICATE: LoadedCertificate = {
  * `NFE_TEST_PROVIDER=fake` a `test` company needs no certificate: the simulator ignores it and the
  * XML only gets a structural signature, like the NFS-e simulator.
  */
+/** Defaults of `NFE_INUTILIZATION_MAX_RANGE` and `NFE_INUTILIZATION_MAX_AHEAD`. */
+export const INUTILIZATION_MAX_RANGE = 1000;
+export const INUTILIZATION_MAX_AHEAD = 1000;
+
 @Injectable()
 export class NfeSefazAccess {
   private readonly signer = new SefazXmlSigner();
@@ -55,6 +59,18 @@ export class NfeSefazAccess {
 
   productionEnabled(): boolean {
     return this.config.get<boolean>('NFE_PRODUCTION_ENABLED') === true;
+  }
+
+  /** The limits of one inutilization request (see `NfeInutilizeService`). */
+  inutilizationLimits(): { maxRange: number; maxAhead: number } {
+    return {
+      maxRange:
+        this.config.get<number>('NFE_INUTILIZATION_MAX_RANGE') ??
+        INUTILIZATION_MAX_RANGE,
+      maxAhead:
+        this.config.get<number>('NFE_INUTILIZATION_MAX_AHEAD') ??
+        INUTILIZATION_MAX_AHEAD,
+    };
   }
 
   isSimulated(environment: ExecutionEnvironment): boolean {

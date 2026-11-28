@@ -90,6 +90,13 @@ const WARNING_STATUSES: readonly RegistrationStatus[] = [
   'ie_mismatch',
 ];
 
+/** `?check=sefaz` asks the SEFAZ with the company certificate: the same answer is reused for this long. */
+export const CHECK_COOLDOWN_MS = 60_000;
+/** After a 656 (consumo indevido) the answer is reused for longer. */
+export const CHECK_BACKOFF_MS = 600_000;
+const CHECK_CACHE_MAX = 5000;
+const CSTAT_OVERUSE = '656';
+
 @Injectable()
 export class CompanyNfeSettingsService {
   constructor(
@@ -99,6 +106,40 @@ export class CompanyNfeSettingsService {
     @Inject(ICadastroLookup)
     private readonly cadastro: ICadastroLookup,
   ) {}
+
+  /** The last SEFAZ answer per (tenant, company, environment, IE): the same one is served for a minute. */
+  private readonly checks = new Map<
+    string,
+    { assessment: RegistrationAssessment; at: Date; until: number }
+  >();
+
+  private recentCheck(key: string) {
+    const kept = this.checks.get(key);
+    if (!kept) return undefined;
+    if (kept.until > Date.now()) return kept;
+    this.checks.delete(key);
+    return undefined;
+  }
+
+  /** 656 (consumo indevido) means the SEFAZ is already unhappy with us: stay away for longer. */
+  private keepCheck(
+    key: string,
+    assessment: RegistrationAssessment,
+    at: Date,
+  ): void {
+    if (this.checks.size >= CHECK_CACHE_MAX) {
+      const now = Date.now();
+      for (const [k, v] of this.checks)
+        if (v.until <= now) this.checks.delete(k);
+      if (this.checks.size >= CHECK_CACHE_MAX) this.checks.clear();
+    }
+    const overuse = assessment.sefaz?.cStat === CSTAT_OVERUSE;
+    this.checks.set(key, {
+      assessment,
+      at,
+      until: at.getTime() + (overuse ? CHECK_BACKOFF_MS : CHECK_COOLDOWN_MS),
+    });
+  }
 
   /**
    * The settings of the company. With `check`, also asks the SEFAZ cadastro (needs the company
@@ -120,9 +161,27 @@ export class CompanyNfeSettingsService {
     let readiness: NfeReadinessView | null = null;
     if (options.check) {
       const ie = stored?.stateRegistration ?? null;
-      const assessment = await this.assess(company, tenantId, environment, ie);
-      if (ie) await this.rememberCheck(company.id, tenantId, ie, assessment);
-      readiness = this.readinessOf(company, stored, assessment, new Date());
+      const cacheKey = `${tenantId}:${company.id}:${environment}:${ie ?? ''}`;
+      const recent = this.recentCheck(cacheKey);
+      if (recent) {
+        readiness = this.readinessOf(
+          company,
+          stored,
+          recent.assessment,
+          recent.at,
+        );
+      } else {
+        const assessment = await this.assess(
+          company,
+          tenantId,
+          environment,
+          ie,
+        );
+        if (ie) await this.rememberCheck(company.id, tenantId, ie, assessment);
+        const at = new Date();
+        this.keepCheck(cacheKey, assessment, at);
+        readiness = this.readinessOf(company, stored, assessment, at);
+      }
     } else {
       readiness = this.storedReadiness(company, stored);
     }

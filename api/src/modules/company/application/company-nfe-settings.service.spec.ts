@@ -5,7 +5,11 @@ import type { ICompanyNfeSettingsRepository } from '../domain/company-nfe-settin
 import type { ICadastroLookup } from '../domain/cadastro-lookup';
 import type { RegistrationLookup } from '../domain/nfe-registration';
 import type { NfeSettings } from '../domain/nfe-settings';
-import { CompanyNfeSettingsService } from './company-nfe-settings.service';
+import {
+  CHECK_BACKOFF_MS,
+  CHECK_COOLDOWN_MS,
+  CompanyNfeSettingsService,
+} from './company-nfe-settings.service';
 import type { CompanyService } from './company.service';
 
 const tenantId = '11111111-1111-4111-8111-111111111111';
@@ -426,6 +430,65 @@ describe('CompanyNfeSettingsService', () => {
         stateRegistration: '110042490114',
       });
       expect(view.registrationWarning).toBeNull();
+    });
+
+    it('a segunda consulta em menos de um minuto repete a resposta, sem chamar a SEFAZ de novo', async () => {
+      const { service, cadastro } = build(
+        company('SP'),
+        'Simples Nacional',
+        null,
+        {
+          kind: 'rejected',
+          cStat: '257',
+          reason: 'x',
+        },
+      );
+      const first = await service.get('c', tenantId, 'test', { check: true });
+      const second = await service.get('c', tenantId, 'test', { check: true });
+      expect(cadastro.lookup).toHaveBeenCalledTimes(1);
+      expect(second.readiness?.checkedAt).toEqual(first.readiness?.checkedAt);
+    });
+
+    it('passado o minuto, pergunta de novo; um 656 (consumo indevido) segura por mais tempo', async () => {
+      jest.useFakeTimers();
+      try {
+        const normal = build(company('SP'), 'Simples Nacional', null, {
+          kind: 'unavailable',
+        });
+        await normal.service.get('c', tenantId, 'test', { check: true });
+        jest.advanceTimersByTime(CHECK_COOLDOWN_MS + 1);
+        await normal.service.get('c', tenantId, 'test', { check: true });
+        expect(normal.cadastro.lookup).toHaveBeenCalledTimes(2);
+
+        const overuse = build(company('SP'), 'Simples Nacional', null, {
+          kind: 'rejected',
+          cStat: '656',
+          reason: 'Consumo Indevido',
+        });
+        await overuse.service.get('c', tenantId, 'test', { check: true });
+        jest.advanceTimersByTime(CHECK_COOLDOWN_MS + 1);
+        await overuse.service.get('c', tenantId, 'test', { check: true });
+        expect(overuse.cadastro.lookup).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(CHECK_BACKOFF_MS);
+        await overuse.service.get('c', tenantId, 'test', { check: true });
+        expect(overuse.cadastro.lookup).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('o cache é por empresa e ambiente', async () => {
+      const { service, cadastro } = build(
+        company('SP'),
+        'Simples Nacional',
+        null,
+        {
+          kind: 'unavailable',
+        },
+      );
+      await service.get('c', tenantId, 'test', { check: true });
+      await service.get('c', tenantId, 'live', { check: true });
+      expect(cadastro.lookup).toHaveBeenCalledTimes(2);
     });
   });
 });

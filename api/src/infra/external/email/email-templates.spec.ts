@@ -367,6 +367,26 @@ describe('email templates', () => {
     expect(test.text).toContain('não tem valor fiscal');
   });
 
+  it('keeps the NF-e and NFC-e subjects on one line, whatever the company name has', () => {
+    const base = {
+      companyName: 'Acme\r\nBcc: x@y.com',
+      customerName: 'Ana',
+      amount: 'R$ 1,00',
+      number: '1',
+      series: '1',
+      issueDate: '26/11/2026',
+      accessKey: '1',
+      links: nfse.links,
+      isTest: false,
+    };
+    expect(nfeAuthorizedEmail(base).subject).toBe(
+      'Sua nota fiscal eletrônica nº 1 - Acme Bcc: x@y.com',
+    );
+    expect(nfceAuthorizedEmail(base).subject).toBe(
+      'Sua NFC-e nº 1 - Acme Bcc: x@y.com',
+    );
+  });
+
   it('escapes what the issuer typed in the NF-e e-mail', () => {
     const email = nfeAuthorizedEmail({
       companyName: 'A & B <x>',

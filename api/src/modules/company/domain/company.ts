@@ -2,6 +2,15 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 import { randomUUID } from 'crypto';
 import { normalizeTaxID } from '@/shared/tax-id';
 
+/** Nome sem quebra de linha nem caractere de controle (vira cabeçalho de e-mail e texto de nota). */
+function cleanName(value: string): string {
+  return Array.from(value)
+    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? ' ' : c))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // ─── Value types ────────────────────────────────────────────────────────────
 
 export type CompanyEnvironment = ExecutionEnvironment;
@@ -123,8 +132,9 @@ export class Company {
     return new Company({
       id: randomUUID(),
       tenantId,
-      legalName: input.legalName.trim(),
-      tradeName: input.tradeName?.trim(),
+      legalName: cleanName(input.legalName),
+      tradeName:
+        input.tradeName == null ? undefined : cleanName(input.tradeName),
       taxId: normalizedTaxId,
       municipalReg: input.municipalReg?.trim(),
       sendMunicipalReg: input.sendMunicipalReg ?? false,
@@ -315,9 +325,10 @@ export class Company {
 
   update(input: UpdateCompanyInput): void {
     if (input.legalName !== undefined)
-      this.props.legalName = input.legalName.trim();
+      this.props.legalName = cleanName(input.legalName);
     if (input.tradeName !== undefined)
-      this.props.tradeName = input.tradeName?.trim();
+      this.props.tradeName =
+        input.tradeName == null ? undefined : cleanName(input.tradeName);
     if (input.taxId !== undefined) {
       const normalized = normalizeTaxID(input.taxId);
       if (!normalized) {

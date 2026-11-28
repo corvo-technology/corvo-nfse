@@ -161,6 +161,29 @@ export function nfeInutilizationRangeInvalid(): UnprocessableEntityException {
   });
 }
 
+/** 422: the range has more numbers than one request may void. */
+export function nfeInutilizationRangeTooLarge(
+  max: number,
+): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code: 'INUTILIZATION_RANGE_TOO_LARGE',
+    message: `A request may void at most ${max} numbers; split the range into smaller ones`,
+    type: 'validation',
+  });
+}
+
+/** 422: the range starts too far above the last number used (it would burn the numbering). */
+export function nfeInutilizationRangeTooFar(
+  lastUsed: number,
+  maxAhead: number,
+): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code: 'INUTILIZATION_RANGE_TOO_FAR',
+    message: `The range starts more than ${maxAhead} numbers after the last number used (${lastUsed}); inutilize only numbers that were skipped`,
+    type: 'validation',
+  });
+}
+
 /** 409: the range holds an NF-e that is not `discarded`. */
 export function nfeInutilizationRangeInUse(): ConflictException {
   return new ConflictException({

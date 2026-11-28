@@ -97,6 +97,38 @@ describePostgres('NF-e inutilization on PostgreSQL (simulated SEFAZ)', () => {
     ).toHaveLength(1);
   });
 
+  it('refuses a range with more than 1000 numbers: 422 INUTILIZATION_RANGE_TOO_LARGE', async () => {
+    const series = nextSeries++;
+    await expect(
+      s.inutilizeService.create(h.tenantId, 'test', range(1, 1001, series)),
+    ).rejects.toMatchObject({
+      response: { code: 'INUTILIZATION_RANGE_TOO_LARGE' },
+    });
+    const { inutilization } = await s.inutilizeService.create(
+      h.tenantId,
+      'test',
+      range(1, 1000, series),
+    );
+    expect(inutilization.status).toBe('pending');
+  });
+
+  it('refuses a range that starts more than 1000 numbers above the last one used, and leaves the numbering alone', async () => {
+    const series = nextSeries++;
+    await expect(
+      s.inutilizeService.create(h.tenantId, 'test', range(1002, 1003, series)),
+    ).rejects.toMatchObject({
+      response: { code: 'INUTILIZATION_RANGE_TOO_FAR' },
+    });
+    expect(await current(series)).toBe(0);
+    // 1000 above the last number used is still fine.
+    await s.inutilizeService.create(
+      h.tenantId,
+      'test',
+      range(1000, 1000, series),
+    );
+    expect(await current(series)).toBe(1000);
+  });
+
   it('refuses a range that holds a document that is not discarded: 409 INUTILIZATION_RANGE_IN_USE', async () => {
     const series = nextSeries++;
     const id = await issueInSeries(series);

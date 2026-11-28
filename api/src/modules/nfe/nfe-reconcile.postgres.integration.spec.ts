@@ -1,3 +1,4 @@
+import { makeTestA1 } from '../../../test/fixtures/nfe/test-a1';
 import type { NfeConsultResult } from '@/infra/external/nfe/sefaz/signed-nfe';
 import {
   createPostgresHarness,
@@ -328,5 +329,79 @@ describePostgres('NF-e reconciliation on PostgreSQL', () => {
         ),
       ).rejects.toMatchObject({ response: { code: 'RESOURCE_NOT_FOUND' } });
     });
+  });
+
+  describe('production switch', () => {
+    const { pfx, password } = makeTestA1({ cnpj: '11222333000181' });
+
+    it('with NFE_PRODUCTION_ENABLED off a live note is only looked at, never sent again', async () => {
+      const live = createNfeStack(h, {
+        production: true,
+        certificate: { pfx, password },
+      });
+      const closed = createNfeStack(h, { certificate: { pfx, password } });
+      const accepted = await live.intake.submit(
+        h.tenantId,
+        'live',
+        live.input('FAKE-100', 'live'),
+        'kill-switch',
+      );
+      live.hooks.beforeIssue = () => {
+        throw new Error('worker killed before the send');
+      };
+      await expect(
+        live.emit.process(accepted.id, h.tenantId, 'live'),
+      ).rejects.toThrow();
+      live.hooks.beforeIssue = undefined;
+      await live.emit.process(accepted.id, h.tenantId, 'live');
+      await h.admin.query(
+        `UPDATE "${h.schema}".nfe_documents SET issued_at = now() - interval '7 hours' WHERE id = $1`,
+        [accepted.id],
+      );
+      const status = (await live.row(accepted.id)).status;
+
+      const sent: string[] = [];
+      closed.hooks.beforeIssue = (doc) => {
+        sent.push(doc.signedXml);
+      };
+      const doc = await closed.consult.sync(
+        accepted.id,
+        h.tenantId,
+        'live',
+        'manual',
+      );
+      expect(sent).toEqual([]);
+      expect(doc.status).toBe(status);
+
+      // With the switch on, the same look sends it.
+      live.hooks.beforeIssue = (d) => {
+        sent.push(d.signedXml);
+      };
+      await live.consult.sync(accepted.id, h.tenantId, 'live', 'manual');
+      expect(sent).toHaveLength(1);
+      live.hooks.beforeIssue = undefined;
+    });
+  });
+
+  it('a note that went back to authorized, but the SEFAZ has it cancelled, follows it on a manual sync', async () => {
+    const id = await s.issue('FAKE-100');
+    s.hooks.consult = (key) => ({
+      kind: 'ok',
+      value: {
+        status: 'cancelled',
+        accessKey: key,
+        cStat: '101',
+        xMotivo: 'Cancelamento de NF-e homologado',
+        events: [],
+      } satisfies NfeConsultResult,
+    });
+    const doc = await s.consult.sync(id, h.tenantId, 'test', 'manual');
+    expect(doc.status).toBe('cancelled');
+    expect(
+      s.deliveries.filter(
+        (d) =>
+          d.eventType === 'nfe.document.cancelled' && d.data.documentId === id,
+      ),
+    ).toHaveLength(1);
   });
 });

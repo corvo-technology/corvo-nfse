@@ -33,7 +33,7 @@ import type {
  *  - FAKE-204: duplicate. Issue answers `rejected` with code 204 and a hint to consult; the
  *    consultation returns the original authorization.
  *  - FAKE-108: the service is down (`unavailable`).
- *  - FAKE-EVT-REJ: the event services (cancel, CC-e, inutilization) answer `rejected` 573.
+ *  - FAKE-EVT-REJ: the event services (cancel, CC-e, inutilization) answer `rejected` 573 (the cancellation answers 501, because 573 on a cancellation means "already registered").
  *  - FAKE-EVT-TIMEOUT in the justification or correction text: the event is registered, but the
  *    answer is lost (`uncertain`); the consultation by key then shows it (`procEventoNFe`).
  *
@@ -80,7 +80,7 @@ export class FakeNfeGateway implements FiscalDocumentGateway<SignedNfe> {
   readonly cancel: CancelCapability = {
     cancel: (req: CancelRequest) =>
       Promise.resolve(
-        this.event(req.accessKey, req.justification, req.signedXml),
+        this.event(req.accessKey, req.justification, req.signedXml, '501'),
       ),
   };
 
@@ -182,12 +182,13 @@ export class FakeNfeGateway implements FiscalDocumentGateway<SignedNfe> {
     accessKey: string | undefined,
     text: string,
     signedXml?: string,
+    refusal = '573',
   ): GatewayOutcome<EventReceipt> {
     const scenario = accessKey
       ? this.store.get(accessKey)?.scenario
       : undefined;
     if (scenario === 'FAKE-EVT-REJ' || text.includes('FAKE-EVT-REJ'))
-      return this.rejection('573');
+      return this.rejection(refusal);
     const key = accessKey ?? '0'.repeat(44);
     const tpEvento = /<tpEvento>(\d{6})<\/tpEvento>/.exec(signedXml ?? '')?.[1];
     const nSeq = Number(

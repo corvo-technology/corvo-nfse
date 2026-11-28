@@ -24,4 +24,5 @@ There are no tagged releases yet: the maintained version is the current code on 
 - Payment integrations documentation restored, with the API reference and permissions (#139).
 
 ### Fixed
+- **NF-e/NFC-e (auditoria):** o assunto do e-mail de NF-e e NFC-e agora fica numa linha só e o nome da empresa não aceita mais quebra de linha; cancelar de novo uma nota que a SEFAZ já cancelou (573 ou 218) consulta a nota em vez de voltá-la para autorizada (e "Sincronizar" corrige as que já voltaram); sincronizar não reenvia mais uma nota de produção com `NFE_PRODUCTION_ENABLED` desligado; a inutilização aceita no máximo 1000 números por pedido e a faixa não pode começar mais de 1000 acima do último número usado (`INUTILIZATION_RANGE_TOO_LARGE`, `INUTILIZATION_RANGE_TOO_FAR`; ajustável por `NFE_INUTILIZATION_MAX_RANGE` e `NFE_INUTILIZATION_MAX_AHEAD`); `GET /companies/{id}/nfe-settings?check=sefaz` repete a resposta por 1 minuto (10 minutos após um 656) e tem limite por minuto.
 - CI: Docker build without the production-only Meta Pixel guard, API lint and the security scans (#139, #140).
