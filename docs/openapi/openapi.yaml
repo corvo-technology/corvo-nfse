@@ -4497,13 +4497,13 @@ paths:
           schema:
             enum:
               - failed
+              - queued
               - authorized
               - rejected
               - cancelled
               - processing
               - manual_review
               - retry_pending
-              - queued
               - reconciliation_required
               - cancelling
             type: string
