@@ -47,7 +47,7 @@ export const post: BlogPost = {
         "**Inscrição estadual (IE)** da empresa, só com números. A Corvo confere se ela vale para o estado.",
         "**Endereço completo** da empresa: rua, número, bairro, CEP e município.",
         "**Certificado digital A1** da empresa, para emitir de verdade. No teste, não precisa. Veja [o que é o A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
-        "**CFOP, NCM e CSOSN de cada item.** A Corvo **não calcula imposto**: você informa esses códigos como o seu contador orientar.",
+        "**CFOP, NCM e CSOSN de cada item.** A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos, mas esses códigos você informa, como o seu contador orientar.",
       ],
     },
     { kind: "h2", text: "Como emitir pelo painel" },

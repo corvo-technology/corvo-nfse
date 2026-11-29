@@ -86,7 +86,7 @@ export const post: BlogPost = {
       items: [
         "Cadastre a empresa, com inscrição estadual e endereço.",
         "Peça a liberação da NFC-e para a sua conta, se ainda não tiver.",
-        "Monte a venda com `type` igual a `nfce`, os itens (com CFOP, NCM e CSOSN, que **você informa**: a Corvo não calcula imposto) e a forma de pagamento.",
+        "Monte a venda com `type` igual a `nfce`, os itens (com CFOP, NCM e CSOSN, que **você informa**; a Corvo calcula o crédito do Simples e o valor aproximado dos tributos) e a forma de pagamento.",
         "Valide e emita. A nota volta com o QR Code e o cupom em 80 mm ou A4.",
       ],
     },

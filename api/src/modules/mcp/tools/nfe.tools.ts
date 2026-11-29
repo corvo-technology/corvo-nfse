@@ -48,7 +48,7 @@ export const TYPE_ALL_PROPERTY = {
   ...TYPE_PROPERTY,
   enum: [...INVOICE_TYPES, 'all'],
   description:
-    'Kind of invoice: "nfse" (default), "nfe" (goods), "nfce" (consumer sale) or "all" (NFS-e, NF-e and NFC-e together, newest first). With "nfe", "nfce" or "all" only status, company_id, limit and cursor filters apply.',
+    'Kind of invoice: "nfse" (default), "nfe" (goods), "nfce" (consumer sale) or "all" (NFS-e, NF-e and NFC-e together, newest first). With "nfe", "nfce" or "all" only status, company_id, external_id, limit and cursor filters apply.',
 } as const;
 
 const NFE_BODY_DESCRIPTION =
