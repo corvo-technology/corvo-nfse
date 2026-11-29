@@ -237,7 +237,24 @@ export function apiErrorBody(
           ? input
           : defaults.message;
   let details: unknown;
-  if (statusCode < 500 && Array.isArray(body.details)) {
+  if (
+    statusCode < 500 &&
+    body.code === 'EXTERNAL_ID_AMBIGUOUS' &&
+    Array.isArray(body.details)
+  ) {
+    // One entry per note that carries the externalId (the same fields as the invoice).
+    details = body.details
+      .filter((item: unknown) => item && typeof item === 'object')
+      .map((item: Record<string, unknown>) => ({
+        id: item.id,
+        type: item.type,
+        status: item.status,
+        createdAt:
+          item.createdAt instanceof Date
+            ? item.createdAt.toISOString()
+            : item.createdAt,
+      }));
+  } else if (statusCode < 500 && Array.isArray(body.details)) {
     details = body.details
       .filter((item: unknown) => item && typeof item === 'object')
       .map((item: Record<string, unknown>) => ({
