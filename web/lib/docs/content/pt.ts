@@ -1540,7 +1540,7 @@ console.log(body.data.id, body.data.type); // { data: Invoice }`,
 }`,
           },
           notes: [
-            { kind: "callout", tone: "warn", body: "Nenhuma nota com esse `externalId` responde `404 ERROR_INVOICE_NOT_FOUND`. O `externalId` não é único: quando mais de uma nota o tem, a resposta é `409 ERROR_EXTERNAL_ID_AMBIGUOUS` com `details.matches` (`id`, `type`, `status`, `createdAt`); leia a que você quer com `GET /v1/invoices/:id`. Codifique o valor na URL; até 100 caracteres; sem parâmetros de consulta." },
+            { kind: "callout", tone: "warn", body: "Nenhuma nota com esse `externalId` responde `404 ERROR_INVOICE_NOT_FOUND`. O `externalId` não é único: quando mais de uma nota o tem, a resposta é `409 ERROR_EXTERNAL_ID_AMBIGUOUS` com `details`, uma lista com uma entrada por nota (`id`, `type`, `status`, `createdAt`); leia a que você quer com `GET /v1/invoices/:id`. Codifique o valor na URL; até 100 caracteres; sem parâmetros de consulta." },
           ],
         },
         {

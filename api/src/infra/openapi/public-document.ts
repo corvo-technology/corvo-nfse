@@ -252,7 +252,7 @@ function apiErrorSchema(): Json {
       },
       details: {
         description:
-          'Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`.',
+          'Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For `ERROR_EXTERNAL_ID_AMBIGUOUS`: a list of `{ id, type, status, createdAt }`, one per note.',
         oneOf: [
           { type: 'object', additionalProperties: true },
           {
@@ -263,6 +263,10 @@ function apiErrorSchema(): Json {
                 field: { type: 'string' },
                 code: { type: 'string' },
                 message: { type: 'string' },
+                id: { type: 'string', format: 'uuid' },
+                type: { type: 'string', enum: ['nfse', 'nfe', 'nfce'] },
+                status: { type: 'string' },
+                createdAt: { type: 'string', format: 'date-time' },
               },
             },
           },
@@ -289,7 +293,13 @@ function normalizeParameters(
     ...(contract.extraParams ?? []),
   ]) {
     const param = raw as Json;
-    if (param.in === 'query' && dropped.has(param.name)) continue;
+    // `dropParams` removes what Nest generated, never what the contract adds.
+    if (
+      param.in === 'query' &&
+      dropped.has(param.name) &&
+      !(contract.extraParams ?? []).includes(raw)
+    )
+      continue;
     if (param.in === 'header' && /^idempotency-key$/i.test(param.name))
       continue;
     const schema = { ...(param.schema ?? {}) } as Json;
@@ -513,6 +523,12 @@ export function toPublicDocument(
             (name: string) => name !== property,
           );
       }
+      // The body of NF-e/NFC-e routes is a plain object in the controller, so Nest
+      // documents none: the contract declares it.
+      if (!operation.requestBody && contract.requestBody)
+        operation.requestBody = {
+          content: { 'application/json': { schema: contract.requestBody } },
+        };
       const json = operation.requestBody?.content?.['application/json'];
       if (json && contract.requestBody) json.schema = contract.requestBody;
       const multipart = operation.requestBody?.content?.['multipart/form-data'];

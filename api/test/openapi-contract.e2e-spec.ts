@@ -2165,9 +2165,9 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       });
       expect(several.body.code).toBe('ERROR_EXTERNAL_ID_AMBIGUOUS');
       expect(
-        several.body.details.matches.map((m: { id: string }) => m.id).sort(),
+        several.body.details.map((m: { id: string }) => m.id).sort(),
       ).toEqual([twinA, twinB].sort());
-      expect(several.body.details.matches[0]).toEqual({
+      expect(several.body.details[0]).toEqual({
         id: expect.any(String),
         type: 'nfce',
         status: 'queued',

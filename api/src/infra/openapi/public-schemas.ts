@@ -815,6 +815,65 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     xMotivo: nullable(str()),
   }),
+  CalculationWarning: obj({
+    code: str({ example: 'IBPT_TABLE_MISSING' }),
+    message: str(),
+  }),
+  ProductCalculation: obj(
+    {
+      items: array(
+        obj({
+          nItem: int({ minimum: 1 }),
+          vProd: str({ description: 'Item amount, 2 decimal places.' }),
+          vTotTrib: nullable(
+            str({
+              description:
+                'Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT total; null when unknown.',
+            }),
+          ),
+          icmsSn: obj(
+            {
+              csosn: str({ example: '102' }),
+              pCredSN: str({ description: 'Credit rate, CSOSN 101 only.' }),
+              vCredICMSSN: str({
+                description: 'Credit amount, CSOSN 101 only.',
+              }),
+            },
+            ['pCredSN', 'vCredICMSSN'],
+          ),
+          approximateTaxes: nullable(
+            obj({
+              federal: str(),
+              state: str(),
+              municipal: str(),
+              total: str(),
+              percent: str(),
+              source: str({ enum: ['IBPT'] }),
+              version: str(),
+            }),
+          ),
+          ibsCbs: nullable({
+            type: 'object',
+            additionalProperties: true,
+            description:
+              'The IBS/CBS group of the item; null while the NF-e does not require it.',
+          }),
+          warnings: array(ref('CalculationWarning')),
+        }),
+      ),
+      totals: obj({
+        vProd: str(),
+        vTotTrib: nullable(str()),
+        vTotTribPercent: nullable(str()),
+        vCredICMSSN: str(),
+        ibsCbs: nullable({ type: 'object', additionalProperties: true }),
+      }),
+      warnings: array(ref('CalculationWarning'), {
+        description: 'Warnings that belong to no single item.',
+      }),
+    },
+    [],
+  ),
   NfeInutilization: obj(
     {
       id: uuid(),

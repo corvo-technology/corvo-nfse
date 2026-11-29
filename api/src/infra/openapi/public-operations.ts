@@ -266,7 +266,11 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
   'POST /invoices/calculate': {
     id: 'invoices_calculate',
     tag: 'Invoices',
-    ok: { 200: data(ref('InvoiceCalculation')) },
+    ok: {
+      200: data({
+        oneOf: [ref('InvoiceCalculation'), ref('ProductCalculation')],
+      }),
+    },
     description:
       'Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a credit, a DPS number or a document. Future competence dates are limited (15 days by default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with `Retry-After`) means the tax calculator is unavailable.',
     errors: [503],
@@ -306,7 +310,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'invoices_getByExternalId',
     tag: 'Invoices',
     description:
-      'Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details.matches` (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.',
+      'Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details`, an array with one entry per match (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.',
     ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
     errors: [400, 409],
     paramDescriptions: {

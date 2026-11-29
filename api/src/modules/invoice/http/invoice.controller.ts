@@ -398,7 +398,7 @@ export class InvoiceController {
   @ApiOperation({
     summary: 'Get invoice by your own reference (externalId)',
     description:
-      'Same answer as `GET /v1/invoices/{id}` for the note that carries this externalId. It searches NFS-e, NF-e and NFC-e. 404 when none has it; 409 `EXTERNAL_ID_AMBIGUOUS` (with the matches in `details`) when more than one has, since an externalId is not unique: then use the id.',
+      'Same answer as `GET /v1/invoices/{id}` for the note that carries this externalId. It searches NFS-e, NF-e and NFC-e. 404 when none has it; 409 `EXTERNAL_ID_AMBIGUOUS` (with one entry per match in `details`) when more than one has, since an externalId is not unique: then use the id.',
   })
   async findByExternalId(
     @Param('externalId') externalId: string,
@@ -425,14 +425,12 @@ export class InvoiceController {
         code: 'EXTERNAL_ID_AMBIGUOUS',
         message:
           'More than one invoice has this externalId: use the id of one of them (GET /v1/invoices/{id})',
-        details: {
-          matches: matches.map((m) => ({
-            id: m.id,
-            type: m.type,
-            status: m.status,
-            createdAt: m.createdAt,
-          })),
-        },
+        details: matches.map((m) => ({
+          id: m.id,
+          type: m.type,
+          status: m.status,
+          createdAt: m.createdAt,
+        })),
       });
     return this.findById(matches[0].id, req);
   }

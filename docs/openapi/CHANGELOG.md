@@ -17,10 +17,19 @@ Contract `0.4.0` has **111 operations** (0.3.0 had 94 in the published file; the
 - **Inutilization and number gaps:** `invoices_createInutilization`, `invoices_listInutilizations` (`/invoices/inutilizations`) and `invoices_numberGaps` (`GET /invoices/number-gaps`), for model 55 and 65.
 - **NF-e settings:** `companies_getNfeSettings` / `companies_updateNfeSettings` (`/companies/{id}/nfe-settings`), with `?check=sefaz` and `readiness`.
 - **Fiscal events and fixes:** `invoices_listEvents` answers the timeline of states and fiscal events of an NF-e; `invoices_resubmit` (`PUT /invoices/{id}`), `invoices_sync` and `invoices_discard` for a rejected note.
-- **Find a note by your own reference:** `invoices_getByExternalId` (`GET /invoices/external/{externalId}`) answers the note (NFS-e, NF-e or NFC-e) like `invoices_get`; none is `404`, more than one is `409 EXTERNAL_ID_AMBIGUOUS` with `details.matches`. The exact `externalId` filter of `invoices_list` now also works for `type=nfe`, `nfce` and `all`.
+- **Find a note by your own reference:** `invoices_getByExternalId` (`GET /invoices/external/{externalId}`) answers the note (NFS-e, NF-e or NFC-e) like `invoices_get`; none is `404`, more than one is `409 EXTERNAL_ID_AMBIGUOUS` with `details`, an array with one entry per match (`id`, `type`, `status`, `createdAt`). The exact `externalId` filter of `invoices_list` now also works for `type=nfe`, `nfce` and `all`.
 - **Product favorites:** `serviceFavorites_*` take `kind: "product"` (`?kind=product` lists the products) next to the service favorites.
 - **Webhooks:** `nfe.*` and `nfce.*` events, with `data.documentType` and `data.documentId`.
 - **E-mail and PDF/XML links:** `invoices_sendEmail` (`POST /invoices/{id}/email`) also sends NF-e and NFC-e and accepts `regenerateLink`; the e-mail carries direct download buttons instead of attachments.
+
+### Contract corrections in 0.4.0
+
+The 0.3.0 file left some NF-e and NFC-e routes without a declared body or parameter; they are now typed. Wire behaviour did not change.
+
+- **Request bodies** are now declared for `invoices_validate` (same as `invoices_create` for `type` `nfe` or `nfce`), `invoices_resubmit` (`NfeRequest`), `invoices_correct` (`{ correction }`, 15 to 1000 characters) and `invoices_createInutilization` (`companyId`, `type`, `series`, `start`, `end`, `justification` of 15 to 255 characters).
+- **`invoices_calculate`** answers `ProductCalculation` for `type` `nfe` or `nfce`: `items[]` (`nItem`, `vProd`, `vTotTrib`, `icmsSn`, `approximateTaxes`, `ibsCbs`, `warnings`), `totals` and `warnings`, each warning being `{ code, message }`.
+- **`companies_getNfeSettings`** now lists the `check` query parameter (`sefaz`).
+- **`invoices_getByExternalId`:** the `409 ERROR_EXTERNAL_ID_AMBIGUOUS` answer carries `details` as an array, like every other error, with one entry per note (`id`, `type`, `status`, `createdAt`). (It was never released, so no client depends on another shape.)
 
 ### Other changes in this version
 

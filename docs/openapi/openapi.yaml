@@ -1775,6 +1775,14 @@ paths:
           schema:
             format: uuid
             type: string
+        - description: Send `sefaz` to ask the SEFAZ now and fill `readiness` with the live answer.
+          in: query
+          name: check
+          required: false
+          schema:
+            enum:
+              - sefaz
+            type: string
       responses:
         '200':
           content:
@@ -1796,6 +1804,8 @@ paths:
               $ref: '#/components/headers/X-RateLimit-Reset'
             X-Request-Id:
               $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
         '403':
@@ -4846,6 +4856,12 @@ paths:
           schema:
             format: uuid
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NfeRequest'
+        required: true
       responses:
         '200':
           content:
@@ -5049,6 +5065,12 @@ paths:
           schema:
             format: uuid
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectNfe'
+        required: true
       responses:
         '202':
           content:
@@ -5760,7 +5782,9 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/InvoiceCalculation'
+                    oneOf:
+                      - $ref: '#/components/schemas/InvoiceCalculation'
+                      - $ref: '#/components/schemas/ProductCalculation'
                 required:
                   - data
                 type: object
@@ -5829,8 +5853,9 @@ paths:
 
 
         An `externalId` is not unique. When more than one note has it, the answer is `409` with the
-        code `EXTERNAL_ID_AMBIGUOUS` and `details.matches` (`id`, `type`, `status`, `createdAt`):
-        read the one you want with `GET /invoices/{id}`. When none has it, `404`.
+        code `EXTERNAL_ID_AMBIGUOUS` and `details`, an array with one entry per match (`id`, `type`,
+        `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it,
+        `404`.
 
 
         Permission: `nfse.invoices.view` or `nfe.documents.view`.
@@ -6011,6 +6036,22 @@ paths:
       operationId: invoices_createInutilization
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/InutilizeNfe'
+                - properties:
+                    type:
+                      enum:
+                        - nfe
+                        - nfce
+                      type: string
+                  required:
+                    - type
+                  type: object
+        required: true
       responses:
         '200':
           content:
@@ -6296,6 +6337,19 @@ paths:
           required: false
           schema:
             type: boolean
+      requestBody:
+        content:
+          application/json:
+            schema:
+              discriminator:
+                mapping:
+                  nfce: '#/components/schemas/NfceInvoiceRequest'
+                  nfe: '#/components/schemas/NfeInvoiceRequest'
+                propertyName: type
+              oneOf:
+                - $ref: '#/components/schemas/NfeInvoiceRequest'
+                - $ref: '#/components/schemas/NfceInvoiceRequest'
+        required: true
       responses:
         '200':
           content:
@@ -7667,7 +7721,10 @@ components:
             - ERROR_TAX_REGIME_NOT_SUPPORTED
             - ERROR_SERVER_BUSY
         details:
-          description: 'Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`.'
+          description: >-
+            Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For
+            `ERROR_EXTERNAL_ID_AMBIGUOUS`: a list of `{ id, type, status, createdAt }`, one per
+            note.
           oneOf:
             - additionalProperties: true
               type: object
@@ -7675,9 +7732,23 @@ components:
                 properties:
                   code:
                     type: string
+                  createdAt:
+                    format: date-time
+                    type: string
                   field:
                     type: string
+                  id:
+                    format: uuid
+                    type: string
                   message:
+                    type: string
+                  status:
+                    type: string
+                  type:
+                    enum:
+                      - nfse
+                      - nfe
+                      - nfce
                     type: string
                 type: object
               type: array
@@ -8098,6 +8169,17 @@ components:
         - status
         - durationMs
       type: object
+    CalculationWarning:
+      properties:
+        code:
+          example: IBPT_NCM_NOT_FOUND
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      type: object
     CancelInvoice:
       properties:
         description:
@@ -8472,6 +8554,19 @@ components:
           maximum: 999999999999999
           minimum: 0
           type: integer
+      type: object
+    CorrectNfe:
+      properties:
+        correction:
+          description: >-
+            The correction to consider: 15 to 1000 characters (`CORRECTION_LENGTH`). It cannot
+            change values, taxes, the parties or the dates.
+          example: Corrigir o endereço de entrega para Rua das Flores, 20
+          maxLength: 1000
+          minLength: 15
+          type: string
+      required:
+        - correction
       type: object
     CreateCompany:
       properties:
@@ -9945,6 +10040,38 @@ components:
       required:
         - service
         - sendEmail
+      type: object
+    InutilizeNfe:
+      properties:
+        companyId:
+          format: uuid
+          type: string
+        end:
+          example: 12
+          maximum: 999999999
+          minimum: 1
+          type: number
+        justification:
+          example: Numeração pulada por falha do sistema emissor
+          maxLength: 255
+          minLength: 15
+          type: string
+        series:
+          example: 1
+          maximum: 999
+          minimum: 0
+          type: number
+        start:
+          example: 10
+          maximum: 999999999
+          minimum: 1
+          type: number
+      required:
+        - companyId
+        - series
+        - start
+        - end
+        - justification
       type: object
     Invoice:
       properties:
@@ -12502,6 +12629,117 @@ components:
         - companyId
         - items
         - type
+      type: object
+    ProductCalculation:
+      properties:
+        items:
+          items:
+            properties:
+              approximateTaxes:
+                nullable: true
+                properties:
+                  federal:
+                    type: string
+                  municipal:
+                    type: string
+                  percent:
+                    type: string
+                  source:
+                    enum:
+                      - IBPT
+                    type: string
+                  state:
+                    type: string
+                  total:
+                    type: string
+                  version:
+                    type: string
+                required:
+                  - federal
+                  - state
+                  - municipal
+                  - total
+                  - percent
+                  - source
+                  - version
+                type: object
+              ibsCbs:
+                additionalProperties: true
+                description: The IBS/CBS group of the item; null while the NF-e does not require it.
+                nullable: true
+                type: object
+              icmsSn:
+                properties:
+                  csosn:
+                    example: '102'
+                    type: string
+                  pCredSN:
+                    description: Credit rate, CSOSN 101 only.
+                    type: string
+                  vCredICMSSN:
+                    description: Credit amount, CSOSN 101 only.
+                    type: string
+                required:
+                  - csosn
+                type: object
+              nItem:
+                minimum: 1
+                type: integer
+              vProd:
+                description: Item amount, 2 decimal places.
+                type: string
+              vTotTrib:
+                description: >-
+                  Approximate taxes of the item (Lei 12.741/2012): the value you sent, or the IBPT
+                  total; null when unknown.
+                nullable: true
+                type: string
+              warnings:
+                items:
+                  $ref: '#/components/schemas/CalculationWarning'
+                type: array
+            required:
+              - nItem
+              - vProd
+              - vTotTrib
+              - icmsSn
+              - approximateTaxes
+              - ibsCbs
+              - warnings
+            type: object
+          type: array
+        totals:
+          properties:
+            ibsCbs:
+              additionalProperties: true
+              nullable: true
+              type: object
+            vCredICMSSN:
+              type: string
+            vProd:
+              type: string
+            vTotTrib:
+              nullable: true
+              type: string
+            vTotTribPercent:
+              nullable: true
+              type: string
+          required:
+            - vProd
+            - vTotTrib
+            - vTotTribPercent
+            - vCredICMSSN
+            - ibsCbs
+          type: object
+        warnings:
+          description: Warnings that belong to no single item.
+          items:
+            $ref: '#/components/schemas/CalculationWarning'
+          type: array
+      required:
+        - items
+        - totals
+        - warnings
       type: object
     PurchasePreview:
       properties:
