@@ -594,8 +594,8 @@ export interface ImportStart { id: string; status: ImportStatus; duplicateOf: st
 /** A service the company bills often, saved to fill the new-invoice form in one click. */
 export interface ServiceFavorite { id: string; companyId: string; label: string; description: string; serviceCode: string; amountCents: number | null; municipalityCode: string | null; createdAt: string }
 /** A product saved on the server, to fill the items of an NF-e or NFC-e. */
-export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "400" | null; origin: number | null; createdAt: string }
-export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice: number; csosn?: "102" | "400" | null; origin?: number | null }
+export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; createdAt: string }
+export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice: number; csosn?: "102" | "101" | "400" | "500" | null; origin?: number | null }
 export interface ServiceFavoriteInput { label: string; description: string; serviceCode: string; amountCents?: number | null; municipalityCode?: string | null }
 
 /** A customer (tomador) saved from an accepted invoice: the next invoice for the same document needs no name. */

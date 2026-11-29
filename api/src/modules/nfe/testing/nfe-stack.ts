@@ -59,6 +59,8 @@ import { NfeEmitHandler } from '../application/nfe-emit.handler';
 import { NfeIntakeService } from '../application/nfe-intake.service';
 import { NfeOutcomeService } from '../application/nfe-outcome.service';
 import { NfePreparation } from '../application/nfe-preparation.service';
+import { ProductFiscalService } from '../application/fiscal/product-fiscal.service';
+import type { IIbptTable } from '../domain/fiscal/ibpt.port';
 import { NfeReconcileHandler } from '../application/nfe-reconcile.handler';
 import { NfeResubmitService } from '../application/nfe-resubmit.service';
 import { NfeSefazAccess } from '../application/nfe-sefaz-access';
@@ -112,6 +114,10 @@ export interface NfeStackOptions {
   price?: number;
   /** `uncertainMaxHours`. */
   uncertainMaxHours?: number;
+  /** The IBPT table of the fiscal engine; default: none installed (every lookup is `unavailable`). */
+  ibpt?: IIbptTable;
+  /** Overrides of the NF-e settings of the company (`pCredSN`, `defaultCsosn`...). */
+  settings?: Partial<NfeSettings>;
 }
 
 const COMPANY_TAX_ID = '11222333000181';
@@ -214,8 +220,15 @@ export function createNfeStack(
     defaultOrigin: 0,
     defaultPisCst: '49',
     defaultCofinsCst: '49',
+    pCredSN: null,
     enabledAt: null,
+    ...options.settings,
   };
+  const productFiscal = new ProductFiscalService(
+    options.ibpt ?? {
+      lookup: () => Promise.resolve({ status: 'unavailable' }),
+    },
+  );
   const settingsRepository = {
     find: () => Promise.resolve(settings),
   } as unknown as ICompanyNfeSettingsRepository;
@@ -224,6 +237,7 @@ export function createNfeStack(
     companies,
     settingsRepository,
     preconditions,
+    productFiscal,
   );
 
   const fake = new FakeNfeGateway(() => new Date());
@@ -492,6 +506,7 @@ export function createNfeStack(
     companies,
     settingsRepository,
     preconditions,
+    productFiscal,
   );
   const nfceIntake = new NfceIntakeService(nfcePreparation, intake);
   const resubmit = new NfeResubmitService(

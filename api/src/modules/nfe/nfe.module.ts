@@ -40,6 +40,10 @@ import { NfeEmitHandler } from './application/nfe-emit.handler';
 import { NfeIntakeService } from './application/nfe-intake.service';
 import { NfeOutcomeService } from './application/nfe-outcome.service';
 import { NfePreparation } from './application/nfe-preparation.service';
+import { ProductCalculationService } from './application/fiscal/product-calculation.service';
+import { ProductFiscalService } from './application/fiscal/product-fiscal.service';
+import { IIbptTable } from './domain/fiscal/ibpt.port';
+import { IbptTable } from './infra/ibpt/ibpt-table';
 import { NfeFilesService } from './application/nfe-files.service';
 import { NfePackageContributor } from './application/nfe-package.contributor';
 import { NfeEmailService } from './application/nfe-email.service';
@@ -121,6 +125,9 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
   providers: [
     NfeInvoiceRoutes,
     NfePreparation,
+    ProductFiscalService,
+    ProductCalculationService,
+    { provide: IIbptTable, useClass: IbptTable },
     NfeValidateService,
     NfeIntakeService,
     NfeTransitionService,
@@ -193,6 +200,8 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeNumberGapsQuery,
     NfeSvcSwitchService,
     TypeormNfeContingencyStates,
+    ProductFiscalService,
+    ProductCalculationService,
   ],
 })
 export class NfeModule implements OnModuleInit {

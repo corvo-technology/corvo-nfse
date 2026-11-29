@@ -1,0 +1,243 @@
+import type { CompanyService } from '@/modules/company/application/company.service';
+import type { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
+import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
+import { fixtureIbptTable } from '../../testing/ibpt-fixture';
+import { ProductCalculationService } from './product-calculation.service';
+import { ProductFiscalService } from './product-fiscal.service';
+
+const settings = (overrides: Partial<NfeSettings> = {}): NfeSettings => ({
+  companyId: 'c1',
+  tenantId: 't1',
+  stateRegistration: '110042490114',
+  crt: 1,
+  defaultSeries: 1,
+  nfceDefaultSeries: 1,
+  nfceAutoOffline: false,
+  defaultNatOp: 'Venda',
+  defaultCsosn: '102',
+  defaultOrigin: 0,
+  defaultPisCst: '49',
+  defaultCofinsCst: '49',
+  pCredSN: null,
+  enabledAt: null,
+  ...overrides,
+});
+
+function setup(
+  options: { settings?: NfeSettings | null; state?: string | null } = {},
+) {
+  const stored = options.settings === undefined ? settings() : options.settings;
+  const service = new ProductCalculationService(
+    {
+      findById: jest.fn().mockResolvedValue({
+        addressState: options.state === undefined ? 'SP' : options.state,
+      }),
+    } as unknown as CompanyService,
+    {
+      find: jest.fn().mockResolvedValue(stored),
+    } as unknown as ICompanyNfeSettingsRepository,
+    new ProductFiscalService(fixtureIbptTable()),
+  );
+  return (items: Record<string, unknown>[]) =>
+    service.calculate('t1', 'test', {
+      companyId: 'c1',
+      items: items as never,
+    });
+}
+
+const item = (overrides: Record<string, unknown> = {}) => ({
+  ncm: '61091000',
+  cfop: '5102',
+  quantity: 2,
+  unitPrice: 10,
+  ...overrides,
+});
+
+describe('ProductCalculationService', () => {
+  it('answers the contract: per item and totals, money as 2-place strings', async () => {
+    const result = await setup()([item()]);
+    expect(result).toEqual({
+      items: [
+        {
+          nItem: 1,
+          vProd: '20.00',
+          vTotTrib: '5.60',
+          icmsSn: { csosn: '102' },
+          approximateTaxes: {
+            federal: '2.00',
+            state: '3.60',
+            municipal: '0.00',
+            total: '5.60',
+            percent: '28.00',
+            source: 'IBPT',
+            version: 'TEST.1',
+          },
+          ibsCbs: null,
+          warnings: [],
+        },
+      ],
+      totals: {
+        vProd: '20.00',
+        vTotTrib: '5.60',
+        vTotTribPercent: '28.00',
+        vCredICMSSN: '0.00',
+        ibsCbs: null,
+      },
+      warnings: [],
+    });
+  });
+
+  it('uses the item value after discount, freight, insurance and other for the rates', async () => {
+    const result = await setup()([
+      item({ discount: 5, freight: 2, insurance: 1, other: 2 }),
+    ]);
+    // base = 20 - 5 + 2 + 1 + 2 = 20.00 -> same as above; vProd stays the goods only.
+    expect(result.items[0].vProd).toBe('20.00');
+    expect(result.items[0].approximateTaxes?.total).toBe('5.60');
+    const less = await setup()([item({ discount: 10 })]);
+    expect(less.items[0].approximateTaxes?.total).toBe('2.80');
+  });
+
+  it('CSOSN 101 with the company rate (item origin and tax.origin both read)', async () => {
+    const result = await setup({ settings: settings({ pCredSN: '1.2500' }) })([
+      item({ origin: 1, tax: { csosn: '101' } }),
+    ]);
+    expect(result.items[0].icmsSn).toEqual({
+      csosn: '101',
+      pCredSN: '1.2500',
+      vCredICMSSN: '0.25',
+    });
+    // origin 1 is imported: federal at 20% of 20.00.
+    expect(result.items[0].approximateTaxes?.federal).toBe('4.00');
+    expect(result.totals.vCredICMSSN).toBe('0.25');
+  });
+
+  describe('CSOSN 101 for a buyer that does not pay ICMS', () => {
+    const run = (type: 'nfe' | 'nfce', indIeDest?: number, csosn = '101') =>
+      new ProductCalculationService(
+        {
+          findById: jest.fn().mockResolvedValue({ addressState: 'SP' }),
+        } as unknown as CompanyService,
+        {
+          find: jest.fn().mockResolvedValue(settings({ pCredSN: '1.2500' })),
+        } as unknown as ICompanyNfeSettingsRepository,
+        new ProductFiscalService(fixtureIbptTable()),
+      ).calculate('t1', 'test', {
+        companyId: 'c1',
+        type,
+        ...(indIeDest ? { recipient: { indIeDest } } : {}),
+        items: [item({ tax: { csosn } })] as never,
+      });
+
+    it('warns on a NFC-e and on a NF-e to a non-contributor, never blocks', async () => {
+      for (const result of [await run('nfce'), await run('nfe', 9)]) {
+        expect(result.warnings).toEqual([
+          expect.objectContaining({ code: 'CSOSN_101_NON_CONTRIBUTOR' }),
+        ]);
+        expect(result.totals.vCredICMSSN).toBe('0.25');
+      }
+    });
+
+    it('does not warn for a contributor, an unknown recipient or another CSOSN', async () => {
+      expect((await run('nfe', 1)).warnings).toEqual([]);
+      expect((await run('nfe')).warnings).toEqual([]);
+      expect((await run('nfce', undefined, '102')).warnings).toEqual([]);
+    });
+  });
+
+  it('tax.origin wins over origin', async () => {
+    const result = await setup()([item({ origin: 1, tax: { origin: 0 } })]);
+    expect(result.items[0].approximateTaxes?.federal).toBe('2.00');
+  });
+
+  it('CSOSN 101 without any rate is a 422 on the field', async () => {
+    await expect(
+      setup()([item({ tax: { csosn: '101' } })]),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'NFE_VALIDATION_FAILED',
+        details: [
+          expect.objectContaining({
+            field: 'items[0].tax.pCredSN',
+            code: 'PCRED_SN_REQUIRED',
+          }),
+        ],
+      },
+    });
+  });
+
+  it('CSOSN 101 takes the rate of the item when the company has none', async () => {
+    const result = await setup()([item({ tax: { csosn: '101', pCredSN: 3 } })]);
+    expect(result.items[0].icmsSn.pCredSN).toBe('3.0000');
+  });
+
+  it('an NCM or CFOP with the wrong size is a 422 on the field, like the emission', async () => {
+    await expect(
+      setup()([item({ ncm: '123' }), item({ cfop: '51' })]),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'NFE_VALIDATION_FAILED',
+        details: [
+          expect.objectContaining({
+            field: 'items[0].ncm',
+            code: 'NCM_INVALID',
+          }),
+          expect.objectContaining({
+            field: 'items[1].cfop',
+            code: 'CFOP_INVALID',
+          }),
+        ],
+      },
+    });
+  });
+
+  it('an unsupported CSOSN is refused', async () => {
+    await expect(
+      setup()([item({ tax: { csosn: '900' } })]),
+    ).rejects.toMatchObject({
+      response: {
+        details: [expect.objectContaining({ code: 'CSOSN_NOT_SUPPORTED' })],
+      },
+    });
+  });
+
+  it('an NCM that is not in the table: warning on the item, no vTotTrib, no rate guessed', async () => {
+    const result = await setup()([item(), item({ ncm: '99999999' })]);
+    expect(result.items[1]).toMatchObject({
+      vTotTrib: null,
+      approximateTaxes: null,
+      warnings: [expect.objectContaining({ code: 'IBPT_NCM_NOT_FOUND' })],
+    });
+    // The total is the sum of the items that have one.
+    expect(result.totals.vTotTrib).toBe('5.60');
+  });
+
+  it('a UF with no table: warnings, totals without vTotTrib', async () => {
+    const result = await setup({ state: 'RJ' })([item()]);
+    expect(result.items[0].warnings[0].code).toBe('IBPT_TABLE_UNAVAILABLE');
+    expect(result.totals.vTotTrib).toBeNull();
+  });
+
+  it('works for a company that has no NF-e settings yet (a preview), with the defaults', async () => {
+    const result = await setup({ settings: null })([item()]);
+    expect(result.items[0].vTotTrib).toBe('5.60');
+  });
+
+  it('refuses a company whose regime is not Simples or MEI', async () => {
+    await expect(
+      setup({ settings: settings({ crt: 3 as never }) })([item()]),
+    ).rejects.toMatchObject({
+      response: {
+        details: [
+          expect.objectContaining({ code: 'PRODUCT_REGIME_UNSUPPORTED' }),
+        ],
+      },
+    });
+  });
+
+  it('asks for the company address when it has no valid UF', async () => {
+    await expect(setup({ state: null })([item()])).rejects.toMatchObject({
+      response: { code: 'COMPANY_NFE_INCOMPLETE' },
+    });
+  });
+});

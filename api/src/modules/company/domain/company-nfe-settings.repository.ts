@@ -1,5 +1,5 @@
 import type { RegistrationCheck } from './nfe-registration';
-import type { NfeSettings, NfeSettingsInput } from './nfe-settings';
+import type { NfeSettings, NfeSettingsToSave } from './nfe-settings';
 
 export abstract class ICompanyNfeSettingsRepository {
   /** The `crt` is the stored override, or else the one that follows the open fiscal profile of the company. */
@@ -11,7 +11,7 @@ export abstract class ICompanyNfeSettingsRepository {
   abstract upsert(
     companyId: string,
     tenantId: string,
-    input: Required<NfeSettingsInput>,
+    input: NfeSettingsToSave,
   ): Promise<NfeSettings>;
   /** Keeps (or clears, with `null`) the last conclusive SEFAZ consulta about the saved IE. */
   abstract saveRegistrationCheck(

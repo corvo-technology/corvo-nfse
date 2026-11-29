@@ -29,7 +29,7 @@ describe("NF-e docs", () => {
     }
   });
 
-  it.each(["en", "pt"] as const)("%s: says in highlight that it is test mode, Simples Nacional, and that Corvo does not calculate taxes", (locale) => {
+  it.each(["en", "pt"] as const)("%s: says in highlight that it is test mode, Simples Nacional, and that Corvo calculates the Simples credit and approximate taxes", (locale) => {
     const overview = page(locale, "nfe");
     const warn = overview.blocks.find((block) => block.kind === "callout" && block.tone === "warn");
     expect(warn).toBeTruthy();
@@ -37,7 +37,7 @@ describe("NF-e docs", () => {
     expect(body).toMatch(/homologa/i);
     expect(body).toMatch(/Simples Nacional/);
     expect(body).toMatch(/CSOSN/);
-    expect(body).toMatch(locale === "pt" ? /não calcula imposto/ : /does not calculate taxes/);
+    expect(body).toMatch(locale === "pt" ? /calcula o crédito do Simples/ : /calculates the Simples credit/);
     expect(body).toMatch(/SP/);
     expect(body).toMatch(/SVRS/);
   });

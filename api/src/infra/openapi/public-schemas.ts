@@ -346,7 +346,15 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         'Deprecated and ignored: the NFC-e is always issued off-line (contingency) by itself when the SEFAZ cannot be reached.',
     }),
     defaultNatOp: str({ example: 'Venda de mercadoria' }),
-    defaultCsosn: str({ enum: ['102', '400'] }),
+    defaultCsosn: str({ enum: ['102', '101', '400', '500'] }),
+    pCredSN: nullable(
+      num({
+        minimum: 0,
+        maximum: 100,
+        description:
+          'Credit rate of the Simples Nacional (percent); required to issue with CSOSN 101.',
+      }),
+    ),
     defaultOrigin: int({ minimum: 0, maximum: 8 }),
     defaultPisCst: str({ example: '49' }),
     defaultCofinsCst: str({ example: '49' }),
@@ -542,7 +550,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         type: 'object',
         additionalProperties: true,
         description:
-          'Each item with its amounts as 2-place strings and the Simples tax groups used.',
+          'Each item with its amounts as 2-place strings and the Simples tax groups used. `fiscal` has what the fiscal engine filled: `vTotTrib`, `approximateTaxes` (IBPT), `pCredSN` and `vCredICMSSN` (CSOSN 101), `icms500`; null on a note issued before it.',
       }),
       totals: obj({
         vProd: str(),
@@ -1100,7 +1108,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     unitPrice: nullable(
       num({ description: 'Product: price of one unit, in reais.' }),
     ),
-    csosn: nullable(str({ enum: ['102', '400'] })),
+    csosn: nullable(str({ enum: ['102', '101', '400', '500'] })),
     origin: nullable(int()),
     createdAt: dateTime(),
   }),

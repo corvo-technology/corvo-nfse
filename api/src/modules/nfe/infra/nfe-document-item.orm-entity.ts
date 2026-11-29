@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
+import type { NfeItemCalc } from '../domain/nfe-item';
 
 /** Mirrors `nfe_document_items`. Numerics are strings: they never go through a JS float. */
 @Entity('nfe_document_items')
@@ -68,4 +69,8 @@ export class NfeDocumentItemOrmEntity {
 
   @Column({ name: 'ibs_cbs', type: 'jsonb', nullable: true })
   ibsCbs!: Record<string, unknown> | null;
+
+  /** What the fiscal engine filled (approximate taxes, Simples credit). Null on older notes. */
+  @Column({ name: 'fiscal_calc', type: 'jsonb', nullable: true })
+  fiscalCalc!: NfeItemCalc | null;
 }

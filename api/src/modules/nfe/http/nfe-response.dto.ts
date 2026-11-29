@@ -81,6 +81,7 @@ export function toNfeResponse(doc: NfeDocument) {
       insurance: item.insurance,
       other: item.other,
       tax: item.tax,
+      fiscal: item.calc,
     })),
     totals: s.totals,
     payment: s.payment,

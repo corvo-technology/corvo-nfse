@@ -49,6 +49,8 @@ export interface InvoiceRoutes {
     call: InvoiceCall,
     res: ResponseLike,
   ): Promise<unknown>;
+  /** Tax preview (`POST /v1/invoices/calculate` with the `type`): nothing is numbered, charged or saved. */
+  calculate(body: unknown, call: InvoiceCall): Promise<unknown>;
   list(query: Record<string, unknown>, call: InvoiceCall): Promise<unknown>;
   get(id: string, call: InvoiceCall): Promise<unknown>;
   resubmit(

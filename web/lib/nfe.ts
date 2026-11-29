@@ -15,7 +15,10 @@ export interface ValidationIssue { field: string; code: string; message: string 
 
 export interface NfeAddress { street: string; number: string; complement?: string | null; district: string; zip: string; cityCode: string; city: string; state: string }
 export interface NfeRecipient { taxId: string; name: string; indIeDest: 1 | 2 | 9; stateRegistration?: string | null; email?: string | null; address: NfeAddress }
-export interface NfeItemTaxInput { origin?: number; csosn?: string; pisCst?: string; cofinsCst?: string }
+/** CSOSN the form offers: 101 (with credit), 102, 400 (not taxed) and 500 (ICMS-ST already charged). */
+export type NfeCsosn = "101" | "102" | "400" | "500";
+export const NFE_CSOSNS: readonly NfeCsosn[] = ["101", "102", "400", "500"];
+export interface NfeItemTaxInput { origin?: number; csosn?: string; /** Simples credit rate (%) of this item; left out, the company one is used. */ pCredSN?: number; pisCst?: string; cofinsCst?: string }
 export interface NfeItemInput { code: string; gtin?: string | null; description: string; ncm: string; cest?: string | null; cfop: string; unit: string; quantity: number; unitPrice: number; discount?: number; freight?: number; insurance?: number; other?: number; tax?: NfeItemTaxInput }
 export interface NfePaymentInput { tPag: string; amount: number }
 /** Body of the dry-run, of the issue and of the resubmission (same body). */
@@ -32,7 +35,7 @@ export interface NfceRecipientInput { taxId?: string; name?: string; email?: str
 export interface NfceCreateInput { companyId: string; recipient?: NfceRecipientInput; indPres?: NfceIndPres; items: NfeItemInput[]; payments: NfcePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 export interface NfeLastError { type: "communication" | "validation" | "configuration"; code: string; message: string; hint?: string; issues?: ValidationIssue[] }
-export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; tax?: { origin?: number; csosn?: string } }
+export interface NfeItem { nItem: number; code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; total: string; discount?: string; freight?: string; insurance?: string; other?: string; tax?: { origin?: number; csosn?: string; pCredSN?: number | string | null } }
 export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;
@@ -55,7 +58,7 @@ export interface NfeInutilization { id: string; companyId: string; series: numbe
 export interface NfeNumberGap { companyId: string; series: number; start: number; end: number }
 export type NfeMissingField = string;
 export interface NfeSettings {
-  companyId: string; stateRegistration: string | null; crt: number | null; /** Tax regime of the company (its fiscal profile), as the company API names it: `Simples Nacional`, `MEI`... */ taxRegime?: string | null; defaultSeries: number; /** Series of the NFC-e (1 when never set). */ nfceDefaultSeries?: number; /** @deprecated Ignored: the NFC-e always goes off-line by itself when the SEFAZ cannot be reached. */ nfceAutoOffline?: boolean; defaultNatOp: string; defaultCsosn: string; defaultOrigin: number; defaultPisCst: string; defaultCofinsCst: string;
+  companyId: string; stateRegistration: string | null; crt: number | null; /** Tax regime of the company (its fiscal profile), as the company API names it: `Simples Nacional`, `MEI`... */ taxRegime?: string | null; defaultSeries: number; /** Series of the NFC-e (1 when never set). */ nfceDefaultSeries?: number; /** @deprecated Ignored: the NFC-e always goes off-line by itself when the SEFAZ cannot be reached. */ nfceAutoOffline?: boolean; defaultNatOp: string; defaultCsosn: string; /** Simples credit rate (%) used by CSOSN 101. */ pCredSN?: number | null; defaultOrigin: number; defaultPisCst: string; defaultCofinsCst: string;
   enabledAt: string | null;
   /** What the company still lacks to issue an NF-e (`state_registration`, `crt`, `address`...). */
   missing: NfeMissingField[];
@@ -67,12 +70,22 @@ export interface NfeSettings {
 export type NfeReadinessStatus = "ready" | "ie_suggested" | "ie_choose" | "no_registration" | "not_enabled" | "not_credentialed" | "ie_mismatch" | "unavailable" | "sefaz_rejected" | "no_certificate" | "company_incomplete";
 /** Can the company issue NF-e/NFC-e? Checked at the SEFAZ cadastro (`readiness` of `GET /companies/{id}/nfe-settings?check=sefaz`). */
 export interface NfeReadiness { companyId: string; ready: boolean; status: NfeReadinessStatus; message: string; stateRegistration: string | null; suggestedStateRegistration: string | null; registrations: { stateRegistration: string; enabled: boolean }[]; /** With `sefaz_rejected`: what the SEFAZ answered. */ sefazCStat?: string | null; sefazReason?: string | null; missing: NfeMissingField[]; checkedAt: string | null }
-export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: "102" | "400"; defaultOrigin?: number }
+export interface NfeSettingsInput { /** Left out, the IE the SEFAZ has for the CNPJ is used (when exactly one is enabled). */ stateRegistration?: string; /** Only to override: the CRT follows the tax regime of the company. */ crt?: 1 | 4; defaultSeries?: number; nfceDefaultSeries?: number; /** @deprecated Ignored by the API. */ nfceAutoOffline?: boolean; defaultNatOp?: string; defaultCsosn?: NfeCsosn; /** Simples credit rate (%), the one in the PGDAS; asked when the default CSOSN is 101. `null` clears it; left out, it stays. */ pCredSN?: number | null; defaultOrigin?: number }
 export interface NfeListQuery extends PageParams { companyId?: string; status?: NfeStatus; /** NF-e when omitted. */ type?: NfeKind }
 export interface NfeDownload { downloadUrl: string; expiresAt: string; fileName: string; mimeType: string }
 
 const body = (data: unknown, method = "POST"): RequestInit => ({ method, body: JSON.stringify(data) });
 const withKey = (data: unknown, idempotencyKey: string, method = "POST"): RequestInit => ({ ...body(data, method), headers: { "idempotency-key": idempotencyKey } });
+
+/** Money as the API sends it: a number or a text like "12.50". */
+type Money = string | number;
+/** A warning of the preview: the API sends `{code, message}`; a plain text is accepted too. */
+export type TaxPreviewWarning = { code: string; message: string } | string;
+export interface TaxPreviewApproximate { federal: Money; state: Money; municipal: Money; total: Money; percent: Money; source: string; version: string }
+export interface TaxPreviewItem { nItem: number; vProd: Money; icmsSn: { csosn: string; pCredSN?: Money | null; vCredICMSSN?: Money | null }; approximateTaxes: TaxPreviewApproximate | null; ibsCbs: Record<string, unknown> | null; vTotTrib?: Money | null; warnings: TaxPreviewWarning[] }
+export interface TaxPreview { items: TaxPreviewItem[]; totals: { vProd: Money; vTotTrib?: Money | null; vTotTribPercent?: Money | null; vCredICMSSN?: Money | null; ibsCbs?: Record<string, unknown> | null }; warnings: TaxPreviewWarning[] }
+/** The tax preview of a NF-e or NFC-e: nothing is numbered, sent or charged. */
+export const calculateNfeTaxes = async (input: { type: NfeKind; companyId: string; items: NfeItemInput[]; recipient?: { indIeDest?: 1 | 2 | 9; state?: string } }, signal?: AbortSignal) => unwrap(await request<Envelope<TaxPreview>>("/invoices/calculate", { ...body(input), signal }));
 
 /** The dry-run: nothing is numbered, sent or charged. A 422 carries `details` with the fields. */
 export const validateNfe = async (input: NfeCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<{ valid: true; accessKeyPreview: string }>>("/invoices/validate", { ...body({ type: "nfe", ...input }), signal }));

@@ -80,7 +80,7 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Não calcula imposto.** Na NF-e e na NFC-e, você informa o CFOP, o NCM e o CSOSN de cada item.",
+        "**O CFOP, o NCM e o CSOSN você informa.** Na NF-e e na NFC-e, a Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos; o código de cada item é seu, como o contador orientar.",
         "**Só atende MEI e Simples Nacional.** Outros regimes ainda não são aceitos.",
         "**Não decide por você qual nota emitir.** Essa decisão fiscal é do contador.",
       ],

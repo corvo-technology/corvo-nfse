@@ -6,7 +6,7 @@ import { Check, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api";
 import { fieldIssues, errorCodeKey } from "@/lib/api-errors";
-import { getNfeSettings, updateNfeSettings, type NfeReadiness, type NfeSettings } from "@/lib/nfe";
+import { NFE_CSOSNS, getNfeSettings, updateNfeSettings, type NfeReadiness, type NfeSettings } from "@/lib/nfe";
 import { NfeFields, NFE_FIELD_DEFAULTS, type NfeFieldValues } from "@/components/companies/nfe-fields";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
   const [checking, setChecking] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
+  const [pCredError, setPCredError] = useState<string | null>(null);
 
   /** Asks the SEFAZ cadastro. With `prefill`, an IE the SEFAZ found is put in the field (never saved by itself). */
   async function check(signal?: AbortSignal, prefill = false) {
@@ -60,7 +61,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
 
   function fill(value: NfeSettings) {
     setSettings(value);
-    setValues({ stateRegistration: value.stateRegistration ?? "", series: String(value.defaultSeries), nfceSeries: String(value.nfceDefaultSeries ?? 1), natOp: value.defaultNatOp, csosn: value.defaultCsosn === "400" ? "400" : "102" });
+    setValues({ stateRegistration: value.stateRegistration ?? "", series: String(value.defaultSeries), nfceSeries: String(value.nfceDefaultSeries ?? 1), natOp: value.defaultNatOp, csosn: NFE_CSOSNS.find((csosn) => csosn === value.defaultCsosn) ?? "102", pCredSN: value.pCredSN == null ? "" : String(value.pCredSN).replace(".", ",") });
     onSettings?.(value);
   }
 
@@ -73,12 +74,16 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apiError changes identity with the messages, not with the data
   }, [companyId]);
 
+  const pCred = Number(values.pCredSN.trim().replace(",", "."));
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (saving) return;
+    const hasRate = values.pCredSN.trim() !== "";
+    if ((values.csosn === "101" || hasRate) && !(pCred > 0 && pCred <= 100)) { setPCredError(t("pCredRequired")); return; }
+    setPCredError(null);
     setSaving(true); setSaved(false); setError(null); setIeError(null); setWarning(null);
     try {
-      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn });
+      const result = await updateNfeSettings(companyId, { stateRegistration: values.stateRegistration.trim(), defaultSeries: Number(values.series), ...(nfce ? { nfceDefaultSeries: Number(values.nfceSeries) } : {}), defaultNatOp: values.natOp.trim() || undefined, defaultCsosn: values.csosn, pCredSN: hasRate ? pCred : null });
       fill(result);
       setWarning(result.registrationWarning ?? null);
       setSaved(true);
@@ -111,7 +116,7 @@ export function NfeSettingsForm({ companyId, state: uf = "", canManage, nfce = f
       </div>
       <RegistrationStatus notice={notice} checking={checking} canManage={canManage} onCheck={() => void check(undefined, true)} />
       <form noValidate onSubmit={save} className="grid items-start gap-4 sm:grid-cols-2">
-        <NfeFields values={values} onChange={change} uf={uf} disabled={!canManage} nfce={nfce} ieError={ieError ?? undefined} afterIe={
+        <NfeFields values={values} onChange={change} uf={uf} disabled={!canManage} nfce={nfce} ieError={ieError ?? undefined} pCredError={pCredError ?? undefined} afterIe={
           <div className="flex flex-col gap-1.5" data-testid="nfe-regime">
             <span className="field-label">{t("crt")}</span>
             {regime ? <p className="field text-text-2">{t(regime === "mei" ? "crt4" : "crt1")}</p> : <p role="status" className="banner banner-warn">{t("crtUnsupported")}</p>}

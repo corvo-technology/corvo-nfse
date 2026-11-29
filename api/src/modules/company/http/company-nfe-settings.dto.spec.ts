@@ -50,3 +50,18 @@ describe('UpdateCompanyNfeSettingsDto stateRegistration', () => {
     ]);
   });
 });
+
+describe('UpdateCompanyNfeSettingsDto CSOSN and pCredSN', () => {
+  it('accepts CSOSN 102, 101, 400 and 500 and refuses any other', async () => {
+    for (const defaultCsosn of ['102', '101', '400', '500'])
+      expect(await errorsOf({ defaultCsosn })).toEqual([]);
+    expect(await errorsOf({ defaultCsosn: '900' })).toEqual(['defaultCsosn']);
+  });
+
+  it('takes pCredSN from 0 to 100 with up to 4 decimals, or null to clear it', async () => {
+    for (const pCredSN of [0, 1.25, 2.1234, 100, null])
+      expect(await errorsOf({ pCredSN })).toEqual([]);
+    for (const pCredSN of [-0.01, 100.01, 1.12345, 'abc'])
+      expect(await errorsOf({ pCredSN })).toEqual(['pCredSN']);
+  });
+});

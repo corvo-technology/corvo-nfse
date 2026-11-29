@@ -3,6 +3,10 @@ import { InvoiceCalculationService } from '../application/fiscal/invoice-calcula
 import { calculationHttpFailure } from './fiscal-error-http';
 import { InvoiceCalculationResponseDto } from './invoice-calculation-response.dto';
 import { InvoiceResponseDto } from './invoice-response.dto';
+import {
+  ProductCalculateRequestDto,
+  ProductCalculationResponseDto,
+} from '@/modules/nfe/http/product-calculate.dto';
 import { data } from '@/shared/http/response';
 import { ApiCursorResponse } from '@/infra/openapi/swagger';
 import { RawResponse } from '@/shared/http/response.interceptor';
@@ -278,13 +282,35 @@ export class InvoiceController {
   @Post('calculate')
   @HttpCode(200)
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.issue')
+  @RequireDocumentPermission(ISSUE)
   @ApiOperation({
     summary: 'Calculate taxes before issuing an invoice',
     description:
-      'Always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). Fiscal failures return 200 blocked with partial results. No credit, DPS number or document is reserved.',
+      'NFS-e (default): always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). Fiscal failures return 200 blocked with partial results. ' +
+      'With `type: "nfe"` or `"nfce"` (needs nfe.documents.issue) it previews the taxes of goods for a company of the Simples Nacional: send `companyId` and `items[]` {ncm, cfop, quantity, unitPrice, origin?, tax? {csosn, pCredSN?, ...}}. Per item it returns the approximate taxes (Lei 12.741/2012, IBPT table of the UF of the issuer: `approximateTaxes`, `vTotTrib`), the Simples credit of CSOSN 101 (`icmsSn.pCredSN`, `vCredICMSSN`) and the IBS/CBS group (`ibsCbs`, null while the NF-e does not require it), plus the totals. An NCM missing in the table gives a warning and no `vTotTrib`: a rate is never guessed. The emission fills the same values. ' +
+      'No credit, number or document is reserved.',
   })
-  @ApiOkResponse({ type: InvoiceCalculationResponseDto })
+  @ApiExtraModels(
+    InvoiceCalculationResponseDto,
+    ProductCalculateRequestDto,
+    ProductCalculationResponseDto,
+  )
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(CreateInvoiceDto) },
+        { $ref: getSchemaPath(ProductCalculateRequestDto) },
+      ],
+    },
+  })
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(InvoiceCalculationResponseDto) },
+        { $ref: getSchemaPath(ProductCalculationResponseDto) },
+      ],
+    },
+  })
   @ApiResponse({
     status: 404,
     description: 'Company not found in the tenant and environment',
@@ -306,6 +332,13 @@ export class InvoiceController {
   ) {
     const auth = req.authContext;
     if (!auth) throw new UnauthorizedException();
+    const bodyType = (dto as { type?: string }).type;
+    if ((bodyType === 'nfe' || bodyType === 'nfce') && this.types) {
+      // The validation pipe let it through untouched: NF-e and NFC-e validate their own body.
+      const call = this.callOf(req);
+      return this.types.forType(bodyType, call, ISSUE.nfe).calculate(dto, call);
+    }
+    this.types?.assertNfse(this.callOf(req), ISSUE);
     const outcome = await this.calculationService.calculate(
       dto,
       auth.activeTenantId,

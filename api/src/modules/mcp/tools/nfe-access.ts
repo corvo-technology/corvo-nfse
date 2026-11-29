@@ -103,6 +103,14 @@ export class McpNfe {
       throw new Error(missingMemberPermissionMessage(permission));
   }
 
+  /** Throws unless the member holds the permission right now (the live role, as on every MCP call). */
+  requirePermission(
+    ctx: AuthContext,
+    permission: TenantPermission,
+  ): Promise<void> {
+    return this.assertAllowed(ctx, permission);
+  }
+
   /** The routes of the type, after the member permission was checked. */
   async routes(
     ctx: AuthContext,

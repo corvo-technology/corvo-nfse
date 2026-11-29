@@ -142,9 +142,10 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
     });
   });
 
-  it('accepts CSOSN 400 and refuses any other', async () => {
-    expect(await run({ items: [item({ tax: { csosn: '400' } })] })).toEqual([]);
-    expect(await run({ items: [item({ tax: { csosn: '101' } })] })).toEqual([
+  it('accepts CSOSN 102, 101, 400 and 500 and refuses any other', async () => {
+    for (const csosn of ['102', '101', '400', '500'])
+      expect(await run({ items: [item({ tax: { csosn } })] })).toEqual([]);
+    expect(await run({ items: [item({ tax: { csosn: '900' } })] })).toEqual([
       expect.objectContaining({
         field: 'items[0].tax.csosn',
         code: 'CSOSN_NOT_SUPPORTED',

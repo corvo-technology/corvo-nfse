@@ -165,6 +165,7 @@ export class NfeDocumentMapper {
         pisCst: item.tax.pisCst,
         cofinsCst: item.tax.cofinsCst,
         ibsCbs: item.ibsCbs,
+        fiscalCalc: item.calc,
       });
       return row;
     });
@@ -209,6 +210,7 @@ export class NfeDocumentMapper {
         cofinsCst: row.cofinsCst,
       },
       ibsCbs: row.ibsCbs,
+      calc: row.fiscalCalc ?? null,
     };
   }
 }

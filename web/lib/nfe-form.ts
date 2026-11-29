@@ -1,9 +1,9 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency } from "./masks";
-import type { NfeCreateInput, NfeDocument, NfeItemInput } from "./nfe";
+import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeItemInput } from "./nfe";
 
 /** What the person types: everything is text until it is sent. */
-export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | "102" | "400"; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
+export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
 export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;
@@ -65,13 +65,37 @@ export const lineTotal = (item: Pick<NfeItemForm, "quantity" | "unitPrice">): nu
 const IE_EXAMPLES: Record<string, string> = { SP: "110.042.490.114", RJ: "99.999.99-3", MG: "062.307.904/0081", RS: "096/3277812", PR: "123.45678-50", SC: "251.040.852", BA: "123456-63", GO: "10.987.654-7", PE: "0321418-40", CE: "06.000001-5", DF: "07.300001.001-09" };
 export const ieExample = (uf: string): string => IE_EXAMPLES[uf.trim().toUpperCase()] ?? "110042490114";
 
+/** The tax of an item: its CSOSN, and its own credit rate only when the person typed one for CSOSN 101. */
+export function itemTax(item: NfeItemForm): NfeItemInput["tax"] | undefined {
+  if (!item.csosn) return undefined;
+  const rate = toNumber(item.pCredSN ?? "");
+  return { csosn: item.csosn, ...(item.csosn === "101" && rate > 0 ? { pCredSN: rate } : {}) };
+}
+
+export const ITEM_EXTRAS = ["discount", "freight", "insurance", "other"] as const;
+export type ItemExtra = (typeof ITEM_EXTRAS)[number];
+
+/** The amount typed in an optional field of the item, in reais; 0 when empty or not a number. */
+const extraAmount = (value: string | undefined): number => {
+  const number = toNumber(value ?? "");
+  return Number.isFinite(number) && number > 0 ? number : 0;
+};
+
+/** Discount, freight, insurance and other expenses of an item: only the ones above 0 are sent. */
+export function itemExtras(item: Partial<Pick<NfeItemForm, ItemExtra>>): Partial<Record<ItemExtra, number>> {
+  const result: Partial<Record<ItemExtra, number>> = {};
+  for (const field of ITEM_EXTRAS) { const value = extraAmount(item[field]); if (value > 0) result[field] = value; }
+  return result;
+}
+
 export function toCreateInput(form: NfeFormState): NfeCreateInput {
   const r = form.recipient;
   const items: NfeItemInput[] = form.items.map((item, index) => ({
     // `cProd` is mandatory in the XML, but nobody should have to invent it: ITEM-1, ITEM-2...
     code: text(item.code) || `ITEM-${index + 1}`, description: text(item.description), ncm: text(item.ncm).replace(/\D/g, ""), cfop: text(item.cfop), unit: text(item.unit) || "UN",
     quantity: toNumber(item.quantity), unitPrice: toNumber(item.unitPrice),
-    ...(item.csosn ? { tax: { csosn: item.csosn } } : {}),
+    ...itemExtras(item),
+    ...(itemTax(item) ? { tax: itemTax(item) } : {}),
   }));
   return {
     companyId: form.companyId,
@@ -91,6 +115,23 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
   };
 }
 
+/** The items of a note as form fields, with the discount, freight, insurance and other expenses it carries. */
+export function itemsFromDocument(doc: NfeDocument): NfeItemForm[] {
+  const money = (value: string | undefined) => (Number(value) > 0 ? toMoneyText(value as string) : "");
+  return doc.items.map((item) => ({
+    code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true,
+    csosn: NFE_CSOSNS.find((csosn) => csosn === item.tax?.csosn) ?? "", pCredSN: item.tax?.pCredSN == null ? "" : String(item.tax.pCredSN).replace(".", ","),
+    discount: money(item.discount), freight: money(item.freight), insurance: money(item.insurance), other: money(item.other),
+  }));
+}
+
+/** A copied note with one payment: that payment is always the total of the note, so a stale value never blocks the emission. Several payments are left as they are. */
+export function paymentsFor<P extends NfePaymentForm>(items: NfeItemForm[], payments: P[]): P[] {
+  if (payments.length !== 1) return payments;
+  const total = totalsPreview(items);
+  return Math.round(toNumber(payments[0].amount) * 100) === Math.round(total * 100) ? payments : [{ ...payments[0], amount: total > 0 ? toMoneyText(total) : "" }];
+}
+
 /** Fills the form with a rejected note, to fix it and send it again. */
 export function fromDocument(doc: NfeDocument): NfeFormState {
   const r = doc.recipient;
@@ -98,23 +139,32 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
   const recipient = r
     ? { taxId: r.taxId, name: r.name, indIeDest: String(r.indIeDest) as "1" | "2" | "9", stateRegistration: r.stateRegistration ?? "", email: r.email ?? "", street: r.address.street, number: r.address.number, complement: r.address.complement ?? "", district: r.address.district, zip: r.address.zip, cityCode: r.address.cityCode, city: r.address.city, state: r.address.state }
     : emptyForm().recipient;
+  const items = itemsFromDocument(doc);
   return {
     companyId: doc.companyId, natOp: doc.natOp,
     recipient,
-    items: doc.items.map((item) => ({ code: item.code, description: item.description, ncm: item.ncm, cfop: item.cfop, unit: item.unit, quantity: String(Number(item.quantity)), unitPrice: toMoneyText(item.unitPrice), cfopManual: true, csosn: item.tax?.csosn === "400" ? "400" : item.tax?.csosn === "102" ? "102" : "" })),
-    payments: paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) })),
+    items,
+    payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),
     change: Number(doc.payment.change) > 0 ? toMoneyText(doc.payment.change) : "",
     additionalInfo: doc.additionalInfo ?? "", sendEmail: true,
   };
 }
 
+/** The total of one item in cents, as the API's vNF: goods + freight + insurance + other expenses - discount. */
+type ItemAmounts = Pick<NfeItemForm, "quantity" | "unitPrice"> & Partial<Pick<NfeItemForm, ItemExtra>>;
+const itemCents = (item: ItemAmounts): number => {
+  const value = toNumber(item.quantity) * toNumber(item.unitPrice);
+  const goods = Number.isFinite(value) ? Math.round((value + Number.EPSILON) * 100) : 0;
+  const cents = (field: ItemExtra) => Math.round(extraAmount(item[field]) * 100);
+  return goods + cents("freight") + cents("insurance") + cents("other") - cents("discount");
+};
+
+/** The total of one item in reais, with its freight, insurance, other expenses and discount. */
+export const itemTotal = (item: ItemAmounts): number => itemCents(item) / 100;
+
 /** For display only: the API calculates the real totals. Each item is rounded to cents (half up) like the invoice. */
-export function totalsPreview(items: Pick<NfeItemForm, "quantity" | "unitPrice">[]): number {
-  const cents = items.reduce((sum, item) => {
-    const value = toNumber(item.quantity) * toNumber(item.unitPrice);
-    return sum + (Number.isFinite(value) ? Math.round((value + Number.EPSILON) * 100) : 0);
-  }, 0);
-  return cents / 100;
+export function totalsPreview(items: ItemAmounts[]): number {
+  return items.reduce((sum, item) => sum + itemCents(item), 0) / 100;
 }
 
 /** Payments minus change, in whole cents, so the check never meets a float. */

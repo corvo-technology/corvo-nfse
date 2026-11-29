@@ -13,6 +13,8 @@ import { emptyPayment, ieExample, issueErrors, paidPreview, PAYMENT_MEANS, sugge
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useTaxCalculation } from "@/components/nfe/tax-preview";
+import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
 import { ISSUE_NOW, NfeScheduleOptions, type NfeWhen } from "@/components/nfe/nfe-schedule-options";
 import { customerToRecipient, useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
@@ -31,6 +33,8 @@ interface NfeFormProps {
 const TOP_LEVEL = ["companyId", "natOp", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
 const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || TOP_LEVEL.includes(field);
+
+const FORM_ID = "new-nfe-form";
 
 export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const t = useTranslations("Nfe.form");
@@ -81,6 +85,12 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const err = (field: string) => errors[field];
   const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL" }).format(value);
   const total = totalsPreview(items);
+  const previewInput = toCreateInput({ ...form, items });
+  // Is the recipient complete (the API refuses half an address)? Only told in the "missing" list; the preview never sends it.
+  const recipientReady = form.recipient.taxId.trim() !== "" && form.recipient.name.trim() !== "" && /^[A-Za-z]{2}$/.test(form.recipient.state.trim()) && /^\d{7}$/.test(form.recipient.cityCode) && form.recipient.street.trim() !== "" && form.recipient.number.trim() !== "" && form.recipient.district.trim() !== "" && form.recipient.zip.trim() !== "" && form.recipient.city.trim() !== "" && (form.recipient.indIeDest !== "1" || form.recipient.stateRegistration.trim() !== "");
+  // What the calculation needs from the recipient: whether it pays ICMS, and its UF when filled.
+  const uf = form.recipient.state.trim();
+  const previewRecipient = { indIeDest: previewInput.recipient.indIeDest, ...(/^[A-Za-z]{2}$/.test(uf) ? { state: uf.toUpperCase() } : {}) };
   const paid = paidPreview(form.payments, form.change);
   const translate = (code: string, fallback: string) => (te.has(code) ? te(code) : fallback);
 
@@ -117,8 +127,21 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     finally { inFlight.current = false; setBusy(null); }
   }
 
+  const calculation = useTaxCalculation({ type: "nfe", companyId: form.companyId, items: previewInput.items, recipient: previewRecipient });
+  // What is still missing is only told here: the API checks everything again when issuing.
+  const r = form.recipient;
+  const missing: string[] = [];
+  if (!form.companyId) missing.push(t("summary.fields.company"));
+  if (!previewInput.items.length || !previewInput.items.every((item) => item.description.trim() !== "" && /^\d{8}$/.test(item.ncm) && /^\d{4}$/.test(item.cfop) && item.quantity > 0 && item.unitPrice > 0)) missing.push(t("summary.fields.items"));
+  if (r.taxId.trim() === "" || r.name.trim() === "") missing.push(t("summary.fields.recipient"));
+  else if (!recipientReady) missing.push(t("summary.fields.recipientAddress"));
+  if (Math.abs(paid - total) >= 0.005) missing.push(t("summary.fields.payments"));
+  const issueLabel = resubmitId ? t("resubmit") : scheduling ? t(when.mode === "recurring" ? "schedule.submitRecurring" : "schedule.submitOnce") : t("issue");
+  const company = companies.find((c) => c.id === form.companyId);
+
   return (
-    <form noValidate onSubmit={(event) => { event.preventDefault(); void run("submit"); }} className="flex flex-col gap-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <form id={FORM_ID} noValidate onSubmit={(event) => { event.preventDefault(); void run("submit"); }} className="flex min-w-0 flex-col gap-6">
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
       {banner && <p role="alert" className="banner banner-danger">{banner}</p>}
@@ -171,7 +194,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{t("items.title")}</h2>
         <p className="text-sm text-text-3">{t("taxNotice")}</p>
-        <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} suggestedCfop={cfop} />
+        <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} defaultPCredSN={settings?.pCredSN} suggestedCfop={cfop} allExtras />
         <p className="text-right text-sm text-text-2">{t("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
 
@@ -203,11 +226,21 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
       </Card>
 
       {resubmitId === undefined && <NfeScheduleOptions value={when} onChange={setWhen} error={err("firstDate")} />}
-
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" loading={busy === "validate"} disabled={busy !== null} onClick={() => void run("validate")}>{t("validate")}</Button>
-        <Button type="submit" variant="accent" loading={busy === "submit"} disabled={busy !== null || productionLocked}>{resubmitId ? t("resubmit") : scheduling ? t(when.mode === "recurring" ? "schedule.submitRecurring" : "schedule.submitOnce") : t("issue")}</Button>
-      </div>
     </form>
+
+    <NfeSummary
+      formId={FORM_ID} isLive={fiscalEnvironment === "live"} total={money(total)} hasTotal={total > 0}
+      rows={[
+        { label: t("summary.issuer"), value: company ? company.tradeName || company.legalName : "" },
+        { label: t("summary.recipient"), value: r.name },
+        { label: t("summary.taxId"), value: r.taxId, mono: true },
+        { label: t("summary.model"), value: settings ? `55 / ${settings.defaultSeries}` : "55", mono: true },
+        { label: t("summary.itemCount"), value: String(items.length) },
+        { label: t("summary.state"), value: r.state.toUpperCase(), mono: true },
+      ]}
+      missing={missing} issueLabel={issueLabel} busy={busy} productionLocked={productionLocked}
+      onValidate={() => void run("validate")} calculation={calculation} items={previewInput.items}
+    />
+    </div>
   );
 }

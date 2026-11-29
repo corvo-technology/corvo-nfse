@@ -35,7 +35,9 @@ import {
 import { INfeDocumentRepository } from '../domain/nfe-document.repository';
 import { TypeormNfeInutilizations } from '../infra/typeorm-nfe-inutilizations';
 import { NfeNumberGapsQuery } from '../infra/typeorm-nfe-number-gaps.query';
+import { ProductCalculationService } from '../application/fiscal/product-calculation.service';
 import { NfeRequestDto } from './nfe.dto';
+import { ProductCalculateDto } from './product-calculate.dto';
 import {
   CancelNfeDto,
   CorrectNfeDto,
@@ -89,6 +91,7 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     private readonly files: NfeFilesService,
     private readonly inutilization: NfeInutilizeService,
     private readonly resending: NfeResendEmailService,
+    private readonly calculation: ProductCalculationService,
     private readonly inutilizations: TypeormNfeInutilizations,
     private readonly gaps: NfeNumberGapsQuery,
     @Inject(INfeDocumentRepository)
@@ -116,6 +119,16 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
         dto,
         includeXml,
       ),
+    );
+  }
+
+  async calculate(body: unknown, call: InvoiceCall) {
+    const dto = await validateDto(ProductCalculateDto, withoutType(body));
+    return data(
+      await this.calculation.calculate(call.tenantId, call.environment, {
+        ...dto,
+        type: 'nfe',
+      }),
     );
   }
 

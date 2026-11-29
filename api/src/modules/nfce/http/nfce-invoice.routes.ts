@@ -51,6 +51,8 @@ import { NfceOfflineService } from '../application/nfce-offline.service';
 import { NfceIntakeService } from '../application/nfce-intake.service';
 import { NfceResubmitService } from '../application/nfce-resubmit.service';
 import { NfceValidateService } from '../application/nfce-validate.service';
+import { ProductCalculationService } from '@/modules/nfe/application/fiscal/product-calculation.service';
+import { ProductCalculateDto } from '@/modules/nfe/http/product-calculate.dto';
 import { NfceRequestDto } from './nfce.dto';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -93,6 +95,7 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     private readonly files: NfeFilesService,
     private readonly inutilization: NfeInutilizeService,
     private readonly resending: NfeResendEmailService,
+    private readonly calculation: ProductCalculationService,
     private readonly inutilizations: TypeormNfeInutilizations,
     private readonly gaps: NfeNumberGapsQuery,
     @Inject(INfeDocumentRepository)
@@ -108,6 +111,16 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       (await this.documents.findById(id, call.tenantId, call.environment, {
         model: 65,
       })) !== null
+    );
+  }
+
+  async calculate(body: unknown, call: InvoiceCall) {
+    const dto = await validateDto(ProductCalculateDto, withoutType(body));
+    return data(
+      await this.calculation.calculate(call.tenantId, call.environment, {
+        ...dto,
+        type: 'nfce',
+      }),
     );
   }
 

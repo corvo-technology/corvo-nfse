@@ -60,7 +60,8 @@ export class ServiceFavoriteCreateInput {
   @Min(0)
   @Max(99999999999)
   unit_price?: number;
-  @ValidateIf(sentOnProduct) @IsIn(['102', '400']) csosn?: string | null;
+  @ValidateIf(sentOnProduct) @IsIn(['102', '101', '400', '500']) csosn?:
+    string | null;
   @ValidateIf(sentOnProduct) @IsInt() @Min(0) @Max(8) origin?: number | null;
   @ValidateIf((_o, value) => value !== undefined && value !== null)
   @IsInt()
@@ -102,7 +103,7 @@ export const SERVICE_FAVORITE_LIST_TOOL = {
 export const SERVICE_FAVORITE_CREATE_TOOL = {
   name: 'service_favorite_create',
   description:
-    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn and origin. Corvo does not calculate taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
+    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 500; the same description updates the saved one) send description, ncm and unit_price, and optionally code, gtin, cest, cfop, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -155,7 +156,10 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
         type: 'number',
         description: 'Product: price of one unit in reais',
       },
-      csosn: { type: ['string', 'null'], description: 'Product: 102 or 400' },
+      csosn: {
+        type: ['string', 'null'],
+        description: 'Product: 102, 101, 400 or 500',
+      },
       origin: {
         type: ['integer', 'null'],
         description: 'Product: origin, 0 to 8',

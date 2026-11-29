@@ -48,11 +48,11 @@ export const TYPE_ALL_PROPERTY = {
   ...TYPE_PROPERTY,
   enum: [...INVOICE_TYPES, 'all'],
   description:
-    'Kind of invoice: "nfse" (default), "nfe" (goods), "nfce" (consumer sale) or "all" (NFS-e, NF-e and NFC-e together, newest first). With "nfe", "nfce" or "all" only status, company_id, limit and cursor filters apply.',
+    'Kind of invoice: "nfse" (default), "nfe" (goods), "nfce" (consumer sale) or "all" (NFS-e, NF-e and NFC-e together, newest first). With "nfe", "nfce" or "all" only status, company_id, external_id, limit and cursor filters apply.',
 } as const;
 
 const NFE_BODY_DESCRIPTION =
-  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?. The customer informs CFOP, NCM and CSOSN: Corvo does not calculate taxes. Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
+  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?. The customer informs CFOP, NCM and CSOSN; Corvo calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
 
 export const NFE_PROPERTY = {
   type: 'object',
@@ -731,6 +731,26 @@ export const NFE_ONLY_TOOL_NAMES = [
   NFE_SETTINGS_GET_TOOL.name,
   NFE_SETTINGS_UPDATE_TOOL.name,
 ] as const;
+
+/** `nfse_calculate` with type "nfe" or "nfce": the tax preview of goods (nothing is saved or charged). */
+export function createProductCalculateHandler(
+  nfe: McpNfe,
+  kind: McpGoodsType,
+): Handler {
+  return async (raw, ctx) => {
+    const params = await parse(NfeValidateInput, raw);
+    return nfe.run<Record<string, unknown>>(
+      ctx,
+      'nfe.documents.issue',
+      (r, c) =>
+        r.calculate(
+          { ...params.nfe, companyId: params.company_id, type: kind },
+          c,
+        ),
+      kind,
+    );
+  };
+}
 
 export function createNfeValidateHandler(nfe: McpNfe): Handler {
   return async (raw, ctx) => {

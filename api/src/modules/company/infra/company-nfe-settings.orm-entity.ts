@@ -24,7 +24,14 @@ import {
   'ck_company_nfe_settings_nfce_series',
   `"nfce_default_series" BETWEEN 0 AND 999`,
 )
-@Check('ck_company_nfe_settings_csosn', `"default_csosn" IN ('102', '400')`)
+@Check(
+  'ck_company_nfe_settings_csosn',
+  `"default_csosn" IN ('102', '101', '400', '500')`,
+)
+@Check(
+  'ck_company_nfe_settings_p_cred_sn',
+  `"p_cred_sn" IS NULL OR ("p_cred_sn" >= 0 AND "p_cred_sn" <= 100)`,
+)
 @Check('ck_company_nfe_settings_origin', `"default_origin" BETWEEN 0 AND 8`)
 @Check('ck_company_nfe_settings_contingency', `"contingency_mode" IN ('none')`)
 @Index('idx_company_nfe_settings_tenant', ['tenantId'])
@@ -89,6 +96,16 @@ export class CompanyNfeSettingsOrmEntity {
     default: '49',
   })
   defaultCofinsCst!: string;
+
+  /** `numeric` comes back as text, so the rate never goes through a float. */
+  @Column({
+    name: 'p_cred_sn',
+    type: 'numeric',
+    precision: 7,
+    scale: 4,
+    nullable: true,
+  })
+  pCredSn!: string | null;
 
   @Column({ name: 'nfce_csc_id', type: 'varchar', length: 6, nullable: true })
   nfceCscId!: string | null;

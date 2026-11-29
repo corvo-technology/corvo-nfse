@@ -17,14 +17,14 @@ const enTypes = (live: boolean) =>
     live
       ? "NF-e and NFC-e issue in production, with tax value."
       : "NF-e and NFC-e run in test mode (homologação) for now, with no fiscal value; production is coming soon."
-  } They are for Simples Nacional and MEI companies, and Corvo does not calculate their taxes: you send the CFOP, the NCM and the CSOSN of each item.`;
+  } They are for Simples Nacional and MEI companies, and Corvo calculates an estimate of their taxes (the Simples credit and the approximate value): you still send the CFOP, the NCM and the CSOSN of each item.`;
 
 const ptTypes = (live: boolean) =>
   `A Corvo cobre NFS-e (serviços, no padrão nacional), NF-e (mercadorias, modelo 55) e NFC-e (varejo, modelo 65). As três usam as mesmas rotas \`/v1/invoices\`, a mesma chave e o mesmo crédito: envie \`type: "nfe"\` ou \`type: "nfce"\` (veja as páginas de NF-e da documentação); uma chamada sem \`type\` é NFS-e. ${
     live
       ? "A NF-e e a NFC-e emitem em produção, com valor fiscal."
       : "A NF-e e a NFC-e estão em teste (homologação) por enquanto, sem valor fiscal; a produção chega em breve."
-  } Valem para empresas do Simples Nacional e MEI, e a Corvo não calcula os impostos delas: você informa o CFOP, o NCM e o CSOSN de cada item.`;
+  } Valem para empresas do Simples Nacional e MEI, e a Corvo calcula uma estimativa dos impostos delas (crédito do Simples e valor aproximado): você continua informando o CFOP, o NCM e o CSOSN de cada item.`;
 
 const enIntro = (live: boolean) => `# Corvo
 
