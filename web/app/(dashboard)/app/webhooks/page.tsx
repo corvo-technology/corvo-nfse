@@ -97,7 +97,10 @@ export default function WebhooksPage() {
   );
 
   /* Event groups (computed with translations) */
-  const eventGroups = [{ label: t("eventGroups.nfse"), events: WEBHOOK_EVENT_OPTIONS }];
+  const eventGroups = (["nfse", "nfe", "nfce"] as const).map((group) => ({
+    label: t(`eventGroups.${group}`),
+    events: WEBHOOK_EVENT_OPTIONS.filter((o) => o.group === group),
+  }));
 
   /* ---- Fetch webhooks + deliveries ---- */
   const fetchData = useCallback(async () => {

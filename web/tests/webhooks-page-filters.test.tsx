@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WebhooksPage from "@/app/(dashboard)/app/webhooks/page";
+import { WEBHOOK_EVENT_OPTIONS } from "@/lib/types";
 import en from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ deliveries: vi.fn(), list: vi.fn() }));
+const mocks = vi.hoisted(() => ({ deliveries: vi.fn(), list: vi.fn(), create: vi.fn() }));
 vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: () => true, fiscalEnvironment: "live" }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
-  webhooks: { list: mocks.list, deliveries: mocks.deliveries, retryDelivery: vi.fn(), create: vi.fn(), delete: vi.fn(), test: vi.fn() },
+  webhooks: { list: mocks.list, deliveries: mocks.deliveries, retryDelivery: vi.fn(), create: mocks.create, delete: vi.fn(), test: vi.fn() },
   collectAll: async () => [],
 }));
 
@@ -65,5 +66,29 @@ describe("webhooks page filters", () => {
     fireEvent.click(await screen.findByRole("button", { name: t.filters.clear }));
     await waitFor(() => expect(lastQuery().status).toBeUndefined());
     expect((screen.getByLabelText(t.filters.status) as HTMLSelectElement).value).toBe("");
+  });
+});
+
+describe("new endpoint form", () => {
+  it("lists every webhook event, grouped by NFS-e, NF-e and NFC-e", async () => {
+    show();
+    await screen.findByText(t.noDeliveries);
+    fireEvent.click(screen.getByRole("button", { name: t.newEndpoint }));
+    for (const group of [t.eventGroups.nfse, t.eventGroups.nfe, t.eventGroups.nfce]) expect(await screen.findByText(group)).toBeTruthy();
+    expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(WEBHOOK_EVENT_OPTIONS.length);
+  });
+
+  it("sends an NF-e and an NFC-e event when they are ticked", async () => {
+    mocks.create.mockResolvedValue({ id: "w1", url: "https://x.test/h", events: [], active: true, createdAt: "", secret: "whsec_1" });
+    show();
+    await screen.findByText(t.noDeliveries);
+    fireEvent.click(screen.getByRole("button", { name: t.newEndpoint }));
+    fireEvent.change(await screen.findByPlaceholderText(t.modal.urlPlaceholder), { target: { value: "https://x.test/h" } });
+    const form = within(await screen.findByRole("dialog"));
+    fireEvent.click(form.getByText(t.events.nfe.document.authorized.label).closest("button")!);
+    fireEvent.click(form.getByText(t.events.nfce.contingency.deadline_near.label).closest("button")!);
+    fireEvent.click(screen.getByRole("button", { name: t.modal.createEndpoint }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0].events).toEqual(["nfe.document.authorized", "nfce.contingency.deadline_near"]);
   });
 });

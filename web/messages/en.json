@@ -398,7 +398,9 @@
       "message": "Message",
       "contactSync": "Contact & sync",
       "balance": "Balance",
-      "nfse": "Invoices"
+      "nfse": "Invoices (NFS-e)",
+      "nfe": "Goods (NF-e)",
+      "nfce": "Retail (NFC-e)"
     },
     "secretBanner": {
       "generated": "Signing secret generated",
@@ -455,6 +457,142 @@
           "taker_rejected": {
             "label": "Taker rejected",
             "description": "The taker rejected the invoice on the national portal; it stays authorized."
+          }
+        }
+      },
+      "nfe": {
+        "document": {
+          "authorized": {
+            "label": "NF-e authorized",
+            "description": "The SEFAZ authorized the NF-e."
+          },
+          "rejected": {
+            "label": "NF-e rejected",
+            "description": "The SEFAZ rejected the NF-e."
+          },
+          "denied": {
+            "label": "NF-e denied",
+            "description": "The SEFAZ denied the NF-e use."
+          },
+          "failed": {
+            "label": "NF-e failed",
+            "description": "NF-e processing failed."
+          },
+          "reconciliation_required": {
+            "label": "NF-e reconciliation required",
+            "description": "The NF-e needs reconciliation."
+          },
+          "manual_review": {
+            "label": "NF-e manual review",
+            "description": "The NF-e needs manual review."
+          },
+          "documents_ready": {
+            "label": "NF-e documents ready",
+            "description": "The DANFE and XML were generated."
+          },
+          "email_sent": {
+            "label": "NF-e email sent",
+            "description": "The NF-e email was sent to the customer."
+          },
+          "email_failed": {
+            "label": "NF-e email failed",
+            "description": "Sending the NF-e email failed."
+          },
+          "cancelled": {
+            "label": "NF-e cancelled",
+            "description": "The NF-e was cancelled."
+          },
+          "cancellation_rejected": {
+            "label": "NF-e cancellation rejected",
+            "description": "The SEFAZ refused the cancellation; the NF-e stays authorized."
+          },
+          "corrected": {
+            "label": "NF-e corrected",
+            "description": "A correction letter (CC-e) was registered."
+          }
+        },
+        "inutilization": {
+          "completed": {
+            "label": "NF-e numbers voided",
+            "description": "A range of NF-e numbers was voided."
+          },
+          "rejected": {
+            "label": "NF-e voiding rejected",
+            "description": "The SEFAZ rejected the voiding of NF-e numbers."
+          }
+        },
+        "contingency": {
+          "entered": {
+            "label": "NF-e contingency started",
+            "description": "NF-e issuing switched to contingency (SVC) for a state."
+          },
+          "exited": {
+            "label": "NF-e contingency ended",
+            "description": "NF-e issuing returned to normal for a state."
+          }
+        }
+      },
+      "nfce": {
+        "document": {
+          "authorized": {
+            "label": "NFC-e authorized",
+            "description": "The SEFAZ authorized the NFC-e."
+          },
+          "rejected": {
+            "label": "NFC-e rejected",
+            "description": "The SEFAZ rejected the NFC-e."
+          },
+          "denied": {
+            "label": "NFC-e denied",
+            "description": "The SEFAZ denied the NFC-e use."
+          },
+          "failed": {
+            "label": "NFC-e failed",
+            "description": "NFC-e processing failed."
+          },
+          "reconciliation_required": {
+            "label": "NFC-e reconciliation required",
+            "description": "The NFC-e needs reconciliation."
+          },
+          "manual_review": {
+            "label": "NFC-e manual review",
+            "description": "The NFC-e needs manual review."
+          },
+          "documents_ready": {
+            "label": "NFC-e documents ready",
+            "description": "The DANFE NFC-e and XML were generated."
+          },
+          "email_sent": {
+            "label": "NFC-e email sent",
+            "description": "The NFC-e email was sent to the customer."
+          },
+          "email_failed": {
+            "label": "NFC-e email failed",
+            "description": "Sending the NFC-e email failed."
+          },
+          "cancelled": {
+            "label": "NFC-e cancelled",
+            "description": "The NFC-e was cancelled."
+          },
+          "cancellation_rejected": {
+            "label": "NFC-e cancellation rejected",
+            "description": "The SEFAZ refused the cancellation; the NFC-e stays authorized."
+          }
+        },
+        "inutilization": {
+          "completed": {
+            "label": "NFC-e numbers voided",
+            "description": "A range of NFC-e numbers was voided."
+          },
+          "rejected": {
+            "label": "NFC-e voiding rejected",
+            "description": "The SEFAZ rejected the voiding of NFC-e numbers."
+          }
+        },
+        "contingency": {
+          "deadline_near": {
+            "label": "NFC-e contingency deadline near",
+            "description": "Contingency NFC-e are close to the deadline to be sent."
           }
         }
       }
