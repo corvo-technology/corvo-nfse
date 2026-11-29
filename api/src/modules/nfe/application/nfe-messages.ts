@@ -6,12 +6,14 @@ import {
   NFE_CORRECT,
   NFE_EMIT,
   NFE_INUTILIZE,
+  NFE_MANUAL_REVIEW_SWEEP,
   NFE_PREPARE_DOCUMENTS,
   NFE_RECONCILE,
   NFE_RESEND_EMAIL,
   NFE_SEND_EMAIL,
   type NfeEventMessagePayload,
   type NfeInutilizeMessagePayload,
+  type NfeManualReviewSweepPayload,
   type NfeMessagePayload,
   type NfePrepareInutilizationPayload,
   type NfeResendEmailPayload,
@@ -266,5 +268,30 @@ export function inutilizeMessage(
     payload: { ...payload },
     dedupeKey: `${NFE_INUTILIZE}:${inutilization.id}:${attempt}`,
     ...(availableAt ? { availableAt } : {}),
+  };
+}
+
+/**
+ * One look at a note in manual review. `bucket` is the half hour (or the day, for the old ones), so
+ * overlapping runs queue the same look once.
+ */
+export function manualReviewSweepMessage(
+  ref: Pick<NfeDocument, 'id' | 'tenantId' | 'companyId' | 'environment'>,
+  bucket: string | number,
+  autoDiscard: boolean,
+): NewOutboxMessage {
+  const payload: NfeManualReviewSweepPayload = {
+    documentId: ref.id,
+    tenantId: ref.tenantId,
+    companyId: ref.companyId,
+    autoDiscard,
+  };
+  return {
+    tenantId: ref.tenantId,
+    environment: ref.environment,
+    type: NFE_MANUAL_REVIEW_SWEEP,
+    aggregateId: ref.id,
+    payload: { ...payload },
+    dedupeKey: `review-sweep:${ref.id}:${bucket}`,
   };
 }

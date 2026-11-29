@@ -1,6 +1,8 @@
 /** Outbox message types of the NF-e module, registered in the existing `OutboxHandlerRegistry`. */
 export const NFE_EMIT = 'nfe.emit';
 export const NFE_RECONCILE = 'nfe.reconcile';
+/** The periodic look at a note in manual review (query only). */
+export const NFE_MANUAL_REVIEW_SWEEP = 'nfe.manual_review_sweep';
 export const NFE_CANCEL = 'nfe.cancel';
 export const NFE_CORRECT = 'nfe.correct';
 export const NFE_INUTILIZE = 'nfe.inutilize';
@@ -19,6 +21,11 @@ export interface NfeMessagePayload {
   documentId: string;
   tenantId: string;
   companyId: string;
+}
+
+/** `nfe.manual_review_sweep`: ids plus whether the note waited long enough to be ended. */
+export interface NfeManualReviewSweepPayload extends NfeMessagePayload {
+  autoDiscard: boolean;
 }
 
 /** `nfe.resend_email`: which request this is, and the address when it is not the recipient's. */

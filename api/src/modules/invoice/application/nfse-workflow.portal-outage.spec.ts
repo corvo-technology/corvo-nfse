@@ -725,6 +725,95 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
 
       expect(provider.queryByDps).not.toHaveBeenCalled();
     });
+
+    describe('after the waiting time (autoDiscard)', () => {
+      const lateSweep = (invoice: Invoice) =>
+        run(invoice, { review: 'sweep', autoDiscard: true });
+      const rejectedWebhooks = () =>
+        (fakes.outbox.enqueue.mock.calls as unknown[][]).length;
+
+      it('rejects with the clear reason when the portal confirms the DPS never existed', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('rejected');
+        expect(invoice.toSnapshot().lastErrorCode).toBe(DISCARDED_ERROR_CODE);
+        expect(invoice.toSnapshot().lastErrorMessage).toBe(
+          'O governo confirmou que a nota não existe; crédito devolvido',
+        );
+        expect(fakes.lifecycle.transition).toHaveBeenCalledTimes(1);
+        expect(provider.issue).not.toHaveBeenCalled();
+      });
+
+      it('a second run finds the invoice settled and asks nothing: one refund, one webhook', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await lateSweep(invoice);
+        const webhooks = rejectedWebhooks();
+        await lateSweep(invoice);
+
+        expect(provider.queryByDps).toHaveBeenCalledTimes(1);
+        expect(fakes.lifecycle.transition).toHaveBeenCalledTimes(1);
+        expect(rejectedWebhooks()).toBe(webhooks);
+      });
+
+      it('does not reject or publish when someone else already moved the invoice', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+        fakes.lifecycle.transition.mockResolvedValue(false);
+
+        await lateSweep(invoice);
+
+        expect(rejectedWebhooks()).toBe(0);
+      });
+
+      it.each([
+        ['timeout', new Error('Request timed out after 60000ms')],
+        ['error', new Error('socket hang up')],
+      ])('leaves it untouched on %s', async (_name, error) => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockRejectedValue(error);
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+        expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+      });
+
+      it('leaves it untouched when the portal is still pending or paused', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'pending' });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+        expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+      });
+
+      it('still authorizes when the portal has the DPS', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({
+          status: 'authorized',
+          ...authorized,
+        });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('authorized');
+      });
+
+      it('before the waiting time (no autoDiscard) a not-found answer changes nothing', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await sweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+      });
+    });
   });
 
   it('logs each reconciliation attempt with the next delay and no XML', async () => {

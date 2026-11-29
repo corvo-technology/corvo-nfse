@@ -44,6 +44,8 @@ export interface InvoiceWorkRef {
   tenantId: string;
   companyId: string;
   environment: ExecutionEnvironment;
+  /** Only for manual review rows: when the invoice last entered manual review (null: unknown). */
+  reviewSince?: Date | null;
 }
 
 export interface IInvoiceRepository {
@@ -97,11 +99,15 @@ export interface IInvoiceRepository {
     olderThan: Date,
     limit: number,
   ): Promise<InvoiceWorkRef[]>;
-  /** Invoices parked in manual review that are not older than `since`, in no fixed order. */
+  /**
+   * Invoices parked in manual review, in no fixed order, each with the time it entered review.
+   * `recent` (default): created at or after `since`; `old`: created before it.
+   */
   findManualReview(
     tenantId: string,
     since: Date,
     limit: number,
+    age?: 'recent' | 'old',
   ): Promise<InvoiceWorkRef[]>;
   save(
     invoice: Invoice,

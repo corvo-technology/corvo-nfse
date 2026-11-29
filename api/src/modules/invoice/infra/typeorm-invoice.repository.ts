@@ -30,6 +30,7 @@ import {
   type InvoiceOrigin,
 } from '../domain/invoice-origin';
 import { InvoiceMapper } from './invoice.mapper';
+import { InvoiceEventOrmEntity } from './invoice-event.orm-entity';
 import { InvoiceOrmEntity } from './invoice.orm-entity';
 
 @Injectable()
@@ -295,6 +296,7 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
     tenantId: string,
     since: Date,
     limit: number,
+    age: 'recent' | 'old' = 'recent',
   ): Promise<InvoiceWorkRef[]> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
@@ -305,9 +307,23 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
           .addSelect('invoice.tenant_id', 'tenantId')
           .addSelect('invoice.company_id', 'companyId')
           .addSelect('invoice.environment', 'environment')
+          .addSelect(
+            (sub) =>
+              sub
+                .select('max(e.created_at)')
+                .from(InvoiceEventOrmEntity, 'e')
+                .where('e.invoice_id = invoice.id')
+                .andWhere("e.to_status = 'manual_review'"),
+            'reviewSince',
+          )
           .where('invoice.tenant_id = :tenantId', { tenantId })
           .andWhere("invoice.status = 'manual_review'")
-          .andWhere('invoice.created_at >= :since', { since })
+          .andWhere(
+            age === 'old'
+              ? 'invoice.created_at < :since'
+              : 'invoice.created_at >= :since',
+            { since },
+          )
           // Random so a few permanently silent invoices never starve the others when the batch is small.
           .orderBy('random()')
           .limit(limit)

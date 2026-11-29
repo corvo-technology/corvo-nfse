@@ -35,6 +35,13 @@ import { NfeTransitionService, gatewayTypeOf } from './nfe-transition.service';
 export const MAX_RECONCILE_ATTEMPTS = 5;
 
 const HOUR_MS = 3_600_000;
+
+/** `lastError` of a note the sweep ended because the SEFAZ confirmed it never had the key. */
+export const KEY_NOT_IN_SEFAZ_CODE = 'SEFAZ_KEY_NOT_FOUND';
+export const KEY_NOT_IN_SEFAZ_MESSAGE =
+  'O governo confirmou que a nota não existe; crédito devolvido';
+/** cStat 217: "NF-e não consta na base de dados da SEFAZ", the only answer that proves absence. */
+const KEY_NOT_FOUND_CSTAT = '217';
 const SETTLED: NfeStatus[] = [
   'authorized',
   'rejected',
@@ -174,6 +181,132 @@ export class NfeConsultService {
       );
     }
     return this.later(doc, undefined, true, mode);
+  }
+
+  /**
+   * The periodic look at a note in manual review. QUERY ONLY: it never sends the XML again. The
+   * SEFAZ's answer for the key decides: authorized, cancelled or denied are adopted like any
+   * reconciliation. With `autoDiscard` (the note waited long enough) and cStat 217 (the SEFAZ has
+   * never had the key), the note ends rejected (credit refunded, webhook as usual) and then
+   * discarded; its number is left to the numbering gaps. Anything else (timeout, error, service
+   * paused, other cStat) changes nothing. A note issued off-line (`tpEmis` 9) is never ended here:
+   * the consumer already holds it.
+   */
+  async sweepManualReview(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    autoDiscard = false,
+  ): Promise<NfeDocument | null> {
+    const doc = await this.documents.findById(id, tenantId, environment);
+    if (doc?.status !== 'manual_review') return doc;
+    const snapshot = doc.toSnapshot();
+    if (!snapshot.accessKey) return doc;
+    if (environment === 'live' && !this.access.productionEnabled()) return doc;
+
+    const company = await this.companies.findById(
+      doc.companyId,
+      tenantId,
+      environment,
+    );
+    const settings = await this.settingsRepository.find(
+      doc.companyId,
+      tenantId,
+    );
+    const uf = nfeIssuerOf(company, settings).uf;
+    const tpEmis = endpointTpEmis(snapshot.accessKey);
+    const authority = this.access.breakerAuthority(
+      uf,
+      environment,
+      snapshot.model,
+      tpEmis,
+    );
+    try {
+      await this.breaker.assertAvailable(environment, authority);
+    } catch (error) {
+      if (error instanceof PortalUnavailableError) return doc;
+      throw error;
+    }
+    const certificate = await this.access.certificate(
+      doc.companyId,
+      tenantId,
+      environment,
+    );
+    const ctx = this.access.context(
+      uf,
+      environment,
+      certificate,
+      snapshot.model,
+      tpEmis,
+    );
+    const answer = (await this.gateways
+      .get<SignedNfe>(gatewayTypeOf(snapshot.model))
+      .consult.consultByKey(
+        snapshot.accessKey,
+        ctx,
+      )) as GatewayOutcome<NfeConsultResult>;
+    if (answer.kind !== 'ok') {
+      if (answer.kind !== 'rejected')
+        await this.breaker.recordCommunication(
+          answer,
+          environment,
+          authority,
+          tenantId,
+        );
+      return doc;
+    }
+    await this.breaker.recordSuccess(environment, authority);
+    const found = answer.value;
+    if (found.status === 'authorized' && found.authorization)
+      return this.done(
+        await this.outcomes.authorized(doc, found.authorization),
+        doc,
+      );
+    if (found.status === 'cancelled' && found.authorization)
+      return this.done(
+        await this.outcomes.cancelled(doc, found.authorization),
+        doc,
+      );
+    if (found.status === 'denied')
+      return this.done(
+        await this.outcomes.denied(
+          doc,
+          found.cStat,
+          found.xMotivo ?? 'Uso denegado',
+        ),
+        doc,
+      );
+    if (
+      autoDiscard &&
+      found.status === 'not_found' &&
+      found.cStat === KEY_NOT_FOUND_CSTAT &&
+      snapshot.tpEmis !== 9
+    )
+      return this.discardAbsent(doc, found);
+    return doc;
+  }
+
+  /** The SEFAZ never had the key: rejected (the credit comes back) and then discarded, once. */
+  private async discardAbsent(
+    doc: NfeDocument,
+    found: NfeConsultResult,
+  ): Promise<NfeDocument> {
+    const rejected = await this.transitions.apply(keyOf(doc), 'rejected', {
+      from: ['manual_review'],
+      info: { cStat: found.cStat, xMotivo: found.xMotivo ?? null },
+      change: (d) =>
+        d.recordError({
+          type: 'validation',
+          code: KEY_NOT_IN_SEFAZ_CODE,
+          message: KEY_NOT_IN_SEFAZ_MESSAGE,
+        }),
+    });
+    if (!rejected.applied) return rejected.document;
+    return (
+      await this.transitions.apply(keyOf(doc), 'discarded', {
+        from: ['rejected'],
+      })
+    ).document;
   }
 
   /**

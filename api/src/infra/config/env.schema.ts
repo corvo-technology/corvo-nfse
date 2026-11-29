@@ -340,6 +340,37 @@ export const envSchema = z
       .min(1)
       .max(365)
       .default(30),
+    // How many invoices of one workspace a run looks at, so a big backlog of one never starves the rest.
+    MANUAL_REVIEW_SWEEP_PER_TENANT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(500)
+      .default(10),
+    // After this many hours in manual review, the sweep ends an invoice when the authority confirms the
+    // note does not exist (NFS-e: DPS never registered; NF-e/NFC-e: cStat 217). The credit comes back.
+    // 0 turns it off. Any answer that is not decisive (timeout, error, service paused) changes nothing.
+    MANUAL_REVIEW_AUTO_DISCARD_AFTER_HOURS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(720)
+      .default(24),
+    // Warnings (one e-mail to the workspace admins and one to OPS_ALERT_EMAILS) when a live note is still
+    // in manual review after this many days, and again this many days before the sweep's age limit.
+    MANUAL_REVIEW_WARN_ENABLED: booleanFromEnv.default(true),
+    MANUAL_REVIEW_WARN_FIRST_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(3),
+    MANUAL_REVIEW_WARN_LAST_BEFORE_MAX_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(5),
     // Every minute the worker checks it can open a connection to the government NFS-e hosts and
     // e-mails the operator (OPS_ALERT_EMAILS, comma-separated) when it cannot. Empty = nobody is e-mailed.
     PORTAL_PROBE_ENABLED: booleanFromEnv.default(true),

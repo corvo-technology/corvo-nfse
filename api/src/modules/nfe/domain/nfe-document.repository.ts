@@ -12,6 +12,16 @@ export interface ListNfeFilters {
   externalId?: string;
 }
 
+/** A document parked in manual review, as the sweep needs it to queue a look. */
+export interface NfeReviewRef {
+  id: string;
+  tenantId: string;
+  companyId: string;
+  environment: ExecutionEnvironment;
+  /** When the document last entered manual review (null: unknown). */
+  reviewSince: Date | null;
+}
+
 export abstract class INfeDocumentRepository {
   abstract insert(document: NfeDocument): Promise<void>;
   /** Writes the document row (items are immutable once inserted). */
@@ -40,6 +50,16 @@ export abstract class INfeDocumentRepository {
     environment: ExecutionEnvironment,
     query: CursorQuery & ListNfeFilters,
   ): Promise<CursorPage<NfeDocument>>;
+  /**
+   * Documents (NF-e and NFC-e) in manual review, in no fixed order. `recent` (default): created at
+   * or after `since`; `old`: created before it.
+   */
+  abstract findManualReview(
+    tenantId: string,
+    since: Date,
+    limit: number,
+    age?: 'recent' | 'old',
+  ): Promise<NfeReviewRef[]>;
   abstract appendHistory(entry: NfeHistoryEntry): Promise<void>;
   abstract history(
     documentId: string,

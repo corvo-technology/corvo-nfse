@@ -936,3 +936,77 @@ export function accountantPackageFailedEmail(input: {
     button(input.companyUrl, 'Abrir a empresa'),
   ]);
 }
+
+export interface ManualReviewNote {
+  /** "NFS-e 123", "NF-e 45"... */
+  label: string;
+  url: string;
+  reason: string | null;
+}
+
+/**
+ * Notes the government did not confirm yet, still waiting for a person after days. `final` is the
+ * second warning: the automatic look at the note is about to stop.
+ */
+export function manualReviewWarningEmail(input: {
+  notes: ManualReviewNote[];
+  more: number;
+  final: boolean;
+}): RenderedEmail {
+  const count = input.notes.length + input.more;
+  const one = count === 1;
+  return emailLayout(
+    one
+      ? 'Uma nota está em revisão manual'
+      : `${count} notas estão em revisão manual`,
+    [
+      paragraph(
+        one
+          ? 'O governo ainda não confirmou se esta nota foi emitida. Por segurança, o Corvo não emite de novo sozinho para não duplicar a nota.'
+          : 'O governo ainda não confirmou se estas notas foram emitidas. Por segurança, o Corvo não emite de novo sozinho para não duplicar as notas.',
+      ),
+      ...(input.final
+        ? [
+            paragraph(
+              'Elas já passam de 25 dias e logo o Corvo para de perguntar ao governo por conta própria. Resolva agora.',
+            ),
+          ]
+        : []),
+      details(
+        input.notes.map((n): [string, string] => [
+          n.label,
+          n.reason ? `${n.reason} ${n.url}` : n.url,
+        ]),
+      ),
+      ...(input.more > 0
+        ? [note(`E mais ${input.more}: veja todas no painel.`)]
+        : []),
+      paragraph(
+        'O que você pode fazer: abra a nota e escolha "Tentar de novo" (o Corvo pergunta ao governo e, se a nota existir, ela é autorizada, sem duplicar) ou "Descartar" (só encerra a nota e devolve o crédito se o governo confirmar que ela não existe).',
+      ),
+      button(
+        input.notes[0].url,
+        one ? 'Abrir a nota' : 'Abrir a primeira nota',
+      ),
+    ],
+  );
+}
+
+/** The same warning for the platform team: which workspace, how many notes and how old. */
+export function manualReviewOpsEmail(input: {
+  tenantId: string;
+  count: number;
+  final: boolean;
+  rows: Array<[string, string]>;
+}): RenderedEmail {
+  return emailLayout(
+    `[Corvo] Notas em revisão manual há dias (${input.count})`,
+    [
+      paragraph(
+        `O workspace ${input.tenantId} tem ${input.count} nota(s) em revisão manual ${input.final ? 'perto do limite de consulta automática' : 'há alguns dias'}. Os administradores do workspace foram avisados.`,
+      ),
+      details(input.rows),
+    ],
+    { logo: false },
+  );
+}

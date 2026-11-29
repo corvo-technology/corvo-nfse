@@ -83,6 +83,11 @@ export interface FiscalJobData {
   uncertainSince?: string;
   /** Set by a person on an invoice in manual review: confirm on the portal and discard it. */
   review?: 'discard' | 'sweep' | 'renumber';
+  /**
+   * Only with `review: 'sweep'`: the invoice has been in manual review long enough for the sweep to
+   * finish it when the portal confirms the DPS was never registered.
+   */
+  autoDiscard?: boolean;
 }
 
 /** `timeout` when the portal did not answer in time; `error` for any other failure. */
@@ -249,7 +254,8 @@ export class NfseWorkflowService {
     if (data.companyId && data.companyId !== invoice.companyId)
       throw new Error('Invoice/company job identity mismatch');
     if (data.review === 'discard') return this.discard(invoice);
-    if (data.review === 'sweep') return this.sweepManualReview(invoice);
+    if (data.review === 'sweep')
+      return this.sweepManualReview(invoice, data.autoDiscard === true);
     if (data.review === 'renumber') {
       if (!(await this.reopenForRenumbering(invoice))) return;
       return this.processTenant({ ...data, review: undefined }, invoice, 1);
@@ -847,10 +853,15 @@ export class NfseWorkflowService {
 
   /**
    * Periodic sweep over an invoice in manual review. QUERY ONLY: it asks the portal for the DPS and,
-   * if the NFS-e exists, authorizes the invoice like any reconciliation. Any other answer (not found,
-   * error, timeout) changes nothing: the invoice stays in review, nothing is sent or discarded.
+   * if the NFS-e exists, authorizes the invoice like any reconciliation. It never sends anything.
+   * When `autoDiscard` is set (the invoice waited long enough) and the portal confirms the DPS was
+   * never registered, the invoice ends rejected with its credit refunded, like a person's discard.
+   * Any other answer (error, timeout, breaker open) changes nothing.
    */
-  private async sweepManualReview(invoice: Invoice): Promise<void> {
+  private async sweepManualReview(
+    invoice: Invoice,
+    autoDiscard = false,
+  ): Promise<void> {
     if (invoice.status !== 'manual_review') return;
     // The portal already said this DPS belongs to another note: asking again changes nothing.
     const lastCode = invoice.toSnapshot().lastErrorCode;
@@ -904,6 +915,11 @@ export class NfseWorkflowService {
     this.logReconciliation('log', invoice, found.status, {
       source: 'manual_review_sweep',
     });
+    if (autoDiscard && found.status === 'not_found')
+      await this.rejectNeverRegistered(
+        invoice,
+        'O governo confirmou que a nota não existe; crédito devolvido',
+      );
   }
 
   /**
@@ -923,13 +939,26 @@ export class NfseWorkflowService {
         invoice,
         'Discard not confirmed: the portal did not say whether this DPS exists',
       );
-    const message =
-      'Discarded in manual review: the fiscal portal confirmed this DPS was never registered';
-    invoice.setRejected(DISCARDED_ERROR_CODE, message);
-    await this.lifecycle.transition(
+    await this.rejectNeverRegistered(
       invoice,
-      invoice.transitionTo('rejected', message),
+      'Discarded in manual review: the fiscal portal confirmed this DPS was never registered',
     );
+  }
+
+  /** The portal confirmed the DPS was never registered: reject (refunding the credit) and tell the customer. */
+  private async rejectNeverRegistered(
+    invoice: Invoice,
+    message: string,
+  ): Promise<void> {
+    invoice.setRejected(DISCARDED_ERROR_CODE, message);
+    // False: someone else already moved it (no second refund, no second webhook).
+    if (
+      !(await this.lifecycle.transition(
+        invoice,
+        invoice.transitionTo('rejected', message),
+      ))
+    )
+      return;
     await this.webhooks.publish(invoice, 'nfse.invoice.rejected', {
       errorCode: DISCARDED_ERROR_CODE,
       errorMessage: message,

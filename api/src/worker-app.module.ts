@@ -42,6 +42,7 @@ import { ImportEmitRecoveryCron } from '@/modules/import/jobs/import-emit-recove
 import { ManualReviewSweepScheduler } from '@/modules/invoice/jobs/manual-review-sweep.scheduler';
 import { AccountantPackageScheduler } from '@/modules/invoice/jobs/accountant-package.scheduler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ManualReviewWarningsModule } from '@/modules/manual-review-warnings/manual-review-warnings.module';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
 import {
   LifecycleMonthlySummaryScheduler,
@@ -118,6 +119,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     DownloadLinksModule,
     PortalReachabilityModule,
     LifecycleEmailsModule,
+    ManualReviewWarningsModule,
   ],
   providers: [
     EventProcessorScheduler,

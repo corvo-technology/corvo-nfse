@@ -50,6 +50,8 @@ import { NfeResendEmailHandler } from './application/nfe-resend-email.handler';
 import { NfeResendEmailService } from './application/nfe-resend-email.service';
 import { NfeResubmitService } from './application/nfe-resubmit.service';
 import { NfeSefazAccess } from './application/nfe-sefaz-access';
+import { NfeManualReviewSweepHandler } from './application/nfe-manual-review-sweep.handler';
+import { NfeManualReviewSweepScheduler } from './jobs/nfe-manual-review-sweep.scheduler';
 import { NfeSvcAnnouncer } from './application/nfe-svc.announcer';
 import {
   NfeSvcSwitchService,
@@ -128,6 +130,8 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeSefazAccess,
     NfeEmitHandler,
     NfeReconcileHandler,
+    NfeManualReviewSweepHandler,
+    NfeManualReviewSweepScheduler,
     NfeEventContext,
     NfeEventOutcomeService,
     NfeEventSender,

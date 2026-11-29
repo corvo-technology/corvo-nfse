@@ -13,6 +13,7 @@ import { CertificateOrmEntity } from '@/modules/certificate/infra/certificate.or
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
 import { WebhookDeliveryOrmEntity } from '@/modules/webhooks-config/infra/webhook-delivery.orm-entity';
 import { AccountAuditEventOrmEntity } from '@/modules/account-audit/infra/account-audit-event.orm-entity';
+import { NfeDocumentOrmEntity } from '@/modules/nfe/infra/nfe-document.orm-entity';
 import { NfeNumberSequenceOrmEntity } from '@/modules/nfe/infra/nfe-number-sequence.orm-entity';
 import { PaymentIntentOrmEntity } from '@/modules/billing/infra/payment-intent.orm-entity';
 import { previousMonth } from '@/modules/invoice/application/package/package-month';
@@ -23,6 +24,7 @@ import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
 export type TenantWork =
   | 'invoice-recovery'
   | 'manual-review-sweep'
+  | 'nfe-manual-review-sweep'
   | 'stalled-queued'
   | 'import-emitting'
   | 'certificate-expiry'
@@ -68,6 +70,11 @@ export class TenantWorkDiscovery {
       } else if (kind === 'manual-review-sweep') {
         query = this.database
           .getRepository(InvoiceOrmEntity)
+          .createQueryBuilder('work')
+          .where("work.status = 'manual_review'");
+      } else if (kind === 'nfe-manual-review-sweep') {
+        query = this.database
+          .getRepository(NfeDocumentOrmEntity)
           .createQueryBuilder('work')
           .where("work.status = 'manual_review'");
       } else if (kind === 'stalled-queued') {

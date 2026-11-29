@@ -15,6 +15,7 @@ import type { NfeDocument, NfeHistoryEntry } from '../domain/nfe-document';
 import {
   INfeDocumentRepository,
   type ListNfeFilters,
+  type NfeReviewRef,
 } from '../domain/nfe-document.repository';
 import type { NfeStatus } from '../domain/nfe-status';
 import { NfeDocumentHistoryOrmEntity } from './nfe-document-history.orm-entity';
@@ -198,6 +199,46 @@ export class TypeOrmNfeDocumentRepository implements INfeDocumentRepository {
       await this.db
         .repository(NfeDocumentHistoryOrmEntity)
         .insert(this.mapper.historyToPersistence(entry));
+    });
+  }
+
+  async findManualReview(
+    tenantId: string,
+    since: Date,
+    limit: number,
+    age: 'recent' | 'old' = 'recent',
+  ): Promise<NfeReviewRef[]> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      return (
+        this.documents
+          .createQueryBuilder('doc')
+          .select('doc.id', 'id')
+          .addSelect('doc.tenant_id', 'tenantId')
+          .addSelect('doc.company_id', 'companyId')
+          .addSelect('doc.environment', 'environment')
+          .addSelect(
+            (sub) =>
+              sub
+                .select('max(h.created_at)')
+                .from(NfeDocumentHistoryOrmEntity, 'h')
+                .where('h.document_id = doc.id')
+                .andWhere("h.to_status = 'manual_review'"),
+            'reviewSince',
+          )
+          .where('doc.tenant_id = :tenantId', { tenantId })
+          .andWhere("doc.status = 'manual_review'")
+          .andWhere(
+            age === 'old'
+              ? 'doc.created_at < :since'
+              : 'doc.created_at >= :since',
+            { since },
+          )
+          // Random so a few permanently silent notes never starve the others when the batch is small.
+          .orderBy('random()')
+          .limit(limit)
+          .getRawMany<NfeReviewRef>()
+      );
     });
   }
 
