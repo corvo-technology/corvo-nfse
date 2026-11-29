@@ -15,7 +15,7 @@ import { API_ERROR_CODES, COMPONENT_SCHEMAS } from './public-schemas';
 export type OpenApiDocument = OpenAPIObject;
 
 /** Version of the public contract (bump together with docs/openapi/CHANGELOG.md). */
-export const PUBLIC_API_VERSION = '0.3.0';
+export const PUBLIC_API_VERSION = '0.4.0';
 export const PRODUCTION_SERVER = 'https://api.corvo.tech/v1';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;

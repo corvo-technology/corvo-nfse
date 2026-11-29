@@ -112,6 +112,24 @@ const DELIVERY_PARAMS: Schema[] = [
 ];
 
 /**
+ * Operations added in 0.4.0: NF-e and NFC-e on /invoices, the NF-e settings of the company and
+ * the search by externalId. Used by the route table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
+  'GET /companies/{id}/nfe-settings',
+  'GET /invoices/external/{externalId}',
+  'GET /invoices/inutilizations',
+  'GET /invoices/number-gaps',
+  'POST /invoices/inutilizations',
+  'POST /invoices/validate',
+  'POST /invoices/{id}/corrections',
+  'POST /invoices/{id}/discard',
+  'POST /invoices/{id}/sync',
+  'PUT /companies/{id}/nfe-settings',
+  'PUT /invoices/{id}',
+]);
+
+/**
  * Operations added after 0.2.0 (the version the SDKs were written for). Every other
  * operation already existed in 0.2.0. Used by the route table of docs/openapi/README.md.
  */
