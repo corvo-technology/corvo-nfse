@@ -5,13 +5,14 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { InvoiceService } from '@/modules/invoice/application/invoice.service';
 import { NfseDownloadPdfInput } from '../dto/tool-input.dto';
-import { findInvoiceByAccessKey } from './nfse-query.tool';
+import { resolveNfseInvoice } from './nfse-query.tool';
 import { TYPE_PROPERTY } from './nfe.tools';
+import { invalidInput } from './tool-input-errors';
 
 export const NFSE_DOWNLOAD_PDF_TOOL = {
   name: 'nfse_download_pdf',
   description:
-    'Get the PDF of an authorized NFS-e invoice. By default it returns a temporary signed download link (valid for one hour), the same as nfse_get_download_url: the link is preferred, because the PDF itself is large for an agent to carry. Pass inline: true only when you really need the file content as a base64-encoded string. With type "nfe" or "nfce" send invoice_id (the DANFE or DANFCE comes only as a link).',
+    'Get the PDF of an authorized NFS-e invoice, by invoice_id or by access_key. By default it returns a temporary signed download link (valid for one hour), the same as nfse_get_download_url: the link is preferred, because the PDF itself is large for an agent to carry. Pass inline: true only when you really need the file content as a base64-encoded string. With type "nfe" or "nfce" send invoice_id (the DANFE or DANFCE comes only as a link).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -19,11 +20,12 @@ export const NFSE_DOWNLOAD_PDF_TOOL = {
       invoice_id: {
         type: 'string',
         description:
-          'UUID of the NF-e or NFC-e. Only with type "nfe" or "nfce".',
+          'UUID of the invoice (NFS-e, NF-e or NFC-e). Use it or access_key.',
       },
       access_key: {
         type: 'string',
-        description: 'The NFS-e access key (required for NFS-e)',
+        description:
+          'The NFS-e access key. Use it or invoice_id (required for NFS-e when there is no invoice_id).',
       },
       inline: {
         type: 'boolean',
@@ -37,17 +39,21 @@ export const NFSE_DOWNLOAD_PDF_TOOL = {
 
 export type NfseDownloadPdfResult =
   | {
-      access_key: string;
+      invoice_id: string;
+      access_key: string | null;
       download_url: string;
       expires_at: string;
       file_name: string;
       mime_type: string;
     }
-  | { access_key: string; pdf_base64: string };
+  | { invoice_id: string; access_key: string | null; pdf_base64: string };
 
 export function createNfseDownloadPdfHandler(
   invoiceService: InvoiceService,
-  invoiceRepo: Pick<IInvoiceRepository, 'findByAccessKeyAndTenantId'>,
+  invoiceRepo: Pick<
+    IInvoiceRepository,
+    'findByAccessKeyAndTenantId' | 'findByIdAndTenantId'
+  >,
 ) {
   return async function nfseDownloadPdfHandler(
     rawParams: unknown,
@@ -59,19 +65,10 @@ export function createNfseDownloadPdfHandler(
     );
     const errors = await validate(params);
     if (errors.length > 0) {
-      throw new Error(
-        `Invalid input: ${errors.map((e) => e.property).join(', ')}`,
-      );
+      throw invalidInput(errors);
     }
 
-    const invoice = await findInvoiceByAccessKey(
-      invoiceRepo,
-      params.access_key,
-      ctx,
-    );
-    if (!invoice) {
-      throw new Error(`Invoice not found for access key: ${params.access_key}`);
-    }
+    const invoice = await resolveNfseInvoice(invoiceRepo, params, ctx);
 
     if (params.inline === true) {
       // Real getPdf(): throws NotFoundException unless the invoice is authorized.
@@ -81,7 +78,8 @@ export function createNfseDownloadPdfHandler(
         executionEnvironment(ctx),
       );
       return {
-        access_key: params.access_key,
+        invoice_id: invoice.id,
+        access_key: invoice.accessKey ?? params.access_key ?? null,
         pdf_base64: pdf.toString('base64'),
       };
     }
@@ -93,7 +91,8 @@ export function createNfseDownloadPdfHandler(
       executionEnvironment(ctx),
     );
     return {
-      access_key: params.access_key,
+      invoice_id: invoice.id,
+      access_key: invoice.accessKey ?? params.access_key ?? null,
       download_url: document.url,
       expires_at: document.expiresAt.toISOString(),
       file_name: document.fileName,

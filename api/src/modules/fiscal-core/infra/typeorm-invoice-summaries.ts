@@ -30,6 +30,8 @@ export interface InvoiceSummaryQuery {
   types: InvoiceType[];
   companyId?: string;
   status?: string;
+  /** Exact match on the integrator's own reference. */
+  externalId?: string;
   limit?: number;
   cursor?: string;
 }
@@ -81,6 +83,7 @@ export class TypeormInvoiceSummaries {
         [...query.types].sort(),
         query.companyId,
         query.status,
+        query.externalId,
       ];
       const cursor = readKeysetCursor(query.cursor, scope);
       const params: unknown[] = [tenantId, environment];
@@ -92,6 +95,10 @@ export class TypeormInvoiceSummaries {
       if (query.status) {
         params.push(query.status);
         filters.push(`AND status = $${params.length}`);
+      }
+      if (query.externalId) {
+        params.push(query.externalId);
+        filters.push(`AND external_id = $${params.length}`);
       }
       const where = `WHERE tenant_id = $1 AND environment = $2 ${filters.join(' ')}`;
       const parts: string[] = [];

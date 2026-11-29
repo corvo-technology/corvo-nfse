@@ -71,6 +71,8 @@ import { AccountAuditRetentionScheduler } from '@/modules/account-audit/jobs/acc
 import { OutboxRetentionScheduler } from '@/modules/invoice/jobs/outbox-retention.scheduler';
 import { OUTBOX_RETENTION } from '@/modules/invoice/domain/outbox-retention';
 import { TypeOrmOutboxRetention } from '@/modules/invoice/infra/typeorm-outbox-retention';
+import { TEST_INVOICE_RETENTION } from '@/modules/invoice/domain/test-invoice-retention';
+import { TypeOrmTestInvoiceRetention } from '@/modules/invoice/infra/typeorm-test-invoice-retention';
 import { PortalSyncScheduler } from '@/modules/portal-sync/jobs/portal-sync.scheduler';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
@@ -152,6 +154,10 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     AccountAuditRetentionScheduler,
     OutboxRetentionScheduler,
     { provide: OUTBOX_RETENTION, useClass: TypeOrmOutboxRetention },
+    {
+      provide: TEST_INVOICE_RETENTION,
+      useClass: TypeOrmTestInvoiceRetention,
+    },
     ...(IS_SELF_HOSTED
       ? []
       : [LifecycleMonthlySummaryScheduler, LifecyclePaymentReminderScheduler]),

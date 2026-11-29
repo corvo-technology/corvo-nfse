@@ -154,6 +154,10 @@ export class TypeOrmNfeDocumentRepository implements INfeDocumentRepository {
         builder.andWhere('doc.status = :status', {
           status: query.status satisfies NfeStatus,
         });
+      if (query.externalId)
+        builder.andWhere('doc.external_id = :externalId', {
+          externalId: query.externalId,
+        });
       const page = await queryCursorPage(
         builder,
         { limit: query.limit, cursor: query.cursor },
@@ -164,6 +168,7 @@ export class TypeOrmNfeDocumentRepository implements INfeDocumentRepository {
           query.companyId,
           query.status,
           query.model,
+          query.externalId,
         ],
         (row) => row,
       );

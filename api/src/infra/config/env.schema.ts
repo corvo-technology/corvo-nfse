@@ -376,6 +376,8 @@ export const envSchema = z
     OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(15),
     // Daily purge of old finished rows (rules in outbox retention, typeorm-outbox-retention.ts). false = dry run: only counts and logs.
     DATA_RETENTION_ENABLED: booleanFromEnv.default(false),
+    // Test (homologação) invoices in a final state are deleted, with their files, after this many days. Same switch as above.
+    TEST_INVOICE_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     FISCAL_IBSCBS_UNAVAILABLE_MODE: z.enum(['block', 'warn']).default('block'),
     // An empty value (RTC_CALCULATOR_URL=) means "not configured".
     RTC_CALCULATOR_URL: z.preprocess(

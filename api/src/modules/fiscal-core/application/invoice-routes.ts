@@ -114,7 +114,6 @@ export interface InvoiceRoutes {
 export const NFSE_ONLY_FILTERS = [
   'from',
   'to',
-  'externalId',
   'customerTaxId',
   'origin',
 ] as const;

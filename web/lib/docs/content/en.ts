@@ -1495,7 +1495,7 @@ console.log(res.status); // 200`,
               { name: "status", type: "string", required: false, description: "One of the fiscal statuses above." },
               { name: "from", type: "string ISO 8601", required: false, description: "Inclusive filter by competence date — not by `createdAt`." },
               { name: "to", type: "string ISO 8601", required: false, description: "Inclusive filter by competence date — not by `createdAt`." },
-              { name: "externalId", type: "string", required: false, description: "Exact match." },
+              { name: "externalId", type: "string", required: false, description: "Exact match on your own reference, for every `type` (NFS-e, NF-e and NFC-e). It is not unique: more than one invoice can have it." },
               { name: "customerTaxId", type: "string", required: false, description: "Only invoices issued to this customer, by CPF (11 digits) or CNPJ (14 digits), digits only." },
               { name: "limit", type: "integer", required: false, description: "Integer between 1 and 1000; defaults to `50`." },
               { name: "cursor", type: "string", required: false, description: "`nextCursor` from the previous page, keeping the same filters." },
@@ -1531,6 +1531,37 @@ console.log(invoices.length, pagination.nextCursor);`,
           },
           notes: [
             { kind: "callout", tone: "warn", body: "Ordering is `createdAt DESC` with an ID tie-break. Continue with `pagination.nextCursor` until `hasMore: false`; newer inserts do not show up when continuing, and there is no `total`." },
+          ],
+        },
+        {
+          kind: "endpoint",
+          method: "GET",
+          path: "/v1/invoices/external/:externalId",
+          scopes: ["full_access", "invoices_view", "invoices_read_write"],
+          success: "200 OK",
+          summary: "Finds an invoice by your own reference (the `externalId` sent when issuing). Same answer as `GET /v1/invoices/:id`, searching NFS-e, NF-e and NFC-e; `type` in the body says which one it is.",
+          examples: {
+            curl: `curl "$BASE_URL/invoices/external/pedido_123" \\
+  -H "X-API-Key: $CORVO_API_KEY"`,
+            node: `const res = await fetch(\`\${BASE_URL}/invoices/external/\${encodeURIComponent("pedido_123")}\`, {
+  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+});
+const body = await res.json();
+console.log(body.data.id, body.data.type); // { data: Invoice }`,
+          },
+          response: {
+            label: "200 OK",
+            json: `{
+  "data": {
+    "id": "6c4d2e81-0a3b-4c5d-9e7f-1a2b3c4d5e6f",
+    "type": "nfse",
+    "externalId": "pedido_123",
+    "status": "authorized"
+  }
+}`,
+          },
+          notes: [
+            { kind: "callout", tone: "warn", body: "No invoice with that `externalId` answers `404 ERROR_INVOICE_NOT_FOUND`. The `externalId` is not unique: when more than one invoice has it, the answer is `409 ERROR_EXTERNAL_ID_AMBIGUOUS` with `details.matches` (`id`, `type`, `status`, `createdAt`); read the one you want with `GET /v1/invoices/:id`. URL-encode the value; up to 100 characters; no query parameters." },
           ],
         },
         {
@@ -3258,7 +3289,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             ["`billing_usage`", "`nfse:read`", "No parameters", "`QuotaStatus` with `canEmit`, allowance and usage"],
             ["`invoices_overview`", "`nfse:read`", "`period?` (`7d` default or `30d`)", "`{ period, from, to, counts { authorized, rejected, processing }, dailyActivity, recentInvoices }`"],
             ["`credits_balance`", "`nfse:read`", "`include_history?`, `limit?` (1 to 100), `cursor?`", "`{ balance, plan_remaining, avulso_balance, hard_limit }` plus `history` and `next_cursor` when requested"],
-            ["`nfse_get`", "`nfse:read`", "`invoice_id` (internal UUID)", "`{ invoice, events }` with the status timeline"],
+            ["`nfse_get`", "`nfse:read`", "`invoice_id` (internal UUID) or `external_id` (your own reference, any type)", "`{ invoice, events }` with the status timeline; with an `external_id` that more than one invoice has: `{ ambiguous: true, matches }`"],
             ["`company_fiscal_status`", "`nfse:read`", "`company_id` or `tax_id`", "`{ company, fiscal_profile, service_tax_profiles, certificates (status and expiry only), dps_sequence }`"],
             ["`cnpj_lookup`", "`nfse:read`", "`cnpj`", "`{ profile }` from the public registry: names, address, `municipalityCode`, `simples`, `mei`, `active`"],
             [
@@ -3300,7 +3331,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse_list`",
               "`nfse:read`",
-              "`status?`, `limit?`, `cursor?`",
+              "`status?`, `external_id?` (exact), `limit?`, `cursor?`",
               "`{ invoices, next_cursor }`"
             ],
             [

@@ -157,6 +157,8 @@ const DETAILED_NFE_FIELDS = [
   'attempt',
   'lastError',
   'nextCheckAt',
+  // NF-e only: cancellation and correction letters (CC-e) with status and protocol
+  'fiscalEvents',
   // NFC-e only: the QR Code text (v3, no secret) and the consult page
   'qrCode',
   'urlChave',

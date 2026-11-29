@@ -9,6 +9,7 @@ import {
 } from '@/modules/invoice/domain/cancellation-reason';
 import { NfseCancelInput } from '../dto/tool-input.dto';
 import { TYPE_PROPERTY } from './nfe.tools';
+import { invalidInput } from './tool-input-errors';
 import {
   CONFIRM_NOTE,
   CONFIRM_PROPERTY,
@@ -55,10 +56,7 @@ export function createNfseCancelHandler(
       rawParams as Record<string, unknown>,
     );
     const errors = await validate(params);
-    if (errors.length > 0)
-      throw new Error(
-        `Invalid input: ${errors.map((e) => e.property).join(', ')}`,
-      );
+    if (errors.length > 0) throw invalidInput(errors);
     const environment = executionEnvironment(ctx);
     if (params.confirm !== true) {
       const target = await invoiceService.findById(

@@ -101,7 +101,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
     };
 
     documentStorage = {
-      exists: jest.fn(),
+      exists: jest.fn().mockResolvedValue(true),
       getSignedUrl: jest.fn(),
       getXml: jest.fn(),
       getPdf: jest.fn(),
@@ -253,6 +253,19 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       await expect(
         service.getDownloadUrl('inv-1', 'tenant-1', 'pdf'),
       ).resolves.toMatchObject({ fileName: 'nfse-7.pdf' });
+    });
+
+    it('answers DOCUMENT_NOT_AVAILABLE instead of a URL that would 404 when the file is not stored', async () => {
+      const invoice = makeAuthorizedInvoice({ nfseNumber: 5 });
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+      documentStorage.exists.mockResolvedValue(false);
+
+      await expect(
+        service.getDownloadUrl('inv-1', 'tenant-1', 'pdf'),
+      ).rejects.toMatchObject({
+        response: { code: 'DOCUMENT_NOT_AVAILABLE' },
+      });
+      expect(documentStorage.getSignedUrl).not.toHaveBeenCalled();
     });
 
     it('throws ServiceUnavailable when storage throws', async () => {

@@ -191,7 +191,9 @@ export class NfceInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       ListNfeQuery,
       Object.fromEntries(
         Object.entries(rest).filter(([name]) =>
-          ['limit', 'cursor', 'companyId', 'status'].includes(name),
+          ['limit', 'cursor', 'companyId', 'status', 'externalId'].includes(
+            name,
+          ),
         ),
       ),
       'query',

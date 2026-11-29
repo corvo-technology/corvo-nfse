@@ -15,6 +15,9 @@ import {
 } from '../infra/typeorm-invoice-summaries';
 import type { InvoiceCall, InvoiceRoutes } from './invoice-routes';
 
+/** How many notes with the same externalId are listed when it is ambiguous. */
+export const EXTERNAL_ID_MATCH_LIMIT = 20;
+
 /** The permission each kind of document needs for one operation. */
 export interface InvoiceGate {
   nfse: TenantPermission;
@@ -128,6 +131,29 @@ export class InvoiceTypeRouter {
     if (routes) return other(routes);
     this.assertNfse(call, gate);
     return nfse();
+  }
+
+  /**
+   * The notes (every type the key may read) that carry this externalId. It is not
+   * unique, so there can be more than one; at most `EXTERNAL_ID_MATCH_LIMIT` come back.
+   */
+  async byExternalId(
+    externalId: string,
+    call: InvoiceCall,
+    gate: InvoiceGate,
+  ): Promise<InvoiceSummary[]> {
+    const types: InvoiceType[] = [];
+    if (this.allows(call, gate.nfse)) types.push('nfse');
+    if (this.allows(call, gate.nfe))
+      for (const kind of ['nfe', 'nfce'] as const)
+        if (this.routes.has(kind)) types.push(kind);
+    if (types.length === 0) throw denied(gate.nfse);
+    const page = await this.summaryQuery.list(
+      { externalId, types, limit: EXTERNAL_ID_MATCH_LIMIT },
+      call.tenantId,
+      call.environment,
+    );
+    return page.data;
   }
 
   /** `type=all`: the documents of every type the key can read, as one list. */

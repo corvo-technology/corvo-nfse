@@ -192,6 +192,7 @@ export class NfseQueryInput {
 }
 
 export class NfseListInput {
+  @IsOptional() @IsString() @MaxLength(255) external_id?: string;
   @IsOptional() @IsString() status?: string;
   @IsOptional() @IsString() origin?: string;
   @IsOptional() @IsNumber() @Min(1) @Max(1000) limit?: number;
@@ -216,12 +217,14 @@ export class WebhookDeliveryRetryInput {
 }
 
 export class NfseDownloadPdfInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsOptional() @IsBoolean() inline?: boolean;
 }
 
 export class NfseGetDownloadUrlInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsIn(['pdf', 'xml']) format!: 'pdf' | 'xml';
 }
 

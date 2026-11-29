@@ -9,11 +9,12 @@ import { ListInvoicesQuery } from '@/modules/invoice/http/invoice.dto';
 import { NfseListInput } from '../dto/tool-input.dto';
 import { TYPE_ALL_PROPERTY } from './nfe.tools';
 import { toDetailedInvoice } from './public-shapes';
+import { invalidInput } from './tool-input-errors';
 
 export const NFSE_LIST_TOOL = {
   name: 'nfse_list',
   description:
-    'List NFS-e invoices for the tenant with optional status and origin filters and cursor pagination. With type "nfe" it lists NF-e, with type "nfce" NFC-e; with type "all", NFS-e, NF-e and NFC-e together (newest first); they take only the status, company_id, limit and cursor filters.',
+    'List NFS-e invoices for the tenant with optional status and origin filters and cursor pagination. With type "nfe" it lists NF-e, with type "nfce" NFC-e; with type "all", NFS-e, NF-e and NFC-e together (newest first); they take only the status, company_id, external_id, limit and cursor filters. To find a note by your own reference (the external_id you sent when issuing) pass external_id: exact match, any type, and it is not unique, so more than one note can come back.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -30,6 +31,11 @@ export const NFSE_LIST_TOOL = {
       origin: {
         type: 'string',
         description: `Filter by where the invoice came from (${INVOICE_ORIGINS.join(', ')}): dashboard = issued in the web app, integration = a sale from a connected payment platform, schedule, import, api = sent by a client or AI agent`,
+      },
+      external_id: {
+        type: 'string',
+        description:
+          'Your own reference of the note (the external_id sent when issuing), exact match. Works for NFS-e, NF-e, NFC-e and "all". Not unique: it can return more than one note.',
       },
       limit: { type: 'number', default: 50, minimum: 1, maximum: 1000 },
       cursor: {
@@ -51,9 +57,7 @@ export function createNfseListHandler(invoiceService: InvoiceService) {
     );
     const inputErrors = await validate(params);
     if (inputErrors.length > 0) {
-      throw new Error(
-        `Invalid input: ${inputErrors.map((e) => e.property).join(', ')}`,
-      );
+      throw invalidInput(inputErrors);
     }
 
     // Validate against the real HTTP query DTO: it enforces the InvoiceStatus
@@ -63,12 +67,11 @@ export function createNfseListHandler(invoiceService: InvoiceService) {
       cursor: params.cursor,
       status: params.status,
       origin: params.origin,
+      externalId: params.external_id,
     });
     const queryErrors = await validate(query);
     if (queryErrors.length > 0) {
-      throw new Error(
-        `Invalid input: ${queryErrors.map((e) => e.property).join(', ')}`,
-      );
+      throw invalidInput(queryErrors);
     }
 
     const page = await invoiceService.list(

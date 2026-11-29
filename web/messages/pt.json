@@ -2336,6 +2336,7 @@
     "rtc_invalid_response": "A calculadora de tributos devolveu um resultado inválido. Tente novamente.",
     "rtc_inconsistent_result": "A calculadora de tributos devolveu um resultado inconsistente. Tente novamente.",
     "invoice_not_found": "Nota não encontrada.",
+    "external_id_ambiguous": "Mais de uma nota tem esse externalId. Use o id da nota que você quer.",
     "invalid_invoice_transition": "Esta nota não pode mudar para esse estado agora.",
     "invoice_not_cancellable": "Esta nota não pode ser cancelada no estado atual.",
     "invalid_cancellation_reason": "Motivo de cancelamento inválido.",

@@ -93,6 +93,7 @@ export const API_ERROR_CODES = [
   'ERROR_COMPANY_BLOCKED',
   'ERROR_COMPANY_ALREADY_EXISTS',
   'ERROR_INVOICE_NOT_FOUND',
+  'ERROR_EXTERNAL_ID_AMBIGUOUS',
   'ERROR_INVALID_INVOICE_TRANSITION',
   'ERROR_CONCURRENT_INVOICE_TRANSITION',
   'ERROR_INVOICE_NOT_CANCELLABLE',
@@ -646,10 +647,15 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
             'NFC-e only: the limit (24 hours) to transmit an off-line NFC-e. Corvo warns by e-mail and webhook after 20 hours.',
         }),
       ),
+      fiscalEvents: array(ref('NfeEvent'), {
+        description:
+          'NF-e only, and only on `GET /invoices/{id}`: the cancellation and the correction letters (CC-e) with their own `status` (`pending`, `registered` or `rejected`), `protocol` and dates, oldest first. Absent on a list and on a NFC-e.',
+      }),
       createdAt: dateTime(),
       updatedAt: dateTime(),
     },
     [
+      'fiscalEvents',
       'qrCode',
       'urlChave',
       'emissionType',

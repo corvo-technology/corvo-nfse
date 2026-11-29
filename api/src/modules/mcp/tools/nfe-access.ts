@@ -180,6 +180,23 @@ export class McpNfe {
     return null;
   }
 
+  /**
+   * The notes of any type that carry this externalId, or null when the member
+   * cannot read NF-e/NFC-e and so only NFS-e is left to search.
+   */
+  async byExternalId(ctx: AuthContext, externalId: string) {
+    const withNfe = await this.hasPermission(ctx, 'nfe.documents.view');
+    if (!withNfe) return null;
+    try {
+      return await this.router.byExternalId(externalId, this.call(ctx), {
+        nfse: 'nfse.invoices.view',
+        nfe: 'nfe.documents.view',
+      });
+    } catch (error) {
+      throw describeHttpError(error);
+    }
+  }
+
   /** The NF-e settings of a company, after the member permission was checked. */
   async withSettings<T>(
     ctx: AuthContext,

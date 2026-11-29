@@ -464,7 +464,7 @@ export class ListInvoicesQuery extends CursorQuery {
     enum: INVOICE_LIST_TYPES,
     default: 'nfse',
     description:
-      '`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`). `all` lists every type in one summary shape (`companyId` and `status` only).',
+      '`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status` and `externalId` only).',
   })
   @IsOptional()
   @IsIn(INVOICE_LIST_TYPES)
@@ -478,7 +478,13 @@ export class ListInvoicesQuery extends CursorQuery {
 
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
-  @IsOptional() @IsString() externalId?: string;
+  @ApiPropertyOptional({
+    description:
+      'Only invoices with this externalId (your own reference), exact match, for every type. It is not unique: more than one note can share it.',
+  })
+  @IsOptional()
+  @IsString()
+  externalId?: string;
 
   @ApiPropertyOptional({
     description: 'Only invoices issued to this customer CPF/CNPJ (digits).',

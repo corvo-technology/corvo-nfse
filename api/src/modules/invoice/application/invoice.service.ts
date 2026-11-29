@@ -661,6 +661,20 @@ export class InvoiceService {
     const fileName = `nfse-${snapshot.nfseNumber}.${format}`;
 
     try {
+      // A signed URL for a file that is not there only answers 404 later: say it now.
+      if (
+        !(await this.documentStorage.exists(
+          tenantId,
+          id,
+          format,
+          invoice.storageEnvironment,
+        ))
+      )
+        throw new NotFoundException({
+          code: 'DOCUMENT_NOT_AVAILABLE',
+          message:
+            'The file is not available yet (arquivo ainda não está disponível). Try again in a moment; if it persists, contact support.',
+        });
       const result = await this.documentStorage.getSignedUrl(
         tenantId,
         id,
@@ -677,7 +691,8 @@ export class InvoiceService {
         fileName: result.fileName,
         mimeType: result.mimeType,
       };
-    } catch {
+    } catch (e) {
+      if (e instanceof NotFoundException) throw e;
       throw new ServiceUnavailableException({
         code: 'STORAGE_UNAVAILABLE',
         message: 'Storage unavailable',

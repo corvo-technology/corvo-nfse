@@ -257,7 +257,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'invoices_list',
     tag: 'Invoices',
     description:
-      'Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: "nfe"`:** The NF-e of the environment of the key, newest first. Filter by `companyId` and `status`.\n\n**With `type: "nfce"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters. Answers 404 while NFC-e (or NF-e, for `type: "nfe"`) is not released for the workspace.',
+      'Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: "nfe"`:** The NF-e of the environment of the key, newest first. Filter by `companyId`, `status` and `externalId`.\n\n**With `type: "nfce"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters. Answers 404 while NFC-e (or NF-e, for `type: "nfe"`) is not released for the workspace.',
     ok: {
       200: {
         oneOf: [
@@ -271,7 +271,8 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     paramDescriptions: {
       from: 'Only invoices with a competence date on or after this date (ISO 8601).',
       to: 'Only invoices with a competence date on or before this date (ISO 8601).',
-      externalId: 'Only the invoice created with this `externalId`.',
+      externalId:
+        'Only the notes created with this `externalId` (your own reference), exact match, for every type. It is not unique: more than one note can have it.',
       companyId: 'Only invoices of this company.',
       status:
         'Only this state. NFS-e states by default; NF-e states with `type=nfe`; either with `type=all`.',
@@ -282,6 +283,18 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'invoices_review',
     tag: 'Invoices',
     ok: { 202: data(ref('InvoiceReviewResult')) },
+  },
+  'GET /invoices/external/{externalId}': {
+    id: 'invoices_getByExternalId',
+    tag: 'Invoices',
+    description:
+      'Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details.matches` (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.',
+    ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
+    errors: [400, 409],
+    paramDescriptions: {
+      externalId:
+        'Your reference of the note, as sent in `externalId` when issuing (URL-encode it). Up to 100 characters.',
+    },
   },
   'GET /invoices/{id}': {
     id: 'invoices_get',

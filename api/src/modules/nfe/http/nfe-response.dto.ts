@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { CursorQuery } from '@/shared/http/pagination';
 import { NFCE_CONTINGENCY_DEADLINE_MS } from '@/modules/nfce/domain/contingency';
 import type { NfeDocument } from '../domain/nfe-document';
@@ -17,6 +17,16 @@ export class ListNfeQuery extends CursorQuery {
   @IsOptional()
   @IsIn(NFE_STATUSES)
   status?: NfeStatus;
+
+  @ApiPropertyOptional({
+    maxLength: 255,
+    description:
+      'Only notes with this externalId (your own reference), exact match. It is not unique: more than one note can share it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  externalId?: string;
 }
 
 /** `POST /v1/invoices` (`type: nfe`) and `PUT /v1/invoices/{id}`: the id to follow and where the note is now. */
