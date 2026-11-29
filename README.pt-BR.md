@@ -26,6 +26,7 @@ O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas
 - [Como funciona](#como-funciona)
 - [Início rápido](#início-rápido)
 - [Usar a API](#usar-a-api)
+- [SDKs e CLI](#sdks-e-cli)
 - [Agentes de IA (MCP)](#agentes-de-ia-mcp)
 - [Deploy em produção](#deploy-em-produção)
 - [Desenvolver](#desenvolver)
@@ -46,7 +47,7 @@ O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas
 | Várias empresas | Gerencie vários emissores, cada um com seu perfil fiscal e certificado A1, num único workspace. |
 | Documentos e entrega | Guarda PDF e XML, links de download assinados, envio por e-mail e webhooks assinados a cada mudança de status (com novas tentativas automáticas e registro dos envios). |
 | Integrações de vendas e pagamentos | Conecte uma plataforma e cada venda aprovada vira nota sozinha, com as suas regras e novas tentativas, e cancelamento opcional no reembolso. Conectores na `main`: Stripe, AbacatePay, Woovi, PushinPay, Hotmart e Kiwify. Veja [como criar um conector](docs/integrations/new-connector.md) (em inglês). |
-| SDKs | SDKs oficiais para Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir e .NET, todos sobre a mesma API (lista na [referência da API](http://localhost:4000/pt/docs/sdks)). |
+| SDKs | SDKs oficiais para Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir e .NET, todos sobre a mesma API (lista na [referência da API](https://corvo.tech/pt/docs/sdks)). |
 | Agentes de IA | Um servidor MCP remoto permite que agentes emitam, consultem, cancelem, importem e agendem notas, e o `llms.txt` permite que um agente de código escreva a integração para você. |
 | Painel | Empresas, notas, chaves de API, membros, cobrança e agentes conectados, em português ou inglês. |
 | Ambientes fiscais | Teste e produção ficam separados. O teste não exige certificado e não tem valor fiscal. |
@@ -136,6 +137,27 @@ curl -X POST "$BASE_URL/invoices" \
 ```
 
 A segunda chamada devolve `202` com a nota no estado `queued`. Acompanhe com `GET /v1/invoices/:id` ou por webhook. Todos os endpoints, campos e erros estão na [referência da API](http://localhost:4000/pt/docs).
+
+## SDKs e CLI
+
+Os SDKs oficiais envolvem a API, então você não precisa escrever as chamadas HTTP. Cada um lê `CORVO_API_KEY` e `CORVO_BASE_URL` do ambiente. Veja a [lista de SDKs](https://corvo.tech/pt/docs/sdks).
+
+| Linguagem | Instalar | Apontar para a sua instância | Repositório |
+| --- | --- | --- | --- |
+| Node.js | `npm install corvo-nfse-node` | `baseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-node](https://github.com/corvo-technology/corvo-nfse-node) |
+| Python | `pip install corvo-nfse` | `base_url=` argument or `CORVO_BASE_URL` | [corvo-nfse-python](https://github.com/corvo-technology/corvo-nfse-python) |
+| Go | `go get github.com/corvo-technology/corvo-nfse-go` | `BaseURL` in `Options` or `CORVO_BASE_URL` | [corvo-nfse-go](https://github.com/corvo-technology/corvo-nfse-go) |
+| PHP | `composer require corvo-technology/corvo-nfse` | `'base_url'` option or `CORVO_BASE_URL` | [corvo-nfse-php](https://github.com/corvo-technology/corvo-nfse-php) |
+| Ruby | `gem install corvo-nfse` | `base_url:` argument or `CORVO_BASE_URL` | [corvo-nfse-ruby](https://github.com/corvo-technology/corvo-nfse-ruby) |
+| Rust | `cargo add corvo-nfse` | `.base_url(...)` or `CORVO_BASE_URL` | [corvo-nfse-rust](https://github.com/corvo-technology/corvo-nfse-rust) |
+| Java | Maven `technology.corvo:corvo-nfse` | `.baseUrl(...)` or `CORVO_BASE_URL` | [corvo-nfse-java](https://github.com/corvo-technology/corvo-nfse-java) |
+| Elixir | `{:corvo_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `CORVO_BASE_URL` | [corvo-nfse-elixir](https://github.com/corvo-technology/corvo-nfse-elixir) |
+| .NET | `dotnet add package Corvo.Nfse` | `BaseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-dotnet](https://github.com/corvo-technology/corvo-nfse-dotnet) |
+
+A ferramenta de linha de comando `corvo` vem junto com o SDK Node.js: `npm install -g corvo-nfse-node`. Para usá-la (ou qualquer SDK) com o seu servidor, veja [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance) (em inglês).
+
+> [!NOTE]
+> Os SDKs estão sendo atualizados para o contrato 0.4.0 da API. O suporte a NF-e e NFC-e chega com o contrato 0.4.0.
 
 ## Agentes de IA (MCP)
 

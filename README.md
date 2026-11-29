@@ -26,6 +26,7 @@ Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focus
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Use the API](#use-the-api)
+- [SDKs and CLI](#sdks-and-cli)
 - [AI agents (MCP)](#ai-agents-mcp)
 - [Deploy to production](#deploy-to-production)
 - [Develop](#develop)
@@ -45,7 +46,7 @@ Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focus
 | Multi-company | Manage many issuers, each with its fiscal profile and A1 certificate, in one workspace. |
 | Documents and delivery | PDF and XML storage, signed download links, email delivery and signed webhooks for every status change (with automatic retries and a delivery log). |
 | Sales and payment integrations | Connect a platform and every approved sale becomes an invoice on its own, with your rules and retries, and optional cancellation on refund. Connectors on `main`: Stripe, AbacatePay, Woovi, PushinPay, Hotmart and Kiwify. See [how to build a connector](docs/integrations/new-connector.md). |
-| SDKs | Official SDKs for Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir and .NET, all on the same API (list in the [API reference](http://localhost:4000/en/docs/sdks)). |
+| SDKs | Official SDKs for Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir and .NET, all on the same API (list in the [API reference](https://corvo.tech/en/docs/sdks)). |
 | AI agents | A remote MCP server lets agents issue, query, cancel, import and schedule invoices, and `llms.txt` lets a coding agent write the integration for you. |
 | Dashboard | Companies, invoices, API keys, members, billing and connected agents, in English or Portuguese. |
 | Fiscal environments | Test and live are kept apart. Test needs no certificate and has no fiscal value. |
@@ -135,6 +136,27 @@ curl -X POST "$BASE_URL/invoices" \
 ```
 
 The second call returns `202` with the invoice in `queued` state. Follow it with `GET /v1/invoices/:id` or a webhook. Every endpoint, field and error is in the [API reference](http://localhost:4000/en/docs).
+
+## SDKs and CLI
+
+Official SDKs wrap the API, so you do not have to write the HTTP calls. Each one reads `CORVO_API_KEY` and `CORVO_BASE_URL` from the environment. See the [SDK list](https://corvo.tech/en/docs/sdks).
+
+| Language | Install | Point to your instance | Repository |
+| --- | --- | --- | --- |
+| Node.js | `npm install corvo-nfse-node` | `baseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-node](https://github.com/corvo-technology/corvo-nfse-node) |
+| Python | `pip install corvo-nfse` | `base_url=` argument or `CORVO_BASE_URL` | [corvo-nfse-python](https://github.com/corvo-technology/corvo-nfse-python) |
+| Go | `go get github.com/corvo-technology/corvo-nfse-go` | `BaseURL` in `Options` or `CORVO_BASE_URL` | [corvo-nfse-go](https://github.com/corvo-technology/corvo-nfse-go) |
+| PHP | `composer require corvo-technology/corvo-nfse` | `'base_url'` option or `CORVO_BASE_URL` | [corvo-nfse-php](https://github.com/corvo-technology/corvo-nfse-php) |
+| Ruby | `gem install corvo-nfse` | `base_url:` argument or `CORVO_BASE_URL` | [corvo-nfse-ruby](https://github.com/corvo-technology/corvo-nfse-ruby) |
+| Rust | `cargo add corvo-nfse` | `.base_url(...)` or `CORVO_BASE_URL` | [corvo-nfse-rust](https://github.com/corvo-technology/corvo-nfse-rust) |
+| Java | Maven `technology.corvo:corvo-nfse` | `.baseUrl(...)` or `CORVO_BASE_URL` | [corvo-nfse-java](https://github.com/corvo-technology/corvo-nfse-java) |
+| Elixir | `{:corvo_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `CORVO_BASE_URL` | [corvo-nfse-elixir](https://github.com/corvo-technology/corvo-nfse-elixir) |
+| .NET | `dotnet add package Corvo.Nfse` | `BaseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-dotnet](https://github.com/corvo-technology/corvo-nfse-dotnet) |
+
+The `corvo` command line tool comes with the Node.js SDK: `npm install -g corvo-nfse-node`. To use it (or any SDK) with your own server, see [Using the SDKs and the CLI with your instance](SELF_HOSTING.md#using-the-sdks-and-the-cli-with-your-instance).
+
+> [!NOTE]
+> The SDKs are being updated to API contract 0.4.0. NF-e and NFC-e support arrives with contract 0.4.0.
 
 ## AI agents (MCP)
 

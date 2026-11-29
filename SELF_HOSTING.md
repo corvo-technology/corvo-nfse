@@ -168,6 +168,54 @@ The web app sends the visitor's IP to the API together with `PROXY_SHARED_SECRET
 
 Email login codes and invoice e-mails use your email provider. Invoice e-mails carry a permanent download link served by your API domain (`PUBLIC_API_URL`, path `/d/<token>`), not attachments, so that address must be reachable by the people who receive the notes. Billing exists only in `cloud` mode: it uses your Stripe account and its webhook endpoint is `/v1/webhooks/stripe` on your public API domain; in `self_hosted` mode they answer `404 BILLING_DISABLED`. Sales and payment platforms (Stripe, AbacatePay, Woovi, PushinPay, Hotmart, Kiwify) are connected by each user in the dashboard and send their webhooks to your public API domain. WhatsApp/Meta credentials are not required to start the NFS-e application.
 
+## Using the SDKs and the CLI with your instance
+
+The official SDKs and the `corvo` CLI call `https://api.corvo.tech` by default. To use them with your own server, change the base URL and use an API key from your own dashboard (**API keys**; `corvo_test_...` for test, `corvo_live_...` for live).
+
+The base URL is your API domain **without `/v1`** (the SDKs add `/v1` themselves): for example `https://api.yourdomain.com`, or `http://localhost:3000` on the local stack. Plain `http://` is accepted only for localhost and private addresses.
+
+Every SDK reads two environment variables, so this works in any language:
+
+```bash
+export CORVO_BASE_URL=https://api.yourdomain.com
+export CORVO_API_KEY=corvo_test_your_key
+```
+
+You can also set the base URL in code:
+
+| Language | Install | Set the base URL | Repository |
+| --- | --- | --- | --- |
+| Node.js | `npm install corvo-nfse-node` | `baseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-node](https://github.com/corvo-technology/corvo-nfse-node) |
+| Python | `pip install corvo-nfse` | `base_url=` argument or `CORVO_BASE_URL` | [corvo-nfse-python](https://github.com/corvo-technology/corvo-nfse-python) |
+| Go | `go get github.com/corvo-technology/corvo-nfse-go` | `BaseURL` in `Options` or `CORVO_BASE_URL` | [corvo-nfse-go](https://github.com/corvo-technology/corvo-nfse-go) |
+| PHP | `composer require corvo-technology/corvo-nfse` | `'base_url'` option or `CORVO_BASE_URL` | [corvo-nfse-php](https://github.com/corvo-technology/corvo-nfse-php) |
+| Ruby | `gem install corvo-nfse` | `base_url:` argument or `CORVO_BASE_URL` | [corvo-nfse-ruby](https://github.com/corvo-technology/corvo-nfse-ruby) |
+| Rust | `cargo add corvo-nfse` | `.base_url(...)` or `CORVO_BASE_URL` | [corvo-nfse-rust](https://github.com/corvo-technology/corvo-nfse-rust) |
+| Java | Maven `technology.corvo:corvo-nfse` | `.baseUrl(...)` or `CORVO_BASE_URL` | [corvo-nfse-java](https://github.com/corvo-technology/corvo-nfse-java) |
+| Elixir | `{:corvo_nfse, "~> 0.3.0"}` (Hex) | `:base_url` option or `CORVO_BASE_URL` | [corvo-nfse-elixir](https://github.com/corvo-technology/corvo-nfse-elixir) |
+| .NET | `dotnet add package Corvo.Nfse` | `BaseUrl` option or `CORVO_BASE_URL` | [corvo-nfse-dotnet](https://github.com/corvo-technology/corvo-nfse-dotnet) |
+
+### CLI
+
+```bash
+npm install -g corvo-nfse-node
+
+# one-off, with flags
+corvo --base-url https://api.yourdomain.com --api-key corvo_test_your_key <command>
+
+# or with environment variables
+export CORVO_BASE_URL=https://api.yourdomain.com
+export CORVO_API_KEY=corvo_test_your_key
+
+# or save them once in ~/.config/corvo/config.json
+corvo config set baseUrl https://api.yourdomain.com
+corvo config set apiKey corvo_test_your_key
+```
+
+Precedence: flags, then environment variables, then the saved file. Run `corvo --help` to see the commands.
+
+The SDKs are being updated to contract 0.4.0. NF-e and NFC-e support arrives with contract 0.4.0.
+
 ## Migrations and updates
 
 On initial startup, the `migrations` service runs once, applies database migrations, and prepares the runtime role and permissions. API and worker wait for it to finish successfully. Migrations do not run inside either application's startup command.
