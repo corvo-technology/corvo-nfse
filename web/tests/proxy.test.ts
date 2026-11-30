@@ -214,7 +214,9 @@ it("forwards the e-mail preference routes with the exact methods", async () => {
   expect(patch.status).toBe(200);
   const unsubscribe = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences/weekly-summary/unsubscribe", { method: "POST", headers, body: '{"token":"t.s"}' }), context("email-preferences/weekly-summary/unsubscribe"));
   expect(unsubscribe.status).toBe(200);
-  expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(["http://localhost:3000/v1/email-preferences", "http://localhost:3000/v1/email-preferences/weekly-summary/unsubscribe"]);
+  const resubscribe = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences/weekly-summary/resubscribe", { method: "POST", headers, body: '{"token":"t.s"}' }), context("email-preferences/weekly-summary/resubscribe"));
+  expect(resubscribe.status).toBe(200);
+  expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(["http://localhost:3000/v1/email-preferences", "http://localhost:3000/v1/email-preferences/weekly-summary/unsubscribe", "http://localhost:3000/v1/email-preferences/weekly-summary/resubscribe"]);
   fetchMock.mockClear();
   const wrong = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences", { method: "POST", headers, body: "{}" }), context("email-preferences"));
   expect(wrong.status).toBe(404);

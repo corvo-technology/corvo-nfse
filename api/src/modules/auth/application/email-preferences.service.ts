@@ -44,6 +44,14 @@ export class EmailPreferencesService {
     return userId;
   }
 
+  /** Turns it back on for the token's owner (the "undo" on the confirmation page). */
+  async resubscribeWeekly(token: string | undefined | null): Promise<boolean> {
+    const userId = this.verifyUnsubscribeToken(token);
+    if (!userId) return false;
+    await this.users.setWeeklySummary(userId, true);
+    return true;
+  }
+
   /** Turns the weekly summary off for the token's owner. False when the token is not valid. */
   async unsubscribeWeekly(token: string | undefined | null): Promise<boolean> {
     const userId = this.verifyUnsubscribeToken(token);

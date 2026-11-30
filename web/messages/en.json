@@ -3860,6 +3860,10 @@
     "failed": "We could not accept the invitation. Try again."
   },
   "Unsubscribe": {
+    "ask": "Stop receiving the weekly summary e-mail? You can turn it back on at any time.",
+    "confirm": "Confirm: stop receiving the weekly summary",
+    "undo": "Receive it again",
+    "resubscribed": "Done. You will receive the weekly summary again.",
     "title": "Weekly summary",
     "working": "Turning off the weekly summary…",
     "done": "Done. You will no longer receive the weekly summary.",

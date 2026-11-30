@@ -3860,6 +3860,10 @@
     "failed": "Não foi possível aceitar o convite. Tente novamente."
   },
   "Unsubscribe": {
+    "ask": "Parar de receber o resumo semanal por e-mail? Você pode voltar a receber quando quiser.",
+    "confirm": "Confirmar: parar de receber o resumo semanal",
+    "undo": "Voltar a receber",
+    "resubscribed": "Pronto. Você vai voltar a receber o resumo semanal.",
     "title": "Resumo semanal",
     "working": "Desligando o resumo semanal…",
     "done": "Pronto. Você não vai mais receber o resumo semanal.",

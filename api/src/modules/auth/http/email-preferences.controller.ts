@@ -74,4 +74,26 @@ export class EmailPreferencesController {
       });
     return data({ weeklySummary: false });
   }
+
+  @Post('weekly-summary/resubscribe')
+  @PublicRoute()
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async resubscribe(
+    @Query('token') queryToken?: string,
+    // Plain field, not a DTO: the one-click POST also carries `List-Unsubscribe=One-Click`.
+    @Body('token') bodyToken?: string,
+  ) {
+    const token = [queryToken, bodyToken].find(
+      (value) => typeof value === 'string' && value.length <= 200,
+    );
+    const done = await this.preferences.resubscribeWeekly(token);
+    if (!done)
+      throw new NotFoundException({
+        code: 'UNSUBSCRIBE_LINK_INVALID',
+        message: 'Unsubscribe link not valid',
+      });
+    return data({ weeklySummary: true });
+  }
 }

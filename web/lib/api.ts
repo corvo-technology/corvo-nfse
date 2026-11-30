@@ -66,7 +66,7 @@ const unauthorizedListeners = new Set<() => void>();
 export function onUnauthorized(listener: () => void) { unauthorizedListeners.add(listener); return () => { unauthorizedListeners.delete(listener); }; }
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
-const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe"]);
+const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
 function invalidateSession() { setCsrfToken(null); for (const listener of unauthorizedListeners) listener(); }
 async function ensureCsrf() {
   if (csrfToken) return;
@@ -146,6 +146,8 @@ export const auth = {
   setWeeklySummary: async (weeklySummary: boolean) => unwrap(await request<Envelope<{ weeklySummary: boolean }>>("/email-preferences", json({ weeklySummary }, "PATCH"))),
   /** The "stop receiving" link of the weekly summary: no login, the signed token says who. */
   unsubscribeWeekly: (token: string) => request<Envelope<{ weeklySummary: false }>>("/email-preferences/weekly-summary/unsubscribe", json({ token })),
+  /** Undo of the link above (same token): turns the weekly summary back on. */
+  resubscribeWeekly: (token: string) => request<Envelope<{ weeklySummary: true }>>("/email-preferences/weekly-summary/resubscribe", json({ token })),
   /** Which social sign-in providers the server has configured. */
   oauthProviders: async () => (await request<Envelope<OAuthProviders>>("/auth/oauth/providers")).data,
   /** Where the browser goes to start a social sign-in (the API redirects to the provider). */

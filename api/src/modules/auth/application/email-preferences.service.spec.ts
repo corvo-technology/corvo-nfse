@@ -23,6 +23,17 @@ describe('EmailPreferencesService unsubscribe token', () => {
     expect(users.setWeeklySummary).toHaveBeenCalledWith(userId, false);
   });
 
+  it('the same token can undo it, and a bad one cannot', async () => {
+    const { service, users } = build();
+    expect(
+      await service.resubscribeWeekly(service.unsubscribeToken(userId)),
+    ).toBe(true);
+    expect(users.setWeeklySummary).toHaveBeenCalledWith(userId, true);
+    users.setWeeklySummary.mockClear();
+    expect(await service.resubscribeWeekly(`${otherId}.bad`)).toBe(false);
+    expect(users.setWeeklySummary).not.toHaveBeenCalled();
+  });
+
   it('a tampered token changes nothing', async () => {
     const { service, users } = build();
     const token = service.unsubscribeToken(userId);

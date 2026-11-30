@@ -12,7 +12,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^auth\/(me|memberships|permissions|members)$/, ["GET"]],
   [/^auth\/profile$/, ["PATCH"]],
   [/^email-preferences$/, ["PATCH"]],
-  [/^email-preferences\/weekly-summary\/unsubscribe$/, ["POST"]],
+  [/^email-preferences\/weekly-summary\/(unsubscribe|resubscribe)$/, ["POST"]],
   [/^auth\/invite$/, ["POST"]],
   [/^auth\/invitations$/, ["GET"]],
   [/^auth\/invitations\/(preview|accept)$/, ["POST"]],
