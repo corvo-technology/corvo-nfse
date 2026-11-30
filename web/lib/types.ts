@@ -422,6 +422,8 @@ export interface Company {
   taxRegime: TaxRegime | null; simpleNational: boolean; specialRegime?: string;
   /** Simples Nacional only: effective total rate (%) of the DAS and, optionally, the ISS rate (%). */
   simplesRate?: string; simplesIssRate?: string;
+  /** Date the company opened (YYYY-MM-DD); used for the proportional MEI limit in the first year. */
+  openingDate?: string | null;
   environment: CompanyEnvironment; address: CompanyAddress;
   status: CompanyStatus; /** What is still missing before the company is ready, from the API. */ setupGaps?: SetupGap[];
   /** What the Sefin said about the company's municipality; only on the single-company read. */
@@ -432,11 +434,15 @@ export interface CreateCompanyInput {
   legalName: string; taxId: string; taxRegime: TaxRegime;
   tradeName?: string; municipalReg?: string; sendMunicipalReg?: boolean; municipalityCode: string; defaultServiceCode?: string;
   simpleNational?: boolean; specialRegime?: string;
+  /** YYYY-MM-DD. */
+  openingDate?: string;
   /** Required for Simples Nacional, ignored for MEI. */
   simplesRate?: string; simplesIssRate?: string;
   address?: CompanyAddress;
 }
-export type UpdateCompanyInput = Partial<Omit<CreateCompanyInput, "taxId" | "municipalReg" | "defaultServiceCode" | "simplesIssRate" | "address">> & {
+export type UpdateCompanyInput = Partial<Omit<CreateCompanyInput, "taxId" | "municipalReg" | "defaultServiceCode" | "simplesIssRate" | "address" | "openingDate">> & {
+  /** `null` clears the date. */
+  openingDate?: string | null;
   /** `null` clears the value; omit to keep it. */
   municipalReg?: string | null; defaultServiceCode?: string | null; simplesIssRate?: string | null; address?: CompanyAddress | null;
 };

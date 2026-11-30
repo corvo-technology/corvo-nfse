@@ -112,6 +112,16 @@ export class CreateCompanyDto {
   @IsString()
   @MaxLength(6)
   simplesIssRate?: string;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    example: '2024-03-15',
+    description:
+      'Date the CNPJ opened. In the year it opened, the MEI yearly limit is proportional to the months open (the opening month counts in full). Filled from the public CNPJ registry when omitted.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  openingDate?: string;
   @IsOptional() @ValidateNested() @Type(() => AddressDto) address?: AddressDto;
 }
 
@@ -178,6 +188,17 @@ export class UpdateCompanyDto {
   @IsString()
   @MaxLength(6)
   simplesIssRate?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2024-03-15',
+    description:
+      'Date the CNPJ opened (YYYY-MM-DD). In the year it opened, the MEI yearly limit is proportional to the months open. Null removes it (the full limit is used).',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  openingDate?: string | null;
   @IsOptional()
   @ValidateNested()
   @Type(() => AddressDto)

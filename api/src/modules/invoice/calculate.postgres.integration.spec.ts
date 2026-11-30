@@ -49,6 +49,7 @@ import { InvoiceController } from './http/invoice.controller';
 import { InvoiceBatchService } from './application/invoice-batch.service';
 import { InvoiceService } from './application/invoice.service';
 import { InvoiceIntakeService } from './application/invoice-intake.service';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
 import { InvoiceCalculationService } from './application/fiscal/invoice-calculation.service';
 import type { InvoiceCalculationResponse } from './application/fiscal/calculation-response';
 import { FiscalEngineService } from './application/fiscal/fiscal-engine.service';
@@ -314,6 +315,7 @@ describePostgres('POST /v1/invoices/calculate with PostgreSQL RLS', () => {
         },
         { provide: InvoiceIntakeService, useValue: intake },
         InvoiceCalculationService,
+        { provide: MeiLimitService, useValue: { warningsFor: async () => [] } },
         {
           provide: InvoiceService,
           useValue: new InvoiceService(

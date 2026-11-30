@@ -41,6 +41,13 @@ function build(
     rejected?: number;
     manualReview?: number;
     credits?: { included: number; remaining: number };
+    mei?: Array<{
+      name: string;
+      percentUsed: number;
+      revenue: number;
+      status: string;
+    }>;
+    meiFails?: boolean;
     claimed?: boolean;
     dailyCount?: number;
     publicApi?: string | null;
@@ -116,6 +123,31 @@ function build(
   };
   const preferences = new EmailPreferencesService(config as never, {} as never);
   const pace = { perDay: jest.fn().mockResolvedValue(null) };
+  const meiCompanies = options.mei ?? [];
+  const meiRepository = {
+    listLiveMeiCompanies: jest.fn(async () => {
+      if (options.meiFails) throw new Error('db down');
+      return meiCompanies.map((c, i) => ({
+        id: `m${i}`,
+        legalName: c.name,
+        openingDate: null,
+      }));
+    }),
+  };
+  const mei = {
+    year: jest.fn(async (_t: string, _e: string, id: string) => {
+      const c = meiCompanies[Number(id.slice(1))];
+      return {
+        applicable: true,
+        figures: {
+          status: c.status,
+          percentUsed: c.percentUsed,
+          limit: 81000,
+          revenue: { total: c.revenue },
+        },
+      };
+    }),
+  };
   const service = new LifecycleEmailsService(
     settings as never,
     ledger as never,
@@ -128,6 +160,8 @@ function build(
     weekly as never,
     preferences,
     pace as never,
+    mei as never,
+    meiRepository as never,
   );
   const sent = () =>
     (
@@ -158,6 +192,54 @@ function build(
 }
 
 describe('LifecycleEmailsService.sendWeeklySummary', () => {
+  it('adds a line per MEI company at 80% of the limit or more, the fullest first, capped at 3 plus "+ N"', async () => {
+    const mei = (name: string, percentUsed: number, status = 'near') => ({
+      name,
+      percentUsed,
+      revenue: (81000 * percentUsed) / 100,
+      status,
+    });
+    const f = build({
+      mei: [
+        mei('Padaria', 84),
+        mei('Calma', 30, 'ok'),
+        mei('Loja A', 112.4, 'exceeded'),
+        mei('Loja B', 90.9),
+        mei('Loja C', 81),
+        mei('Loja D', 85),
+      ],
+    });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+    const [mail] = f.sent();
+    expect(mail.text).toContain(
+      'MEI Loja A: 112% do teto do ano (R$ 91.044 de R$ 81.000)',
+    );
+    expect(mail.text).toContain('MEI Loja B: 90% do teto do ano');
+    expect(mail.text).toContain('MEI Loja D: 85% do teto do ano');
+    expect(mail.text).not.toContain('MEI Padaria');
+    expect(mail.text).not.toContain('MEI Calma');
+    expect(mail.text).toContain('+ 2 empresas MEI perto do teto');
+    expect(mail.html).toContain('Pede atenção');
+  });
+
+  it('shows the exact example line', async () => {
+    const f = build({
+      mei: [
+        { name: 'Padaria', percentUsed: 84, revenue: 68040, status: 'near' },
+      ],
+    });
+    await f.service.sendWeeklySummary(tenantId, now);
+    expect(f.sent()[0].text).toContain(
+      'MEI Padaria: 84% do teto do ano (R$ 68.040 de R$ 81.000)',
+    );
+  });
+
+  it('a failure reading the MEI limit only leaves the lines out', async () => {
+    const f = build({ meiFails: true });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+    expect(f.sent()[0].text).not.toContain('MEI');
+  });
+
   it('sends the full version to a week with live notes', async () => {
     const f = build();
     expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');

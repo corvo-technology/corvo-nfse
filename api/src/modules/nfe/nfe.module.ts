@@ -1,3 +1,4 @@
+import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import {
   Module,
   Optional,
@@ -102,6 +103,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
  */
 @Module({
   imports: [
+    MeiLimitModule,
     CompanyModule,
     CertificateModule,
     // The schedules (InvoiceModule -> InvoiceScheduleModule) import this module too.

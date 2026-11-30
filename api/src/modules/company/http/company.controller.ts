@@ -93,6 +93,7 @@ function dtoToCreateInput(dto: CreateCompanyDto): CreateCompanyInput {
   if (dto.simplesRate !== undefined) result.simplesRate = dto.simplesRate;
   if (dto.simplesIssRate !== undefined)
     result.simplesIssRate = dto.simplesIssRate;
+  if (dto.openingDate != null) result.openingDate = dto.openingDate;
   if (dto.address != null) {
     const a = dto.address;
     result.address = {
@@ -128,6 +129,8 @@ function dtoToUpdateInput(dto: UpdateCompanyDto): UpdateCompanyInput {
   if (dto.simplesRate !== undefined) input.simplesRate = dto.simplesRate;
   if (dto.simplesIssRate !== undefined)
     input.simplesIssRate = dto.simplesIssRate;
+  // null removes it, undefined leaves it
+  if (dto.openingDate !== undefined) input.openingDate = dto.openingDate;
   if (dto.address !== undefined) {
     if (dto.address === null) {
       input.address = null;

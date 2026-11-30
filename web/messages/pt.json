@@ -1426,6 +1426,44 @@
       "close": "Fechar"
     }
   },
+  "MeiLimit": {
+    "card": {
+      "title": "Teto do MEI em {year}",
+      "hint": "Quanto você já faturou no ano em relação ao limite do MEI. É só um aviso: a Corvo nunca impede você de emitir.",
+      "used": "{used} de {limit}",
+      "barLabel": "Quanto do teto do MEI já foi usado",
+      "percentRemaining": "{percent}% do teto usado. Ainda cabem {remaining}.",
+      "status": {
+        "ok": "Dentro do limite",
+        "near": "Perto do limite",
+        "exceeded": "Passou do limite",
+        "tolerance_exceeded": "Passou da tolerância"
+      },
+      "breakdown": {
+        "corvo": "Notas emitidas pela Corvo",
+        "portal": "Outras NFS-e do portal nacional",
+        "manual": "Informado por você"
+      },
+      "proportional": "Sua empresa abriu em {date}. No primeiro ano o limite é proporcional aos meses de atividade (o mês de abertura conta inteiro): {limit}.",
+      "proportionalNoDate": "No primeiro ano o limite é proporcional aos meses de atividade: {limit}. Informe a data de abertura na edição da empresa.",
+      "tolerance": "Tem uma tolerância: dá para passar do teto em até 20% (até {limit}). Nesse caso você paga imposto sobre o que passou e vira ME no ano seguinte. Acima de 20%, a empresa é desenquadrada do MEI desde janeiro.",
+      "note": "NF-e e NFC-e emitidas fora da Corvo só entram na conta se você digitar o valor abaixo.",
+      "manual": {
+        "label": "Faturado fora da Corvo neste ano",
+        "hint": "Some aqui o que você emitiu em outros sistemas (por exemplo, NF-e e NFC-e) e não aparece acima.",
+        "save": "Salvar",
+        "saved": "Valor salvo.",
+        "invalid": "Informe um valor válido.",
+        "failed": "Não foi possível salvar o valor."
+      }
+    },
+    "notice": {
+      "exceededTitle": "Esta nota passa do teto anual do MEI",
+      "exceededHint": "É só um aviso: você pode emitir mesmo assim. Passando do teto em até 20%, você paga imposto sobre o excesso e vira ME no ano seguinte.",
+      "toleranceTitle": "Esta nota passa de 20% acima do teto do MEI",
+      "toleranceHint": "É só um aviso: você pode emitir mesmo assim. Acima de 20%, a empresa é desenquadrada do MEI desde janeiro. Fale com seu contador antes de emitir."
+    }
+  },
   "Invoices": {
     "anonymousCustomer": "Consumidor não identificado",
     "noteType": { "nfse": "NFS-e", "nfe": "NF-e", "nfce": "NFC-e" },
@@ -1833,6 +1871,7 @@
     "taxId": "CNPJ",
     "taxRegime": "Regime tributário",
     "municipalReg": "Inscrição municipal",
+    "openingDate": "Data de abertura",
     "municipalityCode": "Código IBGE do município",
     "specialRegime": "Regime especial",
     "specialRegimeHint": "Só se aplica se a prefeitura enquadrou a empresa em um destes casos (cooperativa, cartório, ISS por estimativa, sociedade de profissionais etc.). Na dúvida, deixe \"Nenhum\".",
@@ -1935,7 +1974,8 @@
       "sendMunicipalReg": "Desligado por padrão. Marque só se a prefeitura registrou esta empresa no cadastro nacional e a Receita exigir a IM; senão a nota é rejeitada (E0120).",
       "simplesRate": "A alíquota efetiva que aparece no seu PGDAS-D. Vai em toda nota (pTotTribSN). Para atualizar, edite a empresa.",
       "simplesIssRate": "Opcional. Só se algum cliente reter o ISS na fonte: a alíquota de ISS da sua faixa.",
-      "taxIdLocked": "O CNPJ não pode ser alterado. Para outro CNPJ, cadastre uma nova empresa."
+      "taxIdLocked": "O CNPJ não pode ser alterado. Para outro CNPJ, cadastre uma nova empresa.",
+      "openingDate": "Opcional. Usada para calcular o teto proporcional do MEI no primeiro ano."
     },
     "fixFields": "Corrija os campos destacados.",
     "defaultServiceCode": "Código de serviço padrão",

@@ -91,6 +91,16 @@ export class CompanyService {
     }
   }
 
+  /** The opening date of the CNPJ according to the public registry; undefined when unknown. Never throws. */
+  async registryOpeningDate(taxId: string): Promise<string | undefined> {
+    if (!this.registry) return undefined;
+    try {
+      return (await this.registry.lookup(taxId))?.openingDate ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   async create(
     input: CreateCompanyInput,
     tenantId: string,
@@ -116,7 +126,14 @@ export class CompanyService {
       throw new CompanyAlreadyExistsError(normalized.taxId);
     }
 
-    const company = Company.create({ ...normalized, environment }, tenantId);
+    // Not informed: take it from the public CNPJ registry (best effort, it only sizes the first-year MEI limit).
+    const openingDate =
+      normalized.openingDate ??
+      (await this.registryOpeningDate(normalized.taxId));
+    const company = Company.create(
+      { ...normalized, openingDate, environment },
+      tenantId,
+    );
     if (environment === 'live') {
       const status = await this.quotaService.getStatus(tenantId);
       if (status.reason === QuotaExceededReason.PLAN_BLOCKED)

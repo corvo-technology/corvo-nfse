@@ -150,6 +150,13 @@ import {
   createNfseReviewHandler,
 } from './tools/nfse-review.tool';
 import {
+  MEI_LIMIT_GET_TOOL,
+  MEI_LIMIT_SET_MANUAL_REVENUE_TOOL,
+  createMeiLimitGetHandler,
+  createMeiManualRevenueHandler,
+} from './tools/mei-limit.tools';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
+import {
   COMPANY_UPDATE_TOOL,
   createCompanyUpdateHandler,
 } from './tools/company-update.tool';
@@ -302,6 +309,7 @@ export class McpService {
     private readonly webhookDeliveries: WebhookDeliveryService,
     private readonly webhookOutbox: WebhookOutboxService,
     private readonly nfe: McpNfe,
+    private readonly meiLimit: MeiLimitService,
   ) {
     this.server = new McpServer({
       instructions: mcpInstructions(IS_SELF_HOSTED),
@@ -372,6 +380,14 @@ export class McpService {
         createCompanyUpdateHandler(this.companyService),
         'nfse:write',
         toolPermission(COMPANY_UPDATE_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      MEI_LIMIT_SET_MANUAL_REVENUE_TOOL,
+      this.wrapWithScopeCheck(
+        createMeiManualRevenueHandler(this.companyService, this.meiLimit),
+        'nfse:write',
+        toolPermission(MEI_LIMIT_SET_MANUAL_REVENUE_TOOL),
       ),
     );
     this.server.registerTool(
@@ -553,6 +569,14 @@ export class McpService {
         createCompanyListHandler(this.companyService, this.certReader),
         'nfse:read',
         toolPermission(COMPANY_LIST_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      MEI_LIMIT_GET_TOOL,
+      this.wrapWithScopeCheck(
+        createMeiLimitGetHandler(this.companyService, this.meiLimit),
+        'nfse:read',
+        toolPermission(MEI_LIMIT_GET_TOOL),
       ),
     );
     this.server.registerTool(

@@ -20,6 +20,7 @@ const DAY_MS = 86_400_000;
  */
 export const MAX_COMPANY_ROWS = 5;
 export const MAX_CERTIFICATE_LINES = 3;
+export const MAX_MEI_LINES = 3;
 /** Names come from users and may be long: they are cut before they reach the e-mail. */
 export const MAX_NAME_LENGTH = 32;
 
@@ -136,6 +137,16 @@ export type AttentionItem =
     }
   /** The certificates past the lines shown: "+ N certificados vencendo". */
   | { kind: 'certificates-more'; count: number }
+  /** A MEI company close to (or past) the yearly limit; money in reais. */
+  | {
+      kind: 'mei';
+      companyName: string;
+      percent: number;
+      revenue: number;
+      limit: number;
+    }
+  /** The MEI companies past the lines shown: "+ N empresas MEI perto do teto". */
+  | { kind: 'mei-more'; count: number }
   | { kind: 'credits'; remaining: number; weeksLeft: number | null };
 
 /** The São Paulo calendar day of an instant, as a day number. */
@@ -172,6 +183,31 @@ export function certificateItems(
     : shown;
 }
 
+export type MeiYearStatus = {
+  companyName: string;
+  status: 'ok' | 'near' | 'exceeded' | 'tolerance_exceeded';
+  percentUsed: number;
+  revenue: number;
+  limit: number;
+};
+
+/** MEI companies at 80% of the yearly limit or more: the fullest first, 3 lines plus "+ N". */
+export function meiItems(companies: MeiYearStatus[]): AttentionItem[] {
+  const due = companies
+    .filter((company) => company.status !== 'ok')
+    .sort((a, b) => b.percentUsed - a.percentUsed);
+  const shown = due.slice(0, MAX_MEI_LINES).map((company): AttentionItem => ({
+    kind: 'mei',
+    companyName: shortName(company.companyName),
+    percent: Math.floor(company.percentUsed),
+    revenue: company.revenue,
+    limit: company.limit,
+  }));
+  return due.length > MAX_MEI_LINES
+    ? [...shown, { kind: 'mei-more', count: due.length - MAX_MEI_LINES }]
+    : shown;
+}
+
 /**
  * The credits line, only when the notes are running out. `included` is what the plan gives a
  * period (0 for an account with no plan, only loose notes). `perDay` is the recent pace, null
@@ -204,6 +240,7 @@ export function attentionItems(input: {
   rejected: number;
   manualReview: number;
   certificates: AttentionItem[];
+  mei?: AttentionItem[];
   credits: AttentionItem | null;
 }): AttentionItem[] {
   return [
@@ -214,6 +251,7 @@ export function attentionItems(input: {
       ? [{ kind: 'manual-review' as const, count: input.manualReview }]
       : []),
     ...input.certificates,
+    ...(input.mei ?? []),
     ...(input.credits ? [input.credits] : []),
   ];
 }

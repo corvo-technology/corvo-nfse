@@ -156,6 +156,8 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   company_list: 'nfse.companies.view',
   company_numbering_check: 'nfse.companies.manage',
   company_update: 'nfse.companies.manage',
+  mei_limit_get: 'nfse.companies.view',
+  mei_limit_set_manual_revenue: 'nfse.companies.manage',
   credits_balance: 'credits.view',
   credits_purchase: 'billing.manage',
   customer_delete: ISSUE_ANY,

@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { parseNfseXml } from 'open-nfse';
+import { IMeiLimitRepository } from '@/modules/mei-limit/domain/mei-limit.repository';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -42,6 +44,7 @@ export class PortalEventProcessor {
     private readonly lifecycle: InvoiceLifecycleService,
     private readonly webhooks: InvoiceWebhookPublisher,
     private readonly eventBus: ApplicationEventBus,
+    private readonly meiLimit: IMeiLimitRepository,
   ) {}
 
   /** Throws when the document cannot be handled; the caller keeps it for another try. */
@@ -49,7 +52,10 @@ export class PortalEventProcessor {
     document: StoredPortalDocument,
     context: PortalDocumentContext,
   ): Promise<void> {
-    // Received notes are the next part: nothing to do with a NFS-e document here.
+    if (document.documentType === 'NFSE') {
+      await this.rememberIssuedNote(document, context);
+      return;
+    }
     if (document.documentType !== 'EVENTO') return;
     if (!document.eventType)
       throw new Error('Portal event without a known type');
@@ -112,6 +118,28 @@ export class PortalEventProcessor {
       );
     if (!wrote || !notify) return;
     await this.announceFlag(invoice, effect.flag, reason);
+  }
+
+  /**
+   * An NFS-e of the feed that the company itself issued (its CNPJ is the provider's in the access
+   * key): its value and emission date feed the yearly limit of a MEI. Notes the company only
+   * received are not revenue and are left out. Throws when the XML cannot be read, so it is retried.
+   */
+  private async rememberIssuedNote(
+    document: StoredPortalDocument,
+    context: PortalDocumentContext,
+  ): Promise<void> {
+    // The access key carries the provider: 7 city digits, environment, type of inscription, 14 CNPJ digits.
+    const issuerTaxId = document.accessKey.slice(9, 23);
+    const { infDPS } = parseNfseXml(document.xml).infNFSe.DPS;
+    await this.meiLimit.recordPortalNote(context.tenantId, {
+      companyId: context.companyId,
+      environment: context.environment,
+      accessKey: document.accessKey,
+      issuerTaxId,
+      issuedAt: infDPS.dhEmi,
+      amount: infDPS.valores.vServPrest.vServ,
+    });
   }
 
   /** True when the invoice became `cancelled` here; false when it was no longer ours to move. */

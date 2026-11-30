@@ -6,10 +6,11 @@ Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs
 
 ## 0.4.0 (2026-11-28)
 
-Contract `0.4.0` has **111 operations** (0.3.0 had 94 in the published file; the 11 new `operationId`s are listed below, and the `Since` column of [README.md](./README.md) marks them `0.4.0`). Nothing from 0.3.0 was removed or renamed, and nothing about NFS-e changed: every change is additive. Treat `code` and enum values as open strings.
+Contract `0.4.0` has **113 operations** (0.3.0 had 94 in the published file; the 13 new `operationId`s are listed below, and the `Since` column of [README.md](./README.md) marks them `0.4.0`). Nothing from 0.3.0 was removed or renamed, and nothing about NFS-e changed: every change is additive. Treat `code` and enum values as open strings.
 
 ### Summary
 
+- **Yearly MEI limit:** `meiLimit_get` (`GET /companies/{id}/mei-limit`) and `meiLimit_setManualRevenue` (`PUT /companies/{id}/mei-limit/manual-revenue`). `Company` and `CnpjProfile` gain `openingDate`, which `companies_create` and `companies_update` accept. `invoices_calculate`, `invoices_validate` and `invoices_create` can carry the warnings `MEI_LIMIT_EXCEEDED` and `MEI_LIMIT_TOLERANCE_EXCEEDED` (optional `warnings`; the note is issued anyway).
 - **NF-e and NFC-e on `/v1/invoices`**, chosen by `type` (`nfe`, `nfce`; absent means NFS-e). Open to every account, test environment (homologação) only: production answers `422 NFE_PRODUCTION_DISABLED`. Details in the two sections below.
 - **Product tax calculation:** `invoices_calculate` (`POST /invoices/calculate`) accepts `type: "nfe"` or `"nfce"` and answers, per item and in total, the approximate tax value (Lei 12.741/2012, IBPT table of the issuer's state), the CSOSN 101 credit and the IBS/CBS group (null while the NF-e does not require it). Without the table or the NCM the approximate value is omitted with a warning. `invoices_get` of an NF-e/NFC-e gains `items[].fiscal`. The company NF-e settings gain `pCredSN` (required for CSOSN 101); CSOSN 101 and 500 are accepted.
 - **Validate:** `invoices_validate` (`POST /invoices/validate`), dry-run of an NF-e or NFC-e; `?includeXml=true` adds the XML.

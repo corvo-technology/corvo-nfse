@@ -6,6 +6,7 @@ import { mergeCustomers } from './infra/weekly-stats.repository';
 import {
   attentionItems,
   certificateItems,
+  meiItems,
   changeBetween,
   creditsItem,
   shortName,
@@ -239,5 +240,32 @@ describe('caps', () => {
     expect(shortName(name).endsWith('…')).toBe(true);
     expect(shortName('Padaria Estrela')).toBe('Padaria Estrela');
     expect(shortName('Café São João 🥐')).toBe('Café São João 🥐');
+  });
+
+  it('MEI: only companies at 80% or more, fullest first, 3 lines plus "+ N"', () => {
+    const c = (
+      companyName: string,
+      percentUsed: number,
+      status: 'ok' | 'near' | 'exceeded',
+    ) => ({
+      companyName,
+      status,
+      percentUsed,
+      revenue: 1000,
+      limit: 81000,
+    });
+    const items = meiItems([
+      c('A', 82.7, 'near'),
+      c('B', 10, 'ok'),
+      c('C', 130, 'exceeded'),
+      c('D', 95, 'near'),
+      c('E', 88, 'near'),
+    ]);
+    expect(
+      items.map((i) => (i.kind === 'mei' ? i.companyName : i.kind)),
+    ).toEqual(['C', 'D', 'E', 'mei-more']);
+    expect(items[3]).toEqual({ kind: 'mei-more', count: 1 });
+    expect(items[0]).toMatchObject({ percent: 130, limit: 81000 });
+    expect(meiItems([c('B', 10, 'ok')])).toEqual([]);
   });
 });

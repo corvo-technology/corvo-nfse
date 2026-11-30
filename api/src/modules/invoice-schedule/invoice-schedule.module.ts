@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { OutboxConfig } from '@/infra/config/configuration.types';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
+import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
 import { EmailModule } from '@/modules/email/email.module';
@@ -32,6 +33,7 @@ import {
   imports: [
     forwardRef(() => InvoiceModule),
     CompanyModule,
+    MeiLimitModule,
     forwardRef(() => NfeModule),
     EmailModule,
     CreditsAlertsModule,

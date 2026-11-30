@@ -71,7 +71,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const canUploadCertificate = can("nfse.certificates.manage");
   const address = company?.address;
   const [values, setValues] = useState<Record<string, string>>({
-    legalName: company?.legalName ?? "", tradeName: company?.tradeName ?? "", taxId: maskCnpj(company?.taxId ?? ""), taxRegime: company?.taxRegime ?? "", municipalReg: company?.municipalReg ?? "", municipalityCode: company?.municipalityCode ?? "", defaultServiceCode: company?.defaultServiceCode ?? "", simplesRate: company?.simplesRate ?? "", simplesIssRate: company?.simplesIssRate ?? "", specialRegime: company?.specialRegime ?? "0",
+    legalName: company?.legalName ?? "", tradeName: company?.tradeName ?? "", taxId: maskCnpj(company?.taxId ?? ""), taxRegime: company?.taxRegime ?? "", municipalReg: company?.municipalReg ?? "", municipalityCode: company?.municipalityCode ?? "", defaultServiceCode: company?.defaultServiceCode ?? "", simplesRate: company?.simplesRate ?? "", simplesIssRate: company?.simplesIssRate ?? "", specialRegime: company?.specialRegime ?? "0", openingDate: company?.openingDate ?? "",
     street: address?.street ?? "", number: address?.number ?? "", complement: address?.complement ?? "", district: address?.district ?? "", city: address?.city ?? "", state: address?.state ?? "", zip: maskZip(address?.zip ?? ""),
   });
   const [sendMunicipalReg, setSendMunicipalReg] = useState(company?.sendMunicipalReg ?? false);
@@ -258,6 +258,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
         municipalReg: municipalReg ?? (company?.municipalReg ? null : undefined),
         // Off by default: the Receita rejects the registration when the city has no data for the company.
         sendMunicipalReg: Boolean(municipalReg) && sendMunicipalReg,
+        openingDate: values.openingDate || (company?.openingDate ? null : undefined),
         address: hasAddress ? addressFields : company && Object.values(company.address).some(Boolean) ? null : undefined,
       });
       if (wizard && result) {
@@ -284,7 +285,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
         if (!canUploadCertificate) onFinish?.(result);
       }
     } catch (cause) {
-      const issues = mapIssues(cause, { legalName: "legalName", tradeName: "tradeName", taxId: "taxId", municipalReg: "municipalReg", municipalityCode: "municipalityCode", defaultServiceCode: "defaultServiceCode", specialRegime: "specialRegime", simplesRate: "simplesRate", simplesIssRate: "simplesIssRate", "address.street": "street", "address.number": "number", "address.complement": "complement", "address.district": "district", "address.city": "city", "address.state": "state", "address.zip": "zip" }, (code, fallback) => (te.has(code) ? te(code) : fallback));
+      const issues = mapIssues(cause, { legalName: "legalName", tradeName: "tradeName", taxId: "taxId", municipalReg: "municipalReg", municipalityCode: "municipalityCode", defaultServiceCode: "defaultServiceCode", specialRegime: "specialRegime", openingDate: "openingDate", simplesRate: "simplesRate", simplesIssRate: "simplesIssRate", "address.street": "street", "address.number": "number", "address.complement": "complement", "address.district": "district", "address.city": "city", "address.state": "state", "address.zip": "zip" }, (code, fallback) => (te.has(code) ? te(code) : fallback));
       const { _form, ...perField } = issues;
       setFieldErrors(perField);
       if (wizard && Object.keys(perField).length > 0) setStepIndex((index) => (perField.taxId ? 0 : perField.legalName || perField.tradeName || perField.street || perField.zip || perField.city || perField.state || perField.number ? 1 : index));
@@ -416,6 +417,9 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
           <span>{t("sendMunicipalReg")}<span className="mt-0.5 block text-[12px] text-text-4">{t("hints.sendMunicipalReg")}</span></span>
         </label>
       )}
+      <Field label={t("openingDate")} optionalLabel={t("optional")} error={fieldErrors.openingDate || undefined} hint={t("hints.openingDate")}>
+        {(props) => <input {...props} type="date" className="field" value={values.openingDate} onChange={(event) => set("openingDate", event.target.value)} />}
+      </Field>
       {field("municipalityCode", { required: true, maxLength: 7, mask: maskDigits(7), inputMode: "numeric", mono: true })}
       <MunicipalityAgreementNotice municipalityCode={values.municipalityCode} taxRegime={values.taxRegime} className="sm:col-span-2" />
       <Field label={t("defaultServiceCode")} optionalLabel={t("optional")} error={fieldErrors.defaultServiceCode || undefined} hint={t("hints.defaultServiceCode")} className="sm:col-span-2">

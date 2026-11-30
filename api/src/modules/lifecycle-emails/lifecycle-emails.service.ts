@@ -28,6 +28,9 @@ import {
 import { EmailPreferencesService } from '@/modules/auth/application/email-preferences.service';
 import type { AuthUser } from '@/modules/auth/domain/auth-user';
 import { CreditsPace } from '@/modules/credits-alerts/credits-pace.service';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
+import { currentYear } from '@/modules/mei-limit/domain/mei-limit';
+import { IMeiLimitRepository } from '@/modules/mei-limit/domain/mei-limit.repository';
 import { brtDayStart, brtMonthWindow, brtWeekWindow } from './brt-time';
 import { LifecycleEmailSettings } from '@/modules/credits-alerts/lifecycle-email.settings';
 import {
@@ -41,11 +44,13 @@ import {
   certificateItems,
   changeBetween,
   creditsItem,
+  meiItems,
   summarizeIssued,
   shortName,
   TYPE_LABEL,
   CERTIFICATE_WARNING_DAYS,
   type AttentionItem,
+  type MeiYearStatus,
   type WeekIssued,
 } from './weekly-summary.model';
 
@@ -92,6 +97,8 @@ export class LifecycleEmailsService {
     private readonly weekly: WeeklyStatsRepository,
     private readonly preferences: EmailPreferencesService,
     private readonly pace: CreditsPace,
+    private readonly mei: MeiLimitService,
+    private readonly meiRepository: IMeiLimitRepository,
   ) {}
 
   private page(path: string): string {
@@ -382,6 +389,7 @@ export class LifecycleEmailsService {
       rejected,
       manualReview,
       certificates: certificateItems(certs, now),
+      mei: await this.meiAttention(tenantId, now),
       credits: await this.creditsAttention(tenantId, now),
     });
     return {
@@ -390,6 +398,44 @@ export class LifecycleEmailsService {
       topCustomers,
       attention,
     };
+  }
+
+  /**
+   * MEI companies near or past the yearly limit. Only the first MEI_COMPANIES_CHECKED are asked
+   * (a few queries each), so a huge workspace stays cheap; a failure only leaves the lines out.
+   */
+  private async meiAttention(
+    tenantId: string,
+    now: Date,
+  ): Promise<AttentionItem[]> {
+    try {
+      const companies = (
+        await this.meiRepository.listLiveMeiCompanies(tenantId)
+      ).slice(0, MEI_COMPANIES_CHECKED);
+      const year = currentYear(now);
+      const statuses: MeiYearStatus[] = [];
+      for (const company of companies) {
+        const result = await this.mei.year(tenantId, 'live', company.id, year, {
+          fillOpeningDate: false,
+        });
+        if (!result.applicable) continue;
+        statuses.push({
+          companyName: company.legalName,
+          status: result.figures.status,
+          percentUsed: result.figures.percentUsed,
+          revenue: result.figures.revenue.total,
+          limit: result.figures.limit,
+        });
+      }
+      return meiItems(statuses);
+    } catch (error) {
+      this.logger.warn({
+        event: 'weekly_summary_mei_failed',
+        tenantId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return [];
+    }
   }
 
   /** The "restam N créditos" item; a failure here only leaves the line out. */
@@ -539,6 +585,16 @@ export class LifecycleEmailsService {
           text: `+ ${plural(item.count, 'certificado vencendo', 'certificados vencendo')}`,
           url: this.page('companies'),
         };
+      case 'mei':
+        return {
+          text: `MEI ${item.companyName}: ${item.percent.toLocaleString('pt-BR')}% do teto do ano (${reais(item.revenue)} de ${reais(item.limit)})`,
+          url: this.page('companies'),
+        };
+      case 'mei-more':
+        return {
+          text: `+ ${plural(item.count, 'empresa MEI perto do teto', 'empresas MEI perto do teto')}`,
+          url: this.page('companies'),
+        };
       case 'credits':
         return {
           text:
@@ -557,6 +613,12 @@ export class LifecycleEmailsService {
 
 const plural = (n: number, one: string, many: string): string =>
   `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+
+const MEI_COMPANIES_CHECKED = 20;
+
+/** "R$ 68.040": whole reais, the headline kind of number. */
+const reais = (amount: number): string =>
+  `R$ ${Math.round(amount).toLocaleString('pt-BR')}`;
 
 /** "vence em 1 dia", "vence hoje", "venceu hoje", "venceu há 3 dias". */
 export function certificateText(

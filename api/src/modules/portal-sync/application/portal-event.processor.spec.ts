@@ -1,3 +1,9 @@
+const parseNfseXml = jest.fn();
+jest.mock('open-nfse', () => ({
+  ...jest.requireActual<Record<string, unknown>>('open-nfse'),
+  parseNfseXml: (xml: string) => parseNfseXml(xml) as unknown,
+}));
+
 import { ConcurrentInvoiceTransitionError } from '@/modules/invoice/domain/errors';
 import { Invoice } from '@/modules/invoice/domain/invoice';
 import type { InvoiceStatus } from '@/modules/invoice/domain/invoice-status';
@@ -98,14 +104,24 @@ function setup(stored: Invoice | null = invoice()) {
   const lifecycle = { transition: jest.fn().mockResolvedValue(true) };
   const webhooks = { publish: jest.fn().mockResolvedValue(undefined) };
   const eventBus = { publishBestEffort: jest.fn() };
+  const meiLimit = { recordPortalNote: jest.fn().mockResolvedValue(undefined) };
   const processor = new PortalEventProcessor(
     invoices as never,
     timeline as never,
     lifecycle as never,
     webhooks as never,
     eventBus as never,
+    meiLimit as never,
   );
-  return { processor, invoices, timeline, lifecycle, webhooks, eventBus };
+  return {
+    processor,
+    invoices,
+    timeline,
+    lifecycle,
+    webhooks,
+    eventBus,
+    meiLimit,
+  };
 }
 
 describe('PortalEventProcessor', () => {
@@ -408,20 +424,62 @@ describe('PortalEventProcessor', () => {
       expect(timeline.savePortalEntry).not.toHaveBeenCalled();
     });
 
-    it('only stores events it does not act on, and NFS-e documents', async () => {
-      const { processor, invoices, timeline } = setup();
+    it('only stores events it does not act on', async () => {
+      const { processor, invoices, timeline, meiLimit } = setup();
 
       await processor.process(
         document('CONFIRMACAO_PRESTADOR', CANCELLATION_XML),
         live,
       );
+
+      expect(invoices.findByAccessKeyAndTenantId).not.toHaveBeenCalled();
+      expect(timeline.savePortalEntry).not.toHaveBeenCalled();
+      expect(meiLimit.recordPortalNote).not.toHaveBeenCalled();
+    });
+
+    it('remembers the value and date of an NFS-e of the feed for the MEI limit, never touching an invoice', async () => {
+      const { processor, invoices, timeline, meiLimit } = setup();
+      parseNfseXml.mockReturnValue({
+        infNFSe: {
+          DPS: {
+            infDPS: {
+              dhEmi: new Date('2026-05-04T10:00:00-03:00'),
+              valores: { vServPrest: { vServ: 1234.56 } },
+            },
+          },
+        },
+      });
+
       await processor.process(
         { ...document(null, '<NFSe/>'), documentType: 'NFSE' },
         live,
       );
 
+      expect(meiLimit.recordPortalNote).toHaveBeenCalledWith(live.tenantId, {
+        companyId: live.companyId,
+        environment: live.environment,
+        // The provider is read from the access key: 7 city digits, environment, inscription type, CNPJ.
+        issuerTaxId: ACCESS_KEY.slice(9, 23),
+        accessKey: ACCESS_KEY,
+        issuedAt: new Date('2026-05-04T10:00:00-03:00'),
+        amount: 1234.56,
+      });
       expect(invoices.findByAccessKeyAndTenantId).not.toHaveBeenCalled();
       expect(timeline.savePortalEntry).not.toHaveBeenCalled();
+    });
+
+    it('keeps an NFS-e whose XML cannot be read for another try', async () => {
+      const { processor } = setup();
+      parseNfseXml.mockImplementation(() => {
+        throw new Error('bad xml');
+      });
+
+      await expect(
+        processor.process(
+          { ...document(null, '<NFSe/>'), documentType: 'NFSE' },
+          live,
+        ),
+      ).rejects.toThrow('bad xml');
     });
 
     it('refuses an event whose type is unknown, so it stays stored for another try', async () => {

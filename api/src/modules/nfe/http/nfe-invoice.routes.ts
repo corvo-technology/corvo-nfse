@@ -12,6 +12,8 @@ import {
   type ResponseLike,
 } from '@/modules/fiscal-core/application/invoice-routes';
 import { InvoiceTypeRouter } from '@/modules/fiscal-core/application/invoice-type.router';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
+import type { MeiWarning } from '@/modules/mei-limit/domain/mei-limit';
 import { data } from '@/shared/http/response';
 import { validateDto } from '@/shared/http/validate-dto';
 import { NfeCancelService } from '../application/nfe-cancel.service';
@@ -61,13 +63,18 @@ function withoutType(value: unknown): unknown {
   return type === 'nfe' || type === undefined ? rest : value;
 }
 
-function accepted(result: NfeSubmitted, response: ResponseLike) {
+function accepted(
+  result: NfeSubmitted,
+  response: ResponseLike,
+  warnings: MeiWarning[] = [],
+) {
   if (result.replayed) response.status(200);
   return {
     type: 'nfe' as const,
     id: result.id,
     status: result.status,
     ...(result.replayed ? { replayed: true as const } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 
@@ -92,6 +99,7 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     private readonly inutilization: NfeInutilizeService,
     private readonly resending: NfeResendEmailService,
     private readonly calculation: ProductCalculationService,
+    private readonly meiLimit: MeiLimitService,
     private readonly inutilizations: TypeormNfeInutilizations,
     private readonly gaps: NfeNumberGapsQuery,
     @Inject(INfeDocumentRepository)
@@ -112,23 +120,41 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
 
   async validate(body: unknown, includeXml: boolean, call: InvoiceCall) {
     const dto = await validateDto(NfeRequestDto, withoutType(body));
-    return data<NfeValidationResult>(
-      await this.validation.validate(
-        call.tenantId,
-        call.environment,
-        dto,
-        includeXml,
-      ),
+    const result = await this.validation.validate(
+      call.tenantId,
+      call.environment,
+      dto,
+      includeXml,
+    );
+    // The note passes the MEI limit: a warning, never a refusal.
+    const warnings = await this.meiLimit.warningsForGoods(
+      call.tenantId,
+      call.environment,
+      dto.companyId,
+      dto.items,
+    );
+    return data<NfeValidationResult & { warnings?: MeiWarning[] }>(
+      warnings.length > 0 ? { ...result, warnings } : result,
     );
   }
 
   async calculate(body: unknown, call: InvoiceCall) {
     const dto = await validateDto(ProductCalculateDto, withoutType(body));
+    const calculation = await this.calculation.calculate(
+      call.tenantId,
+      call.environment,
+      { ...dto, type: 'nfe' },
+    );
+    const mei = await this.meiLimit.warningsForGoods(
+      call.tenantId,
+      call.environment,
+      dto.companyId,
+      dto.items,
+    );
     return data(
-      await this.calculation.calculate(call.tenantId, call.environment, {
-        ...dto,
-        type: 'nfe',
-      }),
+      mei.length > 0
+        ? { ...calculation, warnings: [...calculation.warnings, ...mei] }
+        : calculation,
     );
   }
 
@@ -146,7 +172,25 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       dto,
       key,
     );
-    return data(accepted(result, res));
+    return data(
+      accepted(result, res, await this.meiWarnings(dto, result, call)),
+    );
+  }
+
+  /** The MEI limit warning of a note just accepted; none for a repeated request. */
+  private meiWarnings(
+    dto: NfeRequestDto,
+    result: NfeSubmitted,
+    call: InvoiceCall,
+  ): Promise<MeiWarning[]> {
+    return result.replayed
+      ? Promise.resolve([])
+      : this.meiLimit.warningsForGoods(
+          call.tenantId,
+          call.environment,
+          dto.companyId,
+          dto.items,
+        );
   }
 
   async list(query: Record<string, unknown>, call: InvoiceCall) {

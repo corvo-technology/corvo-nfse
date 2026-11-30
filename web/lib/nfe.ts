@@ -88,9 +88,11 @@ export interface TaxPreview { items: TaxPreviewItem[]; totals: { vProd: Money; v
 export const calculateNfeTaxes = async (input: { type: NfeKind; companyId: string; items: NfeItemInput[]; recipient?: { indIeDest?: 1 | 2 | 9; state?: string } }, signal?: AbortSignal) => unwrap(await request<Envelope<TaxPreview>>("/invoices/calculate", { ...body(input), signal }));
 
 /** The dry-run: nothing is numbered, sent or charged. A 422 carries `details` with the fields. */
-export const validateNfe = async (input: NfeCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<{ valid: true; accessKeyPreview: string }>>("/invoices/validate", { ...body({ type: "nfe", ...input }), signal }));
+/** `warnings` only informs (the MEI limit, for example): it never blocks the emission. */
+export interface NfeValidation { valid: true; accessKeyPreview: string; warnings?: { code: string; message: string }[] }
+export const validateNfe = async (input: NfeCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<NfeValidation>>("/invoices/validate", { ...body({ type: "nfe", ...input }), signal }));
 /** The dry-run of a NFC-e: same answer, nothing is numbered, sent or charged. */
-export const validateNfce = async (input: NfceCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<{ valid: true; accessKeyPreview: string }>>("/invoices/validate", { ...body({ type: "nfce", ...input }), signal }));
+export const validateNfce = async (input: NfceCreateInput, signal?: AbortSignal) => unwrap(await request<Envelope<NfeValidation>>("/invoices/validate", { ...body({ type: "nfce", ...input }), signal }));
 /** `idempotencyKey` is made once per form, so a double click never issues two notes. */
 export const createNfe = async (input: NfeCreateInput, idempotencyKey: string) => unwrap(await request<Envelope<NfeAccepted>>("/invoices", withKey({ type: "nfe", ...input }, idempotencyKey)));
 export const listNfe = async (params: NfeListQuery = {}, signal?: AbortSignal): Promise<Page<NfeDocument>> => toPage(await request<ListBody<NfeDocument>>(`/invoices${query({ type: "nfe", ...params })}`, { signal }));

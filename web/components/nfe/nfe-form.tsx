@@ -13,6 +13,7 @@ import { emptyPayment, ieExample, issueErrors, paidPreview, PAYMENT_MEANS, sugge
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
 import { useTaxCalculation } from "@/components/nfe/tax-preview";
 import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
@@ -52,6 +53,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const [when, setWhen] = useState<NfeWhen>(ISSUE_NOW);
   const scheduling = resubmitId === undefined && when.mode !== "now";
   const [preview, setPreview] = useState<string | null>(null);
+  const [validateWarnings, setValidateWarnings] = useState<{ code: string; message: string }[]>([]);
   const [busy, setBusy] = useState<"validate" | "submit" | null>(null);
   const inFlight = useRef(false);
   // One key for what is on the screen: a double click or a retry sends the same key (so the same note);
@@ -104,12 +106,13 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
 
   async function run(kind: "validate" | "submit") {
     if (inFlight.current) return;
-    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null);
+    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
     try {
       const input = toCreateInput({ ...form, items });
       if (kind === "validate") {
         const result = await validateNfe(input);
         setPreview(result.accessKeyPreview);
+        setValidateWarnings(result.warnings ?? []);
         return;
       }
       const body = JSON.stringify(scheduling ? { input, when } : input);
@@ -146,6 +149,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
       {banner && <p role="alert" className="banner banner-danger">{banner}</p>}
       {preview && <p role="status" className="banner banner-ok">{t("validOk", { key: preview })}</p>}
+      <MeiLimitNotice warnings={validateWarnings} />
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-2">
         <h2 className="font-medium sm:col-span-2">{t("issuer")}</h2>

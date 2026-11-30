@@ -171,6 +171,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       addressZip: nullable(str()),
       simplesRate: nullable(str({ description: 'Percent, e.g. "6.00".' })),
       simplesIssRate: nullable(str({ description: 'Percent, e.g. "2.00".' })),
+      openingDate: nullable(
+        date({
+          description:
+            'Date the CNPJ opened. Sizes the MEI yearly limit of the first year. Filled from the public CNPJ registry when it is not sent.',
+        }),
+      ),
       fiscalSchemaVersion: str(),
       environment: str({ enum: ['test', 'live'] }),
       status: str({ enum: ['pending_setup', 'ready', 'blocked'] }),
@@ -208,6 +214,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       'addressZip',
       'simplesRate',
       'simplesIssRate',
+      'openingDate',
       'municipalityAgreement',
       'warnings',
     ],
@@ -235,6 +242,9 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       municipalityCode: nullable(
         str({ description: '7-digit IBGE code of the registered address.' }),
       ),
+      openingDate: nullable(
+        date({ description: 'Date the CNPJ opened, when the registry says.' }),
+      ),
       simples: nullable(bool()),
       mei: nullable(bool()),
       active: bool({
@@ -256,7 +266,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
       ),
     },
-    [],
+    ['openingDate'],
     { description: 'Empty text means the registry did not say.' },
   ),
   FiscalProfile: obj(
@@ -446,8 +456,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         description:
           'The preview XML with a placeholder signature. Only with `includeXml=true`.',
       }),
+      warnings: array(ref('MeiLimitWarning'), {
+        description:
+          'Only when the note would pass the yearly MEI limit. It never blocks the note.',
+      }),
     },
-    ['xml'],
+    ['xml', 'warnings'],
   ),
   NfeAccepted: obj(
     {
@@ -459,8 +473,75 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         description:
           'Present (and true) when the same `Idempotency-Key` with the same body had already created this NF-e: nothing new was written.',
       }),
+      warnings: array(ref('MeiLimitWarning'), {
+        description:
+          'Only when the note passes the yearly MEI limit. The note is issued all the same.',
+      }),
     },
-    ['replayed'],
+    ['replayed', 'warnings'],
+  ),
+  MeiLimitWarning: obj({
+    code: str({ enum: ['MEI_LIMIT_EXCEEDED', 'MEI_LIMIT_TOLERANCE_EXCEEDED'] }),
+    message: str({
+      description:
+        'Plain text in Portuguese and English with the amounts. Never blocks the note.',
+    }),
+  }),
+  MeiLimit: obj(
+    {
+      applicable: bool({
+        description:
+          'False when the current fiscal profile of the company is not MEI: only `applicable` and `year` come back.',
+      }),
+      year: int({ example: 2026 }),
+      limit: num({
+        description:
+          'Yearly limit in reais (`MEI_ANNUAL_LIMIT`, 81000 by default). Proportional in the year the company opened.',
+      }),
+      toleranceLimit: num({
+        description:
+          'Up to this value (20% above the limit) the MEI pays tax on the excess and becomes ME the next year. Above it the exclusion is retroactive to January.',
+      }),
+      proportional: bool({
+        description:
+          'True in the year the company opened: `limit / 12 x months open`, the opening month counting in full.',
+      }),
+      openingDate: nullable(date()),
+      revenue: obj({
+        total: num(),
+        corvo: num({
+          description:
+            'NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled.',
+        }),
+        portal: num({
+          description:
+            'NFS-e issued outside Corvo that the national portal shows, minus the ones the portal cancelled.',
+        }),
+        manual: num({ description: 'What was typed as billed outside Corvo.' }),
+      }),
+      remaining: num({ description: 'Up to the limit; 0 once it is passed.' }),
+      percentUsed: num({ description: 'Of the limit, one decimal.' }),
+      status: str({
+        enum: ['ok', 'near', 'exceeded', 'tolerance_exceeded'],
+        description:
+          '`near` from 80% of the limit, `exceeded` above 100%, `tolerance_exceeded` above 120%.',
+      }),
+      note: str({
+        description:
+          'NF-e and NFC-e issued outside Corvo only count when typed in manually.',
+      }),
+    },
+    [
+      'limit',
+      'toleranceLimit',
+      'proportional',
+      'openingDate',
+      'revenue',
+      'remaining',
+      'percentUsed',
+      'status',
+      'note',
+    ],
   ),
   NfceOfflineAccepted: obj(
     {

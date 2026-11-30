@@ -5,6 +5,7 @@ import { AuthModule } from '@/modules/auth/auth.module';
 import { BillingUsageModule } from '@/modules/billing/billing-usage.module';
 import { CreditsAlertsModule } from '@/modules/credits-alerts/credits-alerts.module';
 import { EmailModule } from '@/modules/email/email.module';
+import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { LifecycleEmailLedger } from './infra/lifecycle-email.ledger';
 import { LifecycleEmailSendOrmEntity } from './infra/lifecycle-email-send.orm-entity';
 import { LifecycleStatsRepository } from './infra/lifecycle-stats.repository';
@@ -24,6 +25,7 @@ import { LifecycleEmailsService } from './lifecycle-emails.service';
     BillingUsageModule,
     CreditsAlertsModule,
     EmailModule,
+    MeiLimitModule,
   ],
   providers: [
     LifecycleEmailLedger,

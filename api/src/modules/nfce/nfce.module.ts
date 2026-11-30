@@ -1,3 +1,4 @@
+import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { Module, Optional, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TableAuthorityEndpointResolver } from '@/infra/external/nfe/sefaz/endpoints';
@@ -25,7 +26,7 @@ import { NfceInvoiceRoutes } from './http/nfce-invoice.routes';
  * controllers: `/v1/invoices` serves it through `NfceInvoiceRoutes`, registered in the router.
  */
 @Module({
-  imports: [CompanyModule, InvoiceModule, NfeModule],
+  imports: [MeiLimitModule, CompanyModule, InvoiceModule, NfeModule],
   providers: [
     NfcePreparation,
     NfceValidateService,

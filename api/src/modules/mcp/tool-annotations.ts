@@ -46,6 +46,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   company_list: read('List companies'),
   company_numbering_check: read('Check DPS numbering', true),
   credits_balance: read('Credits balance'),
+  mei_limit_get: read('Yearly MEI revenue limit'),
   customer_list: read('List customers'),
   import_get: read('Get an import'),
   import_list: read('List imports'),
@@ -71,6 +72,9 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   // writes that can be changed back
   company_create: write('Create a company'),
   company_update: write('Update a company', { idempotent: true }),
+  mei_limit_set_manual_revenue: write('Set revenue billed outside Corvo', {
+    idempotent: true,
+  }),
   customer_update: write('Update a customer', { idempotent: true }),
   import_create: write('Start an import'),
   import_fix_row: write('Fix an import row', { idempotent: true }),

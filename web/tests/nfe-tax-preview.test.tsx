@@ -8,10 +8,10 @@ import { ApiError } from "@/lib/api";
 import type { Company } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ calculate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ calculate: vi.fn(), validate: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ fiscalEnvironment: "test", features: { nfeProduction: true } }) }));
-vi.mock("@/lib/nfe", async (original) => ({ ...(await original<typeof import("@/lib/nfe")>()), calculateNfeTaxes: mocks.calculate, getNfeSettings: vi.fn().mockResolvedValue({ defaultCsosn: "101", defaultNatOp: "Venda" }) }));
+vi.mock("@/lib/nfe", async (original) => ({ ...(await original<typeof import("@/lib/nfe")>()), calculateNfeTaxes: mocks.calculate, validateNfe: mocks.validate, getNfeSettings: vi.fn().mockResolvedValue({ defaultCsosn: "101", defaultNatOp: "Venda" }) }));
 
 const companies = [{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }] as Company[];
 const filled = () => {
@@ -28,7 +28,7 @@ const answer = {
 const renderForm = (initial = filled()) => render(<NextIntlClientProvider locale="en" messages={messages}><NfeForm companies={companies} initial={initial} /></NextIntlClientProvider>);
 const calc = async () => { fireEvent.click(screen.getByRole("button", { name: "Calculate taxes" })); await act(async () => { await Promise.resolve(); }); };
 
-beforeEach(() => { mocks.calculate.mockReset(); mocks.calculate.mockResolvedValue(answer); });
+beforeEach(() => { mocks.validate.mockReset(); mocks.calculate.mockReset(); mocks.calculate.mockResolvedValue(answer); });
 afterEach(() => { cleanup(); });
 
 describe("NF-e tax preview", () => {
@@ -155,5 +155,35 @@ describe("NF-e tax preview", () => {
     // A link to the company NF-e settings, and the emission stays on.
     expect(screen.getByRole("link", { name: "Open the company NF-e settings" }).getAttribute("href")).toBe("/app/companies/c1");
     expect((screen.getByRole("button", { name: "Issue NF-e" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("MEI limit warnings", () => {
+  const mei = { code: "MEI_LIMIT_EXCEEDED", message: "This note takes the year to R$ 82,000.00." };
+  it("shows the MEI notice once in the summary, apart from the other warnings", async () => {
+    mocks.calculate.mockResolvedValue({ ...answer, warnings: [mei, ...answer.warnings] });
+    renderForm();
+    await calc();
+    expect(screen.getAllByTestId("mei-limit-notice")).toHaveLength(1);
+    const text = screen.getByTestId("tax-preview").textContent ?? "";
+    expect(text.split(mei.message)).toHaveLength(2);
+    expect(text).toContain("Prévia: a nota calcula ao emitir");
+    expect(screen.getByRole("button", { name: /Issue/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("uses the danger tone past the tolerance", async () => {
+    mocks.calculate.mockResolvedValue({ ...answer, warnings: [{ code: "MEI_LIMIT_TOLERANCE_EXCEEDED", message: "Over the tolerance." }] });
+    renderForm();
+    await calc();
+    expect(screen.getByTestId("mei-limit-notice").className).toContain("banner-danger");
+  });
+
+  it("shows the warnings of the validation without blocking the emission", async () => {
+    mocks.validate.mockResolvedValue({ valid: true, accessKeyPreview: "3526...", warnings: [mei] });
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+    await screen.findByTestId("mei-limit-notice");
+    expect(screen.getByTestId("mei-limit-notice").textContent).toContain(mei.message);
+    expect(screen.getByRole("button", { name: /Issue/ }).hasAttribute("disabled")).toBe(false);
   });
 });

@@ -1019,3 +1019,55 @@ export function manualReviewOpsEmail(input: {
     { logo: false },
   );
 }
+
+/** Amounts of the yearly MEI limit, already formatted ("R$ 1.250,00"). */
+export interface MeiLimitEmailInput {
+  /** 80: the revenue reached 80% of the limit. 100: it passed the limit. */
+  level: 80 | 100;
+  companyName: string;
+  year: number;
+  billed: string;
+  limit: string;
+  /** What is left up to the limit, or how far over it the year is (`over`). */
+  difference: string;
+  over: boolean;
+  tolerance: string;
+  percent: string;
+  url: string;
+}
+
+/**
+ * The warning that the yearly revenue of a MEI reached 80% of the limit, or passed it. It says what
+ * the tolerance means; it never asks for anything: the MEI keeps issuing.
+ */
+export function meiLimitEmail(input: MeiLimitEmailInput): RenderedEmail {
+  const passed = input.level === 100;
+  return emailLayout(
+    passed
+      ? `${input.companyName} passou do teto do MEI`
+      : `${input.companyName} chegou a ${input.percent} do teto do MEI`,
+    [
+      paragraph(
+        passed
+          ? `O faturamento de ${input.year} de ${input.companyName} passou do teto anual do MEI.`
+          : `O faturamento de ${input.year} de ${input.companyName} já chegou perto do teto anual do MEI.`,
+      ),
+      details([
+        [`Já faturado em ${input.year}`, input.billed],
+        ['Teto do MEI', input.limit],
+        [
+          input.over ? 'Passou do teto em' : 'Ainda cabe até o teto',
+          input.difference,
+        ],
+        ['Tolerância (20% acima)', `até ${input.tolerance}`],
+      ]),
+      paragraph(
+        'O que a tolerância significa: se o ano fechar até 20% acima do teto, o MEI paga imposto sobre o que passou e vira ME (microempresa) no ano seguinte. Se passar de 20%, a exclusão do MEI vale desde janeiro, com imposto de todo o ano.',
+      ),
+      note(
+        'O Corvo continua emitindo as notas: este é só um aviso. O total soma as notas emitidas pelo Corvo, as NFS-e emitidas fora dele que o portal nacional mostra e o valor que você informou como faturado fora do Corvo. NF-e e NFC-e emitidas em outros sistemas só entram se você informar o valor.',
+      ),
+      button(input.url, 'Ver o teto do MEI'),
+    ],
+  );
+}

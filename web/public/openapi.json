@@ -2452,6 +2452,190 @@
         ]
       }
     },
+    "/companies/{id}/mei-limit": {
+      "get": {
+        "description": "How much of the yearly MEI revenue limit (R$ 81.000, `MEI_ANNUAL_LIMIT`) the company used in `year` (the current year by default; calendar year in America/Sao_Paulo, by the emission date, live environment only). Only for a company whose current fiscal profile is `MEI`: any other answers `applicable: false`. In the year the company opened the limit is proportional (R$ 6.750 per month, the opening month counting in full; the full limit when `openingDate` is unknown). The revenue is `corvo` (NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled) + `portal` (NFS-e issued outside Corvo that the national portal shows, not cancelled) + `manual` (what you typed with `PUT /companies/{id}/mei-limit/manual-revenue`). NF-e and NFC-e issued outside Corvo only count if typed in: the SEFAZ has no way to list them. Up to 20% above the limit the MEI pays tax on the excess and becomes ME the next year; above that the exclusion is retroactive to January. A note that would pass the limit gets the warning `MEI_LIMIT_EXCEEDED` or `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of `POST /invoices/calculate`, `POST /invoices/validate` and `POST /invoices`; the note is issued anyway.\n\nPermission: `nfse.companies.view`.",
+        "operationId": "meiLimit_get",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Calendar year (America/Sao_Paulo). The current year by default.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeiLimit"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Yearly revenue limit of a MEI company",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "nfse.companies.view"
+        ]
+      }
+    },
+    "/companies/{id}/mei-limit/manual-revenue": {
+      "put": {
+        "description": "Sets what the company billed outside Corvo in `year` (sales without a note, NF-e of other systems). It replaces the previous value (0 clears it) and answers like `GET /companies/{id}/mei-limit`.\n\nPermission: `nfse.companies.manage`.",
+        "operationId": "meiLimit_setManualRevenue",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMeiManualRevenue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeiLimit"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Set the revenue billed outside Corvo in a year",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "nfse.companies.manage"
+        ]
+      }
+    },
     "/companies/{id}/nfe-settings": {
       "get": {
         "description": "The NF-e settings of the company (state registration, CRT, default series and Simples tax defaults) and `missing`, the list of what the company still lacks to issue an NF-e.\n\n`readiness` says whether the company can issue NF-e and NFC-e. By default it is the last conclusive answer kept (`null` when the company was never checked) and no call is made to the SEFAZ. With `?check=sefaz` it asks the SEFAZ \"Consulta Cadastro\" now (with the company certificate) which state registrations (IE) the CNPJ has and whether they are enabled, and answers a `status` with a plain `message`. A company with no IE (service-only) cannot issue NF-e/NFC-e. `suggestedStateRegistration` is the IE to save when the company has none yet. The consulta runs at the production SEFAZ cadastro even for test companies. UFs without the service answer `unavailable`. The same answer is reused for 1 minute per company (10 minutes after a 656, \"consumo indevido\"), and `readiness.checkedAt` tells when it was asked.\n\nPermission: `nfe.documents.view`.\n\nPermission: `nfe.documents.view`.",
@@ -11597,6 +11781,13 @@
             "nullable": true,
             "type": "string"
           },
+          "openingDate": {
+            "description": "Date the CNPJ opened, when the registry says.",
+            "example": "2026-11-24",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
           "secondaryCnaes": {
             "items": {
               "properties": {
@@ -11724,6 +11915,13 @@
             "type": "string"
           },
           "municipalReg": {
+            "nullable": true,
+            "type": "string"
+          },
+          "openingDate": {
+            "description": "Date the CNPJ opened. Sizes the MEI yearly limit of the first year. Filled from the public CNPJ registry when it is not sent.",
+            "example": "2026-11-24",
+            "format": "date",
             "nullable": true,
             "type": "string"
           },
@@ -11916,6 +12114,13 @@
           },
           "municipalReg": {
             "nullable": true,
+            "type": "string"
+          },
+          "openingDate": {
+            "description": "Date the CNPJ opened. In the year it opened, the MEI yearly limit is proportional to the months open (the opening month counts in full). Filled from the public CNPJ registry when omitted.",
+            "example": "2024-03-15",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "sendMunicipalReg": {
@@ -14102,6 +14307,29 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "warnings": {
+            "description": "Only on the answer that issues the note, when it passes the yearly MEI limit. The note is issued all the same.",
+            "items": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "MEI_LIMIT_EXCEEDED",
+                    "MEI_LIMIT_TOLERANCE_EXCEEDED"
+                  ],
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -14860,6 +15088,109 @@
         ],
         "type": "object"
       },
+      "MeiLimit": {
+        "properties": {
+          "applicable": {
+            "description": "False when the current fiscal profile of the company is not MEI: only `applicable` and `year` come back.",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Yearly limit in reais (`MEI_ANNUAL_LIMIT`, 81000 by default). Proportional in the year the company opened.",
+            "type": "number"
+          },
+          "note": {
+            "description": "NF-e and NFC-e issued outside Corvo only count when typed in manually.",
+            "type": "string"
+          },
+          "openingDate": {
+            "example": "2026-11-24",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "percentUsed": {
+            "description": "Of the limit, one decimal.",
+            "type": "number"
+          },
+          "proportional": {
+            "description": "True in the year the company opened: `limit / 12 x months open`, the opening month counting in full.",
+            "type": "boolean"
+          },
+          "remaining": {
+            "description": "Up to the limit; 0 once it is passed.",
+            "type": "number"
+          },
+          "revenue": {
+            "properties": {
+              "corvo": {
+                "description": "NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled.",
+                "type": "number"
+              },
+              "manual": {
+                "description": "What was typed as billed outside Corvo.",
+                "type": "number"
+              },
+              "portal": {
+                "description": "NFS-e issued outside Corvo that the national portal shows, minus the ones the portal cancelled.",
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "total",
+              "corvo",
+              "portal",
+              "manual"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "description": "`near` from 80% of the limit, `exceeded` above 100%, `tolerance_exceeded` above 120%.",
+            "enum": [
+              "ok",
+              "near",
+              "exceeded",
+              "tolerance_exceeded"
+            ],
+            "type": "string"
+          },
+          "toleranceLimit": {
+            "description": "Up to this value (20% above the limit) the MEI pays tax on the excess and becomes ME the next year. Above it the exclusion is retroactive to January.",
+            "type": "number"
+          },
+          "year": {
+            "example": 2026,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applicable",
+          "year"
+        ],
+        "type": "object"
+      },
+      "MeiLimitWarning": {
+        "properties": {
+          "code": {
+            "enum": [
+              "MEI_LIMIT_EXCEEDED",
+              "MEI_LIMIT_TOLERANCE_EXCEEDED"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "Plain text in Portuguese and English with the amounts. Never blocks the note.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
       "MunicipalityAgreement": {
         "properties": {
           "agreementType": {
@@ -15482,6 +15813,13 @@
               "nfce"
             ],
             "type": "string"
+          },
+          "warnings": {
+            "description": "Only when the note passes the yearly MEI limit. The note is issued all the same.",
+            "items": {
+              "$ref": "#/components/schemas/MeiLimitWarning"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -16460,6 +16798,13 @@
               true
             ],
             "type": "boolean"
+          },
+          "warnings": {
+            "description": "Only when the note would pass the yearly MEI limit. It never blocks the note.",
+            "items": {
+              "$ref": "#/components/schemas/MeiLimitWarning"
+            },
+            "type": "array"
           },
           "xml": {
             "description": "The preview XML with a placeholder signature. Only with `includeXml=true`.",
@@ -18022,6 +18367,24 @@
         ],
         "type": "object"
       },
+      "SetMeiManualRevenue": {
+        "properties": {
+          "amount": {
+            "description": "Reais billed outside Corvo in the year (0 clears it).",
+            "example": 12500.5,
+            "type": "number"
+          },
+          "year": {
+            "example": 2026,
+            "type": "number"
+          }
+        },
+        "required": [
+          "year",
+          "amount"
+        ],
+        "type": "object"
+      },
       "SubstituteInvoice": {
         "properties": {
           "description": {
@@ -18124,6 +18487,14 @@
           },
           "municipalReg": {
             "nullable": true,
+            "type": "string"
+          },
+          "openingDate": {
+            "description": "Date the CNPJ opened (YYYY-MM-DD). In the year it opened, the MEI yearly limit is proportional to the months open. Null removes it (the full limit is used).",
+            "example": "2024-03-15",
+            "format": "date",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "sendMunicipalReg": {

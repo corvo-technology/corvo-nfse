@@ -377,6 +377,13 @@ export const envSchema = z
       .min(1)
       .max(365)
       .default(5),
+    // Yearly revenue limit of a MEI (R$). The MEI card, the emission warnings and the 80% / 100% e-mails
+    // use it; the first year of a company is proportional to the months it was open.
+    MEI_ANNUAL_LIMIT: z.coerce
+      .number()
+      .positive()
+      .max(10_000_000)
+      .default(81000),
     // Every minute the worker checks it can open a connection to the government NFS-e hosts and
     // e-mails the operator (OPS_ALERT_EMAILS, comma-separated) when it cannot. Empty = nobody is e-mailed.
     PORTAL_PROBE_ENABLED: booleanFromEnv.default(true),

@@ -29,6 +29,7 @@ import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmar
 import { EventProcessorScheduler } from '@/modules/integrations/jobs/event-processor.scheduler';
 import { FiscalEngineModule } from '@/modules/invoice/application/fiscal/fiscal-engine.module';
 import { CompanyModule } from '@/modules/company/company.module';
+import { MeiLimitNoticesModule } from '@/modules/mei-limit/mei-limit-notices.module';
 import { EmailExternalModule } from '@/infra/external/email/email-external.module';
 import { EmailModule } from '@/modules/email/email.module';
 import { EmailProcessor } from '@/infra/queues/email.processor';
@@ -121,6 +122,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     PortalReachabilityModule,
     LifecycleEmailsModule,
     ManualReviewWarningsModule,
+    MeiLimitNoticesModule,
   ],
   providers: [
     EventProcessorScheduler,
