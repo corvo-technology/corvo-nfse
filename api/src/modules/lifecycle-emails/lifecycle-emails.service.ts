@@ -531,10 +531,7 @@ export class LifecycleEmailsService {
         };
       case 'certificate':
         return {
-          text:
-            item.days <= 0
-              ? `O certificado A1 de ${item.companyName} venceu`
-              : `Certificado A1 de ${item.companyName} vence em ${plural(item.days, 'dia', 'dias')}`,
+          text: certificateText(item.companyName, item.days),
           url: this.page('companies'),
         };
       case 'certificates-more':
@@ -559,4 +556,12 @@ export class LifecycleEmailsService {
 }
 
 const plural = (n: number, one: string, many: string): string =>
-  `${n} ${n === 1 ? one : many}`;
+  `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+
+/** "vence em 1 dia", "vence hoje", "venceu há 3 dias". */
+export function certificateText(companyName: string, days: number): string {
+  const label = `Certificado A1 de ${companyName}`;
+  if (days > 0) return `${label} vence em ${plural(days, 'dia', 'dias')}`;
+  if (days === 0) return `${label} vence hoje`;
+  return `${label} venceu há ${plural(-days, 'dia', 'dias')}`;
+}

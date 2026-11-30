@@ -41,6 +41,25 @@ describe('weeklySummaryEmail', () => {
     expect(mail.html).not.toContain('Por empresa');
   });
 
+  it('writes every count with the pt-BR thousands separator, in HTML and text', () => {
+    const mail = weeklySummaryEmail({
+      ...full,
+      stats: {
+        ...full.stats!,
+        count: 4397,
+        byType: [{ label: 'NFS-e', count: 4397, total: 'R$ 38.420,00' }],
+        byCompany: [{ name: 'Acme', count: 1234, total: 'R$ 20.000,00' }],
+      },
+    });
+    expect(mail.subject).toContain('4.397 notas');
+    expect(mail.html).toContain('>4.397<');
+    expect(mail.html).toContain('1.234 notas');
+    expect(mail.html).not.toMatch(/\b4397\b|\b1234\b/);
+    expect(mail.text).toContain('NFS-e: 4.397 · R$ 38.420,00');
+    expect(mail.text).toContain('Acme: 1.234 · R$ 20.000,00');
+    expect(mail.text).not.toMatch(/\b4397\b|\b1234\b/);
+  });
+
   it('escapes what comes from data', () => {
     expect(weeklySummaryEmail(full).html).toContain('Ana &lt;Silva&gt;');
   });

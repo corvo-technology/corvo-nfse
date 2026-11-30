@@ -298,12 +298,16 @@ ${tables}
     if (stats.byType.length > 0) {
       lines.push('', 'Por tipo (notas, valor)');
       for (const r of stats.byType)
-        lines.push(`· ${r.label}: ${r.count} · ${r.total}`);
+        lines.push(
+          `· ${r.label}: ${r.count.toLocaleString('pt-BR')} · ${r.total}`,
+        );
     }
     if (stats.byCompany.length > 0) {
       lines.push('', 'Por empresa (notas, valor)');
       for (const r of stats.byCompany)
-        lines.push(`· ${r.name}: ${r.count} · ${r.total}`);
+        lines.push(
+          `· ${r.name}: ${r.count.toLocaleString('pt-BR')} · ${r.total}`,
+        );
     }
     if (stats.topCustomers.length > 0) {
       lines.push('', 'Clientes da semana');
