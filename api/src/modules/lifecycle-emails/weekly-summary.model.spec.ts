@@ -103,8 +103,12 @@ describe('attention items', () => {
       now,
     );
     expect(items).toEqual([
-      expect.objectContaining({ companyName: 'Velha', days: -3 }),
-      { kind: 'certificate', companyName: 'Acme', days: 12 },
+      expect.objectContaining({
+        companyName: 'Velha',
+        days: -3,
+        expired: true,
+      }),
+      { kind: 'certificate', companyName: 'Acme', days: 12, expired: false },
     ]);
   });
 
@@ -152,7 +156,9 @@ describe('attention items', () => {
     const all = attentionItems({
       rejected: 2,
       manualReview: 1,
-      certificates: [{ kind: 'certificate', companyName: 'Acme', days: 5 }],
+      certificates: [
+        { kind: 'certificate', companyName: 'Acme', days: 5, expired: false },
+      ],
       credits: { kind: 'credits', remaining: 4, weeksLeft: 2 },
     });
     expect(all.map((i) => i.kind)).toEqual([

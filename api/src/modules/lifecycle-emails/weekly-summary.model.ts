@@ -129,12 +129,18 @@ export type AttentionItem =
   | {
       kind: 'certificate';
       companyName: string;
-      /** Days left; 0 or less means it already ended. */
+      /** São Paulo calendar days from today to the end day: 0 is today, negative is past. */
       days: number;
+      /** The end instant is already behind us (it can still be "today"). */
+      expired: boolean;
     }
   /** The certificates past the lines shown: "+ N certificados vencendo". */
   | { kind: 'certificates-more'; count: number }
   | { kind: 'credits'; remaining: number; weeksLeft: number | null };
+
+/** The São Paulo calendar day of an instant, as a day number. */
+const brtDay = (date: Date): number =>
+  Math.floor((date.getTime() - 3 * 3_600_000) / DAY_MS);
 
 /** Certificates ending within 30 days (or already ended), one item per company. */
 export function certificateItems(
@@ -144,11 +150,14 @@ export function certificateItems(
   const due = certificates
     .map((cert) => ({
       companyName: shortName(cert.companyName),
-      days: Math.ceil((cert.validUntil.getTime() - now.getTime()) / DAY_MS),
+      days: brtDay(cert.validUntil) - brtDay(now),
+      expired: cert.validUntil.getTime() <= now.getTime(),
+      at: cert.validUntil.getTime(),
     }))
     .filter((cert) => cert.days <= CERTIFICATE_WARNING_DAYS)
     // Expired and soonest first.
-    .sort((a, b) => a.days - b.days);
+    .sort((a, b) => a.at - b.at)
+    .map(({ at: _at, ...cert }) => cert);
   const shown = due
     .slice(0, MAX_CERTIFICATE_LINES)
     .map((cert): AttentionItem => ({ kind: 'certificate', ...cert }));
