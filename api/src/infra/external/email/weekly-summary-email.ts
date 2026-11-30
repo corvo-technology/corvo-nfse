@@ -125,9 +125,6 @@ function subjectOf(input: WeeklySummaryEmailInput): string {
     : 'Sua semana na Corvo: semana tranquila';
 }
 
-const cell = (style: string, content: string) =>
-  `<td style="${style}">${content}</td>`;
-
 function sectionTitle(label: string): string {
   return `<tr><td class="muted" style="padding:28px 32px 8px;font-family:${FONT};font-size:12px;line-height:16px;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;color:${MUTED}">${escapeHtml(label)}</td></tr>`;
 }
