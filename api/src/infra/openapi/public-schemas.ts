@@ -266,7 +266,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
       ),
     },
-    [],
+    ['openingDate'],
     { description: 'Empty text means the registry did not say.' },
   ),
   FiscalProfile: obj(

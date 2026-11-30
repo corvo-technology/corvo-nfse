@@ -606,6 +606,16 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         path: `/companies/${id}/accountant-package/sends`,
         status: 200,
       });
+      await call('GET /companies/{id}/mei-limit', {
+        path: `/companies/${id}/mei-limit`,
+        query: { year: 2026 },
+        status: 200,
+      });
+      await call('PUT /companies/{id}/mei-limit/manual-revenue', {
+        path: `/companies/${id}/mei-limit/manual-revenue`,
+        body: { year: 2026, amount: 1500.5 },
+        status: 200,
+      });
     });
 
     it('deletes a company answering { data: null }', async () => {
