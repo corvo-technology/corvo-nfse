@@ -79,7 +79,8 @@ export class MeiLimitController {
         auth.activeTenantId,
         executionEnvironment(auth),
         id,
-        query.year,
+        // The query string arrives as text.
+        query.year === undefined ? undefined : Number(query.year),
       ),
     );
   }

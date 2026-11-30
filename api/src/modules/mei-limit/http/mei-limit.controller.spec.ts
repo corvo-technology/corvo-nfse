@@ -39,6 +39,17 @@ describe('MeiLimitController', () => {
     );
   });
 
+  it('GET reads the year of the query string as a number', async () => {
+    status.mockResolvedValue({ applicable: false, year: 2026 });
+    await controller.get(ID, { year: '2026' as unknown as number }, req);
+    expect(status).toHaveBeenCalledWith(
+      'tenant-1',
+      expect.anything(),
+      ID,
+      2026,
+    );
+  });
+
   it('PUT saves the manual revenue and answers the new figures', async () => {
     setManualRevenue.mockResolvedValue({ applicable: true, year: 2026 });
     const result = await controller.setManualRevenue(
