@@ -31,6 +31,12 @@ function build(
     on?: boolean;
     users?: AuthUser[];
     week?: IssuedRow[];
+    certificates?: Array<{
+      companyId: string;
+      companyName: string;
+      validUntil: Date;
+    }>;
+    names?: Map<string, string>;
     previous?: IssuedRow[];
     rejected?: number;
     manualReview?: number;
@@ -77,8 +83,12 @@ function build(
       .mockResolvedValue([{ name: 'Ana Silva', totalCents: 1_200_000 }]),
     rejectedBetween: jest.fn().mockResolvedValue(options.rejected ?? 0),
     inManualReview: jest.fn().mockResolvedValue(options.manualReview ?? 0),
-    expiringCertificates: jest.fn().mockResolvedValue([]),
-    companyNames: jest.fn().mockResolvedValue(new Map([['c1', 'Acme']])),
+    expiringCertificates: jest
+      .fn()
+      .mockResolvedValue(options.certificates ?? []),
+    companyNames: jest
+      .fn()
+      .mockResolvedValue(options.names ?? new Map([['c1', 'Acme']])),
   };
   const recipients = {
     ownerUsersFor: jest.fn().mockResolvedValue(options.users ?? [owner()]),
@@ -321,5 +331,58 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
       new Date('2026-11-13T19:00:00Z'),
       new Date('2026-11-20T19:00:00Z'),
     );
+  });
+
+  describe('a workspace with hundreds of companies', () => {
+    const many = (n: number) => {
+      const week = Array.from({ length: n }, (_, i) =>
+        issued({
+          companyId: `c${i}`,
+          count: 3,
+          totalCents: 1_000_00 + i * 100,
+        }),
+      );
+      const names = new Map(
+        week.map((row, i) => [
+          row.companyId,
+          `COMERCIO DE PRODUTOS ALIMENTICIOS E DISTRIBUIDORA ${i} LTDA EPP`,
+        ]),
+      );
+      const certificates = week.map((row, i) => ({
+        companyId: row.companyId,
+        companyName: names.get(row.companyId)!,
+        validUntil: new Date(now.getTime() + (i + 1) * 3_600_000),
+      }));
+      return { week, names, certificates };
+    };
+
+    it('stays small, keeps the footer link, and caps companies and certificates', async () => {
+      const f = build({ ...many(300), rejected: 1 });
+      expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+      const [mail] = f.sent();
+      expect(Buffer.byteLength(mail.html)).toBeLessThan(60_000);
+      expect(mail.html).toContain('/unsubscribe?token=');
+      expect(mail.html).toContain('Parar de receber o resumo semanal');
+      // Top 5 companies plus one row for the other 295.
+      expect(mail.html).toContain('+ 295 outras empresas');
+      expect(mail.text).toContain('+ 295 outras empresas: 885 ');
+      // 3 certificate lines plus one "+ 297".
+      expect(mail.text.match(/Certificado A1 de/g)).toHaveLength(3);
+      expect(mail.text).toContain('+ 297 certificados vencendo');
+      // Names are cut.
+      expect(mail.html).not.toContain('PRODUTOS ALIMENTICIOS E DISTRIBUIDORA');
+      expect(mail.html).toContain('…');
+    });
+
+    it('asks the database a bounded number of questions, not one per company', async () => {
+      const f = build(many(300));
+      await f.service.sendWeeklySummary(tenantId, now);
+      expect(f.weekly.issuedBetween).toHaveBeenCalledTimes(2);
+      expect(f.weekly.topCustomers).toHaveBeenCalledTimes(1);
+      expect(f.weekly.rejectedBetween).toHaveBeenCalledTimes(1);
+      expect(f.weekly.inManualReview).toHaveBeenCalledTimes(1);
+      expect(f.weekly.expiringCertificates).toHaveBeenCalledTimes(1);
+      expect(f.weekly.companyNames).toHaveBeenCalledTimes(1);
+    });
   });
 });

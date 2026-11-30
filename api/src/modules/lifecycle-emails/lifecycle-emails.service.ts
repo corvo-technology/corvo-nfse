@@ -42,6 +42,7 @@ import {
   changeBetween,
   creditsItem,
   summarizeIssued,
+  shortName,
   TYPE_LABEL,
   CERTIFICATE_WARNING_DAYS,
   type AttentionItem,
@@ -470,7 +471,7 @@ export class LifecycleEmailsService {
                 total: money(row.totalCents, 2),
               })),
               topCustomers: data.topCustomers.map((row) => ({
-                name: row.name,
+                name: shortName(row.name),
                 total: money(row.totalCents, 2),
               })),
             },
@@ -534,6 +535,11 @@ export class LifecycleEmailsService {
             item.days <= 0
               ? `O certificado A1 de ${item.companyName} venceu`
               : `Certificado A1 de ${item.companyName} vence em ${plural(item.days, 'dia', 'dias')}`,
+          url: this.page('companies'),
+        };
+      case 'certificates-more':
+        return {
+          text: `+ ${plural(item.count, 'certificado vencendo', 'certificados vencendo')}`,
           url: this.page('companies'),
         };
       case 'credits':

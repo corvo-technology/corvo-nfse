@@ -1,4 +1,5 @@
 import {
+  bigNumbers,
   weeklySummaryEmail,
   type WeeklySummaryEmailInput,
 } from './weekly-summary-email';
@@ -125,5 +126,61 @@ describe('weeklySummaryEmail', () => {
     expect(weeklySummaryEmail({ ...full, name: '' }).html).toContain(
       'Sua semana:',
     );
+  });
+});
+
+describe('big numbers and long text', () => {
+  it('short numbers stay on one line at 44px', () => {
+    const html = bigNumbers(47, 'R$ 38.420');
+    expect(html).toContain('font-size:44px');
+    expect(html).not.toContain('<br>');
+  });
+
+  it('big numbers go on two lines at a smaller size, with a phone rule', () => {
+    const html = bigNumbers(12_345, 'R$ 12.345.678');
+    expect(html).toContain('<br>');
+    expect(html).toMatch(/font-size:(34|28)px/);
+    expect(html).toContain('big-long');
+    const mail = weeklySummaryEmail({
+      ...full,
+      stats: { ...full.stats!, count: 12_345, total: 'R$ 12.345.678' },
+    });
+    expect(mail.html).toContain('.big-long { font-size:26px');
+    expect(mail.subject).toBe(
+      'Sua semana na Corvo: 12.345 notas, R$ 12.345.678',
+    );
+  });
+
+  it('the longest values shrink the most', () => {
+    const size = (total: string) =>
+      Number(/font-size:(\d+)px/.exec(bigNumbers(12_345, total))![1]);
+    expect(size('R$ 12.345.678,90')).toBeLessThan(size('R$ 1.234'));
+  });
+
+  it('names can break anywhere, so a long one never widens the table', () => {
+    const mail = weeklySummaryEmail({
+      ...full,
+      stats: {
+        ...full.stats!,
+        topCustomers: [{ name: 'X'.repeat(90), total: 'R$ 1,00' }],
+        byType: [{ label: 'NFS-e', count: 1, total: 'R$ 1,00' }],
+      },
+    });
+    expect(mail.html).toContain('word-break:break-word');
+  });
+
+  it('accents and emoji render as they are', () => {
+    const mail = weeklySummaryEmail({
+      ...full,
+      name: 'José Ângelo',
+      stats: {
+        ...full.stats!,
+        topCustomers: [{ name: 'Padaria Pão & Café 🥐', total: 'R$ 1,00' }],
+      },
+    });
+    expect(mail.html).toContain('José, sua semana:');
+    expect(mail.html).toContain('Padaria Pão &amp; Café 🥐');
+    expect(mail.html).toContain('<meta charset="utf-8">');
+    expect(mail.text).toContain('Padaria Pão & Café 🥐');
   });
 });

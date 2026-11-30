@@ -12,6 +12,21 @@ const CREDITS_LOW_FLOOR = 5;
 /** A forecast further away than this many weeks says nothing useful. */
 const FORECAST_MAX_WEEKS = 8;
 const DAY_MS = 86_400_000;
+/**
+ * Every list in the e-mail is capped, so a workspace with hundreds of companies stays far below
+ * the ~102KB where Gmail clips a message (and hides the footer with the unsubscribe link).
+ * By kind of note: at most 3 rows. Customers: 3 (the repository limit). Attention: at most
+ * 3 certificate lines plus one "+ N" line, and one line each for rejected, manual review, credits.
+ */
+export const MAX_COMPANY_ROWS = 5;
+export const MAX_CERTIFICATE_LINES = 3;
+/** Names come from users and may be long: they are cut before they reach the e-mail. */
+export const MAX_NAME_LENGTH = 32;
+
+export const shortName = (name: string): string =>
+  name.length > MAX_NAME_LENGTH
+    ? `${name.slice(0, MAX_NAME_LENGTH - 1).trimEnd()}…`
+    : name;
 
 export const TYPE_LABEL: Record<DocumentType, string> = {
   nfse: 'NFS-e',
@@ -62,16 +77,30 @@ export function summarizeIssued(
       totalCents: current.totalCents + row.totalCents,
     });
   }
-  const byCompany =
+  const ranked =
     companies.size > 1
       ? [...companies.entries()]
           .map(([companyId, totals]) => ({
             companyId,
-            name: companyNames.get(companyId) ?? 'Empresa',
+            name: shortName(companyNames.get(companyId) ?? 'Empresa'),
             ...totals,
           }))
           .sort((a, b) => b.totalCents - a.totalCents)
       : [];
+  // The top 5 by value, then one row that adds up all the others.
+  const rest = ranked.slice(MAX_COMPANY_ROWS);
+  const byCompany: WeekByCompany[] =
+    rest.length === 0
+      ? ranked
+      : [
+          ...ranked.slice(0, MAX_COMPANY_ROWS),
+          {
+            companyId: 'others',
+            name: `+ ${rest.length} ${rest.length === 1 ? 'outra empresa' : 'outras empresas'}`,
+            count: rest.reduce((sum, row) => sum + row.count, 0),
+            totalCents: rest.reduce((sum, row) => sum + row.totalCents, 0),
+          },
+        ];
   return { count, totalCents, byType, byCompany };
 }
 
@@ -103,6 +132,8 @@ export type AttentionItem =
       /** Days left; 0 or less means it already ended. */
       days: number;
     }
+  /** The certificates past the lines shown: "+ N certificados vencendo". */
+  | { kind: 'certificates-more'; count: number }
   | { kind: 'credits'; remaining: number; weeksLeft: number | null };
 
 /** Certificates ending within 30 days (or already ended), one item per company. */
@@ -110,14 +141,26 @@ export function certificateItems(
   certificates: ExpiringCertificate[],
   now: Date,
 ): AttentionItem[] {
-  return certificates.flatMap((cert): AttentionItem[] => {
-    const days = Math.ceil(
-      (cert.validUntil.getTime() - now.getTime()) / DAY_MS,
-    );
-    return days <= CERTIFICATE_WARNING_DAYS
-      ? [{ kind: 'certificate', companyName: cert.companyName, days }]
-      : [];
-  });
+  const due = certificates
+    .map((cert) => ({
+      companyName: shortName(cert.companyName),
+      days: Math.ceil((cert.validUntil.getTime() - now.getTime()) / DAY_MS),
+    }))
+    .filter((cert) => cert.days <= CERTIFICATE_WARNING_DAYS)
+    // Expired and soonest first.
+    .sort((a, b) => a.days - b.days);
+  const shown = due
+    .slice(0, MAX_CERTIFICATE_LINES)
+    .map((cert): AttentionItem => ({ kind: 'certificate', ...cert }));
+  return due.length > MAX_CERTIFICATE_LINES
+    ? [
+        ...shown,
+        {
+          kind: 'certificates-more',
+          count: due.length - MAX_CERTIFICATE_LINES,
+        },
+      ]
+    : shown;
 }
 
 /**

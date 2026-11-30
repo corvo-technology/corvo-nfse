@@ -57,7 +57,7 @@ export type WeeklySummaryEmailInput = {
 };
 
 const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+  `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
 
 function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? '';
@@ -136,10 +136,29 @@ function dataTable(
   const th = (value: string, align: string) =>
     `<td class="muted line" align="${align}" style="padding:8px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:12px;color:${MUTED}">${escapeHtml(value)}</td>`;
   const td = (value: string, align: string, bold = false) =>
-    `<td class="line ink" align="${align}" style="padding:12px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;color:${INK};${bold ? 'font-weight:600;' : ''}">${escapeHtml(value)}</td>`;
+    `<td class="line ink" align="${align}" style="padding:12px 0;${align === 'left' ? 'width:50%;word-break:break-word;' : 'white-space:nowrap;padding-left:12px;'}border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;color:${INK};${bold ? 'font-weight:600;' : ''}">${escapeHtml(value)}</td>`;
   return `<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
 <tr>${th(head[0], 'left')}${th(head[1], 'right')}${th(head[2], 'right')}</tr>
 ${rows.map(([a, b, c]) => `<tr>${td(a, 'left')}${td(b, 'right')}${td(c, 'right', true)}</tr>`).join('\n')}
+</table></td></tr>`;
+}
+
+/**
+ * Companies: the name (it may be long) and the count share the left cell, the value sits on the
+ * right and never wraps. Two columns instead of three, so a phone keeps room for the name.
+ */
+function companyTable(
+  rows: Array<{ name: string; count: number; total: string }>,
+): string {
+  const cellStyle = `padding:12px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;color:${INK}`;
+  return `<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
+<tr><td class="muted line" style="padding:8px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:12px;color:${MUTED}">Empresa · notas</td><td class="muted line" align="right" style="padding:8px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:12px;color:${MUTED}">Valor</td></tr>
+${rows
+  .map(
+    (r) =>
+      `<tr><td class="line ink" style="${cellStyle};word-break:break-word">${escapeHtml(r.name)}<br><span class="muted" style="font-size:13px;color:${MUTED}">${escapeHtml(plural(r.count, 'nota', 'notas'))}</span></td><td class="line ink" align="right" valign="top" style="${cellStyle};padding-left:12px;white-space:nowrap;font-weight:600">${escapeHtml(r.total)}</td></tr>`,
+  )
+  .join('\n')}
 </table></td></tr>`;
 }
 
@@ -158,6 +177,23 @@ ${items
   )
   .join('\n')}
 </table></td></tr>`;
+}
+
+/**
+ * The headline numbers. Short ones sit on one line at 44px. Long ones (12.345 notas, R$ 12.345.678,90)
+ * go on two lines at a smaller size, and a phone-width rule shrinks them again, so nothing can
+ * run past the card at 360px.
+ */
+export function bigNumbers(count: number, total: string): string {
+  const countText = plural(count, 'nota', 'notas');
+  const longest = Math.max(countText.length, total.length);
+  const together = `${countText} · ${total}`.length <= 22;
+  const size = together ? 44 : longest <= 11 ? 40 : longest <= 14 ? 34 : 28;
+  const style = `padding:4px 32px 0;font-family:${FONT};font-size:${size}px;line-height:${size + 6}px;font-weight:700;letter-spacing:-0.02em;word-break:break-word;color:${INK}`;
+  const body = together
+    ? `${escapeHtml(countText)}<span style="color:${MUTED};font-weight:400"> &middot; </span>${escapeHtml(total)}`
+    : `${escapeHtml(countText)}<br>${escapeHtml(total)}`;
+  return `<tr><td class="ink big${size < 40 ? ' big-long' : ''}" style="${style}">${body}</td></tr>`;
 }
 
 const DARK_CSS = `
@@ -188,7 +224,7 @@ export function weeklySummaryEmail(
 
   const headline = stats
     ? `<tr><td class="ink" style="padding:6px 32px 0;font-family:${FONT};font-size:18px;line-height:26px;color:${INK_2}"><span class="soft">${escapeHtml(greeting)}</span></td></tr>
-<tr><td class="ink" style="padding:4px 32px 0;font-family:${FONT};font-size:44px;line-height:50px;font-weight:700;letter-spacing:-0.02em;color:${INK}">${escapeHtml(plural(stats.count, 'nota', 'notas'))}<span style="color:${MUTED};font-weight:400"> &middot; </span>${escapeHtml(stats.total)}</td></tr>
+${bigNumbers(stats.count, stats.total)}
 ${change ? `<tr><td style="padding:10px 32px 0;font-family:${FONT};font-size:14px;line-height:20px">${change.html}</td></tr>` : ''}`
     : `<tr><td class="ink" style="padding:6px 32px 0;font-family:${FONT};font-size:30px;line-height:38px;font-weight:700;letter-spacing:-0.02em;color:${INK}">${escapeHtml(greeting)}</td></tr>
 <tr><td class="soft" style="padding:10px 32px 0;font-family:${FONT};font-size:17px;line-height:26px;color:${INK_2}">Sua conta está pronta para emitir quando precisar.</td></tr>`;
@@ -199,22 +235,22 @@ ${change ? `<tr><td style="padding:10px 32px 0;font-family:${FONT};font-size:14p
           ? sectionTitle('Por tipo') +
             dataTable(
               ['Tipo', 'Notas', 'Valor'],
-              stats.byType.map((r) => [r.label, String(r.count), r.total]),
+              stats.byType.map((r) => [
+                r.label,
+                r.count.toLocaleString('pt-BR'),
+                r.total,
+              ]),
             )
           : '',
         stats.byCompany.length > 0
-          ? sectionTitle('Por empresa') +
-            dataTable(
-              ['Empresa', 'Notas', 'Valor'],
-              stats.byCompany.map((r) => [r.name, String(r.count), r.total]),
-            )
+          ? sectionTitle('Por empresa') + companyTable(stats.byCompany)
           : '',
         stats.topCustomers.length > 0
           ? sectionTitle('Clientes da semana') +
             `<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${stats.topCustomers
               .map(
                 (c, i) =>
-                  `<tr><td class="line ink" style="padding:12px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;color:${INK}"><span class="muted" style="color:${MUTED}">${i + 1}.</span>&nbsp; ${escapeHtml(c.name)}</td><td class="line ink" align="right" style="padding:12px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;color:${INK}">${escapeHtml(c.total)}</td></tr>`,
+                  `<tr><td class="line ink" style="word-break:break-word;padding:12px 0;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;color:${INK}"><span class="muted" style="color:${MUTED}">${i + 1}.</span>&nbsp; ${escapeHtml(c.name)}</td><td class="line ink" align="right" style="padding:12px 0 12px 12px;white-space:nowrap;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;color:${INK}">${escapeHtml(c.total)}</td></tr>`,
               )
               .join('')}</table></td></tr>`
           : '',
@@ -224,7 +260,7 @@ ${change ? `<tr><td style="padding:10px 32px 0;font-family:${FONT};font-size:14p
   const html = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(subject)}</title>
 <style>${DARK_CSS}
-@media (max-width:620px) { .card { border-radius:0 !important; } }</style></head>
+@media (max-width:620px) { .card { border-radius:0 !important; } .big { font-size:32px !important; line-height:38px !important; } .big-long { font-size:26px !important; line-height:32px !important; } }</style></head>
 <body class="page" style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${PAPER}">${escapeHtml(preheader)}${'&nbsp;&zwnj;'.repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="page" style="background:${PAPER}"><tr><td align="center" style="padding:28px 12px 40px">

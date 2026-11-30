@@ -8,6 +8,7 @@ import {
   certificateItems,
   changeBetween,
   creditsItem,
+  shortName,
   summarizeIssued,
   weeklyVersion,
 } from './weekly-summary.model';
@@ -102,8 +103,8 @@ describe('attention items', () => {
       now,
     );
     expect(items).toEqual([
-      { kind: 'certificate', companyName: 'Acme', days: 12 },
       expect.objectContaining({ companyName: 'Velha', days: -3 }),
+      { kind: 'certificate', companyName: 'Acme', days: 12 },
     ]);
   });
 
@@ -179,5 +180,58 @@ describe('mergeCustomers', () => {
       { name: 'Ana', totalCents: 700 },
       { name: 'Beta', totalCents: 500 },
     ]);
+  });
+});
+
+describe('caps', () => {
+  it('companies: top 5 by value, then one row adding up the rest', () => {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      row({ companyId: `c${i}`, count: 2, totalCents: (i + 1) * 1_000 }),
+    );
+    const result = summarizeIssued(rows, new Map());
+    expect(result.byCompany).toHaveLength(6);
+    expect(result.byCompany[0].totalCents).toBe(12_000);
+    expect(result.byCompany[5]).toEqual({
+      companyId: 'others',
+      name: '+ 7 outras empresas',
+      count: 14,
+      totalCents: 28_000,
+    });
+  });
+
+  it('exactly 5 or 6 companies: no "others" row for one company, which fits on its own line', () => {
+    const rows = (n: number) =>
+      Array.from({ length: n }, (_, i) => row({ companyId: `c${i}` }));
+    expect(summarizeIssued(rows(5), new Map()).byCompany).toHaveLength(5);
+    expect(summarizeIssued(rows(6), new Map()).byCompany[5].name).toBe(
+      '+ 1 outra empresa',
+    );
+  });
+
+  it('certificates: 3 lines, expired and soonest first, then "+ N"', () => {
+    const now = new Date('2026-11-27T19:00:00Z');
+    const certs = [20, 5, -2, 12, 28, 1].map((days, i) => ({
+      companyId: `c${i}`,
+      companyName: `Empresa ${days}`,
+      validUntil: new Date(now.getTime() + days * 86_400_000 - 1000),
+    }));
+    const items = certificateItems(certs, now);
+    expect(items).toHaveLength(4);
+    expect(items.slice(0, 3).map((i) => i.kind)).toEqual([
+      'certificate',
+      'certificate',
+      'certificate',
+    ]);
+    expect(items[0]).toMatchObject({ companyName: 'Empresa -2' });
+    expect(items[3]).toEqual({ kind: 'certificates-more', count: 3 });
+  });
+
+  it('long names are cut to 32 characters with an ellipsis', () => {
+    const name =
+      'COMERCIO DE PRODUTOS ALIMENTICIOS E DISTRIBUIDORA XYZ LTDA EPP';
+    expect(shortName(name)).toHaveLength(32);
+    expect(shortName(name).endsWith('…')).toBe(true);
+    expect(shortName('Padaria Estrela')).toBe('Padaria Estrela');
+    expect(shortName('Café São João 🥐')).toBe('Café São João 🥐');
   });
 });
