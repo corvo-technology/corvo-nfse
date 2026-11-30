@@ -84,7 +84,8 @@ describePostgres('invoice externalId indexes', () => {
   });
 
   it('down then up again: the indexes go and come back', async () => {
-    // The newest one is the manual review warnings table; the indexes come right before it.
+    // Newest first: the weekly summary, the manual review warnings table; the indexes come right before them.
+    await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
     expect(await indexes('nfse_invoices')).not.toContain(
