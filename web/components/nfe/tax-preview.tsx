@@ -8,6 +8,8 @@ import { calculateNfeTaxes, type NfeItemInput, type NfeKind, type TaxPreview, ty
 import { ApiError } from "@/lib/api";
 import { apiErrorMessage, errorCodeKey } from "@/lib/api-errors";
 import { useAuth } from "@/lib/auth";
+import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
+import { isMeiWarningCode } from "@/lib/mei-limit";
 
 const posthogConfigured = Boolean(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST);
 
@@ -115,6 +117,8 @@ function Result({ te, data, items, money, percent }: { te: ReturnType<typeof use
     const key = code ? errorCodeKey(code) : "";
     return key && te.has(key) ? te(key) : message || code;
   };
+  // The MEI limit notice has its own block above: it is never listed twice.
+  const generalWarnings = data.warnings.filter((warning) => !isMeiWarningCode(warningParts(warning).code));
   return (
     <div className="flex flex-col gap-4">
       {data.items.map((item, index) => {
@@ -136,7 +140,7 @@ function Result({ te, data, items, money, percent }: { te: ReturnType<typeof use
               <p className="text-text-2">{t("credit", { csosn: item.icmsSn.csosn })}: <strong className="font-mono">{money(credit)}</strong>{num(item.icmsSn.pCredSN) !== null && <span className="text-text-3"> ({t("creditRate", { rate: num(item.icmsSn.pCredSN) ?? 0 })})</span>}</p>
             )}
             {ibs.length > 0 && <p className="text-[12.5px] text-text-3">{t("ibsCbs")}: {ibs.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
-            {item.warnings.filter((warning) => !(approx === null && warningParts(warning).code === "IBPT_TABLE_UNAVAILABLE")).map((warning, i) => <p key={`${warningParts(warning).code}-${i}`} role="note" className="text-[12.5px] text-warn">{warningText(warning)}</p>)}
+            {item.warnings.filter((warning) => !isMeiWarningCode(warningParts(warning).code)).filter((warning) => !(approx === null && warningParts(warning).code === "IBPT_TABLE_UNAVAILABLE")).map((warning, i) => <p key={`${warningParts(warning).code}-${i}`} role="note" className="text-[12.5px] text-warn">{warningText(warning)}</p>)}
           </section>
         );
       })}
@@ -147,10 +151,11 @@ function Result({ te, data, items, money, percent }: { te: ReturnType<typeof use
         {totalCredit !== null && totalCredit > 0 && <p>{t("totalCredit")}: <span className="font-mono">{money(totalCredit)}</span></p>}
         {totalIbs.length > 0 && <p className="text-[12.5px] text-text-3">{t("ibsCbs")}: {totalIbs.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
       </div>
-      {data.warnings.length > 0 && (
+      <MeiLimitNotice warnings={data.warnings} />
+      {generalWarnings.length > 0 && (
         <div role="note" className="banner banner-warn flex flex-col gap-1">
           <p className="font-medium">{t("warnings")}</p>
-          {data.warnings.map((warning, i) => <p key={`${warningParts(warning).code}-${i}`}>{warningText(warning)}</p>)}
+          {generalWarnings.map((warning, i) => <p key={`${warningParts(warning).code}-${i}`}>{warningText(warning)}</p>)}
         </div>
       )}
     </div>

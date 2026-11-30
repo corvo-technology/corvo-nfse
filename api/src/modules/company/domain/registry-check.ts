@@ -6,6 +6,8 @@ export interface RegistryInfo {
   optanteMei: boolean | null;
   /** 7-digit IBGE code of the address registered in the CNPJ. */
   municipalityCode: string | null;
+  /** Date the CNPJ opened (YYYY-MM-DD), or null when the registry does not send it. */
+  openingDate: string | null;
 }
 
 /** Registration data of a CNPJ, in a neutral shape any form can use to pre-fill itself. Empty text means unknown. */
@@ -23,6 +25,8 @@ export interface CnpjProfile {
   };
   /** 7-digit IBGE code of the registered address, or null when unknown. */
   municipalityCode: string | null;
+  /** Date the CNPJ opened (YYYY-MM-DD), or null when unknown. */
+  openingDate: string | null;
   simples: boolean | null;
   mei: boolean | null;
   /** False when the registry says the CNPJ is not active (suspended, unfit, closed). */

@@ -116,6 +116,8 @@ const DELIVERY_PARAMS: Schema[] = [
  * the search by externalId. Used by the route table of docs/openapi/README.md.
  */
 export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
+  'GET /companies/{id}/mei-limit',
+  'PUT /companies/{id}/mei-limit/manual-revenue',
   'GET /companies/{id}/nfe-settings',
   'GET /invoices/external/{externalId}',
   'GET /invoices/inutilizations',
@@ -678,6 +680,20 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 200: data(ref('DpsSequence')) },
     errors: [422],
     bodyOptional: true,
+  },
+  'GET /companies/{id}/mei-limit': {
+    id: 'meiLimit_get',
+    tag: 'Companies',
+    description:
+      'How much of the yearly MEI revenue limit (R$ 81.000, `MEI_ANNUAL_LIMIT`) the company used in `year` (the current year by default; calendar year in America/Sao_Paulo, by the emission date, live environment only). Only for a company whose current fiscal profile is `MEI`: any other answers `applicable: false`. In the year the company opened the limit is proportional (R$ 6.750 per month, the opening month counting in full; the full limit when `openingDate` is unknown). The revenue is `corvo` (NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled) + `portal` (NFS-e issued outside Corvo that the national portal shows, not cancelled) + `manual` (what you typed with `PUT /companies/{id}/mei-limit/manual-revenue`). NF-e and NFC-e issued outside Corvo only count if typed in: the SEFAZ has no way to list them. Up to 20% above the limit the MEI pays tax on the excess and becomes ME the next year; above that the exclusion is retroactive to January. A note that would pass the limit gets the warning `MEI_LIMIT_EXCEEDED` or `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of `POST /invoices/calculate`, `POST /invoices/validate` and `POST /invoices`; the note is issued anyway.',
+    ok: { 200: data(ref('MeiLimit')) },
+  },
+  'PUT /companies/{id}/mei-limit/manual-revenue': {
+    id: 'meiLimit_setManualRevenue',
+    tag: 'Companies',
+    description:
+      'Sets what the company billed outside Corvo in `year` (sales without a note, NF-e of other systems). It replaces the previous value (0 clears it) and answers like `GET /companies/{id}/mei-limit`.',
+    ok: { 200: data(ref('MeiLimit')) },
   },
   'GET /companies/{id}/fiscal-profile': {
     id: 'fiscalProfiles_list',

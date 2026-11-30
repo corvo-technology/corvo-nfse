@@ -2,6 +2,7 @@ import type { InvoiceOriginKind } from "@/lib/invoice-origin";
 import type { ProductFavorite, ProductFavoriteInput, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
+import type { MeiLimit } from "./mei-limit";
 export type { ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery, WebhookEvent, DeliveryStats } from "./types";
 
 // Dashboard credentials are always the browser's HttpOnly cookie.
@@ -197,6 +198,9 @@ export const companies = {
   updateServiceTaxProfile: async (id: string, serviceId: string, input: Partial<ServiceTaxProfileInput>) => unwrap(await request<Envelope<CompanyServiceTaxProfile>>(`/companies/${idPath(id)}/service-tax-profiles/${idPath(serviceId)}`, json(input, "PATCH"))),
   approveServiceTaxProfile: async (id: string, serviceId: string) => unwrap(await request<Envelope<CompanyServiceTaxProfile>>(`/companies/${idPath(id)}/service-tax-profiles/${idPath(serviceId)}/approve`, json({}))),
 
+  /** The MEI annual limit; `applicable: false` for a company that is not MEI. */
+  meiLimit: async (id: string, year?: number, signal?: AbortSignal) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit${query(year ? { year } : {})}`, { signal })),
+  setMeiManualRevenue: async (id: string, year: number, amount: number) => unwrap(await request<Envelope<MeiLimit>>(`/companies/${idPath(id)}/mei-limit/manual-revenue`, json({ year, amount }, "PUT"))),
   dpsSequence: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, { signal })),
   checkDpsNumbering: async (id: string) => unwrap(await request<Envelope<DpsNumberingCheck>>(`/companies/${idPath(id)}/dps-sequence/check`, json({}))),
   confirmDpsNumbering: async (id: string, lastNumber?: number) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence/confirm`, json(lastNumber === undefined ? {} : { lastNumber }))),

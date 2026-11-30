@@ -11,6 +11,7 @@ import {
 import { InvoiceOrmEntity } from '@/modules/invoice/infra/invoice.orm-entity';
 import { CertificateOrmEntity } from '@/modules/certificate/infra/certificate.orm-entity';
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
+import { CompanyFiscalProfileOrmEntity } from '@/modules/company/infra/company-fiscal-profile.orm-entity';
 import { WebhookDeliveryOrmEntity } from '@/modules/webhooks-config/infra/webhook-delivery.orm-entity';
 import { AccountAuditEventOrmEntity } from '@/modules/account-audit/infra/account-audit-event.orm-entity';
 import { NfeDocumentOrmEntity } from '@/modules/nfe/infra/nfe-document.orm-entity';
@@ -29,6 +30,7 @@ export type TenantWork =
   | 'import-emitting'
   | 'certificate-expiry'
   | 'portal-sync'
+  | 'mei-limit'
   | 'webhook-delivery'
   | 'plan-expiry'
   | 'billing-reconciliation'
@@ -160,6 +162,20 @@ export class TenantWorkDiscovery {
           .where(
             "work.status = 'active' AND work.deleted_at IS NULL AND work.valid_until > :now AND company.deleted_at IS NULL",
             { now },
+          );
+      } else if (kind === 'mei-limit') {
+        // Workspaces with a live company whose current fiscal profile is MEI.
+        owner = 'company.tenant_id';
+        query = this.database
+          .getRepository(CompanyFiscalProfileOrmEntity)
+          .createQueryBuilder('work')
+          .innerJoin(
+            CompanyOrmEntity,
+            'company',
+            'company.id = work.company_id',
+          )
+          .where(
+            "work.valid_until IS NULL AND work.tax_regime = 'MEI' AND company.environment = 'live' AND company.deleted_at IS NULL",
           );
       } else if (kind === 'webhook-delivery') {
         query = this.database

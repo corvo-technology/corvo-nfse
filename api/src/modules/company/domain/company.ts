@@ -42,6 +42,8 @@ export interface CompanyProps {
   simplesRate?: string;
   /** Simples Nacional only: effective ISS rate (%) of the bracket, used to withhold ISS. */
   simplesIssRate?: string;
+  /** Date the CNPJ opened (YYYY-MM-DD). The MEI limit of that year is proportional to the months open. */
+  openingDate?: string;
   fiscalSchemaVersion: string;
   environment: CompanyEnvironment;
   status: CompanyStatus;
@@ -76,6 +78,8 @@ export type CreateCompanyInput = {
   specialRegime?: string;
   simplesRate?: string;
   simplesIssRate?: string;
+  /** YYYY-MM-DD. */
+  openingDate?: string;
   address?: {
     street?: string;
     number?: string;
@@ -102,6 +106,8 @@ export type UpdateCompanyInput = {
   simplesRate?: string;
   /** Null removes it. */
   simplesIssRate?: string | null;
+  /** YYYY-MM-DD; null removes it. */
+  openingDate?: string | null;
   address?: {
     street?: string;
     number?: string;
@@ -149,6 +155,7 @@ export class Company {
       addressZip: input.address?.zip?.trim(),
       simplesRate: input.simplesRate?.trim(),
       simplesIssRate: input.simplesIssRate?.trim(),
+      openingDate: input.openingDate?.trim() || undefined,
       fiscalSchemaVersion: 'v2_02',
       environment: input.environment ?? 'test',
       status: 'pending_setup',
@@ -236,6 +243,10 @@ export class Company {
 
   get simplesIssRate(): string | undefined {
     return this.props.simplesIssRate;
+  }
+
+  get openingDate(): string | undefined {
+    return this.props.openingDate;
   }
 
   get fiscalSchemaVersion(): string {
@@ -362,6 +373,8 @@ export class Company {
       this.props.simplesRate = input.simplesRate.trim();
     if (input.simplesIssRate !== undefined)
       this.props.simplesIssRate = input.simplesIssRate?.trim();
+    if (input.openingDate !== undefined)
+      this.props.openingDate = input.openingDate?.trim() || undefined;
     if (input.address !== undefined) {
       if (input.address === null) {
         // Clear all address fields

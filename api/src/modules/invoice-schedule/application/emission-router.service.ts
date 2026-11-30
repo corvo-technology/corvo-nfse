@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthContext } from '@/modules/auth/auth-context';
+import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
+import type { MeiWarning } from '@/modules/mei-limit/domain/mei-limit';
 import { InvoiceService } from '@/modules/invoice/application/invoice.service';
 import type { Invoice } from '@/modules/invoice/domain/invoice';
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
@@ -10,7 +13,8 @@ import {
 import { ScheduleService } from './schedule.service';
 
 export type EmissionResult =
-  | { kind: 'invoice'; invoice: Invoice }
+  /** `warnings`: the MEI limit would be passed with this note (it is issued anyway). */
+  | { kind: 'invoice'; invoice: Invoice; warnings?: MeiWarning[] }
   | { kind: 'schedule'; schedule: InvoiceSchedule };
 
 /**
@@ -22,6 +26,7 @@ export class EmissionRouterService {
   constructor(
     private readonly invoices: InvoiceService,
     private readonly schedules: ScheduleService,
+    private readonly meiLimit: MeiLimitService,
   ) {}
 
   /** `type: "nfe"` with SCHEDULE or RECURRING: a schedule that issues an NF-e on each run. */
@@ -64,14 +69,26 @@ export class EmissionRouterService {
         'not_allowed',
         'options.recurrence is only allowed when options.type is RECURRING',
       );
+    const invoice = await this.invoices.emit(
+      dto,
+      tenantId,
+      authContext,
+      idempotencyKey,
+    );
+    // A note that is not queued anymore (a repeated request) is already counted or settled.
+    const warnings =
+      invoice.status === 'queued'
+        ? await this.meiLimit.warningsFor(
+            tenantId,
+            executionEnvironment(authContext),
+            invoice.companyId,
+            invoice.amount,
+          )
+        : [];
     return {
       kind: 'invoice',
-      invoice: await this.invoices.emit(
-        dto,
-        tenantId,
-        authContext,
-        idempotencyKey,
-      ),
+      invoice,
+      ...(warnings.length > 0 && { warnings }),
     };
   }
 }

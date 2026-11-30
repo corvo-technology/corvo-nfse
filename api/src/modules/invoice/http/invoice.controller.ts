@@ -230,9 +230,12 @@ export class InvoiceController {
       idempotencyKey,
     );
     // SCHEDULE and RECURRING issue nothing yet: the answer is the schedule, not an invoice.
-    return emitted.kind === 'invoice'
-      ? emitted.invoice
-      : data(toScheduleResponse(emitted.schedule));
+    if (emitted.kind !== 'invoice')
+      return data(toScheduleResponse(emitted.schedule));
+    // The MEI limit warning rides along; the note is issued all the same.
+    return emitted.warnings?.length
+      ? { ...emitted.invoice.toJSON(), warnings: emitted.warnings }
+      : emitted.invoice;
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

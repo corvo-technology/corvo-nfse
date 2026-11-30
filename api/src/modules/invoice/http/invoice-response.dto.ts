@@ -301,6 +301,24 @@ export class InvoiceResponseDto {
   })
   portalFlag?: 'taker_rejected' | 'blocked' | null;
 
+  @ApiPropertyOptional({
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        code: {
+          type: 'string',
+          enum: ['MEI_LIMIT_EXCEEDED', 'MEI_LIMIT_TOLERANCE_EXCEEDED'],
+        },
+        message: { type: 'string' },
+      },
+      required: ['code', 'message'],
+    },
+    description:
+      'Only on the answer that issues the note, when it passes the yearly MEI limit. The note is issued all the same.',
+  })
+  warnings?: { code: string; message: string }[];
+
   @ApiProperty(ISO)
   createdAt!: Date;
 

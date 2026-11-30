@@ -118,6 +118,8 @@ Where each part lives:
 | `fiscalProfiles_approve` | POST | `/companies/{id}/fiscal-profile/{profileId}/approve` | 0.2.0 | Approve a fiscal profile of the company |
 | `fiscalProfiles_list` | GET | `/companies/{id}/fiscal-profile` | 0.2.0 | List the fiscal profile history of the company |
 | `fiscalProfiles_upsert` | PUT | `/companies/{id}/fiscal-profile` | 0.2.0 | Create a fiscal profile validity period (idempotent for an identical desired state) |
+| `meiLimit_get` | GET | `/companies/{id}/mei-limit` | 0.4.0 | Yearly revenue limit of a MEI company |
+| `meiLimit_setManualRevenue` | PUT | `/companies/{id}/mei-limit/manual-revenue` | 0.4.0 | Set the revenue billed outside Corvo in a year |
 | `serviceTaxProfiles_approve` | POST | `/companies/{id}/service-tax-profiles/{serviceId}/approve` | 0.2.0 | Approve the saved service tax classification for this company |
 | `serviceTaxProfiles_create` | POST | `/companies/{id}/service-tax-profiles` | 0.2.0 | Create a service tax profile in the company catalog |
 | `serviceTaxProfiles_delete` | DELETE | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Delete an expired, not yet approved service tax profile |

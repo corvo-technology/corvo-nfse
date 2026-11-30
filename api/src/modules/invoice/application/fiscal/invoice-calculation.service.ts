@@ -1,6 +1,7 @@
 import { recordCalculate } from './fiscal.metrics';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { MeiLimitService } from '@/modules/mei-limit/application/mei-limit.service';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { CreateInvoiceDto } from '../../http/invoice.dto';
 import type { FiscalError } from '../../domain/fiscal/fiscal-error';
@@ -19,6 +20,7 @@ export class InvoiceCalculationService {
   constructor(
     private readonly intake: InvoiceIntakeService,
     private readonly engine: FiscalEngineService,
+    private readonly meiLimit: MeiLimitService,
   ) {}
 
   async calculate(
@@ -49,15 +51,25 @@ export class InvoiceCalculationService {
         return { httpError: partial.error };
       const calculated = toCalculationResponse(partial);
       status = calculated.status;
-      // Non blocking findings of the intake (for example a stale Simples rate).
+      // Non blocking findings of the intake (for example a stale Simples rate), and the MEI yearly
+      // limit when this note would pass it.
+      const findings = [
+        ...prepared.warnings,
+        ...(await this.meiLimit.warningsFor(
+          tenantId,
+          environment,
+          prepared.company.id,
+          prepared.normalized.amount,
+        )),
+      ];
       const response =
-        prepared.warnings.length === 0
+        findings.length === 0
           ? calculated
           : {
               ...calculated,
               warnings: [
                 ...calculated.warnings,
-                ...prepared.warnings.map(({ code, message }) => ({
+                ...findings.map(({ code, message }) => ({
                   code,
                   message,
                   step: 'Intake',

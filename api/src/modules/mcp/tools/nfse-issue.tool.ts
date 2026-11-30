@@ -323,7 +323,13 @@ export function toCreateInvoiceDto(params: NfseIssueInput): CreateInvoiceDto {
 }
 
 export type NfseIssueResult =
-  | { invoice_id: string; access_key: string; status: string }
+  | {
+      invoice_id: string;
+      access_key: string;
+      status: string;
+      /** MEI yearly limit would be passed with this note; it is issued anyway. */
+      warnings?: { code: string; message: string }[];
+    }
   | {
       schedule_id: string;
       kind: string;
@@ -409,6 +415,7 @@ export function createNfseIssueHandler(
       invoice_id: emitted.invoice.id,
       access_key: emitted.invoice.accessKey ?? '',
       status: emitted.invoice.status,
+      ...(emitted.warnings?.length && { warnings: emitted.warnings }),
     };
   };
 }

@@ -13,6 +13,7 @@ import { issueErrors, paidPreview, PAYMENT_MEANS, toMoneyText, totalsPreview, ty
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
 import { useTaxCalculation } from "@/components/nfe/tax-preview";
 import { NfeSummary } from "@/components/nfe/nfe-summary";
 import { NfeItemsEditor } from "@/components/nfe/nfe-items-editor";
@@ -49,6 +50,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [validateWarnings, setValidateWarnings] = useState<{ code: string; message: string }[]>([]);
   const [busy, setBusy] = useState<"validate" | "submit" | null>(null);
   const inFlight = useRef(false);
   const key = useRef<{ body: string; value: string } | null>(null);
@@ -93,7 +95,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
 
   async function run(kind: "validate" | "submit") {
     if (inFlight.current) return;
-    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null);
+    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
     try {
       const missing = deliveryProblems(form);
       if (Object.keys(missing).length > 0) {
@@ -105,6 +107,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
       if (kind === "validate") {
         const result = await validateNfce(input);
         setPreview(result.accessKeyPreview);
+        setValidateWarnings(result.warnings ?? []);
         return;
       }
       const body = JSON.stringify(input);
@@ -133,6 +136,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
       {fiscalEnvironment === "live" && !productionLocked && <p role="note" className="banner">{t("tip")}</p>}
       {banner && <p role="alert" className="banner banner-danger">{banner}</p>}
       {preview && <p role="status" className="banner banner-ok">{tf("validOk", { key: preview })}</p>}
+      <MeiLimitNotice warnings={validateWarnings} />
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-2">
         <Field label={tf("company")} error={err("companyId")} required>

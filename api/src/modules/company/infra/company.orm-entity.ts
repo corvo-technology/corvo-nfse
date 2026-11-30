@@ -143,6 +143,9 @@ export class CompanyOrmEntity {
   })
   simplesIssRate?: string | null;
 
+  @Column({ name: 'opening_date', type: 'date', nullable: true })
+  openingDate?: string | null;
+
   @Column({
     name: 'fiscal_schema_version',
     type: 'varchar',

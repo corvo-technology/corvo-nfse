@@ -509,6 +509,72 @@ export function companyToolsBlocks(locale: DocsLocale): DocBlock[] {
   "createdAt": "2026-11-01T12:00:00.000Z"
 } ] }`,
     }),
+    {
+      kind: "heading",
+      level: 2,
+      body: t("MEI annual limit", "Teto anual do MEI"),
+    },
+    {
+      kind: "text",
+      body: t(
+        "A MEI company can see how much of the yearly limit (R$ 81,000; proportional in the year the company opened) is used. Revenue is the sum of the NFS-e issued by Corvo, the NFS-e from the national portal issued elsewhere, and an amount you inform for what was issued outside Corvo (NF-e and NFC-e issued elsewhere only count if you inform them). Up to 20% over the limit (R$ 97,200) the company pays tax on the excess and becomes ME the next year; above that it is excluded from MEI retroactively to January. The limit only warns: it never blocks an emission. Set `openingDate` (`YYYY-MM-DD`) on the company, with `POST` or `PATCH /v1/companies`, to get the proportional limit in the first year.",
+        "Uma empresa MEI vê quanto do limite do ano (R$ 81.000; proporcional no ano de abertura) já foi usado. O faturamento soma as NFS-e emitidas pela Corvo, as NFS-e do portal nacional emitidas em outro lugar e o valor que você informa do que foi emitido fora da Corvo (NF-e e NFC-e emitidas em outro sistema só contam se você informar). Até 20% acima do limite (R$ 97.200) a empresa paga imposto sobre o excesso e vira ME no ano seguinte; acima disso é desenquadrada do MEI desde janeiro. O limite só avisa: nunca bloqueia uma emissão. Informe `openingDate` (`YYYY-MM-DD`) na empresa, com `POST` ou `PATCH /v1/companies`, para ter o limite proporcional no primeiro ano.",
+      ),
+    },
+    endpoint({
+      method: "GET",
+      path: "/v1/companies/:companyId/mei-limit",
+      scopes: FULL,
+      success: "200 OK",
+      summary: t(
+        "The MEI limit of a year (`year`, default the current one). For a company that is not MEI the answer is `{ applicable: false, year }`. Values are numbers in reais; `percentUsed` is relative to `limit` and can pass 100. `status` is `ok`, `near` (80% or more), `exceeded` (over 100%) or `tolerance_exceeded` (over 120%). Needs `nfse.companies.view`.",
+        "O limite do MEI de um ano (`year`, por padrão o atual). Para uma empresa que não é MEI a resposta é `{ applicable: false, year }`. Os valores são números em reais; `percentUsed` é relativo a `limit` e pode passar de 100. `status` é `ok`, `near` (80% ou mais), `exceeded` (acima de 100%) ou `tolerance_exceeded` (acima de 120%). Exige `nfse.companies.view`.",
+      ),
+      params: {
+        rows: [
+          row("year", "integer", false, t("Calendar year, such as `2026`.", "Ano civil, como `2026`.")),
+        ],
+      },
+      label: "200 OK",
+      json: `{ "data": {
+  "applicable": true,
+  "year": 2026,
+  "limit": 81000,
+  "toleranceLimit": 97200,
+  "proportional": false,
+  "openingDate": "2020-03-10",
+  "revenue": { "total": 30375, "corvo": 25000, "portal": 3375, "manual": 2000 },
+  "remaining": 50625,
+  "percentUsed": 37.5,
+  "status": "ok"
+} }`,
+    }),
+    endpoint({
+      method: "PUT",
+      path: "/v1/companies/:companyId/mei-limit/manual-revenue",
+      scopes: FULL,
+      success: "200 OK",
+      summary: t(
+        "Sets what the company invoiced outside Corvo in a year (NF-e and NFC-e from other systems, for example). Answers like the `GET`. Needs `nfse.companies.manage`.",
+        "Define o que a empresa faturou fora da Corvo em um ano (NF-e e NFC-e de outros sistemas, por exemplo). Responde como o `GET`. Exige `nfse.companies.manage`.",
+      ),
+      body: { year: 2026, amount: 2000 },
+      params: {
+        rows: [
+          row("year", "integer", true, t("Calendar year.", "Ano civil.")),
+          row("amount", "number", true, t("Amount in reais, zero or more, with up to 2 decimals.", "Valor em reais, zero ou mais, com até 2 casas decimais.")),
+        ],
+      },
+      label: "200 OK",
+      json: `{ "data": { "applicable": true, "year": 2026, "limit": 81000, "toleranceLimit": 97200, "proportional": false, "openingDate": null, "revenue": { "total": 2000, "corvo": 0, "portal": 0, "manual": 2000 }, "remaining": 79000, "percentUsed": 2.47, "status": "ok" } }`,
+    }),
+    {
+      kind: "text",
+      body: t(
+        "**MEI warnings.** When a note would pass the limit, `POST /v1/invoices/calculate` (NFS-e, NF-e and NFC-e) lists a warning `MEI_LIMIT_EXCEEDED` (over the limit, within the 20% tolerance) or `MEI_LIMIT_TOLERANCE_EXCEEDED` (over the tolerance) in `warnings`. `POST /v1/invoices/validate` (NF-e and NFC-e) and `POST /v1/invoices` may carry the same `warnings`. They only inform: the emission is never blocked.",
+        "**Avisos do MEI.** Quando uma nota passaria do limite, `POST /v1/invoices/calculate` (NFS-e, NF-e e NFC-e) traz em `warnings` o aviso `MEI_LIMIT_EXCEEDED` (acima do limite, dentro da tolerância de 20%) ou `MEI_LIMIT_TOLERANCE_EXCEEDED` (acima da tolerância). `POST /v1/invoices/validate` (NF-e e NFC-e) e `POST /v1/invoices` podem trazer os mesmos `warnings`. Eles só informam: a emissão nunca é bloqueada.",
+      ),
+    },
   ];
 }
 

@@ -25,6 +25,11 @@ const EFFECTS: Partial<Record<TipoEvento, PortalEventEffect>> = {
   [TipoEvento.DesbloqueioPorOficio]: { kind: 'clear', flag: 'blocked' },
 };
 
+/** The event types that cancel a note: what the MEI limit takes back from the year revenue. */
+export const CANCEL_EVENT_TYPES: readonly string[] = Object.entries(EFFECTS)
+  .filter(([, effect]) => effect?.kind === 'cancel')
+  .map(([type]) => type);
+
 /** The effect of a portal event type; any type Corvo does not act on is only stored. */
 export function effectOf(eventType: string): PortalEventEffect {
   return EFFECTS[eventType as TipoEvento] ?? { kind: 'ignore' };

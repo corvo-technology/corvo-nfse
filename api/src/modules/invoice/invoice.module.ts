@@ -1,3 +1,4 @@
+import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { SPLIT_QUEUE_NAMES } from '@/infra/redis/queue-routing';
 import { InvoiceCalculationService } from './application/fiscal/invoice-calculation.service';
@@ -125,6 +126,7 @@ const ACCOUNTANT_PACKAGE = {
 
 @Module({
   imports: [
+    MeiLimitModule,
     forwardRef(() => InvoiceScheduleModule),
     PortalReachabilityReadModule,
     BillingUsageModule,
