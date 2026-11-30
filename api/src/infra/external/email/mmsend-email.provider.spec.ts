@@ -46,6 +46,35 @@ describe('MillionSendEmailProvider', () => {
     expect(result.id).toBe('email_123');
   });
 
+  it('sends from a whole From header of its own, with reply-to and custom headers', async () => {
+    const provider = new MillionSendEmailProvider(
+      mockConfig as unknown as ConfigService,
+    );
+    await provider.send({
+      to: ['user@example.com'],
+      subject: 'Test',
+      html: '<p>Hello</p>',
+      from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+      fromName: 'Ignored',
+      replyTo: 'pedro@corvo.tech',
+      headers: {
+        'List-Unsubscribe': '<https://x.test/u>',
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    });
+    expect(mockEmailsSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+        replyTo: 'pedro@corvo.tech',
+        headers: {
+          'List-Unsubscribe': '<https://x.test/u>',
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+      }),
+      undefined,
+    );
+  });
+
   it('sends with the company name as sender and keeps the Corvo address', async () => {
     const provider = new MillionSendEmailProvider(
       mockConfig as unknown as ConfigService,

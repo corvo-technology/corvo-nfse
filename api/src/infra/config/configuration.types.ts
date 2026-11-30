@@ -177,6 +177,7 @@ export type LifecycleEmailsConfig = {
   creditsForecast: boolean;
   pendingPayment: boolean;
   rejectionHelp: boolean;
+  weeklySummary: boolean;
 };
 
 export type PaymentsConfig = {

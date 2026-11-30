@@ -60,6 +60,7 @@ const publicPaths = new Set([
   "/app",
   "/mcp/authorize",
   "/accept-invite",
+  "/unsubscribe",
   "/docs",
   "/api-docs",
   "/brand",

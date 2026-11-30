@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import type { BillingPlan } from "@/lib/types";
 import { PaymentsCard } from "@/components/settings/payments-card";
 import { NameForm } from "@/components/profile/name-form";
+import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
@@ -83,6 +84,7 @@ export default function SettingsPage() {
           <p className="text-[13px] text-text-3">{tp("subtitle", { email: profile?.email ?? "" })}</p>
         </div>
         <NameForm key={profile?.name ?? ""} initial={profile?.name ?? ""} submitLabel={tp("save")} />
+        {billingEnabled && <WeeklySummaryToggle key={String(profile?.weeklySummary)} initial={profile?.weeklySummary !== false} />}
       </section>
 
       {billingEnabled && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}

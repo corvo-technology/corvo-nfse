@@ -18,6 +18,10 @@ export type SendEmailInput = {
   fromName?: string;
   /** Where the reader's reply goes. */
   replyTo?: string;
+  /** A whole From header (`Name <address>`), for a sender other than EMAIL_FROM. Wins over `fromName`. */
+  from?: string;
+  /** Extra message headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
 };
 
 export type SendEmailOutput = {
@@ -59,10 +63,15 @@ export class MillionSendEmailProvider {
 
     const result = await this.client.emails.send(
       {
-        from: input.fromName
-          ? formatFromHeader(input.fromName, this.fromAddress)
-          : this.from,
+        from:
+          input.from ??
+          (input.fromName
+            ? formatFromHeader(input.fromName, this.fromAddress)
+            : this.from),
         ...(input.replyTo ? { replyTo: input.replyTo } : {}),
+        ...(input.headers && Object.keys(input.headers).length > 0
+          ? { headers: input.headers }
+          : {}),
         to: input.to,
         subject: input.subject,
         html: input.html,

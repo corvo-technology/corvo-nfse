@@ -37,15 +37,18 @@ export class EmailProcessor extends WorkerHost {
 
     try {
       const message: Pick<RenderedEmail, 'subject' | 'html'> &
-        Partial<Pick<RenderedEmail, 'text'>> =
+        Partial<Pick<RenderedEmail, 'text' | 'from' | 'replyTo' | 'headers'>> =
         'email' in data ? data.email : data;
-      const { subject, html, text } = message;
+      const { subject, html, text, from, replyTo, headers } = message;
 
       const result = await this.provider.send({
         to: [data.to],
         subject,
         html,
         ...(text ? { text } : {}),
+        ...(from ? { from } : {}),
+        ...(replyTo ? { replyTo } : {}),
+        ...(headers ? { headers } : {}),
       });
 
       this.logger.log(

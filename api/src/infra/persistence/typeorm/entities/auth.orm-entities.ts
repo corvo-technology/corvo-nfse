@@ -30,6 +30,10 @@ export class AuthUserOrmEntity {
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null;
 
+  /** Whether this person gets the weekly summary e-mail. On until they turn it off. */
+  @Column({ name: 'weekly_summary_enabled', type: 'boolean', default: true })
+  weeklySummaryEnabled!: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

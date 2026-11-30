@@ -89,6 +89,11 @@ export class AuthUserService {
     });
   }
 
+  /** The person's own choice about the weekly summary e-mail. */
+  async setWeeklySummary(userId: string, enabled: boolean): Promise<void> {
+    await this.users.updateWeeklySummary(userId, enabled);
+  }
+
   async markLogin(authUserId: string, now = new Date()): Promise<void> {
     await this.users.updateLastLoginAt(authUserId, now);
   }

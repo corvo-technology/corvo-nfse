@@ -88,6 +88,9 @@ function build(
     email as never,
     config as never,
     locks as never,
+    {} as never,
+    {} as never,
+    {} as never,
   );
   return {
     service,

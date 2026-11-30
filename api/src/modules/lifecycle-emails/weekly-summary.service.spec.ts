@@ -1,0 +1,325 @@
+import { EmailPreferencesService } from '@/modules/auth/application/email-preferences.service';
+import type { AuthUser } from '@/modules/auth/domain/auth-user';
+import { LifecycleEmailsService } from './lifecycle-emails.service';
+import type { IssuedRow } from './infra/weekly-stats.repository';
+
+const tenantId = '3f2b6c1e-8a4d-4c55-9b0e-1d2f3a4b5c6d';
+// Friday 2026-11-27, 16:00 in São Paulo.
+const now = new Date('2026-11-27T19:00:00Z');
+
+const owner = (over: Partial<AuthUser> = {}): AuthUser => ({
+  id: tenantId,
+  email: 'Dono@Example.com',
+  name: 'Maria Souza',
+  emailVerifiedAt: null,
+  primaryIdentityType: null,
+  createdAt: now,
+  updatedAt: now,
+  ...over,
+});
+
+const issued = (over: Partial<IssuedRow> = {}): IssuedRow => ({
+  type: 'nfse',
+  companyId: 'c1',
+  count: 47,
+  totalCents: 3_842_000,
+  ...over,
+});
+
+function build(
+  options: {
+    on?: boolean;
+    users?: AuthUser[];
+    week?: IssuedRow[];
+    previous?: IssuedRow[];
+    rejected?: number;
+    manualReview?: number;
+    credits?: { included: number; remaining: number };
+    claimed?: boolean;
+    dailyCount?: number;
+    publicApi?: string | null;
+  } = {},
+) {
+  const rows = new Set<string>();
+  const ledger = {
+    claim: jest.fn(async (_t: string, kind: string, period: string) => {
+      if (options.claimed === false) return false;
+      const key = `${kind}|${period}`;
+      if (rows.has(key)) return false;
+      rows.add(key);
+      return true;
+    }),
+    release: jest.fn(async (_t: string, kind: string, period: string) => {
+      rows.delete(`${kind}|${period}`);
+    }),
+    // A lifecycle e-mail already went out today: the old rule would stop everything else.
+    countSince: jest.fn().mockResolvedValue(options.dailyCount ?? 1),
+  };
+  const settings = {
+    isOn: jest.fn((flag: string) =>
+      flag === 'weeklySummary' ? (options.on ?? true) : true,
+    ),
+  };
+  const weekly = {
+    issuedBetween: jest
+      .fn()
+      .mockImplementation((_t: string, from: Date) =>
+        Promise.resolve(
+          from.getTime() === new Date('2026-11-20T19:00:00Z').getTime()
+            ? (options.week ?? [issued()])
+            : (options.previous ?? [
+                issued({ count: 42, totalCents: 3_430_000 }),
+              ]),
+        ),
+      ),
+    topCustomers: jest
+      .fn()
+      .mockResolvedValue([{ name: 'Ana Silva', totalCents: 1_200_000 }]),
+    rejectedBetween: jest.fn().mockResolvedValue(options.rejected ?? 0),
+    inManualReview: jest.fn().mockResolvedValue(options.manualReview ?? 0),
+    expiringCertificates: jest.fn().mockResolvedValue([]),
+    companyNames: jest.fn().mockResolvedValue(new Map([['c1', 'Acme']])),
+  };
+  const recipients = {
+    ownerUsersFor: jest.fn().mockResolvedValue(options.users ?? [owner()]),
+  };
+  const credits = options.credits ?? { included: 100, remaining: 80 };
+  const usage = {
+    status: jest.fn().mockResolvedValue({
+      included_remaining: credits.remaining,
+      avulsoBalance: 0,
+      period: { included: credits.included },
+    }),
+  };
+  const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
+  const env: Record<string, string | undefined> = {
+    APP_URL: 'https://www.corvo.tech/app',
+    PUBLIC_API_URL:
+      options.publicApi === null ? undefined : 'https://api.corvo.tech',
+    AUTH_CSRF: 'unused',
+  };
+  const config = {
+    get: jest.fn((key: string, fallback?: string) => env[key] ?? fallback),
+    getOrThrow: jest.fn().mockReturnValue({
+      csrfSigningSecret: 'a-signing-secret-with-at-least-32-chars!!',
+    }),
+  };
+  const preferences = new EmailPreferencesService(config as never, {} as never);
+  const pace = { perDay: jest.fn().mockResolvedValue(null) };
+  const service = new LifecycleEmailsService(
+    settings as never,
+    ledger as never,
+    {} as never,
+    recipients as never,
+    usage as never,
+    email as never,
+    config as never,
+    { acquire: jest.fn(), release: jest.fn() } as never,
+    weekly as never,
+    preferences,
+    pace as never,
+  );
+  const sent = () =>
+    (
+      email.enqueueNotice.mock.calls as unknown as Array<
+        [
+          string,
+          {
+            subject: string;
+            html: string;
+            text: string;
+            from: string;
+            replyTo: string;
+            headers: Record<string, string>;
+          },
+        ]
+      >
+    ).map(([to, message]) => ({ to, ...message }));
+  return {
+    service,
+    ledger,
+    settings,
+    weekly,
+    recipients,
+    email,
+    sent,
+    preferences,
+  };
+}
+
+describe('LifecycleEmailsService.sendWeeklySummary', () => {
+  it('sends the full version to a week with live notes', async () => {
+    const f = build();
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+    const [mail] = f.sent();
+    expect(mail.to).toBe('dono@example.com');
+    expect(mail.subject).toBe('Sua semana na Corvo: 47 notas, R$ 38.420');
+    expect(mail.html).toContain('Por tipo');
+    expect(mail.html).toContain('↑ 12% nas notas');
+    expect(mail.html).toContain('21/11 – 27/11');
+  });
+
+  it('sends the short version, no numbers table, to a week without notes', async () => {
+    const f = build({ week: [], previous: [] });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+    const [mail] = f.sent();
+    expect(mail.subject).toBe('Sua semana na Corvo: semana tranquila');
+    expect(mail.html).toContain('semana parada por aqui');
+    expect(mail.html).not.toContain('Por tipo');
+    expect(mail.text).toContain('Sua conta está pronta para emitir');
+  });
+
+  it('keeps the attention items on a week without notes', async () => {
+    const f = build({ week: [], previous: [], rejected: 2, manualReview: 1 });
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.html).toContain('Pede atenção');
+    expect(mail.text).toContain('2 notas rejeitadas');
+    expect(mail.text).toContain('1 nota em revisão manual');
+    expect(mail.subject).toContain('pedem atenção');
+  });
+
+  it('adds the credits line only when they run out', async () => {
+    const low = build({ credits: { included: 100, remaining: 12 } });
+    await low.service.sendWeeklySummary(tenantId, now);
+    expect(low.sent()[0].text).toContain('Restam 12 créditos');
+    const fine = build({ credits: { included: 100, remaining: 90 } });
+    await fine.service.sendWeeklySummary(tenantId, now);
+    expect(fine.sent()[0].html).not.toContain('Pede atenção');
+  });
+
+  it('sends from Pedro with reply-to and the unsubscribe headers', async () => {
+    const f = build();
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.from).toBe('Pedro da Corvo <pedro@news.corvo.tech>');
+    expect(mail.replyTo).toBe('pedro@corvo.tech');
+    expect(mail.headers['List-Unsubscribe-Post']).toBe(
+      'List-Unsubscribe=One-Click',
+    );
+    expect(mail.headers['List-Unsubscribe']).toMatch(
+      /^<https:\/\/api\.corvo\.tech\/v1\/email-preferences\/weekly-summary\/unsubscribe\?token=/,
+    );
+    expect(mail.html).toContain('https://www.corvo.tech/unsubscribe?token=');
+  });
+
+  it('the link in the e-mail carries a token that verifies for that reader', async () => {
+    const f = build();
+    await f.service.sendWeeklySummary(tenantId, now);
+    const token = decodeURIComponent(
+      /unsubscribe\?token=([^"&]+)/.exec(f.sent()[0].html)![1],
+    );
+    expect(f.preferences.verifyUnsubscribeToken(token)).toBe(tenantId);
+  });
+
+  it('without PUBLIC_API_URL only the page link is offered, never the one-click post', async () => {
+    const f = build({ publicApi: null });
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.headers['List-Unsubscribe']).toMatch(/\/unsubscribe\?token=/);
+    expect(mail.headers['List-Unsubscribe-Post']).toBeUndefined();
+  });
+
+  it('respects the preference: a reader who turned it off gets nothing, and nothing is claimed', async () => {
+    const f = build({ users: [owner({ weeklySummaryEnabled: false })] });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe(
+      'no-recipients',
+    );
+    expect(f.email.enqueueNotice).not.toHaveBeenCalled();
+    expect(f.ledger.claim).not.toHaveBeenCalled();
+  });
+
+  it('with two admins, only the one who kept it on gets it, each with their own link', async () => {
+    const other = owner({ id: 'u2', email: 'b@example.com' });
+    const off = owner({
+      id: 'u3',
+      email: 'c@example.com',
+      weeklySummaryEnabled: false,
+    });
+    const f = build({ users: [owner(), other, off] });
+    await f.service.sendWeeklySummary(tenantId, now);
+    expect(f.sent().map((m) => m.to)).toEqual([
+      'dono@example.com',
+      'b@example.com',
+    ]);
+    expect(f.sent()[0].html).not.toBe(f.sent()[1].html);
+  });
+
+  it('is off when the flag is off', async () => {
+    const f = build({ on: false });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('off');
+    expect(f.recipients.ownerUsersFor).not.toHaveBeenCalled();
+  });
+
+  it('never sends twice for the same week, even with two workers (ledger dedupe)', async () => {
+    const f = build();
+    const [a, b] = await Promise.all([
+      f.service.sendWeeklySummary(tenantId, now),
+      f.service.sendWeeklySummary(tenantId, now),
+    ]);
+    expect([a, b].sort()).toEqual(['already-sent', 'sent']);
+    expect(f.email.enqueueNotice).toHaveBeenCalledTimes(1);
+    expect(f.ledger.claim).toHaveBeenCalledWith(
+      tenantId,
+      'weekly-summary',
+      '2026-11-27',
+    );
+    // The catch-up two hours later and a Saturday rerun are the same week.
+    expect(
+      await f.service.sendWeeklySummary(
+        tenantId,
+        new Date('2026-11-27T21:00:00Z'),
+      ),
+    ).toBe('already-sent');
+    expect(
+      await f.service.sendWeeklySummary(
+        tenantId,
+        new Date('2026-11-28T15:00:00Z'),
+      ),
+    ).toBe('already-sent');
+  });
+
+  it('the next Friday is a new week and sends again', async () => {
+    const f = build();
+    await f.service.sendWeeklySummary(tenantId, now);
+    expect(
+      await f.service.sendWeeklySummary(
+        tenantId,
+        new Date('2026-12-04T19:00:00Z'),
+      ),
+    ).toBe('sent');
+  });
+
+  it('is not held back by the one-lifecycle-e-mail-a-day rule', async () => {
+    const f = build({ dailyCount: 3 });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+    expect(f.ledger.countSince).not.toHaveBeenCalled();
+  });
+
+  it('gives the claim back when queueing fails, so the next run can try again', async () => {
+    const f = build();
+    f.email.enqueueNotice.mockRejectedValueOnce(new Error('queue down'));
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('failed');
+    expect(f.ledger.release).toHaveBeenCalledWith(
+      tenantId,
+      'weekly-summary',
+      '2026-11-27',
+    );
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+  });
+
+  it('counts live notes only: the queries are asked for the week and the one before', async () => {
+    const f = build();
+    await f.service.sendWeeklySummary(tenantId, now);
+    expect(f.weekly.issuedBetween).toHaveBeenCalledWith(
+      tenantId,
+      new Date('2026-11-20T19:00:00Z'),
+      new Date('2026-11-27T19:00:00Z'),
+    );
+    expect(f.weekly.issuedBetween).toHaveBeenCalledWith(
+      tenantId,
+      new Date('2026-11-13T19:00:00Z'),
+      new Date('2026-11-20T19:00:00Z'),
+    );
+  });
+});

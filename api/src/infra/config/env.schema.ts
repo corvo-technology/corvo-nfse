@@ -58,6 +58,12 @@ export const envSchema = z
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
+    /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
+    WEEKLY_SUMMARY_FROM: z
+      .string()
+      .min(1)
+      .default('Pedro da Corvo <pedro@news.corvo.tech>'),
+    WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
       .number()
@@ -466,6 +472,7 @@ export const envSchema = z
     LIFECYCLE_EMAIL_CREDITS_FORECAST: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_PENDING_PAYMENT: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_REJECTION_HELP: booleanFromEnv.default(true),
+    LIFECYCLE_EMAIL_WEEKLY_SUMMARY: booleanFromEnv.default(true),
     SENTRY_FLUSH_TIMEOUT_MS: z.coerce
       .number()
       .int()

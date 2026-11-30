@@ -161,6 +161,7 @@ export default function configuration(): AppConfiguration {
       creditsForecast: env.LIFECYCLE_EMAIL_CREDITS_FORECAST,
       pendingPayment: env.LIFECYCLE_EMAIL_PENDING_PAYMENT,
       rejectionHelp: env.LIFECYCLE_EMAIL_REJECTION_HELP,
+      weeklySummary: env.LIFECYCLE_EMAIL_WEEKLY_SUMMARY,
     },
     payments: {
       allowedProviders: env.PAYMENT_ALLOWED_PROVIDERS.split(',')

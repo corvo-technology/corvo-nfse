@@ -98,6 +98,38 @@ describe('EmailProcessor', () => {
         text: 'Corpo',
       });
     });
+
+    it('passes the sender, reply-to and headers a notice asks for', async () => {
+      mockProvider.send.mockResolvedValue({ id: 'email_2' });
+      const job = {
+        data: {
+          emailId: 'notice_001',
+          to: 'user@example.com',
+          kind: 'notice',
+          email: {
+            subject: 'Assunto',
+            html: '<p>Corpo</p>',
+            text: 'Corpo',
+            from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+            replyTo: 'pedro@corvo.tech',
+            headers: { 'List-Unsubscribe': '<https://x.test/u>' },
+          },
+        },
+        id: 'job_4',
+      } as unknown as Job<EmailJobData>;
+
+      await processor.process(job);
+
+      expect(mockProvider.send).toHaveBeenCalledWith({
+        to: ['user@example.com'],
+        subject: 'Assunto',
+        html: '<p>Corpo</p>',
+        text: 'Corpo',
+        from: 'Pedro da Corvo <pedro@news.corvo.tech>',
+        replyTo: 'pedro@corvo.tech',
+        headers: { 'List-Unsubscribe': '<https://x.test/u>' },
+      });
+    });
   });
 
   describe('otp failure → silent discard', () => {

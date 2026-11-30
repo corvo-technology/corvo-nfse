@@ -36,6 +36,7 @@ export type TenantWork =
   | 'account-audit-retention'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
+  | 'lifecycle-weekly-summary'
   | 'lifecycle-payment-pending';
 
 /** Worker orchestration only: discover owner IDs, then enter a scoped operation. */
@@ -124,6 +125,13 @@ export class TenantWorkDiscovery {
             "work.environment = 'live' AND work.status = 'authorized' AND work.authorized_at >= :start AND work.authorized_at < :end",
             { start, end },
           );
+      } else if (kind === 'lifecycle-weekly-summary') {
+        // Every workspace that has set up a company (live or test): the weekly summary goes to all of
+        // them, and a quiet week gets the short version. Companies, not invoices, so idle workspaces are reached.
+        query = this.database
+          .getRepository(CompanyOrmEntity)
+          .createQueryBuilder('work')
+          .where('work.deleted_at IS NULL');
       } else if (kind === 'lifecycle-payment-pending') {
         // Checkouts started 1 to 3 days ago that are still unpaid.
         query = this.database

@@ -58,7 +58,11 @@ export class SessionController {
   /** Who is signed in, so the app can greet them and ask for a name when there is none. */
   private async profile(authUserId: string) {
     const user = await this.users.findById(authUserId);
-    return { name: user?.name ?? '', email: user?.email ?? '' };
+    return {
+      name: user?.name ?? '',
+      email: user?.email ?? '',
+      weeklySummary: user?.weeklySummaryEnabled !== false,
+    };
   }
 
   @Get()

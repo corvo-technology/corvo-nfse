@@ -6,6 +6,7 @@ import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import { monthOf } from '@/modules/invoice/application/package/package-month';
 import { observeScheduledTask } from '@/shared/observability/scheduled-task-telemetry';
 import { LifecycleEmailSettings } from '@/modules/credits-alerts/lifecycle-email.settings';
+import { brtWeekWindow } from '../brt-time';
 import { LifecycleEmailsService } from '../lifecycle-emails.service';
 
 const HOUR_MS = 3_600_000;
@@ -45,6 +46,42 @@ export class LifecycleMonthlySummaryScheduler {
       },
     );
     this.logger.log({ event: 'lifecycle_monthly_summary_pass_done' });
+  }
+}
+
+/**
+ * Friday at 16:00 (São Paulo): the weekly summary. The 18:00 run is the catch-up for workspaces
+ * that were not reached (a crash, a failed send); the ledger, keyed by week, makes both runs safe
+ * together, and so is a rerun at any time. Workspaces are visited in batches of 100.
+ */
+@Injectable()
+export class LifecycleWeeklySummaryScheduler {
+  private readonly logger = new Logger(LifecycleWeeklySummaryScheduler.name);
+
+  constructor(
+    private readonly settings: LifecycleEmailSettings,
+    private readonly discovery: TenantWorkDiscovery,
+    private readonly lifecycle: LifecycleEmailsService,
+    @Inject(LOCK_PORT) private readonly locks: LockPort,
+  ) {}
+
+  @Cron('0 16,18 * * 5', { timeZone: 'America/Sao_Paulo' })
+  async handleWeekly(): Promise<void> {
+    await observeScheduledTask('lifecycle.weekly-summary', () => this.run());
+  }
+
+  async run(now = new Date()): Promise<void> {
+    if (!this.settings.isOn('weeklySummary')) return;
+    // One worker runs the pass; the others skip it.
+    const turn = await this.locks.acquire(
+      `lifecycle:weekly-summary:${brtWeekWindow(now).key}:${now.toISOString().slice(0, 13)}`,
+      { ttlMs: 50 * 60_000 },
+    );
+    if (!turn) return;
+    await this.discovery.visit('lifecycle-weekly-summary', async (tenantId) => {
+      await this.lifecycle.sendWeeklySummary(tenantId, now);
+    });
+    this.logger.log({ event: 'lifecycle_weekly_summary_pass_done' });
   }
 }
 

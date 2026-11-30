@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
+import { weeklySummaryEmail } from '@/infra/external/email/weekly-summary-email';
 import {
   firstInvoiceEmail,
   monthlySummaryEmail,
@@ -24,13 +25,28 @@ import {
   LIVE_INVOICE_AUTHORIZED,
   type LiveInvoiceAuthorizedEvent,
 } from '@/shared/events/live-invoice-authorized.events';
-import { brtDayStart, brtMonthWindow } from './brt-time';
+import { EmailPreferencesService } from '@/modules/auth/application/email-preferences.service';
+import type { AuthUser } from '@/modules/auth/domain/auth-user';
+import { CreditsPace } from '@/modules/credits-alerts/credits-pace.service';
+import { brtDayStart, brtMonthWindow, brtWeekWindow } from './brt-time';
 import { LifecycleEmailSettings } from '@/modules/credits-alerts/lifecycle-email.settings';
 import {
   LifecycleEmailLedger,
   type LifecycleEmailKind,
 } from './infra/lifecycle-email.ledger';
 import { LifecycleStatsRepository } from './infra/lifecycle-stats.repository';
+import { WeeklyStatsRepository } from './infra/weekly-stats.repository';
+import {
+  attentionItems,
+  certificateItems,
+  changeBetween,
+  creditsItem,
+  summarizeIssued,
+  TYPE_LABEL,
+  CERTIFICATE_WARNING_DAYS,
+  type AttentionItem,
+  type WeekIssued,
+} from './weekly-summary.model';
 
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
 const HOUR_MS = 3_600_000;
@@ -54,9 +70,10 @@ export type LifecycleOutcome =
   | 'failed';
 
 /**
- * The owner-facing lifecycle e-mails: first live invoice, monthly summary and pending payment.
- * Rules shared by all: live data only, at most one of these e-mails per workspace per day, and
- * never twice for the same period (the ledger's unique key decides, so two workers cannot race).
+ * The owner-facing lifecycle e-mails: first live invoice, monthly summary, pending payment and the
+ * weekly summary. Rules shared by all: live data only, and never twice for the same period (the
+ * ledger's unique key decides, so two workers cannot race). All but the weekly summary also obey
+ * "at most one of these e-mails per workspace per day".
  */
 @Injectable()
 export class LifecycleEmailsService {
@@ -71,6 +88,9 @@ export class LifecycleEmailsService {
     private readonly email: EmailService,
     private readonly config: ConfigService,
     @Inject(LOCK_PORT) private readonly locks: LockPort,
+    private readonly weekly: WeeklyStatsRepository,
+    private readonly preferences: EmailPreferencesService,
+    private readonly pace: CreditsPace,
   ) {}
 
   private page(path: string): string {
@@ -78,6 +98,13 @@ export class LifecycleEmailsService {
       .replace(/\/+$/, '')
       .replace(/\/app$/, '');
     return `${base}/app/${path}`;
+  }
+
+  /** The web origin: APP_URL without the trailing /app (pages that live outside the app, like /unsubscribe). */
+  private origin(): string {
+    return (this.config.get<string>('APP_URL') ?? DEFAULT_APP_URL)
+      .replace(/\/+$/, '')
+      .replace(/\/app$/, '');
   }
 
   /**
@@ -273,4 +300,257 @@ export class LifecycleEmailsService {
     }
     return 'nothing-to-report';
   }
+
+  /**
+   * The weekly summary of one workspace, for the week that ends at the latest Friday 16:00 (São
+   * Paulo). Every workspace gets it, a quiet week in a short version. Each owner who has not
+   * turned it off gets their own copy, with their own unsubscribe link.
+   *
+   * It does NOT obey the "one lifecycle e-mail per workspace per day" rule, and it is not counted
+   * by it either (see `LifecycleEmailLedger.countSince`): the owner expects it every Friday, it
+   * is scheduled, and it can be turned off with one click. Holding it back because a payment
+   * reminder went out that morning would only make it irregular.
+   */
+  async sendWeeklySummary(
+    tenantId: string,
+    now = new Date(),
+  ): Promise<LifecycleOutcome> {
+    if (!this.settings.isOn('weeklySummary')) return 'off';
+    const week = brtWeekWindow(now);
+    try {
+      const readers = (await this.recipients.ownerUsersFor(tenantId)).filter(
+        (user) => user.weeklySummaryEnabled !== false,
+      );
+      if (readers.length === 0) return 'no-recipients';
+      if (!(await this.ledger.claim(tenantId, 'weekly-summary', week.key)))
+        return 'already-sent';
+      try {
+        const data = await this.weeklyData(tenantId, week, now);
+        for (const reader of readers)
+          await this.email.enqueueNotice(
+            reader.email.toLowerCase(),
+            this.weeklyMessage(reader, data, week),
+          );
+        this.logger.log({
+          event: 'lifecycle_email_sent',
+          tenantId,
+          kind: 'weekly-summary',
+          recipients: readers.length,
+          liveNotes: data.issued.count,
+        });
+        return 'sent';
+      } catch (error) {
+        await this.ledger.release(tenantId, 'weekly-summary', week.key);
+        throw error;
+      }
+    } catch (error) {
+      this.logger.warn({
+        event: 'lifecycle_email_failed',
+        tenantId,
+        kind: 'weekly-summary',
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return 'failed';
+    }
+  }
+
+  private async weeklyData(
+    tenantId: string,
+    week: ReturnType<typeof brtWeekWindow>,
+    now: Date,
+  ) {
+    const [rows, previousRows, topCustomers, rejected, manualReview, certs] =
+      await Promise.all([
+        this.weekly.issuedBetween(tenantId, week.start, week.end),
+        this.weekly.issuedBetween(tenantId, week.previousStart, week.start),
+        this.weekly.topCustomers(tenantId, week.start, week.end, 3),
+        this.weekly.rejectedBetween(tenantId, week.start, week.end),
+        this.weekly.inManualReview(tenantId),
+        this.weekly.expiringCertificates(
+          tenantId,
+          new Date(now.getTime() + CERTIFICATE_WARNING_DAYS * 86_400_000),
+        ),
+      ]);
+    const names = await this.weekly.companyNames(
+      tenantId,
+      rows.map((row) => row.companyId),
+    );
+    const issued = summarizeIssued(rows, names);
+    const previous = summarizeIssued(previousRows, names);
+    const attention = attentionItems({
+      rejected,
+      manualReview,
+      certificates: certificateItems(certs, now),
+      credits: await this.creditsAttention(tenantId, now),
+    });
+    return {
+      issued,
+      previous,
+      topCustomers,
+      attention,
+    };
+  }
+
+  /** The "restam N créditos" item; a failure here only leaves the line out. */
+  private async creditsAttention(
+    tenantId: string,
+    now: Date,
+  ): Promise<AttentionItem | null> {
+    try {
+      const status = await this.usage.status(tenantId);
+      const remaining = status.included_remaining + status.avulsoBalance;
+      const perDay = this.settings.isOn('creditsForecast')
+        ? await this.pace.perDay(tenantId, now)
+        : null;
+      return creditsItem({
+        included: status.period.included,
+        remaining,
+        perDay,
+      });
+    } catch (error) {
+      this.logger.warn({
+        event: 'weekly_summary_credits_failed',
+        tenantId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  }
+
+  private weeklyMessage(
+    reader: AuthUser,
+    data: {
+      issued: WeekIssued;
+      previous: WeekIssued;
+      topCustomers: Array<{ name: string; totalCents: number }>;
+      attention: AttentionItem[];
+    },
+    week: ReturnType<typeof brtWeekWindow>,
+  ): RenderedEmail {
+    const two = (n: number) => String(n).padStart(2, '0');
+    const day = (d: { day: number; month: number }) =>
+      `${two(d.day)}/${two(d.month)}`;
+    const token = this.preferences.unsubscribeToken(reader.id);
+    const unsubscribeUrl = `${this.origin()}/unsubscribe?token=${encodeURIComponent(token)}`;
+    const money = (cents: number, fraction: 0 | 2) =>
+      new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: fraction,
+        maximumFractionDigits: fraction,
+      })
+        .format(cents / 100)
+        // A plain space: the amount ends up in the subject line.
+        .replace(/\s/g, ' ');
+    const { issued, previous } = data;
+    const email = weeklySummaryEmail({
+      name: reader.name,
+      weekLabel: `${day(week.firstDay)} – ${day(week.lastDay)}`,
+      attention: data.attention.map((item) => this.attentionLine(item)),
+      dashboardUrl: this.page(''),
+      unsubscribeUrl,
+      ...(issued.count > 0
+        ? {
+            stats: {
+              count: issued.count,
+              total: money(issued.totalCents, 0),
+              countChange: changeBetween(issued.count, previous.count),
+              valueChange: changeBetween(
+                issued.totalCents,
+                previous.totalCents,
+              ),
+              byType: issued.byType.map((row) => ({
+                label: TYPE_LABEL[row.type],
+                count: row.count,
+                total: money(row.totalCents, 2),
+              })),
+              byCompany: issued.byCompany.map((row) => ({
+                name: row.name,
+                count: row.count,
+                total: money(row.totalCents, 2),
+              })),
+              topCustomers: data.topCustomers.map((row) => ({
+                name: row.name,
+                total: money(row.totalCents, 2),
+              })),
+            },
+          }
+        : {}),
+    });
+    return {
+      ...email,
+      from: this.config.get<string>(
+        'WEEKLY_SUMMARY_FROM',
+        'Pedro da Corvo <pedro@news.corvo.tech>',
+      ),
+      replyTo: this.config.get<string>(
+        'WEEKLY_SUMMARY_REPLY_TO',
+        'pedro@corvo.tech',
+      ),
+      headers: this.unsubscribeHeaders(token, unsubscribeUrl),
+    };
+  }
+
+  /**
+   * List-Unsubscribe lets mail apps show their own "unsubscribe" button. The one-click form needs
+   * an https address that accepts a POST: the API route. Without PUBLIC_API_URL (self-hosting is
+   * off anyway) only the page link is offered.
+   */
+  private unsubscribeHeaders(
+    token: string,
+    pageUrl: string,
+  ): Record<string, string> {
+    const api = this.config.get<string>('PUBLIC_API_URL');
+    if (!api) return { 'List-Unsubscribe': `<${pageUrl}>` };
+    const prefix = (this.config.get<string>('API_PREFIX') ?? 'v1').replace(
+      /^\/+|\/+$/g,
+      '',
+    );
+    const oneClick = `${api.replace(/\/+$/, '')}/${prefix}/email-preferences/weekly-summary/unsubscribe?token=${encodeURIComponent(token)}`;
+    return {
+      'List-Unsubscribe': `<${oneClick}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    };
+  }
+
+  private attentionLine(item: AttentionItem): {
+    text: string;
+    url?: string;
+  } {
+    switch (item.kind) {
+      case 'rejected':
+        return {
+          text: `${plural(item.count, 'nota rejeitada', 'notas rejeitadas')}`,
+          url: this.page('invoices?filter=rejected'),
+        };
+      case 'manual-review':
+        return {
+          text: `${plural(item.count, 'nota em revisão manual', 'notas em revisão manual')}`,
+          url: this.page('invoices?filter=manual_review'),
+        };
+      case 'certificate':
+        return {
+          text:
+            item.days <= 0
+              ? `O certificado A1 de ${item.companyName} venceu`
+              : `Certificado A1 de ${item.companyName} vence em ${plural(item.days, 'dia', 'dias')}`,
+          url: this.page('companies'),
+        };
+      case 'credits':
+        return {
+          text:
+            item.remaining <= 0
+              ? 'Seus créditos acabaram'
+              : `Restam ${plural(item.remaining, 'crédito', 'créditos')}${
+                  item.weeksLeft
+                    ? `; no seu ritmo, acabam em ~${plural(item.weeksLeft, 'semana', 'semanas')}`
+                    : ''
+                }`,
+          url: this.page('billing'),
+        };
+    }
+  }
 }
+
+const plural = (n: number, one: string, many: string): string =>
+  `${n} ${n === 1 ? one : many}`;

@@ -103,6 +103,15 @@ export class TypeOrmAuthUserRepository implements IAuthUserRepository {
       .repository(AuthUserOrmEntity)
       .update(authUserId, { lastLoginAt: at });
   }
+
+  async updateWeeklySummary(
+    authUserId: string,
+    enabled: boolean,
+  ): Promise<void> {
+    await this.db
+      .repository(AuthUserOrmEntity)
+      .update(authUserId, { weeklySummaryEnabled: enabled });
+  }
 }
 
 @Injectable()
@@ -388,15 +397,20 @@ function toAuthUser(row: AuthUserOrmEntity): AuthUser {
     primaryIdentityType:
       (row.primaryIdentityType as AuthUser['primaryIdentityType']) ?? null,
     lastLoginAt: row.lastLoginAt ?? null,
+    weeklySummaryEnabled: row.weeklySummaryEnabled ?? true,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
 function toAuthUserRow(user: AuthUser): AuthUserOrmEntity {
-  // last_login_at is written only by updateLastLoginAt, so a save() built from a
-  // stale read can never overwrite a newer login.
-  const { lastLoginAt: _lastLoginAt, ...rest } = user;
+  // last_login_at and weekly_summary_enabled are written only by their own methods, so a save()
+  // built from a stale read can never overwrite a newer login or an opt-out.
+  const {
+    lastLoginAt: _lastLoginAt,
+    weeklySummaryEnabled: _weeklySummaryEnabled,
+    ...rest
+  } = user;
   return Object.assign(new AuthUserOrmEntity(), rest);
 }
 

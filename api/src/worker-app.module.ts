@@ -46,6 +46,7 @@ import { ManualReviewWarningsModule } from '@/modules/manual-review-warnings/man
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
 import {
   LifecycleMonthlySummaryScheduler,
+  LifecycleWeeklySummaryScheduler,
   LifecyclePaymentReminderScheduler,
 } from '@/modules/lifecycle-emails/jobs/lifecycle-emails.scheduler';
 import { FISCAL_RECONCILIATION_REPOSITORY } from '@/modules/invoice/domain/fiscal/reconciliation/fiscal-reconciliation.repository';
@@ -162,7 +163,11 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     },
     ...(IS_SELF_HOSTED
       ? []
-      : [LifecycleMonthlySummaryScheduler, LifecyclePaymentReminderScheduler]),
+      : [
+          LifecycleMonthlySummaryScheduler,
+          LifecycleWeeklySummaryScheduler,
+          LifecyclePaymentReminderScheduler,
+        ]),
   ],
 })
 export class WorkerAppModule {}

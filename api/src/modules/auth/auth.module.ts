@@ -13,6 +13,8 @@ import { ActiveTenantService } from './application/active-tenant.service';
 import { ApiKeyService } from './application/api-key.service';
 import { AuthContextService } from './application/auth-context.service';
 import { AuthController } from './http/auth.controller';
+import { EmailPreferencesController } from './http/email-preferences.controller';
+import { EmailPreferencesService } from './application/email-preferences.service';
 import { AuthUserService } from './application/auth-user.service';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { TypeOrmTenantRepository } from './infra/typeorm-tenant.repository';
@@ -74,6 +76,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
   ],
   controllers: [
     AuthController,
+    EmailPreferencesController,
     SessionController,
     MagicLinkController,
     OAuthController,
@@ -86,6 +89,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     AuthContextCacheService,
     AuthContextInvalidationListener,
     AuthUserService,
+    EmailPreferencesService,
     TypeOrmTenantRepository,
     CookieAuthGuard,
     CookiePolicyService,
@@ -159,6 +163,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     ApiKeyService,
     AuthContextService,
     AuthUserService,
+    EmailPreferencesService,
     AuthIdentityService,
     AUTH_IDENTITY_REPOSITORY,
     CookieSessionService,

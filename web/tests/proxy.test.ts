@@ -207,6 +207,20 @@ it("forwards the profile name update with PATCH only", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("forwards the e-mail preference routes with the exact methods", async () => {
+  fetchMock.mockReset(); fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "Content-Type": "application/json" };
+  const patch = await PATCH(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences", { method: "PATCH", headers, body: '{"weeklySummary":false}' }), context("email-preferences"));
+  expect(patch.status).toBe(200);
+  const unsubscribe = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences/weekly-summary/unsubscribe", { method: "POST", headers, body: '{"token":"t.s"}' }), context("email-preferences/weekly-summary/unsubscribe"));
+  expect(unsubscribe.status).toBe(200);
+  expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(["http://localhost:3000/v1/email-preferences", "http://localhost:3000/v1/email-preferences/weekly-summary/unsubscribe"]);
+  fetchMock.mockClear();
+  const wrong = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences", { method: "POST", headers, body: "{}" }), context("email-preferences"));
+  expect(wrong.status).toBe(404);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it("forwards GET audit-events and refuses POST", async () => {
   fetchMock.mockReset(); fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
   const ok = await GET(new NextRequest("http://localhost:4000/api/proxy/v1/audit-events?actor_type=agent&limit=50"), context("audit-events"));

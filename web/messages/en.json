@@ -2240,6 +2240,7 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "unsubscribe_link_invalid": "This link is not valid. You can turn the weekly summary off in Settings.",
     "proxy_route_unavailable": "This action is not available right now. Please tell Corvo support.",
     "invoice_note_environment_mismatch": "This note cannot be cancelled or replaced: the stored file is from a different environment (test or production) than the note. Contact support.",
     "portal_nfse_wrong_environment": "This note was found on the portal in a different environment (test or production) than the company's. Check the environment and try again.",
@@ -3858,6 +3859,15 @@
     "missing": "The invitation link is incomplete. Open the link from the e-mail again.",
     "failed": "We could not accept the invitation. Try again."
   },
+  "Unsubscribe": {
+    "title": "Weekly summary",
+    "working": "Turning off the weekly summary…",
+    "done": "Done. You will no longer receive the weekly summary.",
+    "doneHint": "Changed your mind? Turn it back on in Settings, under your profile.",
+    "failed": "This link is not valid or has expired. You can turn the weekly summary off in Settings.",
+    "retry": "Try again",
+    "goToApp": "Go to Corvo"
+  },
   "Profile": {
     "title": "Your profile",
     "subtitle": "Signed in as {email}. Your name appears on invitations and in the e-mails you send.",
@@ -3868,7 +3878,10 @@
     "promptTitle": "What should we call you?",
     "promptBody": "Your name is shown to your team, on invitations you send and in the e-mails Corvo sends you.",
     "continue": "Continue",
-    "skip": "Not now"
+    "skip": "Not now",
+    "weeklySummaryLabel": "Receive the weekly summary by e-mail",
+    "weeklySummaryHint": "A short note every Friday at 4 pm with your week of notes.",
+    "weeklySummaryFailed": "We could not save this. Try again."
   },
   "ManualReview": {
     "askAdmin": "Ask an account admin to resolve this invoice.",

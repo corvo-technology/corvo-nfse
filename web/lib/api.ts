@@ -29,7 +29,7 @@ export function toPage<T>(body: { data: T[]; pagination?: { limit?: number; hasM
 }
 export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string }
 export interface AuthContext { authUserId: string; activeTenantId: string; role: string; permissions: string[]; availableTenants: AvailableTenant[] }
-export interface Profile { name: string; email: string }
+export interface Profile { name: string; email: string; weeklySummary?: boolean }
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
 /** What the app needs about the product: whether NF-e and NFC-e can be issued in production (the one release switch). */
 export interface SessionFeatures { nfeProduction: boolean }
@@ -66,7 +66,7 @@ const unauthorizedListeners = new Set<() => void>();
 export function onUnauthorized(listener: () => void) { unauthorizedListeners.add(listener); return () => { unauthorizedListeners.delete(listener); }; }
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
-const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify"]);
+const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe"]);
 function invalidateSession() { setCsrfToken(null); for (const listener of unauthorizedListeners) listener(); }
 async function ensureCsrf() {
   if (csrfToken) return;
@@ -142,6 +142,10 @@ export const auth = {
   logout: () => request<null>("/auth/session/logout", { method: "POST" }),
   /** The signed-in person's own name. */
   updateProfile: async (name: string) => unwrap(await request<Envelope<{ name: string }>>("/auth/profile", json({ name }, "PATCH"))),
+  /** The signed-in person's choice about the weekly summary e-mail. */
+  setWeeklySummary: async (weeklySummary: boolean) => unwrap(await request<Envelope<{ weeklySummary: boolean }>>("/email-preferences", json({ weeklySummary }, "PATCH"))),
+  /** The "stop receiving" link of the weekly summary: no login, the signed token says who. */
+  unsubscribeWeekly: (token: string) => request<Envelope<{ weeklySummary: false }>>("/email-preferences/weekly-summary/unsubscribe", json({ token })),
   /** Which social sign-in providers the server has configured. */
   oauthProviders: async () => (await request<Envelope<OAuthProviders>>("/auth/oauth/providers")).data,
   /** Where the browser goes to start a social sign-in (the API redirects to the provider). */
