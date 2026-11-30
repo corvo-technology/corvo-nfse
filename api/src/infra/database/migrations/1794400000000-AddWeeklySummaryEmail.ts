@@ -5,7 +5,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * default), and the lifecycle ledger accepts the new kind. `auth_users` is a global table with no
  * row policy, and the ledger keeps the policies it already has.
  */
-export class AddWeeklySummaryEmail1794300000000 implements MigrationInterface {
+export class AddWeeklySummaryEmail1794400000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(
