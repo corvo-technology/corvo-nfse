@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "GET lists the operation indicators published for NBS 115011000 on the competence date and POST validates the compatible cIndOp 100301 x cClassTrib 000001 combination. The request body is NfseValidacaoIndicadorOperacaoInput (cClassTrib, cIndOp, dataOcorrenciaFatoGerador, nbs — all required; cTribNac optional, see error-ctribnac-seis-digitos.json for why it is not sent).",
  "input": {
@@ -57,6 +57,6 @@
  "expected": {
   "cIndOp": "100301",
   "valido": true,
-  "version": "1.7.2/V0073"
+  "version": "1.7.3/V0074"
  }
 }

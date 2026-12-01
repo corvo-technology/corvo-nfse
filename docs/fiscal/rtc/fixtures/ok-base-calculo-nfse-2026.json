@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "NFS-e base for IBS/CBS: 1000 - 100 discount - 30 ISS = 870 (2026 transition).",
  "input": {

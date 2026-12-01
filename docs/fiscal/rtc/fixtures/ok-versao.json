@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "Version endpoint of the local offline instance.",
  "steps": [
@@ -15,15 +15,15 @@
    "status": 200,
    "response": {
     "ambiente": "offline",
-    "dataVersaoDb": "2026-11-09",
-    "descricaoVersaoApp": "1.7.2",
-    "descricaoVersaoDb": "Nova tabela de Classificações Tributárias (IT 2025.002 v.1.71), publicada em 30/10/2026.",
-    "versaoApp": "1.7.2",
-    "versaoDb": "V0073"
+    "dataVersaoDb": "2026-11-26",
+    "descricaoVersaoApp": "1.7.3",
+    "descricaoVersaoDb": "Ajusta as vigências das tabelas CLASSIF_NBS_INDOP_LC e INDICADOR_OPERACAO_IBS_CBS.",
+    "versaoApp": "1.7.3",
+    "versaoDb": "V0074"
    }
   }
  ],
  "expected": {
-  "version": "1.7.2/V0073"
+  "version": "1.7.3/V0074"
  }
 }

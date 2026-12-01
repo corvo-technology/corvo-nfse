@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "Consultoria em TI (NBS 115011000), CST 000 / cClassTrib 000001, base R$1000, 2026-12-10, SP/São Paulo. Real engine output.",
  "input": {
@@ -121,7 +121,7 @@
   }
  ],
  "expected": {
-  "calculatorVersion": "1.7.2/V0073",
+  "calculatorVersion": "1.7.3/V0074",
   "cbs": {
    "base": "1000.00",
    "rate": "0.90",

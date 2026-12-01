@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "Engine contract fixture with a 60% rate reduction (cClassTrib 011001). The NBS was taken from the engine's own nbs-aplicaveis list only to exercise the contract; it is NOT a fiscal example of a real service pairing.",
  "input": {
@@ -133,7 +133,7 @@
   }
  ],
  "expected": {
-  "calculatorVersion": "1.7.2/V0073",
+  "calculatorVersion": "1.7.3/V0074",
   "cbs": {
    "base": "1000.00",
    "rate": "0.90",

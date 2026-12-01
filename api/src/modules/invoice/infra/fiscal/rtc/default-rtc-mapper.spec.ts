@@ -53,7 +53,7 @@ describe('DefaultRtcMapper (real captured fixtures)', () => {
     const r = mapper.fromCalcResponse(
       f.steps[0].response,
       f.input,
-      '1.7.2/V0073',
+      '1.7.3/V0074',
     );
     expect(r.ok && r.value.cbs).toEqual(f.expected.cbs);
     expect(r.ok && r.value.ibsState).toEqual(f.expected.ibsState);

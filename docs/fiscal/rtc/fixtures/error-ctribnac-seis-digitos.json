@@ -1,10 +1,10 @@
 {
  "capturedAt": "2026-11-23",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.7.3",
+  "db": "V0074",
+  "dbDate": "2026-11-26",
+  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.3)"
  },
  "description": "Why /indicador-operacao/validate is called without cTribNac: the calculator stores the NBS <-> cTribNac link at 4-digit granularity (ISS item + subitem) in db V0059, so the DPS 6-digit cTribNac (XSD TSCodTribNac, [0-9]{6}) is always rejected — valido=false even for the correct service code — while the documented 4-digit form (openapi pattern ^\\d{4}$|^\\d{6}$) answers valido=true. Sending serviceCode would false-reject every valid classification, and a truncated code would misattribute the single valido flag to operationIndicator. cTribNac existence keeps being validated by the local cTribNac JSON catalog (lookupServiceCode).",
  "steps": [

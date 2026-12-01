@@ -1,6 +1,6 @@
 # Calculadora de Tributos (RTC) — contrato verificado
 
-Contrato verificado em 2026-10-15 (app `1.6.0`); fixtures recapturados em **2026-11-23** contra a instância **offline** (app `1.7.2`, dados `V0073`). Fonte do OpenAPI: `GET /api/api-docs` da própria instância (`openapi.json` nesta pasta). Fixtures reais em `fixtures/`.
+Contrato verificado em 2026-10-15 (app `1.6.0`); fixtures com a versão da instância **offline** `1.7.3`/`V0074` (resposta de versão copiada do CI; os valores de tributos de 2026-12-10 são iguais aos da 1.7.2, só a versão mudou). Fonte do OpenAPI: `GET /api/api-docs` da própria instância (`openapi.json` nesta pasta). Fixtures reais em `fixtures/`.
 
 ## Distribuição e execução
 - Código oficial: <https://github.com/ReceitaFederal/calculadora-rtc-regime-regular> (MIT). O `deploy/Dockerfile.rtc` clona uma tag fixa, gera o banco com `mvn flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf` e empacota o jar (o build usa a imagem oficial `maven:3.9-eclipse-temurin-25`, não o `./mvnw`, que baixava o Maven da internet e falhava às vezes; `target/api-regime-geral.jar`). Veja `docs/fiscal/runbooks/rtc-update.md`.
