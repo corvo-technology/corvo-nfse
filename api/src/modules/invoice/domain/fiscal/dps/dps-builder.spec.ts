@@ -1172,8 +1172,8 @@ describe('DpsBuilder — NT 009 release 1 (XSD 20261124, Produção Restrita)', 
 
 describe('DpsBuilder auto layout per emission', () => {
   it.each([
-    ['production', '2026-11-30T23:59:59-03:00', 'v1.01'],
-    ['production', '2026-12-01T00:00:00-03:00', 'nt009-r1'],
+    ['production', '2026-12-06T23:59:59-03:00', 'v1.01'],
+    ['production', '2026-12-07T00:00:00-03:00', 'nt009-r1'],
     ['restricted', '2026-11-30T23:59:59-03:00', 'nt009-r1'],
   ] as const)('%s at %s validates as %s', async (sefin, issuedAt, layout) => {
     const dps = dpsFrom(

@@ -9,7 +9,7 @@ describe('rtc environment configuration', () => {
     expect(env.RTC_CIRCUIT_FAILURE_THRESHOLD).toBe(5);
     expect(env.RTC_CIRCUIT_RESET_MS).toBe(30000);
     expect(env.FISCAL_DPS_LAYOUT).toBe('rtc-v1.01');
-    expect(env.FISCAL_NT009_CUTOVER_AT).toBe('2026-12-01T00:00:00-03:00');
+    expect(env.FISCAL_NT009_CUTOVER_AT).toBe('2026-12-07T00:00:00-03:00');
   });
 
   it('accepts the NT 009 release 1 layout only for the Produção Restrita', () => {

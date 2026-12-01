@@ -22,7 +22,7 @@ export const ACTIVE_LAYOUTS: Record<string, DpsLayout> = {
   'nt009-r1': { id: 'nt009-r1', status: 'restricted_and_scheduled' },
 };
 
-export const DEFAULT_NT009_CUTOVER_AT = '2026-12-01T00:00:00-03:00';
+export const DEFAULT_NT009_CUTOVER_AT = '2026-12-07T00:00:00-03:00';
 export type ConfiguredDpsLayout = DpsLayout['id'] | 'auto';
 export interface DpsLayoutPolicy {
   readonly cutoverAt?: string;

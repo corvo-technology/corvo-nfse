@@ -23,7 +23,7 @@ Convenção de confiança usada abaixo:
 
 Primeiros clientes previstos: o próprio dono do produto e empresas em **São Paulo** e **Uberlândia** (a confirmar, ver §4).
 
-Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a ausência é tolerada até 31/12/2026, data de fonte secundária: orientação da CGNFS-e de 07/08/2026). O plano 3 não é necessário para esse caso.
+Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a ausência é tolerada até 31/12/2026; data oficial, orientação da CGNFS-e; depois dela o comitê não definiu a regra). O plano 3 não é necessário para esse caso.
 
 ---
 
@@ -35,8 +35,12 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 | 01/10/2026 | Início do preenchimento de IBS/CBS na NFS-e pela regra geral (Ato Conjunto RFB/CGIBS nº 4/2026) |
 | 01/11/2026 | Emissor Nacional obrigatório para ME/EPP do Simples (Resolução CGSN nº 191; houve adiamento de setembro) |
 | ~~01/12/2026~~ | ~~Categorias específicas do Ato Conjunto nº 4/2026~~ Substituída pelo Ato Conjunto RFB/CGIBS nº 7/2026 (11/11/2026, DOU 13/11): 01/01/2027 para bens imateriais, condomínio, locações e demais serviços (alíneas "d" a "h" no Simples); 01/03/2027 para plataformas digitais e subitens 1.03, 1.05, 1.09 e 16.01 |
-| 31/12/2026 | Fim da tolerância: até aqui a ausência dos campos de IBS/CBS não impede a autorização da nota. **Fonte secundária** (orientação CGNFS-e de 07/08/2026); a validação prevista para 03/08/2026 foi adiada sem nova data |
-| **01/01/2027** | Campos de IBS/CBS passam a ser obrigatórios para optantes do Simples (e, segundo um blog, para o MEI) |
+| 07/12/2026 e 24/12/2026 | NT 009 em produção: releases 1 a 3 em 07/12 e release 4 (Simples) em 24/12. **Proposta oficial** (antes 01/12). O XSD de produção ainda não existe; o layout antigo segue aceito |
+| 14/12/2026 | NT 2026.005 da NF-e/NFC-e do Simples (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`) em produção, adiada de 16/11. **Fonte secundária, a confirmar.** A Corvo ainda não gera esses campos |
+| 15/12/2026 | Prazo do Senado para fixar a alíquota da CBS de 2027. **Fonte secundária, a confirmar** |
+| 31/12/2026 | Fim da tolerância: até aqui a ausência dos campos de IBS/CBS não impede a autorização da nota. **Fonte oficial** (CGNFS-e). Depois dessa data o comitê não definiu a regra |
+| **01/01/2027** | Ato Conjunto nº 7/2026: IBS/CBS na NFS-e do regime regular e nas alíneas "d" a "h" do Simples. Para o MEI só um blog afirma a obrigação. Fonte secundária, a confirmar: CBS cheia e fim de PIS/COFINS |
+| 01/03/2027 | Ato Conjunto nº 7/2026: demais hipóteses do Simples e categorias específicas. Fonte secundária, a confirmar no texto do Ato 7: NF-e/NFC-e do Simples (venda a consumidor final) no novo padrão |
 
 ---
 
@@ -57,12 +61,13 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
   - quem fez a opção pelo destaque antecipado em setembro/2026 também entra nessa data;
   - depois do início da obrigação, a falta dos campos gera desconformidade sujeita a sanção;
   - para o MEI, só um blog afirma a obrigação em 2027.
+- **NF-e/NFC-e (fonte secundária, a confirmar):** o MEI (CRT 4) não informa o grupo IBSCBS na NF-e (aviso da Calculadora RTC 1.7.3). A rejeição 1115 (grupo IBS/CBS ausente) está suspensa, sem data. A NT 2026.005 pede `tpRegimeIBSCBS`, `cAtivSN` e `gTribSN` para o Simples e a Corvo ainda não gera esses campos.
 - **O que falta saber:**
   - a **lista exata de campos** que MEI e Simples preenchem;
   - o texto da **opção** do Simples pelo regime regular de IBS/CBS (Resolução CGSN) e o prazo dessa opção;
   - se o MEI está mesmo obrigado em 2027;
   - se a Sefin calcula e consolida os valores (a DPS só declara a classificação), como no restante do leiaute.
-- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, em 10/12/2026. Isso **não** foi validado para o Simples em 2027.
+- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, em 10/12/2026 (data a confirmar: este texto é de 15/10/2026, então a data provavelmente é outra, talvez 10/11/2026). Isso **não** foi validado para o Simples em 2027.
 - **Proposta:** (1) ler o texto oficial do Ato Conjunto e da resolução da CGSN; (2) confirmar com um contador; (3) trocar o bloqueio por uma regra baseada no perfil (a empresa declara se está obrigada ao destaque; se sim, a engine monta o grupo; se não, a nota segue sem ele).
 - **Consequência para o plano 3:** a parte "declarar o grupo IBSCBS na DPS + validar a classificação" deixa de ser opcional para o MVP. A parte de **calcular valores** e a **conciliação** continuam opcionais.
 

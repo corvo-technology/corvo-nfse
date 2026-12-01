@@ -30,11 +30,11 @@ aqui foi validado contra a **Calculadora RTC oficial** nem contra o ambiente de
 
 ## 3. Decisões humanas pendentes
 
-- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn` (emite com warning durante a tolerância até 31/12/2026, data de fonte secundária: veja a nota abaixo)? Definição de operação, não de código.
+- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn` (emite com warning durante a tolerância até 31/12/2026, data oficial; depois dela não há regra definida: veja a nota abaixo)? Definição de operação, não de código.
 - **D2 — Aprovação de perfil fiscal em produção**: quem pode `approve` um `company_fiscal_profile` / `company_service_tax_profile` no ambiente `live` (papel/`RequirePermission`)? Hoje o fluxo existe mas o papel autorizado não está definido.
-- **D3 — Categorias específicas do Ato Conjunto nº 4/2026 (alterado pelo nº 7/2026)**: mapear os subitens 1.03, 1.05, 1.09 e 16.01 (01/03/2027) e as demais naturezas para códigos internos quando houver equivalência oficial. O dia 01/12/2026 deixou de existir: o Ato Conjunto nº 7/2026 escalonou essas categorias em 01/01/2027 e 01/03/2027.
+- **D3 — Categorias específicas do Ato Conjunto nº 4/2026 (alterado pelo nº 7/2026)**: mapear os subitens 1.03, 1.05, 1.09 e 16.01 (01/03/2027) e as demais naturezas para códigos internos quando houver equivalência oficial. O dia 01/12/2026 deixou de existir: o Ato Conjunto nº 7/2026 escalonou essas categorias em 01/01/2027 (regime regular e Simples alíneas "d" a "h") e 01/03/2027 (demais hipóteses do Simples e categorias específicas).
 
-**Nota sobre "31/12/2026":** a tolerância "até 31/12/2026" vem da orientação da CGNFS-e de 07/08/2026 e de fontes secundárias; nenhum ato lido a repete. A ausência do grupo IBS/CBS hoje não rejeita a NFS-e, e a validação prevista para 03/08/2026 foi adiada sem nova data (nota do CGIBS/RFB). Trate 31/12/2026 como referência, não como prazo legal.
+**Nota sobre "31/12/2026":** agora é **fonte oficial** (orientação da CGNFS-e: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico>). Até 31/12/2026 a NFS-e sem o grupo IBS/CBS não é rejeitada. **Depois dessa data o comitê não definiu a regra**; por isso é preciso revisar `FISCAL_IBSCBS_UNAVAILABLE_MODE` antes do fim do ano.
 
 - **D4 — IBS/CBS com dedução**: confirmar se e como a dedução declarada também reduz a base de IBS/CBS e, se sim, em qual campo da Calculadora RTC/DPS. Hoje não reduz.
 
@@ -99,6 +99,16 @@ Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município a
 - Simples que optar pelo regime regular em 2027, GOODS/MIXED e demais limitações acima continuam valendo.
 - Perfis de serviço usam `service-tax-profiles`, nome real do contrato atual;
   o plano original citava `fiscal-services`. Não foi criada rota alternativa.
+
+## 6-A. Datas novas da reforma (atualizado em 01/12/2026)
+
+- **NT 009 em produção:** a data deixou de ser 01/12/2026. Proposta oficial: **07/12/2026** (releases 1, 2 e 3) e **24/12/2026** (release 4, Simples). Fonte oficial: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009>. O XSD de produção da NT 009 ainda não existe (o de produção restrita é o pacote 20261124). O layout antigo (NT 004 v2.0) segue aceito, sem data de fim.
+- **Ato Conjunto RFB/CGIBS nº 7/2026** (oficial): 01/01/2027 para o regime regular e para as alíneas "d" a "h" do Simples; 01/03/2027 para as demais hipóteses do Simples e para as categorias específicas.
+- **NF-e/NFC-e, rejeição 1115** (grupo IBS/CBS ausente): suspensa, "implementação futura" e sem data (NT 2025.002 v1.51/v1.53). Fonte secundária, a confirmar.
+- **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos, e a NF-e continua só em homologação.
+- **15/12/2026:** prazo do Senado para fixar a alíquota da CBS de 2027. Fonte secundária, a confirmar. Depois disso, ver se a RTC publicou alíquotas.
+- **Calculadora RTC 1.7.3/V0074: não adotar.** Ela aplica alíquotas de 2027 desde 01/11/2026 (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28>). Seguimos na 1.7.2/V0073.
+- **2027 em diante (fonte secundária, LC 214, a confirmar):** em 2027 vale a CBS cheia e acabam PIS e COFINS; de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 ICMS e ISS são extintos.
 
 ## 7. NF-e (modelo 55) e NFC-e (modelo 65)
 
