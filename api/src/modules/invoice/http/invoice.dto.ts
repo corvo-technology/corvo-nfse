@@ -134,7 +134,7 @@ export class CustomerDto {
   @ApiPropertyOptional({
     example: 'Maria Souza',
     description:
-      'Customer name. May be omitted when the customer was already saved: the name is filled from the CPF/CNPJ.',
+      'Customer name. May be omitted only when the customer was already saved: the name is then filled from the CPF/CNPJ. Otherwise it is required (422 customer.name).',
   })
   @IsOptional()
   @IsString()

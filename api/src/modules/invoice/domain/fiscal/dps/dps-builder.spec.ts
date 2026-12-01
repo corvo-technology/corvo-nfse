@@ -594,6 +594,42 @@ describe('DpsBuilder', () => {
     expect(absent.infDPS.valores.vDedRed).toBeUndefined();
   });
 
+  it('sends cTribMun when the classification has a 3-digit municipal code, in both layouts', async () => {
+    for (const layout of ['rtc-v1.01', 'nt009-r1'] as const) {
+      const withCode = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            result: {
+              classification: classification({ municipalServiceCode: '010' }),
+            },
+          }),
+          layout,
+        ),
+      );
+      expect(withCode.infDPS.serv.cServ.cTribMun).toBe('010');
+      const xml = buildDpsXml(withCode, {
+        layout: layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01',
+      });
+      expect(xml).toContain('<cTribMun>010</cTribMun>');
+    }
+  });
+
+  it('omits cTribMun when the municipal code is empty or not 3 digits', async () => {
+    for (const code of [null, '', '10', '0100', '000']) {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            result: {
+              classification: classification({ municipalServiceCode: code }),
+            },
+          }),
+          RTC_V1_01,
+        ),
+      );
+      expect(dps.infDPS.serv.cServ.cTribMun).toBeUndefined();
+    }
+  });
+
   it('adds serv/infoCompl with the purchase order and the notes, changing nothing else', async () => {
     const base = dpsFrom(await new DpsBuilder().build(input(), RTC_V1_01));
     const withInfo = dpsFrom(

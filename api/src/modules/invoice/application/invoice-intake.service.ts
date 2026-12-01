@@ -129,8 +129,9 @@ export class InvoiceIntakeService {
   /**
    * A customer sent with a CPF/CNPJ and no name gets the name saved from an earlier invoice.
    * What the request carries always wins, and the request itself is left untouched, so the
-   * idempotency hash does not change. Without a saved customer, or if the lookup fails,
-   * the invoice follows as before.
+   * idempotency hash does not change. Without a saved customer (or if the lookup fails)
+   * there is no name to put in the DPS, so the request is refused: a CPF/CNPJ never goes
+   * out as "Consumidor".
    */
   private async fillSavedCustomerName(
     dto: CreateInvoiceDto,
@@ -144,20 +145,29 @@ export class InvoiceIntakeService {
         ? parseCustomerTaxId(customer.taxId)
         : null;
     if (!parsed) return dto;
+    let name: string | undefined;
     try {
       const saved = await this.customers.find(
         { tenantId, environment },
         parsed.value,
       );
-      return saved
-        ? { ...dto, customer: { ...customer, name: saved.name } }
-        : dto;
+      name = saved?.name;
     } catch (error) {
       this.logger.warn(
         `Saved customer lookup failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      return dto;
     }
+    if (!name?.trim()) {
+      throw new FiscalValidationError([
+        {
+          field: 'customer.name',
+          code: 'required',
+          message:
+            'Informe o nome ou a razão social do tomador (customer.name). Ele só pode ficar de fora quando o CPF/CNPJ já foi salvo em uma nota anterior.',
+        },
+      ]);
+    }
+    return { ...dto, customer: { ...customer, name } };
   }
 
   /**

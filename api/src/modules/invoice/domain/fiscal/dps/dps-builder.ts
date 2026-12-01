@@ -460,6 +460,12 @@ export class DpsBuilder {
       verAplic: input.invoice.environment === 'live' ? 'Corvo' : 'Corvo-test',
       servico: {
         cTribNac: serviceCode,
+        // TSCodTribMun is 3 digits and '000' is E0315; a profile value in any other shape is not sent.
+        ...(/^(?!000)\d{3}$/.test(
+          result.classification.municipalServiceCode ?? '',
+        )
+          ? { cTribMun: result.classification.municipalServiceCode as string }
+          : {}),
         ...(nbsCode !== null ? { cNBS: nbsCode } : {}),
         descricao: input.invoice.description,
         codMunicipioPrestacao: input.invoice.municipalityCode,
