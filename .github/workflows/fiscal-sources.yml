@@ -1,0 +1,16 @@
+name: fiscal-sources
+on:
+  schedule: [{ cron: '30 11 * * 1-5' }] # dias úteis, 08:30 BRT
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open issues for new items on official fiscal pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-fiscal-sources.sh

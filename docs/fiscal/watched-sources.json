@@ -1,0 +1,80 @@
+[
+  {
+    "id": "nfse-atualizacoes",
+    "nome": "NFS-e nacional: atualizações e implantações",
+    "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes",
+    "modo": "govbr-tabela",
+    "olhar": "Quadro com a data de cada mudança em produção e em produção restrita (API, calculadora, tabelas)."
+  },
+  {
+    "id": "nfse-rtc",
+    "nome": "NFS-e nacional: documentos da reforma (RTC)",
+    "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc",
+    "modo": "govbr-links",
+    "olhar": "Notas técnicas SE/CGNFS-e e anexos (leiautes, indOp, correlação item/NBS/cClassTrib) da reforma."
+  },
+  {
+    "id": "nfse-documentacao-atual",
+    "nome": "NFS-e nacional: documentação atual",
+    "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual",
+    "modo": "govbr-links",
+    "olhar": "Manuais das APIs, esquemas XSD e anexos A, B, C, I a V."
+  },
+  {
+    "id": "nfse-portarias",
+    "nome": "NFS-e nacional: portarias e resoluções do CGNFS-e",
+    "url": "https://www.gov.br/nfse/pt-br/biblioteca/portarias-e-resolucoes-cgnfs-e",
+    "modo": "govbr-links",
+    "olhar": "Portarias e resoluções que mudam prazos e regras da NFS-e nacional."
+  },
+  {
+    "id": "nfe-notas-tecnicas",
+    "nome": "Portal da NF-e: notas técnicas",
+    "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
+    "modo": "nfe-conteudo",
+    "olhar": "Notas técnicas da NF-e/NFC-e (novas e novas versões). Itens com versão e data de publicação."
+  },
+  {
+    "id": "nfe-informes-tecnicos",
+    "nome": "Portal da NF-e: informes técnicos",
+    "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=hXzemuyNHW4=",
+    "modo": "nfe-conteudo",
+    "olhar": "Informes técnicos da NF-e (adiamentos e mudanças de datas costumam sair aqui)."
+  },
+  {
+    "id": "nfe-atos-rfb-cgibs",
+    "nome": "Portal da NF-e: atos RFB/CGIBS",
+    "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=ECxaPvwFHQE=",
+    "modo": "nfe-conteudo",
+    "olhar": "Atos conjuntos da Receita e do Comitê Gestor do IBS sobre documentos fiscais."
+  },
+  {
+    "id": "nfe-atos-tecnicos-rfb-cgibs",
+    "nome": "Portal da NF-e: atos técnicos RFB/CGIBS",
+    "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=hXHrw4cadF8=",
+    "modo": "nfe-conteudo",
+    "olhar": "Atos técnicos conjuntos da Receita e do Comitê Gestor do IBS."
+  },
+  {
+    "id": "nfe-avisos",
+    "nome": "Portal da NF-e: avisos da página inicial",
+    "url": "https://www.nfe.fazenda.gov.br/portal/principal.aspx",
+    "modo": "nfe-avisos",
+    "olhar": "Avisos como \"Alteração em datas de implantação de Notas Técnicas\"."
+  },
+  {
+    "id": "receita-noticias",
+    "nome": "Receita Federal: notícias da reforma tributária",
+    "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias",
+    "modo": "govbr-noticias",
+    "filtro": "reforma|IBS|CBS|nota fiscal|NFS-e|NF-e|NFC-e|Comitê Gestor|CGIBS|split payment|cronograma",
+    "olhar": "Só as notícias que citam reforma, IBS, CBS ou nota fiscal (a página tem todas as notícias da Receita)."
+  },
+  {
+    "id": "cgibs-noticias",
+    "nome": "Comitê Gestor do IBS: notícias",
+    "url": "https://www.cgibs.gov.br/rss",
+    "modo": "rss",
+    "olhar": "Notícias e comunicados do CGIBS (feed RSS oficial, últimos 10 itens)."
+  }
+]
