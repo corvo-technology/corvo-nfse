@@ -106,7 +106,7 @@ A `corvo_test_` key and a `corvo_live_` key never see each other's data. Where e
 
 | Variable | Values (default first) | What it does |
 | --- | --- | --- |
-| `NFSE_TEST_PROVIDER` | `sefin`, `fake` | Where **test** NFS-e go. `sefin`: the Sefin Produção Restrita (no fiscal value), signed with the company's A1 certificate, so a test company needs an active certificate (without it the API refuses the note before queueing). `fake`: an in-process simulation; nothing is sent to the Receita and no certificate is needed. |
+| `NFSE_TEST_PROVIDER` | `sefin`, `fake` | Where **test** NFS-e go. `sefin` is the recommended setting and the one Corvo cloud uses: the Sefin Produção Restrita (no fiscal value), signed with the company's A1 certificate, so a test company needs an active certificate (without it the API refuses the note before queueing). `fake`: an in-process simulation; nothing is sent to the Receita and no certificate is needed. |
 | `NFSE_SEFIN_ENVIRONMENT` | `production`, `restricted` | Where **live** NFS-e go. `restricted` sends even live notes to the Produção Restrita (useful to validate a real certificate before going live). |
 | `FISCAL_DPS_LAYOUT` | `rtc-v1.01`, `nt009-r1`, `auto` | XML layout of the DPS. The Produção Restrita rejects `rtc-v1.01` since 2026-12-01 (error `E1235`), so with the default `rtc-v1.01` test notes sent to the `sefin` provider are rejected. `nt009-r1` is accepted only with `NFSE_SEFIN_ENVIRONMENT=restricted`. |
 | `FISCAL_NT009_CUTOVER_AT` | ISO-8601 with offset; default `2026-12-07T00:00:00-03:00` | With `auto`: the Produção Restrita (every test note) uses `nt009-r1`; production uses `rtc-v1.01` until this instant and `nt009-r1` from it on, decided by each note's `dhEmi`. |
