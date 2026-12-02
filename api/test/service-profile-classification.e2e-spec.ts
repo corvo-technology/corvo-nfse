@@ -19,6 +19,10 @@ const COMPANY_TAX_ID = '11222333000181';
 const MISSING_INDOP =
   'Perfil de serviço incompleto: falta o indicador de operação (cIndOp). Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.';
 
+function expectOk(res: { status: number; body: unknown }): void {
+  if (res.status !== 200) throw new Error(JSON.stringify(res.body));
+}
+
 describe('Service profile classification (e2e)', () => {
   let ctx: E2eTestApp;
   let db: DataSource;
@@ -140,7 +144,7 @@ describe('Service profile classification (e2e)', () => {
       {},
     );
     const res = await calculate(id);
-    expect([res.status, res.body]).toEqual([200, expect.anything()]);
+    expectOk(res);
     expect(res.body.data.status).toBe('ready');
   });
 
@@ -157,7 +161,7 @@ describe('Service profile classification (e2e)', () => {
       [id, ctx.tenantId, companyId],
     );
     const res = await calculate(id);
-    expect([res.status, res.body]).toEqual([200, expect.anything()]);
+    expectOk(res);
     expect(res.body.data.status).toBe('blocked');
     expect(res.body.data.blocking.code).toBe('FISCAL_VALIDATION_FAILED');
     expect(res.body.data.blocking.message).toBe(MISSING_INDOP);
