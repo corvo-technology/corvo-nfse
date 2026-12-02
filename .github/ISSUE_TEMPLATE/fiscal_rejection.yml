@@ -7,12 +7,11 @@ body:
       value: |
         Este formulário ajuda a separar o problema em um de três grupos: **configuração do emitente**, **bug da Corvo** ou **mudança do lado do provedor** (Sefin Nacional, Calculadora RTC ou parametrização do município). / This form helps split a rejection into: issuer configuration, Corvo bug, or a provider-side change.
 
-        **Use apenas dados fictícios ou anonimizados.** Nunca cole chaves, certificados, tokens, CNPJ/CPF reais, nomes, endereços ou valores ligados a um cliente real.
+        **Não informe dados privados.** Esta issue é pública. Não cole CNPJ, CPF, nomes, e-mails, endereços, valores de notas, chaves de acesso, números de nota, chaves de API, certificados ou tokens, nem reais nem "trocados".
 
-        Como anonimizar (how to anonymize):
-        - troque os dígitos por outros, mantendo o formato (14 dígitos continuam 14 dígitos);
-        - mantenha só as tags XML relevantes para o erro;
-        - o código IBGE do município é público e pode ser informado normalmente.
+        Para o diagnóstico basta: versão, ambiente, município (código IBGE, que é público), regime, o código da rejeição e os **códigos fiscais do serviço** (cTribNac, NBS, CST, cClassTrib, cIndOp, cTribMun).
+
+        Se precisar mostrar um trecho do pedido ou da DPS, **apague** os campos do prestador e do tomador e os valores, e deixe só as tags ligadas ao erro.
   - type: dropdown
     id: where-runs
     attributes:
@@ -106,25 +105,24 @@ body:
     id: dates
     attributes:
       label: Data de competência e data/hora da tentativa
-      description: Sem dados de cliente. Inclua o fuso horário.
+      description: Opcional. Inclua o fuso horário.
       placeholder: "competência 2026-12-01; tentativa 2026-12-02 14:30 (UTC-3)"
-    validations:
-      required: true
   - type: textarea
     id: anonymized-example
     attributes:
-      label: Exemplo anonimizado
-      description: Corpo da requisição ou só o trecho relevante da DPS (JSON ou XML), com dados fictícios.
+      label: Trecho do pedido ou da DPS (sem dados privados)
+      description: Opcional. Só os campos ligados ao erro. Sem prestador, tomador, valores ou chave de acesso.
       render: json
       placeholder: |
         {
-          "prestador": { "cnpj": "00000000000000" },
-          "tomador": { "documento": "00000000000", "nome": "Cliente Exemplo" },
-          "servico": { "codigo_tributacao_nacional": "010101", "descricao": "Serviço de exemplo" },
-          "valor": 100.00
+          "service": {
+            "code": "010101",
+            "nbsCode": "115011000",
+            "cst": "000",
+            "classCode": "000001",
+            "operationIndicator": "100301"
+          }
         }
-    validations:
-      required: true
   - type: checkboxes
     id: already-tried
     attributes:
