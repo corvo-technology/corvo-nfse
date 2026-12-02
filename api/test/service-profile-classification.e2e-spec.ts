@@ -50,7 +50,7 @@ describe('Service profile classification (e2e)', () => {
     api('post', '/invoices/calculate', {
       companyId,
       customer: {
-        taxId: '12345678000195',
+        taxId: '11444777000161',
         name: 'Tomador PJ de teste',
         address: {
           city: 'São Paulo',
@@ -120,7 +120,7 @@ describe('Service profile classification (e2e)', () => {
     expect(res.body.details).toEqual([
       expect.objectContaining({
         field: 'operationIndicator',
-        code: 'incomplete_classification',
+        code: 'ERROR_INCOMPLETE_CLASSIFICATION',
         message: MISSING_INDOP,
       }),
     ]);
@@ -140,7 +140,7 @@ describe('Service profile classification (e2e)', () => {
       {},
     );
     const res = await calculate(id);
-    expect(res.status).toBe(200);
+    expect([res.status, res.body]).toEqual([200, expect.anything()]);
     expect(res.body.data.status).toBe('ready');
   });
 
@@ -150,14 +150,14 @@ describe('Service profile classification (e2e)', () => {
       `INSERT INTO "${schema}".company_service_tax_profiles
          (id, tenant_id, company_id, name, service_code, cst, class_code, operation_indicator,
           incidence_municipality_code, iss_taxation, iss_rate, withholding_policy,
-          effective_from, review_status, created_at)
+          effective_from, classification_source, review_status, created_at)
        VALUES ($1, $2, $3, 'Legado', '010101', '000', '000001', NULL,
           '3550308', 'NORMAL', 3, 'NONE_CONFIRMED',
-          '2026-01-01', 'approved', NOW())`,
+          '2026-01-01', 'manual', 'approved', NOW())`,
       [id, ctx.tenantId, companyId],
     );
     const res = await calculate(id);
-    expect(res.status).toBe(200);
+    expect([res.status, res.body]).toEqual([200, expect.anything()]);
     expect(res.body.data.status).toBe('blocked');
     expect(res.body.data.blocking.code).toBe('FISCAL_VALIDATION_FAILED');
     expect(res.body.data.blocking.message).toBe(MISSING_INDOP);
