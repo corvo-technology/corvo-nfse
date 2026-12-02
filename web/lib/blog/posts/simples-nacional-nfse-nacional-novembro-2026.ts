@@ -84,7 +84,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo atende empresas do Simples Nacional?",
-      a: "Sim. A Corvo emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e) estão disponíveis só em teste por enquanto.",
+      a: "Sim. A Corvo emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e, só em São Paulo por enquanto) também são para MEI e Simples Nacional.",
     },
     {
       q: "Quem informa a alíquota do Simples Nacional?",

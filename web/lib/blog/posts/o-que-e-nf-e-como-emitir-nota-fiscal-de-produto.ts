@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "O que é NF-e e como emitir nota fiscal de produto pela API e pelo painel",
   seoTitle: "O que é NF-e e como emitir nota fiscal de produto",
   description:
-    "NF-e é a nota fiscal eletrônica de produto (modelo 55). Veja o que ela é, o que você precisa ter e como emitir pelo painel ou pela API da Corvo, em teste.",
+    "NF-e é a nota fiscal eletrônica de produto (modelo 55). Veja o que ela é, o que você precisa ter e como emitir pelo painel ou pela API da Corvo, em teste ou em produção.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "basico",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "carta de correção NF-e",
   ],
   answer:
-    "NF-e é a nota fiscal eletrônica de produto, modelo 55. Ela acompanha a venda de mercadoria para empresa ou pessoa. Na Corvo, você emite pelo painel ou pela API, e recebe o DANFE em PDF e o XML. Por enquanto, a NF-e funciona só em teste (homologação), sem valor fiscal. A produção chega em breve.",
+    "NF-e é a nota fiscal eletrônica de produto, modelo 55. Ela acompanha a venda de mercadoria para empresa ou pessoa. Na Corvo, você emite pelo painel ou pela API, e recebe o DANFE em PDF e o XML. Com a chave de teste, a nota sai na homologação da SEFAZ, sem valor fiscal; com a chave de produção, ela vale de verdade.",
   blocks: [
     {
       kind: "p",
@@ -28,7 +28,7 @@ export const post: BlogPost = {
     {
       kind: "callout",
       tone: "warn",
-      text: "A NF-e da Corvo está em **teste (homologação)**. As notas emitidas agora **não têm valor fiscal**. A produção chega em breve. Use o teste para integrar e conferir tudo antes.",
+      text: "A NF-e da Corvo tem dois ambientes. No **teste (homologação)**, as notas **não têm valor fiscal**: use para integrar e conferir tudo antes. Na **produção**, a nota vale de verdade.",
     },
     { kind: "h2", text: "O que é a NF-e" },
     {
@@ -46,7 +46,7 @@ export const post: BlogPost = {
         "**Empresa do Simples Nacional ou MEI.** Por enquanto, a Corvo só atende esses dois regimes na NF-e.",
         "**Inscrição estadual (IE)** da empresa, só com números. A Corvo confere se ela vale para o estado.",
         "**Endereço completo** da empresa: rua, número, bairro, CEP e município.",
-        "**Certificado digital A1** da empresa, para emitir de verdade. No teste, não precisa. Veja [o que é o A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
+        "**Certificado digital A1** da empresa. Vale também no teste. Veja [o que é o A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
         "**CFOP, NCM e CSOSN de cada item.** A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos, mas esses códigos você informa, como o seu contador orientar.",
       ],
     },
@@ -135,11 +135,11 @@ export const post: BlogPost = {
     },
     {
       q: "A NF-e da Corvo já vale de verdade?",
-      a: "Ainda não. Ela está disponível em teste (homologação), e as notas emitidas nesse ambiente não têm valor fiscal. A produção chega em breve.",
+      a: "Sim, na produção. No ambiente de teste (homologação), as notas não têm valor fiscal.",
     },
     {
       q: "A Corvo calcula os impostos da NF-e?",
-      a: "Não. Você informa o CFOP, o NCM e o CSOSN de cada item, como o seu contador orientar. A Corvo monta a nota, confere e envia.",
+      a: "Em parte. Você informa o CFOP, o NCM e o CSOSN de cada item, como o seu contador orientar. A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos pela tabela IBPT; se a tabela não tiver o NCM, a nota segue sem esse valor e a Corvo avisa. Depois monta a nota, confere e envia.",
     },
     {
       q: "Para quais empresas a NF-e da Corvo serve?",

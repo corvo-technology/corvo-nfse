@@ -86,8 +86,8 @@ function overview(locale: DocsLocale): DocSection {
   return {
     title: l("NF-e (products)", "NF-e (produtos)"),
     description: l(
-      "Issue NF-e (model 55) through the same /v1/invoices routes, in test mode (homologação), for Simples Nacional companies in every state.",
-      "Emita NF-e (modelo 55) pelas mesmas rotas /v1/invoices, em teste (homologação), para empresas do Simples Nacional de todos os estados.",
+      "Issue NF-e (model 55) through the same /v1/invoices routes, in test (homologação) or in production, for Simples Nacional companies in every state.",
+      "Emita NF-e (modelo 55) pelas mesmas rotas /v1/invoices, em teste (homologação) ou em produção, para empresas do Simples Nacional de todos os estados.",
     ),
     blocks: [
       text(l(
@@ -95,8 +95,8 @@ function overview(locale: DocsLocale): DocSection {
         "A NF-e é a nota fiscal de produto (mercadoria), diferente da NFS-e, que é a nota de serviço. Na Corvo ela vive nas mesmas rotas da NFS-e: `/v1/invoices`. O que muda o documento é o `type`: mande `type: \"nfe\"` para criar uma, ou `?type=nfe` para listar. Uma chamada sem `type` é NFS-e, como sempre foi.",
       )),
       callout("warn", l(
-        "**Phase 1 limits.** Test mode only (homologação): notes issued now have no tax value and the SEFAZ production environment is closed. Only Simples Nacional and MEI companies (CRT 1 or 4), with CSOSN 102, 101, 400 or 500. Every state, through its own SEFAZ (SP, for example) or the SVRS. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item, as your accountant told you.",
-        "**Limites da Fase 1.** Só teste (homologação): as notas emitidas agora não têm valor fiscal e a produção da SEFAZ está fechada. Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Todos os estados, pela SEFAZ de cada um (SP, por exemplo) ou pela SVRS. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa, como seu contador orientou.",
+        "**Limits.** A test key issues in the SEFAZ homologação (no fiscal value); a live key issues in the SEFAZ production (real fiscal value). Only Simples Nacional and MEI companies (CRT 1 or 4), with CSOSN 102, 101, 400 or 500. Every state, through its own SEFAZ (SP, for example) or the SVRS. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item, as your accountant told you.",
+        "**Limites.** Uma chave de teste emite na homologação da SEFAZ (sem valor fiscal); uma chave live emite na produção da SEFAZ (com valor fiscal). Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Todos os estados, pela SEFAZ de cada um (SP, por exemplo) ou pela SVRS. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa, como seu contador orientou.",
       )),
       callout("accent", l(
         "Selling to a consumer at the counter? That is the **NFC-e** (model 65), with its own page: same routes, `type: \"nfce\"`.",
@@ -104,8 +104,8 @@ function overview(locale: DocsLocale): DocSection {
       )),
       heading(l("Availability", "Disponibilidade")),
       text(l(
-        "NF-e is open to every account, with nothing to ask for: use a test key (or the TEST environment in the dashboard) and issue. In production (live) the answer is `422 NFE_PRODUCTION_DISABLED` until Corvo turns production on; the dashboard says so and keeps the emit button off. On a self-hosted instance, the operator turns production on with `NFE_PRODUCTION_ENABLED=true` (see the runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
-        "A NF-e está aberta para todas as contas, sem pedir nada: use uma chave de teste (ou o ambiente TESTE no painel) e emita. Em produção a resposta é `422 NFE_PRODUCTION_DISABLED` até a Corvo ligar a produção; o painel avisa e deixa o botão de emitir desligado. Numa instalação self-hosted, quem opera liga a produção com `NFE_PRODUCTION_ENABLED=true` (veja o runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
+        "NF-e is open to every account, with nothing to ask for: use a test key (or the TEST environment in the dashboard) and issue. In production (live) the note is issued for real, with the company's A1 certificate, and each accepted note reserves one credit (given back if the note ends rejected, denied or discarded). Where production is switched off (the default on a self-hosted instance), the answer is `422 NFE_PRODUCTION_DISABLED`; the operator turns it on with `NFE_PRODUCTION_ENABLED=true` (see the runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
+        "A NF-e está aberta para todas as contas, sem pedir nada: use uma chave de teste (ou o ambiente TESTE no painel) e emita. Em produção a nota sai de verdade, com o certificado A1 da empresa, e cada nota aceita reserva um crédito (devolvido se a nota terminar rejeitada, denegada ou descartada). Onde a produção está desligada (o padrão numa instalação self-hosted), a resposta é `422 NFE_PRODUCTION_DISABLED`; quem opera liga com `NFE_PRODUCTION_ENABLED=true` (veja o runbook `docs/fiscal/runbooks/nfe-homologacao.md`).",
       )),
       heading(l("The routes", "As rotas")),
       {
@@ -277,7 +277,7 @@ function errors(locale: DocsLocale): DocSection {
         head: ["`type`", l("Who acts", "Quem age"), l("What to do", "O que fazer")],
         rows: [
           ["`validation`", l("You", "Você"), l("Fix the fields in `details` (or, for a rejected note, what the SEFAZ refused) and send again.", "Corrija os campos de `details` (ou, numa nota rejeitada, o que a SEFAZ recusou) e envie de novo.")],
-          ["`configuration`", l("You", "Você"), l("Complete the company (IE, CRT, address) or use a test key while production is off.", "Complete a empresa (IE, CRT, endereço) ou use uma chave de teste enquanto a produção está desligada.")],
+          ["`configuration`", l("You", "Você"), l("Complete the company (IE, CRT, address). If production is off in the instance, use a test key.", "Complete a empresa (IE, CRT, endereço). Se a produção estiver desligada na instalação, use uma chave de teste.")],
           ["`communication`", l("Nobody", "Ninguém"), l("The SEFAZ did not answer. Corvo checks again by itself, without issuing twice.", "A SEFAZ não respondeu. A Corvo confere de novo sozinha, sem emitir duas vezes.")],
         ],
       },
@@ -293,7 +293,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`COMPANY_NFE_INCOMPLETE`", l("The company lacks address, IE or CRT; `details` lists them.", "Falta endereço, IE ou CRT na empresa; `details` lista o que falta.")],
           ["`STATE_REGISTRATION_INVALID`", l("The IE is not valid for the state of the company.", "A IE não vale para o estado da empresa.")],
           ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in Corvo yet (today only SP). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na Corvo (hoje só SP). A NF-e não tem esse limite.")],
-          ["`NFE_PRODUCTION_DISABLED`", l("A live company asked for NF-e: production is not turned on yet. Use a test key.", "Uma empresa de produção pediu NF-e: a produção ainda não foi ligada. Use uma chave de teste.")],
+          ["`NFE_PRODUCTION_DISABLED`", l("A live company asked for NF-e, but production is switched off in this instance (`NFE_PRODUCTION_ENABLED`). Use a test key.", "Uma empresa de produção pediu NF-e, mas a produção está desligada nesta instalação (`NFE_PRODUCTION_ENABLED`). Use uma chave de teste.")],
           ["`CERTIFICATE_UNUSABLE`", l("The A1 certificate is expired or invalid.", "O certificado A1 está vencido ou inválido.")],
           ["`IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`, `IDEMPOTENCY_KEY_REUSED`", l("Missing header, wrong size, or one key used with two bodies.", "Cabeçalho ausente, tamanho errado ou uma chave usada com dois corpos.")],
           ["`INVOICE_OPERATION_NOT_SUPPORTED`", l("The operation does not exist for this type of note.", "A operação não existe para esse tipo de nota.")],
@@ -481,8 +481,8 @@ function nfce(locale: DocsLocale): DocSection {
   return {
     title: l("NFC-e: consumer sale", "NFC-e: venda ao consumidor"),
     description: l(
-      "Issue the NFC-e (model 65), the note for a sale to the final consumer, through the same /v1/invoices routes, in test mode (homologação), starting in SP.",
-      "Emita a NFC-e (modelo 65), a nota da venda ao consumidor final, pelas mesmas rotas /v1/invoices, em teste (homologação), começando por SP.",
+      "Issue the NFC-e (model 65), the note for a sale to the final consumer, through the same /v1/invoices routes, in test (homologação) or in production, starting in SP.",
+      "Emita a NFC-e (modelo 65), a nota da venda ao consumidor final, pelas mesmas rotas /v1/invoices, em teste (homologação) ou em produção, começando por SP.",
     ),
     blocks: [
       text(l(
@@ -490,12 +490,12 @@ function nfce(locale: DocsLocale): DocSection {
         "A NFC-e é a nota da venda no balcão, para um consumidor que muitas vezes não dá nem o nome. Ela vive nas mesmas rotas da NF-e e da NFS-e: `/v1/invoices`. Mande `type: \"nfce\"` para criar ou validar, e `?type=nfce` para listar. Uma chamada sem `type` continua sendo NFS-e. A NFS-e e a NF-e não mudam.",
       )),
       callout("warn", l(
-        "**Test mode first.** The NFC-e only runs in homologação for now: notes issued here have no tax value and the production of the SEFAZ is closed. Corvo starts with **SP**; another state only enters after its own homologation. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
-        "**Primeiro em teste.** A NFC-e só roda em homologação por enquanto: as notas emitidas aqui não têm valor fiscal e a produção da SEFAZ está fechada. A Corvo começa por **SP**; outro estado só entra depois da homologação dele. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
+        "**Only SP for now.** A test key issues in the SEFAZ homologação (no fiscal value); a live key issues in the SEFAZ production. Corvo starts with **SP**; another state only enters after its own homologation. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
+        "**Só SP por enquanto.** Uma chave de teste emite na homologação da SEFAZ (sem valor fiscal); uma chave live emite na produção da SEFAZ. A Corvo começa por **SP**; outro estado só entra depois da homologação dele. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
       )),
       heading(l("Availability and accreditation", "Disponibilidade e credenciamento")),
       list([
-        l("**Open to everyone.** The NFC-e needs no release: every account issues it in test. In production (live) the answer is `422 NFE_PRODUCTION_DISABLED` until production is turned on (on a self-hosted instance, `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`).", "**Aberta para todos.** A NFC-e não pede liberação: toda conta emite em teste. Em produção a resposta é `422 NFE_PRODUCTION_DISABLED` até a produção ser ligada (numa instalação self-hosted, `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`)."),
+        l("**Open to everyone.** The NFC-e needs no release: every account issues it in test. In production (live) it issues for real and each accepted note reserves one credit; where production is switched off the answer is `422 NFE_PRODUCTION_DISABLED` (the default on a self-hosted instance; turn it on with `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`).", "**Aberta para todos.** A NFC-e não pede liberação: toda conta emite em teste. Em produção a nota sai de verdade e cada nota aceita reserva um crédito; onde a produção está desligada a resposta é `422 NFE_PRODUCTION_DISABLED` (o padrão numa instalação self-hosted; ligue com `NFE_PRODUCTION_ENABLED=true`; runbook `docs/fiscal/runbooks/nfce-homologacao.md`)."),
         l("**Accreditation at the SEFAZ.** The state registration (IE) of the company must be accredited to issue NFC-e at its state. It is done once, on the SEFAZ site, by the company or its accountant. Without it the SEFAZ refuses the notes.", "**Credenciamento na SEFAZ.** A inscrição estadual (IE) da empresa precisa estar credenciada para emitir NFC-e no estado dela. Faz-se uma vez, no site da SEFAZ, pela empresa ou pelo contador. Sem isso a SEFAZ recusa as notas."),
         l("**No CSC needed.** Corvo uses the QR Code v3 (online), which does not take the CSC (the security code that older QR Codes asked for) nor its id. You have nothing to register or keep.", "**Sem CSC.** A Corvo usa o QR Code v3 (online), que não usa o CSC (o código de segurança que os QR Codes antigos pediam) nem o id dele. Você não tem nada para cadastrar ou guardar."),
         l("**Series.** The NFC-e has its own series (`nfceDefaultSeries` in `PUT /v1/companies/:id/nfe-settings`, default 1) and its own numbering.", "**Série.** A NFC-e tem série própria (`nfceDefaultSeries` em `PUT /v1/companies/:id/nfe-settings`, padrão 1) e numeração própria."),

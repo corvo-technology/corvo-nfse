@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "O que é NFC-e (cupom fiscal eletrônico): quem precisa, QR Code e contingência offline",
   seoTitle: "O que é NFC-e: cupom fiscal, QR Code e contingência",
   description:
-    "NFC-e é o cupom fiscal eletrônico do varejo. Entenda para quem serve, como o QR Code funciona, o que é a contingência offline e como emitir pela Corvo, em teste.",
+    "NFC-e é o cupom fiscal eletrônico do varejo. Entenda para quem serve, como o QR Code funciona, o que é a contingência offline e como emitir pela Corvo.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-11-27",
   cluster: "basico",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "DANFCE",
   ],
   answer:
-    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na Corvo, a NFC-e está em teste (homologação), começa por São Paulo e tem contingência offline de até 24 horas.",
+    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na Corvo, a NFC-e funciona em teste (homologação) e em produção, começa por São Paulo e tem contingência offline de até 24 horas.",
   blocks: [
     {
       kind: "p",
@@ -28,7 +28,7 @@ export const post: BlogPost = {
     {
       kind: "callout",
       tone: "warn",
-      text: "A NFC-e da Corvo está em **teste (homologação)**: as notas emitidas agora **não têm valor fiscal**. Ela começa por **São Paulo**, e os outros estados entram depois. A produção chega em breve.",
+      text: "A NFC-e da Corvo tem teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. Ela começa por **São Paulo**, e os outros estados entram depois.",
     },
     { kind: "h2", text: "O que é a NFC-e" },
     {
@@ -118,7 +118,7 @@ export const post: BlogPost = {
     },
     {
       q: "A NFC-e da Corvo já funciona em todos os estados?",
-      a: "Não. Ela está em teste (homologação) e começa por São Paulo. Os outros estados entram depois de testados, e a produção chega em breve.",
+      a: "Não. Ela começa por São Paulo, em teste (homologação) e em produção. Os outros estados entram depois de testados.",
     },
     {
       q: "Posso corrigir uma NFC-e com carta de correção?",
