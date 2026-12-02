@@ -8,6 +8,7 @@ import { ICertificateRepository } from '../domain/certificate.repository';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { CertificateParserService } from '../domain/certificate-parser.service';
 import {
+  ActiveCertificateMissingError,
   CertificateNotFoundError,
   CertificateExpiredError,
   CertificateTaxIdMismatchError,
@@ -253,7 +254,7 @@ export class CertificateService {
       environment,
     );
     if (!cert) {
-      throw new CertificateNotFoundError(companyId);
+      throw new ActiveCertificateMissingError();
     }
 
     if (cert.validUntil < new Date()) {

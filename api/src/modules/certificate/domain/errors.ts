@@ -5,6 +5,18 @@ export class CertificateNotFoundError extends Error {
   }
 }
 
+/** The company has no active A1 certificate. Same code and status as CertificateNotFoundError; the message names no id. */
+export const ACTIVE_CERTIFICATE_MISSING_MESSAGE =
+  'A empresa ainda não tem certificado digital A1 ativo. Envie o certificado (certificate_upload ou no painel) antes de emitir, inclusive no ambiente de teste.';
+
+export class ActiveCertificateMissingError extends CertificateNotFoundError {
+  constructor() {
+    super('active');
+    this.message = ACTIVE_CERTIFICATE_MISSING_MESSAGE;
+    this.name = 'ActiveCertificateMissingError';
+  }
+}
+
 export class CertificateInvalidError extends Error {
   constructor(reason: string) {
     super(`Certificate is invalid: ${reason}`);

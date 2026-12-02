@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ICertificateRepository } from '../domain/certificate.repository';
 import { ICertificateDecryptor } from '../domain/certificate-decryptor';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
-import { CertificateNotFoundError } from '../domain/errors';
+import { ActiveCertificateMissingError } from '../domain/errors';
 
 @Injectable()
 export class ApplicationCertificateDecryptor implements ICertificateDecryptor {
@@ -26,7 +26,7 @@ export class ApplicationCertificateDecryptor implements ICertificateDecryptor {
         environment,
       );
       if (!cert) {
-        throw new CertificateNotFoundError(companyId);
+        throw new ActiveCertificateMissingError();
       }
 
       if (cert.validUntil < new Date()) throw new Error('Certificate expired');

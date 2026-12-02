@@ -447,7 +447,7 @@ export const envSchema = z
       .default('2026-12-07T00:00:00-03:00'),
     FISCAL_DPS_LAYOUT: z
       .enum(['rtc-v1.01', 'nt009-r1', 'auto'])
-      .default('rtc-v1.01'),
+      .default('auto'),
     WHATSAPP_SEND_ATTEMPTS: z.coerce.number().int().positive().default(3),
     WHATSAPP_SEND_BACKOFF_MS: z.coerce.number().int().positive().default(5000),
     WHATSAPP_RECEIVE_CONCURRENCY: z.coerce

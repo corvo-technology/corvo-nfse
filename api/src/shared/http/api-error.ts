@@ -96,6 +96,12 @@ export const DOMAIN_ERRORS: Record<
     code: 'ERROR_CERTIFICATE_NOT_FOUND',
     message: 'Certificate not found',
   },
+  ActiveCertificateMissingError: {
+    status: 404,
+    code: 'ERROR_CERTIFICATE_NOT_FOUND',
+    message:
+      'A empresa ainda não tem certificado digital A1 ativo. Envie o certificado (certificate_upload ou no painel) antes de emitir, inclusive no ambiente de teste.',
+  },
   CertificateInvalidError: {
     status: 422,
     code: 'ERROR_CERTIFICATE_INVALID',

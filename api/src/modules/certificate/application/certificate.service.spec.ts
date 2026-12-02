@@ -1,3 +1,4 @@
+import { DOMAIN_ERRORS } from '@/shared/http/api-error';
 import { CertificateService } from './certificate.service';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { runWithAuditActor } from '@/modules/account-audit/application/audit-actor.context';
@@ -7,6 +8,7 @@ import { ICertificateRepository } from '../domain/certificate.repository';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { CertificateParserService } from '../domain/certificate-parser.service';
 import {
+  ActiveCertificateMissingError,
   CertificateNotFoundError,
   CertificateInvalidError,
   CertificateExpiredError,
@@ -478,9 +480,20 @@ describe('CertificateService', () => {
       mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
       mockRepo.findActiveByCompanyId.mockResolvedValue(null);
 
-      await expect(
-        service.getActive(companyId, tenantId),
-      ).rejects.toBeInstanceOf(CertificateNotFoundError);
+      const error = await service
+        .getActive(companyId, tenantId)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(CertificateNotFoundError);
+      expect(error).toBeInstanceOf(ActiveCertificateMissingError);
+      expect((error as Error).message).toContain('certificado digital A1');
+      expect((error as Error).message).not.toContain(companyId);
+      expect(DOMAIN_ERRORS[(error as Error).name]).toMatchObject({
+        status: 404,
+        code: 'ERROR_CERTIFICATE_NOT_FOUND',
+      });
+      expect(DOMAIN_ERRORS[(error as Error).name].message).toBe(
+        (error as Error).message,
+      );
     });
 
     it('returns active certificate and marks expired if past validUntil', async () => {
