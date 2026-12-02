@@ -37,7 +37,7 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yml exec worker n
 
 ## NF-e
 
-NF-e and NFC-e are open to every workspace in test (homologação), with nothing to release. Production stays blocked (`422 NFE_PRODUCTION_DISABLED`) until `NFE_PRODUCTION_ENABLED=true`, the only switch. To go live set it to `true` on the api, the worker and the web: the web only uses it to swap the "test, production soon" notes on `/nf-e`, `/nfc-e` and the home FAQ for the production text (read at runtime, no rebuild; the pages refresh within a minute). `NFE_ENABLED` no longer exists: remove it from your environment. `NFE_TEST_PROVIDER` (`sefaz` or `fake`) and `NFE_SEFAZ_TIMEOUT_MS` are optional.
+NF-e and NFC-e are open to every workspace in test (homologação), with nothing to release. Production stays blocked (`422 NFE_PRODUCTION_DISABLED`) until `NFE_PRODUCTION_ENABLED=true`, the only switch. To go live set it to `true` on the api, the worker and the web: the web only uses it to swap the "test, production soon" notes on `/nf-e`, `/nfc-e` and the home FAQ for the production text (read at runtime, no rebuild; the pages refresh within a minute). `NFE_ENABLED` no longer exists: remove it from your environment. `NFE_TEST_PROVIDER` (`sefaz`, the default, or `fake`, an in-process simulation) and `NFE_SEFAZ_TIMEOUT_MS` are optional. For the NFS-e, `NFSE_TEST_PROVIDER` (`sefin` by default: test notes go to the Produção Restrita and need the A1 certificate; `fake`: simulated, no certificate), `NFSE_SEFIN_ENVIRONMENT`, `FISCAL_DPS_LAYOUT` and `FISCAL_NT009_CUTOVER_AT` are explained in [the self-hosting guide](../SELF_HOSTING.md#fiscal-environments-test-live-and-the-dps-layout).
 
 ## Web build variables
 

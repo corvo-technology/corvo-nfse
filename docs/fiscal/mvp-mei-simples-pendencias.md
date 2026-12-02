@@ -15,11 +15,11 @@ Convenção de confiança usada abaixo:
 
 | Peça | Estado |
 |---|---|
-| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 15 dias) | Implementado e mergeado (PR #1) |
-| Plano 2 — núcleo da FiscalEngine (perfil fiscal, classificação, aplicabilidade, ISS, snapshot, handler na outbox) | Implementado, PR #2 aberto. Flag `FISCAL_ENGINE_ENABLED` nasce **desligada** |
-| Plano 3 — Calculadora RTC real, DpsBuilder, conciliação | Spec e plano escritos e atualizados com o contrato real da Calculadora; **não implementado** |
-| Plano 4 — preview, observabilidade, docs | Spec e plano escritos; não implementado |
-| Teste de emissão real (Produção Restrita da Sefin) com MEI/Simples | **Nunca executado** |
+| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 15 dias) | Implementado e mergeado |
+| Plano 2 — núcleo da FiscalEngine (perfil fiscal, classificação, aplicabilidade, ISS, snapshot, handler na outbox) | Implementado e em uso (a flag `FISCAL_ENGINE_ENABLED` não existe mais no código) |
+| Plano 3 — Calculadora RTC real, DpsBuilder, conciliação | Implementado (`limitations.md`, seção 5) |
+| Plano 4 — preview (`POST /v1/invoices/calculate`), observabilidade, docs | Implementado (`limitations.md`, seção 6) |
+| Teste de emissão real (Produção Restrita da Sefin) com MEI/Simples | O ambiente de teste emite e autoriza notas na Produção Restrita todos os dias; o roteiro por cenário (MEI/ME-EPP, tomador PF/PJ, municípios) segue sem registro em `homologation.md` |
 
 Primeiros clientes previstos: o próprio dono do produto e empresas em **São Paulo** e **Uberlândia** (a confirmar, ver §4).
 
@@ -47,7 +47,7 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 ## 3. Pendências, em ordem de prioridade
 
 ### P1. Teste real na Produção Restrita da Sefin — **bloqueia o lançamento**
-- **Problema:** só existem testes unitários e de integração com fakes. Nada provou que a Sefin aceita a DPS gerada pela Corvo para MEI e Simples.
+- **Problema:** a Sefin já autoriza as notas de teste da Corvo na Produção Restrita, mas não há roteiro registrado por cenário (MEI e Simples, tomador PF/PJ/sem tomador, municípios) que permita chamar algo de "homologado".
 - **Falta:** certificado A1 de teste (ou de empresa real em homologação) e acesso à Produção Restrita.
 - **Proposta:** roteiro com o CNPJ do dono como piloto: MEI e ME/EPP; tomador PF, PJ e sem tomador; pelo menos 2 ou 3 municípios; registrar o resultado em `docs/fiscal/homologation.md`.
 - **Dependência:** é pessoa, não código. Sem isso nada pode ser chamado de "homologado".
@@ -67,12 +67,12 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
   - o texto da **opção** do Simples pelo regime regular de IBS/CBS (Resolução CGSN) e o prazo dessa opção;
   - se o MEI está mesmo obrigado em 2027;
   - se a Sefin calcula e consolida os valores (a DPS só declara a classificação), como no restante do leiaute.
-- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, em 10/12/2026 (data a confirmar: este texto é de 15/10/2026, então a data provavelmente é outra, talvez 10/11/2026). Isso **não** foi validado para o Simples em 2027.
+- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, (data da consulta não registrada). Isso **não** foi validado para o Simples em 2027.
 - **Proposta:** (1) ler o texto oficial do Ato Conjunto e da resolução da CGSN; (2) confirmar com um contador; (3) trocar o bloqueio por uma regra baseada no perfil (a empresa declara se está obrigada ao destaque; se sim, a engine monta o grupo; se não, a nota segue sem ele).
 - **Consequência para o plano 3:** a parte "declarar o grupo IBSCBS na DPS + validar a classificação" deixa de ser opcional para o MVP. A parte de **calcular valores** e a **conciliação** continuam opcionais.
 
 ### P3. Adesão do município ao Emissor Nacional
-- **Problema (verificado):** a Corvo não consulta a adesão do município. O `open-nfse` tem essa consulta (`aderenteEmissorNacional`, `aderenteAmbienteNacional`, `tipoConvenio`), mas nenhum código da Corvo a usa. Em cidade fora do padrão, o cliente receberia erro confuso ou rejeição.
+- **Problema:** a Corvo consulta a adesão do município (`MunicipalityAgreementService`, via `consultarConvenio` do `open-nfse`) e guarda a resposta na empresa, mas só informa: o resultado nunca bloqueia a emissão (ver `municipality-agreement.service.ts`). Em cidade fora do padrão, o cliente ainda pode receber erro da Sefin.
 - **Números (fonte secundária, com datas diferentes — não comparáveis entre si):**
 
 | Medida | Número | Data |

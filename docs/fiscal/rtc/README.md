@@ -16,7 +16,7 @@ Contrato verificado em 2026-10-15 (app `1.6.0`); fixtures recapturados em **2026
 | Saúde/versão | `GET /calculadora/dados-abertos/versao` | `{versaoApp, versaoDb, dataVersaoDb, ambiente}`; versão da Corvo = `versaoApp/versaoDb` (ex.: `1.7.2/V0073`) |
 | Base da NFS-e | `POST /calculadora/nfse/base-calculo` | `{anoFatoGerador*, valorServico*, descontoIncondicional, iss, pis, cofins, vCalcReeRepRes, vCalcDedRedIBSCBS}` → `{baseCalculo}`. PIS/COFINS proibidos a partir de 2027; ISS a partir de 2033. **Beta.** |
 | Cálculo | `POST /calculadora/regime-geral` | `OperacaoInput`: `id*, versao*, dhFatoGerador, municipio*(IBGE int), uf, itens*[{numero*, nbs, cst*, cClassTrib*, baseCalculo, aliquotasNominais?}]` |
-| NBS válidas | `GET /calculadora/dados-abertos/nbs/lista?data=` | 920 itens em 2026-12-10 `{codigo, descricao}` |
+| NBS válidas | `GET /calculadora/dados-abertos/nbs/lista?data=` | 920 itens (contagem da captura) `{codigo, descricao}` |
 | CST × cClassTrib por NBS | `GET /calculadora/nfse/situacoes-classificacoes-tributarias?nbs=&data=` | lista de `{codigoSituacaoTributaria, codigoClassificacaoTributaria, …}` |
 | Indicadores de operação | `GET /calculadora/nfse/indicador-operacao?dataOcorrenciaFatoGerador=&nbs=` | `{cIndOp, tipoOperacao, localFornecimento, localIncidencia, …}` |
 | Validar cIndOp | `POST /calculadora/nfse/indicador-operacao/validate` | valida `cIndOp` × `cClassTrib` × `NBS` (× `cTribNac`); **capturar fixture na Task 4** |

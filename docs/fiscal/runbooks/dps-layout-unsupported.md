@@ -10,7 +10,7 @@
 
 **Diagnóstico.**
 1. Valor atual: `FISCAL_DPS_LAYOUT` no ambiente do worker e `deploy/` / `.env`.
-2. Versão do SDK: `yarn why open-nfse` / `api/package.json` (esperado `0.11.0`, bundle XSD `20260727`).
+2. Versão do SDK: `yarn why open-nfse` / `api/package.json` (a versão fixada do fork `open-nfse`; veja `api/package.json`).
 3. Reproduzir a validação localmente com os dados do snapshot (`invoice_fiscal_snapshots.result`) usando `DpsBuilder` e `validateDpsXml` (ver `api/src/modules/invoice/domain/fiscal/dps/`).
 
 **Ação.**
@@ -18,9 +18,9 @@
 - Violação de XSD por campo opcional não preenchido: o `DpsBuilder` não preenche por suposição. Levar o caso à revisão fiscal; a decisão sobre o dado vira regra no builder, com teste.
 - Invoices já rejeitadas não são reprocessadas: o cliente cria uma nova invoice após a correção.
 
-**Seleção por ambiente/data.** O padrão continua `FISCAL_DPS_LAYOUT=rtc-v1.01` (NT 004). A seleção explícita `nt009-r1` continua restrita a `NFSE_SEFIN_ENVIRONMENT=restricted`. Com `FISCAL_DPS_LAYOUT=auto`, Produção Restrita usa `nt009-r1`; produção usa `rtc-v1.01` até o instante `FISCAL_NT009_CUTOVER_AT` (ISO-8601 com offset; padrão `2026-12-01T00:00:00-03:00`). A partir desse instante, inclusive, produção usa `nt009-r1`. A decisão usa o `dhEmi` de cada DPS, inclusive em processos que atravessam a virada. Essa é a exceção à recusa de NT 009 para notas live destinadas à produção. O XSD de produção NT 009 ainda não foi publicado; conferir a compatibilidade do pacote oficial antes do corte.
+**Seleção por ambiente/data.** O padrão continua `FISCAL_DPS_LAYOUT=rtc-v1.01` (NT 004). A seleção explícita `nt009-r1` continua restrita a `NFSE_SEFIN_ENVIRONMENT=restricted`. Com `FISCAL_DPS_LAYOUT=auto`, Produção Restrita usa `nt009-r1`; produção usa `rtc-v1.01` até o instante `FISCAL_NT009_CUTOVER_AT` (ISO-8601 com offset; padrão `2026-12-07T00:00:00-03:00`). A partir desse instante, inclusive, produção usa `nt009-r1`. A decisão usa o `dhEmi` de cada DPS, inclusive em processos que atravessam a virada. Essa é a exceção à recusa de NT 009 para notas live destinadas à produção. O XSD de produção NT 009 ainda não foi publicado; conferir a compatibilidade do pacote oficial antes do corte.
 
-**Notas de teste.** Uma nota emitida com chave `test` vai sempre para a Produção Restrita (`tpAmb=2`, sem validade fiscal), assinada com o certificado da empresa cadastrada no ambiente de teste; por isso, em `FISCAL_DPS_LAYOUT=auto` ela sai no `nt009-r1`. `NFSE_TEST_PROVIDER=fake` mantém o simulador em processo e só deve ser usado em testes automatizados. Sem certificado ativo no ambiente de teste a API recusa a nota antes de enfileirar.
+**Notas de teste.** Uma nota emitida com chave `test` vai sempre para a Produção Restrita (`tpAmb=2`, sem validade fiscal), assinada com o certificado da empresa cadastrada no ambiente de teste; por isso, em `FISCAL_DPS_LAYOUT=auto` ela sai no `nt009-r1`. `NFSE_TEST_PROVIDER=fake` mantém o simulador em processo: nada vai à Receita e não precisa de certificado. Com o padrão `sefin`, sem certificado ativo no ambiente de teste a API recusa a nota antes de enfileirar. **Desde 01/12/2026 a Produção Restrita rejeita o `rtc-v1.01` (`E1235`)**: com `FISCAL_DPS_LAYOUT=rtc-v1.01` fixo, as notas de teste enviadas à Sefin são rejeitadas. A configuração recomendada para quem emite teste na Sefin é `FISCAL_DPS_LAYOUT=auto` com um `FISCAL_NT009_CUTOVER_AT` escolhido de propósito.
 
 **Rollback.** Defina `FISCAL_DPS_LAYOUT=rtc-v1.01` ou adie `FISCAL_NT009_CUTOVER_AT`. Ambas as opções usam somente configuração de ambiente, sem deploy de código; aplique o ambiente atualizado aos processos.
 
