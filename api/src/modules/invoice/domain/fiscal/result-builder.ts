@@ -8,6 +8,7 @@ import { moneyString, toDecimal } from './money';
 import { err, ok, type Result } from './result';
 import {
   IBS_CBS_TOLERATED_WARNING_CODE,
+  fiscalValidationMessage,
   validateFiscalContext,
 } from './validation/fiscal-validator';
 
@@ -81,7 +82,7 @@ export function buildFiscalCalculationResult(
     return err(
       fiscalError({
         code: 'FISCAL_VALIDATION_FAILED',
-        message: `The fiscal context failed validation with ${errors.length} issue(s)`,
+        message: fiscalValidationMessage(errors),
         category: 'VALIDATION',
         step: 'FiscalValidator',
         details: { issues: errors },

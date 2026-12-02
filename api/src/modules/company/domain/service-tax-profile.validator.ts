@@ -40,6 +40,33 @@ function rateIssues(field: string, value: string): FiscalIssue[] {
   return [];
 }
 
+const CLASSIFICATION_FIELDS = [
+  { field: 'cst', label: 'CST' },
+  { field: 'classCode', label: 'código de classificação (cClassTrib)' },
+  { field: 'operationIndicator', label: 'indicador de operação (cIndOp)' },
+] as const;
+
+/**
+ * CST, cClassTrib and cIndOp go together: the fiscal validator blocks every note that has some of
+ * them but not all, so the profile is refused here with the field that is missing.
+ */
+function classificationIssues(input: NewServiceTaxProfile): FiscalIssue[] {
+  const filled = (value: string | null | undefined): boolean =>
+    value !== null && value !== undefined && value.trim() !== '';
+  const present = CLASSIFICATION_FIELDS.filter(({ field }) =>
+    filled(input[field]),
+  );
+  if (present.length === 0 || present.length === CLASSIFICATION_FIELDS.length)
+    return [];
+  return CLASSIFICATION_FIELDS.filter(({ field }) => !filled(input[field])).map(
+    ({ field, label }) => ({
+      field,
+      code: 'incomplete_classification',
+      message: `Perfil de serviço incompleto: falta o ${label}. Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.`,
+    }),
+  );
+}
+
 /**
  * Structural and range validation for a service tax profile. Fiscal coherence
  * beyond formats (e.g. ISS exemption vs. rate) is the fiscal engine's concern.
@@ -70,6 +97,8 @@ export function validateServiceTaxProfile(
       message: `name must be at most ${MAX_NAME_LENGTH} characters`,
     });
   }
+
+  issues.push(...classificationIssues(input));
 
   if (input.issRate !== null && input.issRate !== undefined) {
     issues.push(...rateIssues('issRate', input.issRate));

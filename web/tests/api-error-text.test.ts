@@ -54,6 +54,10 @@ describe("invoiceErrorText", () => {
   it("translates our own codes", () => {
     expect(invoiceErrorText("FISCAL_VALIDATION_FAILED", "English from the API", has, text)).toBe("A nota não passou na validação fiscal.");
   });
+  it("shows the specific Portuguese reason of a blocked fiscal validation", () => {
+    const reason = "Perfil de serviço incompleto: falta o indicador de operação (cIndOp). Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.";
+    expect(invoiceErrorText("FISCAL_VALIDATION_FAILED", reason, has, text)).toBe(reason);
+  });
   it("keeps the authority's own Portuguese wording for a Sefin rejection", () => {
     expect(invoiceErrorText("E0120", "Rejeição da Receita [E0120]: IM do prestador não deve ser informado", has, text)).toBe("Rejeição da Receita [E0120]: IM do prestador não deve ser informado");
   });

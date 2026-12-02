@@ -28,8 +28,13 @@ export function apiErrorMessage(error: unknown, has: (key: string) => boolean, t
  */
 export function invoiceErrorText(code: string | null | undefined, message: string | null | undefined, has: (key: string) => boolean, text: (key: string) => string): string {
   const key = code ? errorCodeKey(code) : codelessMessageKey(message);
+  // The fiscal validator says which field is wrong, in Portuguese; that beats the generic text.
+  if (key === "fiscal_validation_failed" && message && FISCAL_VALIDATION_PT.test(message)) return message;
   return key && has(key) ? text(key) : (message ?? code ?? "");
 }
+
+/** Sentences the API builds for a blocked fiscal validation (the English fallback is not shown). */
+const FISCAL_VALIDATION_PT = /^(Perfil de serviço incompleto|O código do serviço da nota|A data de competência da nota|Algum valor da nota)/;
 
 /** Reconciliation and manual-review notes have no error code, only our own English sentence. */
 function codelessMessageKey(message: string | null | undefined): string {

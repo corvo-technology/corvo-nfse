@@ -43,6 +43,8 @@ export function CompanyServiceProfileForm({ company, profile, date, onSaved, onC
     if (!/^\d{6}$/.test(code)) { setError(t("invalidCode")); return; }
     if (values.effectiveUntil && values.effectiveUntil <= values.effectiveFrom) { setError(t("invalidDate")); return; }
     if (values.incidenceMunicipalityCode && !/^\d{7}$/.test(values.incidenceMunicipalityCode)) { setError(t("invalidMunicipality")); return; }
+    const classification = [values.cst, values.classCode, values.operationIndicator].filter(value => value.trim()).length;
+    if (classification > 0 && classification < 3) { setError(t("classificationIncomplete")); return; }
     const withholdingRates = Object.fromEntries(RATE_KEYS.flatMap(key => rates[key]?.trim() ? [[key, asRate(rates[key] ?? "")]] : []));
     const percentages = [...Object.values(withholdingRates), ...(values.issRate.trim() ? [asRate(values.issRate)] : [])];
     if (percentages.some(value => !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 100)) { setError(t("invalidRate")); return; }

@@ -1,3 +1,5 @@
+import { isFiscalValidationMessagePt } from './fiscal/validation/fiscal-validator';
+
 /**
  * Why a note was rejected, in plain Portuguese for the e-mail to the owner. Our own error codes and
  * the Receita codes that have a known fix get a short text with what to do; any other Receita code
@@ -69,6 +71,12 @@ export function friendlyRejectionReason(
   const key =
     (code ?? '').trim().toUpperCase() ||
     (/\[(E\d{4})\]/.exec(message ?? '')?.[1] ?? '');
+  // The fiscal validator already says in Portuguese which field is wrong; that is more useful than the generic text.
+  if (
+    key === 'FISCAL_VALIDATION_FAILED' &&
+    isFiscalValidationMessagePt(message ?? '')
+  )
+    return message ?? GENERIC;
   const known = FRIENDLY[key];
   if (known) return known;
   const text = authorityText(message ?? '');

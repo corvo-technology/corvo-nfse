@@ -193,4 +193,46 @@ describe('validateServiceTaxProfile', () => {
       }),
     );
   });
+
+  it('accepts CST, cClassTrib and cIndOp all filled', () => {
+    expect(
+      validateServiceTaxProfile(
+        makeInput({
+          cst: '000',
+          classCode: '000001',
+          operationIndicator: '100301',
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects CST and cClassTrib without cIndOp, naming the missing field', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({ cst: '000', classCode: '000001' }),
+    );
+    expect(issues).toEqual([
+      {
+        field: 'operationIndicator',
+        code: 'incomplete_classification',
+        message:
+          'Perfil de serviço incompleto: falta o indicador de operação (cIndOp). Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.',
+      },
+    ]);
+  });
+
+  it('names every missing field when only one of the three is filled', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({ classCode: '000001' }),
+    );
+    expect(issues.map((issue) => issue.field)).toEqual([
+      'cst',
+      'operationIndicator',
+    ]);
+  });
+
+  it('treats blank text as empty', () => {
+    expect(
+      validateServiceTaxProfile(makeInput({ cst: '  ', classCode: '' })),
+    ).toEqual([]);
+  });
 });
