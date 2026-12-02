@@ -147,6 +147,8 @@ export default function NewInvoicePage() {
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const copyApplied = useRef(false);
+  // Address fields of a copied invoice that the form does not show; sent again only while the customer stays the same.
+  const [copiedAddress, setCopiedAddress] = useState<{ taxId: string; fields: Record<string, string> } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,9 +190,10 @@ export default function NewInvoicePage() {
     if (!from) return;
     invoicesApi.get(from)
       .then((invoice) => {
-        const { sendEmail: email, companyId, ...values } = invoiceToFormValues(invoice, new Date().toLocaleDateString("sv-SE"));
+        const { sendEmail: email, companyId, nationalAddress, ...values } = invoiceToFormValues(invoice, new Date().toLocaleDateString("sv-SE"));
         setForm((prev) => ({ ...prev, ...values, companyId: companies.some((item) => item.id === companyId) ? companyId : prev.companyId }));
         setSendEmail(email);
+        setCopiedAddress(nationalAddress ? { taxId: values.customerTaxId, fields: nationalAddress } : null);
         setCopiedFrom(invoice.customerName || t("anonymousCustomer"));
       })
       .catch(() => setCopyFailed(true));
@@ -208,6 +211,7 @@ export default function NewInvoicePage() {
   }
 
   function buildInput(amount: number, externalId: string) {
+    const keptAddress = copiedAddress && copiedAddress.taxId === form.customerTaxId ? copiedAddress.fields : undefined;
     return {
       companyTaxId: company?.taxId ?? "",
       externalId,
@@ -230,7 +234,7 @@ export default function NewInvoicePage() {
         taxId: cleanTaxId(form.customerTaxId),
         name: form.customerName.trim() || undefined,
         email: form.customerEmail || undefined,
-        address: form.city || form.state ? { city: form.city || undefined, state: form.state.toUpperCase() || undefined } : undefined,
+        address: form.city || form.state || keptAddress ? { ...keptAddress, city: form.city || undefined, state: form.state.toUpperCase() || undefined } : undefined,
       } : undefined,
       service: {
         description: form.serviceDescription.trim() || undefined,

@@ -49,6 +49,28 @@ describe('nfse_repeat tool', () => {
     });
   });
 
+  it('keeps the whole customer address of the previous note', async () => {
+    const address = {
+      zip: '01310100',
+      city: 'São Paulo',
+      state: 'SP',
+      number: '1000',
+      street: 'Av. Paulista',
+      cityCode: '3550308',
+      district: 'Bela Vista',
+      complement: 'Sala 2',
+    };
+    findByIdAndTenantId.mockResolvedValue({
+      id: invoiceId,
+      toSnapshot: () => ({
+        ...source.toSnapshot(),
+        customerSnapshot: { taxId: '11222333000181', name: 'Cliente', address },
+      }),
+    });
+    await handler({ invoice_id: invoiceId }, ctx);
+    expect(firstDto()).toMatchObject({ customer: { address } });
+  });
+
   it('copies the previous note and lets the overrides win', async () => {
     await expect(
       handler(

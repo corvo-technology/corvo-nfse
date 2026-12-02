@@ -1,6 +1,15 @@
 import { maskCurrency, maskTaxId } from "./masks";
 import type { Invoice } from "./types";
 
+type SnapshotAddress = NonNullable<NonNullable<Invoice["customerSnapshot"]>["address"]>;
+
+/** Every address field of the saved customer except city and state, which the form shows. Null when there is none. */
+export function nationalAddressOf(address: SnapshotAddress | undefined | null): Record<string, string> | null {
+  if (!address) return null;
+  const kept = Object.fromEntries(Object.entries(address).filter(([key, value]) => key !== "city" && key !== "state" && typeof value === "string" && value.trim() !== "")) as Record<string, string>;
+  return Object.keys(kept).length > 0 ? kept : null;
+}
+
 export const copyInvoiceHref = (invoiceId: string) => `/app/invoices/new?from=${encodeURIComponent(invoiceId)}`;
 
 /** Form values of an existing invoice, ready to issue again. The reference is left empty so the copy is a new invoice, and the competence is today. */
@@ -15,6 +24,8 @@ export function invoiceToFormValues(invoice: Invoice, today: string) {
     customerEmail: customer?.email ?? "",
     city: customer?.address?.city ?? "",
     state: customer?.address?.state ?? "",
+    // The rest of the Brazilian address (not editable in the form) travels with the copy, so the DPS keeps the tomador address.
+    nationalAddress: nationalAddressOf(customer?.address),
     serviceDescription: invoice.serviceSnapshot.description ?? "",
     serviceCode: invoice.serviceSnapshot.code ?? "",
     municipalityCode: invoice.serviceSnapshot.municipalityCode ?? "",

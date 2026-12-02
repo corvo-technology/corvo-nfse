@@ -20,6 +20,8 @@ const FRIENDLY: Record<string, string> = {
     'O regime especial de tributação não combina com o regime da empresa (MEI ou Simples Nacional). Confira o cadastro da empresa.',
   E0175:
     'O regime especial de tributação não combina com o regime da empresa (MEI ou Simples Nacional). Confira o cadastro da empresa.',
+  E0245:
+    'O município do endereço do tomador não bate com o cadastro dele na Receita. Corrija o endereço do cliente (código do município/CEP) e emita de novo.',
   SIMPLES_RATE_STALE:
     'A alíquota do Simples Nacional da empresa está desatualizada. Atualize na página da empresa.',
   CERTIFICATE_EXPIRED:

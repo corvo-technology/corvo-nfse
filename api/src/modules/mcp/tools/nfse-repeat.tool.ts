@@ -129,14 +129,9 @@ export function createNfseRepeatHandler(
             name: customer.name,
             email: customer.email,
             foreign: customer.foreign,
-            address: customer.address
-              ? {
-                  city: customer.address.city,
-                  state: customer.address.state,
-                  country: customer.address.country,
-                  municipalityCode: customer.address.municipalityCode,
-                }
-              : undefined,
+            // The whole saved address goes along (CEP, street, number, district, cityCode...),
+            // not just city and state: the Sefin needs it when the ISS is withheld.
+            address: customer.address ? { ...customer.address } : undefined,
           }
         : undefined,
       service: {

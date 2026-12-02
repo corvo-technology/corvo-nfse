@@ -15,9 +15,15 @@ describe("invoice copy", () => {
   it("copies customer, service and amount, but uses today as competence and drops the reference", () => {
     expect(invoiceToFormValues(invoice, "2026-10-18")).toEqual({
       companyId: "company", externalId: "", customerTaxId: "11.222.333/0001-81", customerName: "Acme", customerEmail: "a@acme.com",
-      city: "São Paulo", state: "SP", serviceDescription: "Consulting", serviceCode: "010601", municipalityCode: "3550308",
+      city: "São Paulo", state: "SP", nationalAddress: null, serviceDescription: "Consulting", serviceCode: "010601", municipalityCode: "3550308",
       competenceDate: "2026-10-18", amount: "1.234,50", deduction: "", purchaseOrder: "", notes: "", abroad: "", foreignTaxId: "", noTaxIdReason: "", country: "", postalCode: "", foreignCity: "", region: "", street: "", number: "", district: "", complement: "", sendEmail: true,
     });
+  });
+  it("keeps every address field of the customer, not only city and state", () => {
+    const address = { zip: "01310100", city: "São Paulo", state: "SP", number: "1000", street: "Av. Paulista", cityCode: "3550308", district: "Bela Vista", complement: "Sala 2", country: "BR" };
+    const values = invoiceToFormValues({ ...invoice, customerSnapshot: { ...invoice.customerSnapshot, address } } as Invoice, "2026-10-18");
+    expect(values).toMatchObject({ city: "São Paulo", state: "SP" });
+    expect(values.nationalAddress).toEqual({ zip: "01310100", number: "1000", street: "Av. Paulista", cityCode: "3550308", district: "Bela Vista", complement: "Sala 2", country: "BR" });
   });
   it("copies the declared deduction so an invoice with a deduction can be duplicated", () => {
     expect(invoiceToFormValues({ ...invoice, deduction: 500.25 } as Invoice, "2026-10-18")).toMatchObject({ amount: "1.234,50", deduction: "500,25" });
