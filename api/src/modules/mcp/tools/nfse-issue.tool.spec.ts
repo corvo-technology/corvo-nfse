@@ -129,6 +129,59 @@ describe('nfse_issue simple inputs', () => {
     });
   });
 
+  it('passes the full customer address (number, district, complement, city code) to the intake', async () => {
+    const { emit, handler } = setup();
+    await handler(
+      {
+        company_tax_id: '11222333000181',
+        amount: 100,
+        customer: {
+          name: 'Cliente',
+          tax_id: '52998224725',
+          address: {
+            street: 'Rua A',
+            number: '100',
+            complement: 'Sala 2',
+            district: 'Centro',
+            city: 'São Paulo',
+            city_code: '3550308',
+            state: 'SP',
+            zip: '01001000',
+          },
+        },
+      },
+      context,
+    );
+    expect((dtoOf(emit).customer as { address?: unknown }).address).toEqual({
+      street: 'Rua A',
+      number: '100',
+      complement: 'Sala 2',
+      district: 'Centro',
+      city: 'São Paulo',
+      cityCode: '3550308',
+      state: 'SP',
+      zip: '01001000',
+    });
+  });
+
+  it('rejects a customer city_code that is not 7 digits', async () => {
+    const { handler } = setup();
+    await expect(
+      handler(
+        {
+          company_tax_id: '11222333000181',
+          amount: 100,
+          customer: {
+            name: 'Cliente',
+            tax_id: '52998224725',
+            address: { city_code: '123' },
+          },
+        },
+        context,
+      ),
+    ).rejects.toThrow(/city_code/);
+  });
+
   it('passes a customer abroad without asking for a CPF or CNPJ', async () => {
     const { emit, handler } = setup();
     await handler(

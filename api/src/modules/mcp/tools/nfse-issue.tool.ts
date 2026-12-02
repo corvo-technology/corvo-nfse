@@ -3,9 +3,12 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
-import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
+import type {
+  CreateInvoiceDto,
+  InvoiceCustomerAddressDto,
+} from '@/modules/invoice/http/invoice.dto';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
-import { NfseIssueInput } from '../dto/tool-input.dto';
+import { AddressInput, NfseIssueInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
 import { NFE_PROPERTY, TYPE_PROPERTY } from './nfe.tools';
 
@@ -96,10 +99,29 @@ export const NFSE_ISSUE_PROPERTIES = {
         type: 'object',
         properties: {
           street: { type: 'string' },
+          number: {
+            type: 'string',
+            maxLength: 60,
+            description: 'Street number. Required when the ISS is withheld.',
+          },
+          complement: { type: ['string', 'null'], maxLength: 156 },
+          district: {
+            type: 'string',
+            maxLength: 60,
+            description: 'District. Required when the ISS is withheld.',
+          },
           city: { type: 'string' },
+          city_code: {
+            type: 'string',
+            pattern: '^\\d{7}$',
+            description:
+              'IBGE code of the customer city, 7 digits. Required when the ISS is withheld.',
+          },
           state: { type: 'string' },
           zip: { type: 'string' },
         },
+        description:
+          'Customer address. With ISS withheld (E0237) send street, number, district, city_code, state and zip: the full address goes in the DPS.',
       },
     },
   },
@@ -222,14 +244,24 @@ function toCustomer(customer: NfseIssueInput['customer']) {
           complement: foreign.complement,
         }
       : undefined,
-    address: address
-      ? {
-          street: address.street,
-          city: address.city,
-          state: address.state,
-          zip: address.zip,
-        }
-      : undefined,
+    address: toInvoiceAddress(address),
+  };
+}
+
+/** The customer address of the tools (snake_case) as the REST intake takes it (camelCase). */
+export function toInvoiceAddress(
+  address: AddressInput | undefined,
+): InvoiceCustomerAddressDto | undefined {
+  if (!address) return undefined;
+  return {
+    street: address.street,
+    number: address.number,
+    complement: address.complement,
+    district: address.district,
+    city: address.city,
+    cityCode: address.city_code,
+    state: address.state,
+    zip: address.zip,
   };
 }
 

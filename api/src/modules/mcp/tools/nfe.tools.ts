@@ -17,6 +17,10 @@ import {
   validate,
 } from 'class-validator';
 import type { AuthContext } from '@/modules/auth/auth-context';
+import {
+  NFE_CSOSN_VALUES,
+  type NfeCsosn,
+} from '@/modules/company/domain/nfe-settings';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { NfeSettingsView } from '@/modules/company/application/company-nfe-settings.service';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
@@ -199,7 +203,14 @@ class NfeSettingsUpdateInput extends CompanyInput {
   @MinLength(1)
   @MaxLength(60)
   default_nat_op?: string;
-  @IsOptional() @IsIn(['102', '400']) default_csosn?: '102' | '400';
+  @IsOptional()
+  @IsIn(NFE_CSOSN_VALUES)
+  default_csosn?: NfeCsosn;
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4, allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(100)
+  p_cred_sn?: number | null;
   @IsOptional() @IsInt() @Min(0) @Max(8) default_origin?: number;
 }
 
@@ -700,7 +711,7 @@ export const NFE_SETTINGS_GET_TOOL = {
 export const NFE_SETTINGS_UPDATE_TOOL = {
   name: 'nfe_settings_update',
   description:
-    'Set the NF-e and NFC-e settings of a company: state registration (IE, validated for the state of the company; leave it out to use the IE the SEFAZ has for the CNPJ when there is exactly one enabled) plus optional defaults (default_series for the NF-e, nfce_default_series for the NFC-e). The CRT follows the tax regime of the company (Simples Nacional 1, MEI 4); send `crt` only to override it. Returns the settings, what is still missing and `registrationWarning` when the SEFAZ cadastro says the IE will be refused.',
+    'Set the NF-e and NFC-e settings of a company: state registration (IE, validated for the state of the company; leave it out to use the IE the SEFAZ has for the CNPJ when there is exactly one enabled) plus optional defaults (default_series for the NF-e, nfce_default_series for the NFC-e, default_csosn 102, 101, 400 or 500; CSOSN 101 needs p_cred_sn, the credit rate). The CRT follows the tax regime of the company (Simples Nacional 1, MEI 4); send `crt` only to override it. Returns the settings, what is still missing and `registrationWarning` when the SEFAZ cadastro says the IE will be refused.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -714,7 +725,19 @@ export const NFE_SETTINGS_UPDATE_TOOL = {
       default_series: { type: 'number', minimum: 0, maximum: 999 },
       nfce_default_series: { type: 'number', minimum: 0, maximum: 999 },
       default_nat_op: { type: 'string', maxLength: 60 },
-      default_csosn: { type: 'string', enum: ['102', '400'] },
+      default_csosn: {
+        type: 'string',
+        enum: [...NFE_CSOSN_VALUES],
+        description:
+          'Default CSOSN of the items: 102 and 400 without credit, 101 with credit (needs p_cred_sn), 500 ICMS charged before by substitution',
+      },
+      p_cred_sn: {
+        type: ['number', 'null'],
+        minimum: 0,
+        maximum: 100,
+        description:
+          'Rate of the credit allowed by the Simples Nacional (pCredSN), in percent, up to 4 decimals. Required to issue with CSOSN 101. Left out, the saved value stays; null clears it',
+      },
       default_origin: { type: 'number', minimum: 0, maximum: 8 },
     },
     required: ['company_id'],
@@ -953,6 +976,7 @@ export function createNfeSettingsUpdateHandler(nfe: McpNfe): Handler {
             nfceDefaultSeries: params.nfce_default_series,
             defaultNatOp: params.default_nat_op,
             defaultCsosn: params.default_csosn,
+            pCredSN: params.p_cred_sn,
             defaultOrigin: params.default_origin,
           },
         ),

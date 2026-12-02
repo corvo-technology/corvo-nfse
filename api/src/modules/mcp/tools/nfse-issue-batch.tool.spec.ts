@@ -81,6 +81,45 @@ describe('nfse_issue_batch', () => {
     });
   });
 
+  it('sends the full customer address of each row to the intake', async () => {
+    await handler(
+      {
+        invoices: [
+          row({
+            customer: {
+              name: 'Cliente',
+              tax_id: '52998224725',
+              address: {
+                street: 'Rua A',
+                number: '100',
+                complement: 'Sala 2',
+                district: 'Centro',
+                city: 'São Paulo',
+                city_code: '3550308',
+                state: 'SP',
+                zip: '01001000',
+              },
+            },
+          }),
+        ],
+      },
+      context,
+    );
+    const items = (emitBatch.mock.calls as unknown[][])[0][0] as {
+      customer?: { address?: unknown };
+    }[];
+    expect(items[0].customer?.address).toEqual({
+      street: 'Rua A',
+      number: '100',
+      complement: 'Sala 2',
+      district: 'Centro',
+      city: 'São Paulo',
+      cityCode: '3550308',
+      state: 'SP',
+      zip: '01001000',
+    });
+  });
+
   it('is described for spreadsheets, with the 50 limit and idempotency guidance', () => {
     expect(NFSE_ISSUE_BATCH_TOOL.name).toBe('nfse_issue_batch');
     expect(NFSE_ISSUE_BATCH_TOOL.description).toContain('50');

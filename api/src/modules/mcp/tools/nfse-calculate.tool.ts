@@ -6,6 +6,7 @@ import type { InvoiceCalculationService } from '@/modules/invoice/application/fi
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
 import { NfseIssueInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
+import { toInvoiceAddress } from './nfse-issue.tool';
 
 export const NFSE_CALCULATE_TOOL = {
   name: 'nfse_calculate',
@@ -76,7 +77,7 @@ export function createNfseCalculateHandler(
             name: params.customer.name,
             taxId: params.customer.tax_id,
             email: params.customer.email,
-            address: params.customer.address,
+            address: toInvoiceAddress(params.customer.address),
           }
         : undefined,
       service: {

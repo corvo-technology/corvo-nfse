@@ -29,6 +29,7 @@ import {
   createNfeValidateHandler,
 } from './nfe.tools';
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
+import { NFE_CSOSN_VALUES } from '@/modules/company/domain/nfe-settings';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const NEW_ID = '33333333-3333-4333-8333-333333333333';
@@ -995,6 +996,50 @@ describe('type nfce', () => {
       'test',
       expect.objectContaining({ nfceDefaultSeries: 3 }),
     );
+  });
+
+  it.each(['101', '102', '400', '500'])(
+    'nfe_settings_update aceita default_csosn %s e a taxa p_cred_sn',
+    async (csosn) => {
+      const { nfe, settings } = build();
+      await createNfeSettingsUpdateHandler(nfe)(
+        {
+          company_id: COMPANY,
+          state_registration: '110042490114',
+          default_csosn: csosn,
+          p_cred_sn: 1.25,
+        },
+        ctx,
+      );
+      expect(settings.update).toHaveBeenCalledWith(
+        COMPANY,
+        'tenant-1',
+        'test',
+        expect.objectContaining({ defaultCsosn: csosn, pCredSN: 1.25 }),
+      );
+    },
+  );
+
+  it('nfe_settings_update recusa CSOSN fora da lista e p_cred_sn acima de 100', async () => {
+    const { nfe } = build();
+    await expect(
+      createNfeSettingsUpdateHandler(nfe)(
+        { company_id: COMPANY, default_csosn: '900' },
+        ctx,
+      ),
+    ).rejects.toThrow('default_csosn');
+    await expect(
+      createNfeSettingsUpdateHandler(nfe)(
+        { company_id: COMPANY, p_cred_sn: 101 },
+        ctx,
+      ),
+    ).rejects.toThrow('p_cred_sn');
+  });
+
+  it('nfe_settings_update: o schema da ferramenta lista os mesmos CSOSN da API', () => {
+    expect(
+      NFE_SETTINGS_UPDATE_TOOL.inputSchema.properties.default_csosn.enum,
+    ).toEqual([...NFE_CSOSN_VALUES]);
   });
 
   it('toDetailedNfe leva o QR e o link da consulta; toPublicNfe mantém type nfce', () => {

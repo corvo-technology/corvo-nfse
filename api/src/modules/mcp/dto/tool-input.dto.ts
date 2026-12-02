@@ -43,7 +43,11 @@ import {
 
 export class AddressInput {
   @IsOptional() @IsString() street?: string;
+  @IsOptional() @IsString() @MaxLength(60) number?: string;
+  @IsOptional() @IsString() @MaxLength(156) complement?: string | null;
+  @IsOptional() @IsString() @MaxLength(60) district?: string;
   @IsOptional() @IsString() city?: string;
+  @IsOptional() @IsString() @Matches(/^\d{7}$/) city_code?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() zip?: string;
 }
