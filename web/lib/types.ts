@@ -473,7 +473,7 @@ export interface Invoice {
   /** Deduction from the ISS base declared by the issuer. */
   deduction?: number;
   serviceDescription: string; customerSnapshot: CreateInvoiceInput["customer"] | null;
-  serviceSnapshot: Required<CreateInvoiceInput["service"]> & { purchaseOrder?: string; notes?: string }; competenceDate: string;
+  serviceSnapshot: Required<Omit<CreateInvoiceInput["service"], "foreignTrade">> & { foreignTrade?: ForeignTrade } & { purchaseOrder?: string; notes?: string }; competenceDate: string;
   lastErrorCode?: string | null; lastErrorMessage?: string | null;
   authorizedAt?: string | null; scheduledFor?: string | null; createdAt: string; updatedAt: string;
   cancellationReason?: CancellationReasonCode | null; cancellationDescription?: string | null; cancelledAt?: string | null;
@@ -487,7 +487,7 @@ export type CreateInvoiceInput = ({ companyTaxId: string; companyId?: string } |
   /** Omit it for an invoice without tomador. When sent, `taxId` (CPF or CNPJ) is required. */
   customer?: { taxId?: string; name?: string; email?: string; address?: { zip?: string; street?: string; number?: string; district?: string; complement?: string; city?: string; state?: string; cityCode?: string; municipalityCode?: string; country?: string }; /** Present on an invoice issued through the API for a customer outside Brazil; `taxId` is then empty. */ foreign?: ForeignCustomer };
   /** Omit code/municipalityCode to inherit the company defaults (code falls back to 100901). The description is optional. */
-  service: { description?: string; code?: string; municipalityCode?: string };
+  service: { description?: string; code?: string; municipalityCode?: string; /** Required by the API when the customer is abroad (DPS comExt group). */ foreignTrade?: ForeignTrade };
   amount: number; competenceDate: string;
   /** Customer purchase order printed on the invoice (DPS xPed, up to 60 characters). Changes no tax. */
   purchaseOrder?: string;
@@ -646,4 +646,11 @@ export interface CustomerPatch { name?: string; email?: string | null; address?:
 export interface CustomerRegistryInfo { name: string; city: string | null; state: string | null }
 
 /** A customer outside Brazil: its tax id (or why it has none) and the address abroad. It does not declare a service export. */
+/** `service.foreignTrade`: every code is the official string from the XSD; only `amountInCurrency` is a number. */
+export interface ForeignTrade {
+  serviceMode: string; relationship: string; currency: string; amountInCurrency: number;
+  supportMechanismProvider: string; supportMechanismTaker: string; temporaryGoodsMovement: string;
+  importDeclarationNumber?: string; exportRegistrationNumber?: string; invoiceNumber?: string; exchangeContractNumber?: string;
+  sendToMdic?: string; resultCountry?: string;
+}
 export interface ForeignCustomer { taxId?: string; noTaxIdReason?: "exempt" | "not_required"; country: string; postalCode: string; city: string; region: string; street: string; number: string; district: string; complement?: string }

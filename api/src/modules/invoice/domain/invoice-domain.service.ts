@@ -15,6 +15,11 @@ import {
   normalizeForeignCustomer,
   type ForeignCustomer,
 } from './foreign-customer';
+import {
+  missingForeignTradeIssue,
+  normalizeForeignTrade,
+  type ForeignTrade,
+} from './foreign-trade';
 
 export const SCHEDULE_MAX_DAYS = 'SCHEDULE_MAX_DAYS';
 const SCHEDULE_ZONE = 'America/Sao_Paulo';
@@ -67,6 +72,8 @@ export interface NormalizedInvoiceInput {
     purchaseOrder?: string;
     /** Complementary information (DPS `serv/infoCompl/xInfComp`). */
     notes?: string;
+    /** Foreign trade data (DPS `serv/comExt`); required for a customer abroad (E0330). */
+    foreignTrade?: ForeignTrade;
   };
   amount: number;
   discount?: number;
@@ -176,6 +183,18 @@ export class InvoiceDomainService {
     const foreign = isForeign
       ? normalizeForeignCustomer(dto.customer!, issues)
       : undefined;
+    // E0330: the Sefin rejects a tomador abroad without the foreign trade group.
+    const rawForeignTrade = (
+      dto.service as { foreignTrade?: unknown } | undefined
+    )?.foreignTrade;
+    const hasForeignTrade =
+      rawForeignTrade !== undefined && rawForeignTrade !== null;
+    let foreignTrade: ForeignTrade | undefined;
+    if (hasForeignTrade) {
+      foreignTrade = normalizeForeignTrade(rawForeignTrade, issues);
+    } else if (isForeign) {
+      issues.push(missingForeignTradeIssue());
+    }
     const rawTaxId = isForeign ? undefined : dto.customer?.taxId?.trim();
     if (!isForeign && !rawTaxId && customerHasContent(dto.customer)) {
       issues.push({
@@ -461,6 +480,7 @@ export class InvoiceDomainService {
         serviceProfileId: dto.service.serviceProfileId,
         ...(purchaseOrder !== undefined ? { purchaseOrder } : {}),
         ...(notes !== undefined ? { notes } : {}),
+        ...(foreignTrade !== undefined ? { foreignTrade } : {}),
       },
       amount: Math.round(dto.amount * 100) / 100,
       discount,

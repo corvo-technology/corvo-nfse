@@ -570,3 +570,72 @@ describe('InvoiceIntakeService saved customer name', () => {
     ).rejects.toBeInstanceOf(FiscalValidationError);
   });
 });
+
+describe('InvoiceIntakeService customer abroad (E0330)', () => {
+  const company = Company.create(
+    {
+      legalName: 'Empresa',
+      taxId: '11222333000181',
+      taxRegime: 'MEI',
+      municipalityCode: '3550308',
+      defaultServiceCode: '060101',
+    },
+    'tenant',
+  );
+  const companies = { findById: jest.fn().mockResolvedValue(company) };
+  const intake = new InvoiceIntakeService(
+    companies as never,
+    new InvoiceDomainService(),
+  );
+  const customer = {
+    name: 'Acme Inc.',
+    foreign: {
+      taxId: '12-3456789',
+      country: 'US',
+      postalCode: '94105',
+      city: 'San Francisco',
+      region: 'CA',
+      street: '1 Market St',
+      number: '100',
+      district: 'SoMa',
+    },
+  };
+  const request = (service: Record<string, unknown> = {}) => ({
+    companyId: company.id,
+    amount: 50,
+    competenceDate: '2026-01-01',
+    customer,
+    service: { description: 'Consultoria', ...service },
+  });
+
+  it('refuses before queueing, in Portuguese, when the foreign trade data is missing', async () => {
+    const error = await intake
+      .prepare(request(), 'tenant', 'test')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FiscalValidationError);
+    expect((error as FiscalValidationError).issues).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade',
+        message: expect.stringContaining('Tomador no exterior') as string,
+      }),
+    ]);
+  });
+
+  it('accepts the customer abroad with the foreign trade data', async () => {
+    const foreignTrade = {
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 10,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '1',
+    };
+    const result = await intake.prepare(
+      request({ foreignTrade }),
+      'tenant',
+      'test',
+    );
+    expect(result.normalized.service.foreignTrade).toEqual(foreignTrade);
+  });
+});

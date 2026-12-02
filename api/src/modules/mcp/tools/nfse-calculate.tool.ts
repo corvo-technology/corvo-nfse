@@ -6,7 +6,12 @@ import type { InvoiceCalculationService } from '@/modules/invoice/application/fi
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
 import { NfseIssueInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
-import { toInvoiceAddress } from './nfse-issue.tool';
+import {
+  FOREIGN_TRADE_PROPERTY,
+  NFSE_ISSUE_PROPERTIES,
+  toCustomer,
+  toForeignTrade,
+} from './nfse-issue.tool';
 
 export const NFSE_CALCULATE_TOOL = {
   name: 'nfse_calculate',
@@ -39,6 +44,8 @@ export const NFSE_CALCULATE_TOOL = {
       competence_date: { type: 'string' },
       service_code: { type: 'string' },
       municipality_code: { type: 'string' },
+      customer: NFSE_ISSUE_PROPERTIES.customer,
+      foreign_trade: FOREIGN_TRADE_PROPERTY,
     },
     required: [],
   },
@@ -72,19 +79,13 @@ export function createNfseCalculateHandler(
         new Intl.DateTimeFormat('en-CA', {
           timeZone: 'America/Sao_Paulo',
         }).format(new Date()),
-      customer: params.customer
-        ? {
-            name: params.customer.name,
-            taxId: params.customer.tax_id,
-            email: params.customer.email,
-            address: toInvoiceAddress(params.customer.address),
-          }
-        : undefined,
+      customer: toCustomer(params.customer),
       service: {
         code: params.service_code,
         municipalityCode: params.municipality_code,
         description: params.description,
         serviceProfileId: params.service_profile_id,
+        foreignTrade: toForeignTrade(params.foreign_trade),
       },
     };
     const outcome = await calculation.calculate(

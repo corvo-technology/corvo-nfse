@@ -1,4 +1,5 @@
 import type { ForeignCustomer } from './foreign-customer';
+import type { ForeignTrade } from './foreign-trade';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { randomUUID } from 'crypto';
 import {
@@ -57,6 +58,8 @@ export interface ServiceSnapshot {
   purchaseOrder?: string;
   /** Complementary information (DPS `serv/infoCompl/xInfComp`). */
   notes?: string;
+  /** Foreign trade data (DPS `serv/comExt`). */
+  foreignTrade?: ForeignTrade;
 }
 
 export interface TaxSnapshot {
@@ -133,6 +136,7 @@ export interface CreateInvoiceInput {
     serviceProfileId?: string;
     purchaseOrder?: string;
     notes?: string;
+    foreignTrade?: ForeignTrade;
   };
   amount: number;
   discount?: number;
@@ -189,6 +193,9 @@ export class Invoice {
           : {}),
         ...(input.service.notes !== undefined
           ? { notes: input.service.notes }
+          : {}),
+        ...(input.service.foreignTrade !== undefined
+          ? { foreignTrade: input.service.foreignTrade }
           : {}),
       },
       taxSnapshot: {},

@@ -394,6 +394,7 @@ export class InvoiceService {
           serviceProfileId: normalized.service.serviceProfileId,
           purchaseOrder: normalized.service.purchaseOrder,
           notes: normalized.service.notes,
+          foreignTrade: normalized.service.foreignTrade,
         },
         amount: normalized.amount,
         discount: normalized.discount,

@@ -5,12 +5,137 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type {
   CreateInvoiceDto,
+  ForeignTradeDto,
   InvoiceCustomerAddressDto,
 } from '@/modules/invoice/http/invoice.dto';
+import {
+  MDIC_OPTIONS,
+  RELATIONSHIPS,
+  SERVICE_MODES,
+  SUPPORT_MECHANISMS_PROVIDER,
+  SUPPORT_MECHANISMS_TAKER,
+  TEMPORARY_GOODS_MOVEMENTS,
+} from '@/modules/invoice/domain/foreign-trade';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { AddressInput, NfseIssueInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
 import { NFE_PROPERTY, TYPE_PROPERTY } from './nfe.tools';
+
+const codes = (options: Record<string, string>) =>
+  Object.entries(options)
+    .map(([code, label]) => `${code} = ${label}`)
+    .join('; ');
+
+/**
+ * Foreign trade data (DPS serv/comExt). Required with customer.foreign: the Sefin rejects a
+ * customer abroad without it (E0330). All codes are the official ones, sent as text.
+ */
+export const FOREIGN_TRADE_PROPERTY = {
+  type: 'object',
+  description:
+    'Foreign trade data (DPS serv/comExt). REQUIRED when customer.foreign is sent, otherwise the Sefin rejects the invoice with E0330 (the API answers 422 before queueing). Ask the user for each choice: there is no default.',
+  properties: {
+    service_mode: {
+      type: 'string',
+      enum: Object.keys(SERVICE_MODES),
+      description: `Service mode (mdPrestacao). ${codes(SERVICE_MODES)}. 5 only exists in the NT 009 layout.`,
+    },
+    relationship: {
+      type: 'string',
+      enum: Object.keys(RELATIONSHIPS),
+      description: `Relationship between provider and customer (vincPrest). ${codes(RELATIONSHIPS)}.`,
+    },
+    currency: {
+      type: 'string',
+      pattern: '^\\d{3}$',
+      description:
+        'Currency (tpMoeda): 3 numeric code of the Banco Central do Brasil table. 220 = USD, 978 = EUR, 540 = GBP.',
+    },
+    amount_in_currency: {
+      type: 'number',
+      description:
+        'Value of the service in that currency, at most 2 decimals (vServMoeda; vFatura in NT 009).',
+    },
+    support_mechanism_provider: {
+      type: 'string',
+      enum: Object.keys(SUPPORT_MECHANISMS_PROVIDER),
+      description: `Support mechanism used by the provider (mecAFComexP). ${codes(SUPPORT_MECHANISMS_PROVIDER)}.`,
+    },
+    support_mechanism_taker: {
+      type: 'string',
+      enum: Object.keys(SUPPORT_MECHANISMS_TAKER),
+      description: `Support mechanism used by the customer (mecAFComexT). ${codes(SUPPORT_MECHANISMS_TAKER)}.`,
+    },
+    temporary_goods_movement: {
+      type: 'string',
+      enum: Object.keys(TEMPORARY_GOODS_MOVEMENTS),
+      description: `Link to a temporary movement of goods (movTempBens). ${codes(TEMPORARY_GOODS_MOVEMENTS)}.`,
+    },
+    import_declaration_number: {
+      type: 'string',
+      maxLength: 15,
+      description:
+        'Import declaration number (nDI; nDUIMP in NT 009). Required when temporary_goods_movement is 2; not allowed when it is 1.',
+    },
+    export_registration_number: {
+      type: 'string',
+      maxLength: 14,
+      description:
+        'Export registration number (nRE; nDUE in NT 009). Required when temporary_goods_movement is 3; not allowed when it is 1.',
+    },
+    invoice_number: {
+      type: 'string',
+      description:
+        'Invoice or document number that proves the transaction (nFatura, 1 to 20 numbers). NT 009 layout only.',
+    },
+    exchange_contract_number: {
+      type: 'string',
+      description:
+        'Exchange contract number (nContCambio, 1 to 20 numbers). NT 009 layout only.',
+    },
+    send_to_mdic: {
+      type: 'string',
+      enum: Object.keys(MDIC_OPTIONS),
+      description: `Share the invoice with the MDIC (mdic). ${codes(MDIC_OPTIONS)}. 0 when omitted.`,
+    },
+    result_country: {
+      type: 'string',
+      description:
+        'Country where the result of the service happened (cPaisResult), ISO 3166-1 alpha-2. Only for the export scenarios where the Sefin requires it (E0590).',
+    },
+  },
+  required: [
+    'service_mode',
+    'relationship',
+    'currency',
+    'amount_in_currency',
+    'support_mechanism_provider',
+    'support_mechanism_taker',
+    'temporary_goods_movement',
+  ],
+} as const;
+
+/** The tool block (snake_case) as the REST intake takes it (camelCase). */
+export function toForeignTrade(
+  input: NfseIssueInput['foreign_trade'],
+): ForeignTradeDto | undefined {
+  if (!input) return undefined;
+  return {
+    serviceMode: input.service_mode as string,
+    relationship: input.relationship as string,
+    currency: input.currency as string,
+    amountInCurrency: input.amount_in_currency as number,
+    supportMechanismProvider: input.support_mechanism_provider as string,
+    supportMechanismTaker: input.support_mechanism_taker as string,
+    temporaryGoodsMovement: input.temporary_goods_movement as string,
+    importDeclarationNumber: input.import_declaration_number,
+    exportRegistrationNumber: input.export_registration_number,
+    invoiceNumber: input.invoice_number,
+    exchangeContractNumber: input.exchange_contract_number,
+    sendToMdic: input.send_to_mdic,
+    resultCountry: input.result_country,
+  };
+}
 
 /** Per-invoice fields, shared with nfse_issue_batch items. */
 export const NFSE_ISSUE_PROPERTIES = {
@@ -146,6 +271,7 @@ export const NFSE_ISSUE_PROPERTIES = {
     description:
       'Free text printed on the invoice as complementary information. Does not change any tax.',
   },
+  foreign_trade: FOREIGN_TRADE_PROPERTY,
   competence_date: {
     type: 'string',
     description:
@@ -201,7 +327,7 @@ export const NFSE_ISSUE_TOOL = {
     'Emit a new NFS-e (Nota Fiscal de Serviços Eletrônica). Identify the issuing company with company_tax_id (its CNPJ) or company_id; call company_list if you do not know it. ' +
     'Minimal call: company_tax_id + amount. The customer is optional (omit it for an anonymous consumer invoice), and the competence date, service code and municipality default to today and to the company settings. ' +
     'Returns immediately with the queued status; use nfse_query to follow it. With emission_type SCHEDULE or RECURRING nothing is issued yet: it returns the schedule (schedule_id) instead. If it fails for lack of credits, check credits_balance and then credits_purchase. ' +
-    'A customer with a CPF/CNPJ needs a name (customer.name) unless that CPF/CNPJ was saved on an earlier note (name and address are then filled from it); otherwise 422 customer.name. A service profile (service_profile_id) needs CST, cClassTrib and cIndOp together or all three empty, else 422. For a MEI company the response may carry warnings about the yearly MEI cap; the note is issued anyway (see mei_limit_get). ' +
+    'A customer with a CPF/CNPJ needs a name (customer.name) unless that CPF/CNPJ was saved on an earlier note (name and address are then filled from it); otherwise 422 customer.name. A customer abroad (customer.foreign) also needs foreign_trade (comércio exterior): without it the Sefin rejects with E0330 and the call answers 422. A service profile (service_profile_id) needs CST, cClassTrib and cIndOp together or all three empty, else 422. For a MEI company the response may carry warnings about the yearly MEI cap; the note is issued anyway (see mei_limit_get). ' +
     'With type "nfe" it emits an NF-e (goods, model 55; live needs NFE_PRODUCTION_ENABLED, else 422 NFE_PRODUCTION_DISABLED) instead: send company_id, the nfe object and a required idempotency_key; run nfe_validate first; follow it with nfse_get and type "nfe". An NF-e can also be scheduled: with emission_type SCHEDULE or RECURRING (and competence_date, recurrence_frequency like an NFS-e) the nfe object is checked now and stored as it is; each run issues it on its day, with the items and prices as they were saved (Corvo does not control stock). It returns schedule_id; manage it with the schedule_* tools. With type "nfce" it emits a NFC-e (sale to the consumer, model 65; same production rule): same fields, the NFC-e body goes in the nfe object (no natOp; the consumer CPF is optional; it cannot be scheduled: it is a sale at the counter); run nfe_validate with type "nfce" first; follow it with nfse_get and type "nfce".',
   inputSchema: {
     type: 'object',
@@ -222,7 +348,7 @@ function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function toCustomer(customer: NfseIssueInput['customer']) {
+export function toCustomer(customer: NfseIssueInput['customer']) {
   if (!customer) return undefined;
   const { name, tax_id, email, address, foreign } = customer;
   if (!name && !tax_id && !email && !address && !foreign) return undefined;
@@ -332,6 +458,7 @@ export function toCreateInvoiceDto(params: NfseIssueInput): CreateInvoiceDto {
       municipalityCode: params.municipality_code,
       description: serviceDescription(params),
       serviceProfileId: params.service_profile_id,
+      foreignTrade: toForeignTrade(params.foreign_trade),
     },
     amount: serviceAmount(params),
     discount: params.discount,

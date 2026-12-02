@@ -63,6 +63,18 @@ Customer abroad: customer.foreign replaces customer.taxId and customer.address
 postalCode, city, region, street, number, district, complement?); customer.name
 is required. The DpsBuilder adds toma with NIF or cNaoNIF and end/endExt after
 buildDps. It does not declare an export: the tax treatment does not change.
+A customer abroad also needs service.foreignTrade (MCP foreign_trade; DPS serv/comExt):
+without it the Sefin rejects with E0330 and the API answers 422 in pt-BR before
+queueing. Required: serviceMode (mdPrestacao 1..5), relationship (vincPrest 0..6),
+currency (Banco Central code with 3 numbers: 220 USD, 978 EUR, 540 GBP),
+amountInCurrency (number, 2 decimals), supportMechanismProvider (mecAFComexP 01..08),
+supportMechanismTaker (mecAFComexT 01..26), temporaryGoodsMovement (movTempBens
+1..3). Optional: importDeclarationNumber (required if movement is 2, not allowed if 1;
+nDI, nDUIMP in NT 009), exportRegistrationNumber (required if 3, not allowed if 1;
+nRE, nDUE in NT 009), invoiceNumber (nFatura) and exchangeContractNumber
+(nContCambio), NT 009 only, sendToMdic ("0" default or "1"), resultCountry (ISO2,
+cPaisResult). Code 0 (unknown) is refused (E0333, E0341, E0343, E0345). The API does
+not set tribISSQN=3 (export) by itself. Same block in POST /v1/invoices/calculate.
 Spreadsheets accept the optional columns tomador_nif, tomador_sem_nif,
 tomador_pais, tomador_codigo_postal, tomador_cidade, tomador_regiao,
 tomador_logradouro, tomador_numero, tomador_bairro, tomador_complemento.

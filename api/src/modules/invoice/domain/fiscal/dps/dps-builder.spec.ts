@@ -25,6 +25,12 @@ import { DpsBuilder, type DpsBuildInput } from './dps-builder';
 import { XML_LAYOUT } from './dps-layout';
 import { clearValidatedDpsXml, wasDpsXmlValidated } from './validated-dps-xml';
 
+// Delegates to the real SDK; one test makes it throw to check the reason is kept.
+jest.mock('open-nfse', () => {
+  const actual = jest.requireActual<typeof import('open-nfse')>('open-nfse');
+  return { ...actual, buildDpsXml: jest.fn(actual.buildDpsXml) };
+});
+
 const RTC_V1_01 = 'rtc-v1.01';
 const MUNICIPIO_SP = '3550308';
 /** Real catalog codes from docs/fiscal/rtc/fixtures/ok-consultoria-2026.json. */
@@ -885,6 +891,198 @@ describe('DpsBuilder', () => {
     );
     expect(dps.infDPS.valores).toEqual(base.infDPS.valores);
     expect(dps.infDPS.serv).toEqual(base.infDPS.serv);
+  });
+
+  const foreignTrade = {
+    serviceMode: '1',
+    relationship: '0',
+    currency: '220',
+    amountInCurrency: 1500.5,
+    supportMechanismProvider: '01',
+    supportMechanismTaker: '01',
+    temporaryGoodsMovement: '1',
+  };
+  const abroadCustomer = {
+    kind: 'FOREIGN' as const,
+    name: 'Acme Inc.',
+    foreign: { ...abroad, taxId: '12-3456789' },
+  };
+
+  it('sends serv/comExt of the v1.01 layout for a customer abroad, schema valid (E0330)', async () => {
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: {
+              ...foreignTrade,
+              temporaryGoodsMovement: '2',
+              importDeclarationNumber: '123456789012',
+              sendToMdic: '1',
+            },
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    expect(dps.infDPS.serv.comExt).toEqual({
+      mdPrestacao: '1',
+      vincPrest: '0',
+      tpMoeda: '220',
+      vServMoeda: 1500.5,
+      mecAFComexP: '01',
+      mecAFComexT: '01',
+      movTempBens: '2',
+      nDI: '123456789012',
+      mdic: '1',
+    });
+    const xml = buildDpsXml(dps);
+    expect(xml).toContain('<comExt><mdPrestacao>1</mdPrestacao>');
+    const validation = await validateDpsXml(xml, { throwOnInvalid: false });
+    expect(validation.violations).toEqual([]);
+  });
+
+  it('sends serv/comExt of the NT 009 layout with vFatura, nDUIMP, nDUE, nFatura and nContCambio, schema valid', async () => {
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: {
+              ...foreignTrade,
+              serviceMode: '5',
+              temporaryGoodsMovement: '3',
+              exportRegistrationNumber: '12345678901234',
+              invoiceNumber: '2026001',
+              exchangeContractNumber: '987654',
+            },
+          },
+        }),
+        'nt009-r1',
+      ),
+    );
+    expect(dps.infDPS.serv.comExt).toEqual({
+      mdPrestacao: '5',
+      vincPrest: '0',
+      tpMoeda: '220',
+      vFatura: 1500.5,
+      nFatura: '2026001',
+      mecAFComexP: '01',
+      mecAFComexT: '01',
+      movTempBens: '3',
+      nDUE: '12345678901234',
+      mdic: '0',
+      nContCambio: '987654',
+    });
+    const xml = buildDpsXml(dps, { layout: 'nt009-r1' });
+    expect(xml).toMatch(
+      /<comExt><mdPrestacao>5<\/mdPrestacao><vincPrest>0<\/vincPrest><tpMoeda>220<\/tpMoeda><nFatura>2026001<\/nFatura><vFatura>1500.50<\/vFatura>/,
+    );
+    const validation = await validateDpsXml(xml, {
+      layout: 'nt009-r1',
+      throwOnInvalid: false,
+    });
+    expect(validation.violations).toEqual([]);
+  });
+
+  it.each([
+    ['rtc-v1.01', RTC_V1_01, 'v1.01', 'vServMoeda'],
+    ['nt009-r1', 'nt009-r1', 'nt009-r1', 'vFatura'],
+  ] as const)(
+    'accepts the minimal foreign trade group (no invoice, contract, DI or RE) on %s, schema valid',
+    async (_name, layout, xmlLayout, amountTag) => {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            invoice: {
+              customer: abroadCustomer,
+              foreignTrade: { ...foreignTrade, amountInCurrency: 0.2 },
+            },
+          }),
+          layout,
+        ),
+      );
+      const xml = buildDpsXml(dps, { layout: xmlLayout });
+      expect(xml).toContain(`<${amountTag}>0.20</${amountTag}>`);
+      expect(xml).not.toContain('<nFatura>');
+      const validation = await validateDpsXml(xml, {
+        layout: xmlLayout,
+        throwOnInvalid: false,
+      });
+      expect(validation.violations).toEqual([]);
+    },
+  );
+
+  it('keeps the SDK reason in lastErrorMessage and details when the XML build throws', async () => {
+    jest.mocked(buildDpsXml).mockImplementationOnce(() => {
+      throw new Error(
+        "comExt: campo 'nFatura' inválido para 12345678901234 no leiaute nt009-r1",
+      );
+    });
+    const result = await new DpsBuilder().build(input(), RTC_V1_01);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+    expect(result.error.message).toBe(
+      "The DPS XML could not be validated against layout rtc-v1.01: comExt: campo 'nFatura' inválido para [redacted] no leiaute nt009-r1",
+    );
+    expect(result.error.details).toMatchObject({
+      reason: 'schema_validation_failed',
+      errorName: 'Error',
+      message: expect.stringContaining('nFatura') as unknown,
+    });
+  });
+
+  it.each([
+    ['rtc-v1.01', RTC_V1_01],
+    ['nt009-r1', 'nt009-r1'],
+  ])(
+    'sends cPaisResult in tribMun right after tribISSQN in layout %s',
+    async (_name, layout) => {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            invoice: {
+              customer: abroadCustomer,
+              foreignTrade: { ...foreignTrade, resultCountry: 'US' },
+            },
+          }),
+          layout,
+        ),
+      );
+      expect(dps.infDPS.valores.trib.tribMun.cPaisResult).toBe('US');
+      const xmlLayout = layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01';
+      const xml = buildDpsXml(dps, { layout: xmlLayout });
+      expect(xml).toMatch(
+        /<tribISSQN>1<\/tribISSQN><cPaisResult>US<\/cPaisResult>/,
+      );
+      const validation = await validateDpsXml(xml, {
+        layout: xmlLayout,
+        throwOnInvalid: false,
+      });
+      expect(validation.violations).toEqual([]);
+    },
+  );
+
+  it('does not add comExt or cPaisResult without foreign trade data', async () => {
+    const dps = dpsFrom(await new DpsBuilder().build(input(), RTC_V1_01));
+    expect(dps.infDPS.serv.comExt).toBeUndefined();
+    expect(dps.infDPS.valores.trib.tribMun.cPaisResult).toBeUndefined();
+  });
+
+  it('refuses invoiceNumber and exchangeContractNumber in the v1.01 layout', async () => {
+    const error = errorFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: { ...foreignTrade, invoiceNumber: '2026001' },
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    expect(error.code).toBe('DPS_LAYOUT_UNSUPPORTED');
   });
 
   const ORIGINAL_KEY = '43144000000000000000000000000000000000000000000000';

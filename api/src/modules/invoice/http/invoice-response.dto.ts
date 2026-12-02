@@ -58,6 +58,12 @@ export class ServiceSnapshotDto {
       'Complementary information printed on the invoice (DPS xInfComp).',
   })
   notes?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Foreign trade data sent in the DPS (serv/comExt): serviceMode, relationship, currency, amountInCurrency, supportMechanismProvider, supportMechanismTaker, temporaryGoodsMovement and the optional fields.',
+  })
+  foreignTrade?: Record<string, string | number>;
 }
 
 const ISO = { type: String, format: 'date-time' } as const;

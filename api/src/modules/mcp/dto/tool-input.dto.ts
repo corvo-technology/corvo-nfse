@@ -67,6 +67,23 @@ export class ForeignCustomerInput {
   @IsOptional() @IsString() complement?: string;
 }
 
+/** Foreign trade data of the service (DPS serv/comExt), snake_case. Required with a customer abroad. */
+export class ForeignTradeInput {
+  @IsOptional() service_mode?: string;
+  @IsOptional() relationship?: string;
+  @IsOptional() currency?: string;
+  @IsOptional() amount_in_currency?: number;
+  @IsOptional() support_mechanism_provider?: string;
+  @IsOptional() support_mechanism_taker?: string;
+  @IsOptional() temporary_goods_movement?: string;
+  @IsOptional() import_declaration_number?: string;
+  @IsOptional() export_registration_number?: string;
+  @IsOptional() invoice_number?: string;
+  @IsOptional() exchange_contract_number?: string;
+  @IsOptional() send_to_mdic?: string;
+  @IsOptional() result_country?: string;
+}
+
 export class CustomerInput {
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() tax_id?: string;
@@ -129,6 +146,12 @@ export class NfseIssueInput {
 
   /** Free text printed on the invoice as complementary information (DPS xInfComp). */
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
+
+  /** Foreign trade data (DPS serv/comExt); required when customer.foreign is sent (E0330). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ForeignTradeInput)
+  foreign_trade?: ForeignTradeInput;
 
   /** YYYY-MM-DD. Defaults to today (America/Sao_Paulo). */
   @IsOptional() @IsDateString() competence_date?: string;

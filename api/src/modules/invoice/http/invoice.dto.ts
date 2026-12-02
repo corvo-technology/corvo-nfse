@@ -39,6 +39,20 @@ import {
   CANCELLATION_REASON_CODES,
   type CancellationReasonCode,
 } from '../domain/cancellation-reason';
+import {
+  MDIC_OPTIONS,
+  RELATIONSHIPS,
+  SERVICE_MODES,
+  SUPPORT_MECHANISMS_PROVIDER,
+  SUPPORT_MECHANISMS_TAKER,
+  TEMPORARY_GOODS_MOVEMENTS,
+} from '../domain/foreign-trade';
+
+/** `1 = Label; 2 = Label` for the OpenAPI description of an official code list. */
+const codeList = (options: Record<string, string>): string =>
+  Object.entries(options)
+    .map(([code, label]) => `${code} = ${label}`)
+    .join('; ');
 
 /**
  * Invoice DTOs — HTTP layer.
@@ -245,6 +259,116 @@ export class ServiceFiscalDto {
   operationIndicator?: string;
 }
 
+/**
+ * Foreign trade data of the service (DPS `serv/comExt`). Required when the customer is abroad
+ * (Sefin rule E0330). Every code is the official one of the schema, sent as text. Each field is
+ * checked by the domain, which answers 422 in Portuguese naming what is missing.
+ */
+export class ForeignTradeDto {
+  @ApiProperty({
+    enum: Object.keys(SERVICE_MODES),
+    example: '1',
+    description: `Service mode (mdPrestacao). ${codeList(SERVICE_MODES)}. Mode 5 only exists in the NT 009 layout.`,
+  })
+  @IsOptional()
+  serviceMode!: string;
+
+  @ApiProperty({
+    enum: Object.keys(RELATIONSHIPS),
+    example: '0',
+    description: `Relationship between provider and customer (vincPrest). ${codeList(RELATIONSHIPS)}.`,
+  })
+  @IsOptional()
+  relationship!: string;
+
+  @ApiProperty({
+    example: '220',
+    description:
+      'Currency of the transaction (tpMoeda): the 3 digit code of the Banco Central do Brasil table. 220 = USD, 978 = EUR, 540 = GBP.',
+  })
+  @IsOptional()
+  currency!: string;
+
+  @ApiProperty({
+    example: 1500.5,
+    description:
+      'Value of the service in the foreign currency, at most 2 decimals (vServMoeda; vFatura in the NT 009 layout).',
+  })
+  @IsOptional()
+  amountInCurrency!: number;
+
+  @ApiProperty({
+    enum: Object.keys(SUPPORT_MECHANISMS_PROVIDER),
+    example: '01',
+    description: `Foreign trade support mechanism used by the provider (mecAFComexP). ${codeList(SUPPORT_MECHANISMS_PROVIDER)}.`,
+  })
+  @IsOptional()
+  supportMechanismProvider!: string;
+
+  @ApiProperty({
+    enum: Object.keys(SUPPORT_MECHANISMS_TAKER),
+    example: '01',
+    description: `Foreign trade support mechanism used by the customer (mecAFComexT). ${codeList(SUPPORT_MECHANISMS_TAKER)}.`,
+  })
+  @IsOptional()
+  supportMechanismTaker!: string;
+
+  @ApiProperty({
+    enum: Object.keys(TEMPORARY_GOODS_MOVEMENTS),
+    example: '1',
+    description: `Link to a temporary movement of goods (movTempBens). ${codeList(TEMPORARY_GOODS_MOVEMENTS)}.`,
+  })
+  @IsOptional()
+  temporaryGoodsMovement!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 15,
+    description:
+      'Import declaration number (nDI; nDUIMP in the NT 009 layout, 15 characters). Required when temporaryGoodsMovement is 2; not allowed when it is 1.',
+  })
+  @IsOptional()
+  importDeclarationNumber?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 14,
+    description:
+      'Export registration number (nRE; nDUE in the NT 009 layout, 14 characters). Required when temporaryGoodsMovement is 3; not allowed when it is 1.',
+  })
+  @IsOptional()
+  exportRegistrationNumber?: string;
+
+  @ApiPropertyOptional({
+    example: '2026001',
+    description:
+      'Number of the invoice or document that proves the transaction (nFatura, 1 to 20 digits). NT 009 layout only.',
+  })
+  @IsOptional()
+  invoiceNumber?: string;
+
+  @ApiPropertyOptional({
+    example: '123456',
+    description:
+      'Number of the exchange contract or of the document that proves the payment (nContCambio, 1 to 20 digits). NT 009 layout only.',
+  })
+  @IsOptional()
+  exchangeContractNumber?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.keys(MDIC_OPTIONS),
+    description: `Whether the invoice is shared with the MDIC (mdic). ${codeList(MDIC_OPTIONS)}. Sent as 0 when omitted.`,
+  })
+  @IsOptional()
+  sendToMdic?: string;
+
+  @ApiPropertyOptional({
+    example: 'US',
+    description:
+      'Country where the result of the service happened (cPaisResult), ISO 3166-1 alpha-2. Send it only in the export scenarios where the Sefin requires it (rule E0590).',
+  })
+  @IsOptional()
+  resultCountry?: string;
+}
+
 export class ServiceDto {
   @ValidateIf((_object, value) => value !== undefined)
   @ApiPropertyOptional({
@@ -279,6 +403,15 @@ export class ServiceDto {
   @IsOptional()
   @IsUUID()
   serviceProfileId?: string;
+  @ApiPropertyOptional({
+    type: ForeignTradeDto,
+    description:
+      'Foreign trade data (DPS serv/comExt). Required when `customer.foreign` is sent: without it the Sefin rejects the invoice with E0330, so the API answers 422 before queueing.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ForeignTradeDto)
+  foreignTrade?: ForeignTradeDto;
 }
 
 export class EmailOptionsDto {

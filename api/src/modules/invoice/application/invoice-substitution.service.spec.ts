@@ -7,6 +7,9 @@ const original = (
   over: {
     customer?: Parameters<typeof Invoice.create>[0]['customer'];
     authorized?: boolean;
+    foreignTrade?: Parameters<
+      typeof Invoice.create
+    >[0]['service']['foreignTrade'];
   } = {},
 ) => {
   const invoice = Invoice.create(
@@ -28,6 +31,7 @@ const original = (
         municipalityCode: '3550308',
         purchaseOrder: 'PO-1',
         notes: 'Parcela 1',
+        ...(over.foreignTrade ? { foreignTrade: over.foreignTrade } : {}),
       },
       amount: 1000,
       discount: 50,
@@ -150,12 +154,22 @@ describe('InvoiceSubstitutionService', () => {
       number: '100',
       district: 'SoMa',
     };
+    const foreignTrade = {
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 10,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '1',
+    };
     const source = original({
       customer: {
         name: 'Acme Inc.',
         address: { city: 'San Francisco', state: 'EX' },
         foreign,
       },
+      foreignTrade,
     });
     invoices.findById.mockResolvedValue(source);
     await service.substitute(source.id, TENANT, 'live', {
@@ -165,6 +179,11 @@ describe('InvoiceSubstitutionService', () => {
     expect(customer).toMatchObject({ name: 'Acme Inc.', foreign });
     expect(customer.taxId).toBeUndefined();
     expect(customer.address).toBeUndefined();
+    // The Sefin asks for the foreign trade group again on the substitute (E0330).
+    expect(
+      (bodySent() as { service?: { foreignTrade?: unknown } }).service
+        ?.foreignTrade,
+    ).toEqual(foreignTrade);
   });
 
   it('refuses an invoice that is not authorized and issues nothing', async () => {

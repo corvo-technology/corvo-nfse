@@ -9583,6 +9583,166 @@ components:
         - number
         - district
       type: object
+    ForeignTrade:
+      properties:
+        amountInCurrency:
+          description: >-
+            Value of the service in the foreign currency, at most 2 decimals (vServMoeda; vFatura in
+            the NT 009 layout).
+          example: 1500.5
+          type: number
+        currency:
+          description: >-
+            Currency of the transaction (tpMoeda): the 3 digit code of the Banco Central do Brasil
+            table. 220 = USD, 978 = EUR, 540 = GBP.
+          example: '220'
+          type: string
+        exchangeContractNumber:
+          description: >-
+            Number of the exchange contract or of the document that proves the payment (nContCambio,
+            1 to 20 digits). NT 009 layout only.
+          example: '123456'
+          type: string
+        exportRegistrationNumber:
+          description: >-
+            Export registration number (nRE; nDUE in the NT 009 layout, 14 characters). Required
+            when temporaryGoodsMovement is 3; not allowed when it is 1.
+          maxLength: 14
+          type: string
+        importDeclarationNumber:
+          description: >-
+            Import declaration number (nDI; nDUIMP in the NT 009 layout, 15 characters). Required
+            when temporaryGoodsMovement is 2; not allowed when it is 1.
+          maxLength: 15
+          type: string
+        invoiceNumber:
+          description: >-
+            Number of the invoice or document that proves the transaction (nFatura, 1 to 20 digits).
+            NT 009 layout only.
+          example: '2026001'
+          type: string
+        relationship:
+          description: >-
+            Relationship between provider and customer (vincPrest). 0 = Sem vínculo com o
+            Tomador/Prestador; 1 = Controlada; 2 = Controladora; 3 = Coligada; 4 = Matriz; 5 =
+            Filial ou sucursal; 6 = Outro vínculo.
+          enum:
+            - '0'
+            - '1'
+            - '2'
+            - '3'
+            - '4'
+            - '5'
+            - '6'
+          example: '0'
+          type: string
+        resultCountry:
+          description: >-
+            Country where the result of the service happened (cPaisResult), ISO 3166-1 alpha-2. Send
+            it only in the export scenarios where the Sefin requires it (rule E0590).
+          example: US
+          type: string
+        sendToMdic:
+          description: >-
+            Whether the invoice is shared with the MDIC (mdic). 0 = Não enviar para o MDIC; 1 =
+            Enviar para o MDIC. Sent as 0 when omitted.
+          enum:
+            - '0'
+            - '1'
+          type: string
+        serviceMode:
+          description: >-
+            Service mode (mdPrestacao). 1 = Transfronteiriço; 2 = Consumo no Brasil; 3 = Movimento
+            Temporário de Pessoas Físicas; 4 = Consumo no Exterior; 5 = Consumo concomitante no
+            território nacional e exterior. Mode 5 only exists in the NT 009 layout.
+          enum:
+            - '1'
+            - '2'
+            - '3'
+            - '4'
+            - '5'
+          example: '1'
+          type: string
+        supportMechanismProvider:
+          description: >-
+            Foreign trade support mechanism used by the provider (mecAFComexP). 01 = Nenhum; 02 =
+            ACC - Adiantamento sobre Contrato de Câmbio - Redução a Zero do IR e do IOF; 03 = ACE -
+            Adiantamento sobre Cambiais Entregues - Redução a Zero do IR e do IOF; 04 = BNDES-Exim
+            Pós-Embarque - Serviços; 05 = BNDES-Exim Pré-Embarque - Serviços; 06 = FGE - Fundo de
+            Garantia à Exportação; 07 = PROEX - Equalização; 08 = PROEX - Financiamento.
+          enum:
+            - '01'
+            - '02'
+            - '03'
+            - '04'
+            - '05'
+            - '06'
+            - '07'
+            - '08'
+          example: '01'
+          type: string
+        supportMechanismTaker:
+          description: >-
+            Foreign trade support mechanism used by the customer (mecAFComexT). 10 = Material
+            Aeronáutico; 11 = Promoção de Bens no Exterior; 12 = Promoção de Dest. Turísticos
+            Brasileiros; 13 = Promoção do Brasil no Exterior; 14 = Promoção Serviços no Exterior; 15
+            = RECINE; 16 = RECOPA; 17 = Registro e Manutenção de marcas, patentes e cultivares; 18 =
+            REICOMP; 19 = REIDI; 20 = REPENEC; 21 = REPES; 22 = RETAERO; 23 = RETID; 24 = Royalties,
+            Assistência Técnica, Científica e Assemelhados; 25 = Serviços de avaliação da
+            conformidade vinculados aos Acordos da OMC; 26 = ZPE; 01 = Nenhum; 02 = Adm. Pública e
+            Repr. Internacional; 03 = Aluguéis e Arrend. Mercantil de máquinas, equip., embarc. e
+            aeronaves; 04 = Arrendamento Mercantil de aeronave para empresa de transporte aéreo
+            público; 05 = Comissão a agentes externos na exportação; 06 = Despesas de armazenagem,
+            mov. e transporte de carga no exterior; 07 = Eventos FIFA (subsidiária); 08 = Eventos
+            FIFA; 09 = Fretes, arrendamentos de embarcações ou aeronaves e outros.
+          enum:
+            - '10'
+            - '11'
+            - '12'
+            - '13'
+            - '14'
+            - '15'
+            - '16'
+            - '17'
+            - '18'
+            - '19'
+            - '20'
+            - '21'
+            - '22'
+            - '23'
+            - '24'
+            - '25'
+            - '26'
+            - '01'
+            - '02'
+            - '03'
+            - '04'
+            - '05'
+            - '06'
+            - '07'
+            - '08'
+            - '09'
+          example: '01'
+          type: string
+        temporaryGoodsMovement:
+          description: >-
+            Link to a temporary movement of goods (movTempBens). 1 = Não; 2 = Vinculada - Declaração
+            Única de Importação; 3 = Vinculada - Declaração Única de Exportação.
+          enum:
+            - '1'
+            - '2'
+            - '3'
+          example: '1'
+          type: string
+      required:
+        - serviceMode
+        - relationship
+        - currency
+        - amountInCurrency
+        - supportMechanismProvider
+        - supportMechanismTaker
+        - temporaryGoodsMovement
+      type: object
     GetDownloadUrl:
       properties:
         format:
@@ -11050,6 +11210,12 @@ components:
           description: >-
             RTC fiscal classification for the service. Optional; passed through to the fiscal
             engine.
+        foreignTrade:
+          allOf:
+            - $ref: '#/components/schemas/ForeignTrade'
+          description: >-
+            Foreign trade data (DPS serv/comExt). Required when `customer.foreign` is sent: without
+            it the Sefin rejects the invoice with E0330, so the API answers 422 before queueing.
         municipalityCode:
           description: Place of service (7 digits). Inherits company.municipalityCode when omitted.
           example: '3550308'
@@ -13573,6 +13739,13 @@ components:
           additionalProperties:
             type: string
           description: RTC fiscal classification (nbsCode, cst, classCode, ...).
+          type: object
+        foreignTrade:
+          additionalProperties: true
+          description: >-
+            Foreign trade data sent in the DPS (serv/comExt): serviceMode, relationship, currency,
+            amountInCurrency, supportMechanismProvider, supportMechanismTaker,
+            temporaryGoodsMovement and the optional fields.
           type: object
         municipalityCode:
           type: string

@@ -27,6 +27,8 @@ import { countryOptions } from "@/lib/countries";
 import { FixCompanyDialog, type CompanyFix } from "@/components/invoices/fix-company-dialog";
 import { clearInvoiceDraft, readInvoiceDraft, writeInvoiceDraft } from "@/lib/invoice-draft";
 import { Select } from "@/components/ui/select";
+import { ForeignTradeFields } from "@/components/dashboard/foreign-trade-fields";
+import { buildForeignTrade, emptyForeignTrade, foreignTradeErrors, type ForeignTradeForm } from "@/lib/foreign-trade";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -100,6 +102,8 @@ export default function NewInvoicePage() {
     number: "",
     district: "",
     complement: "",
+    // Comércio exterior (service.foreignTrade): only sent when the customer is abroad.
+    foreignTrade: emptyForeignTrade(),
   });
   const abroad = form.abroad === "yes";
   const countries = useMemo(() => countryOptions(locale), [locale]);
@@ -240,6 +244,7 @@ export default function NewInvoicePage() {
         description: form.serviceDescription.trim() || undefined,
         code: form.serviceCode || undefined,
         municipalityCode: form.municipalityCode || undefined,
+        ...(abroad ? { foreignTrade: buildForeignTrade(form.foreignTrade) } : {}),
       },
       amount,
       // Declared by the issuer; empty or zero sends nothing.
@@ -329,7 +334,7 @@ export default function NewInvoicePage() {
       router.push(`/app/invoices/${created.id}`);
     } catch (err: unknown) {
       if (err instanceof ApiError && [0, 409, 502, 503].includes(err.status)) setUncertain(true);
-      const { _form, ...perField } = mapIssues(err, { "customer.taxId": "customerTaxId", "customer.name": "customerName", "customer.email": "customerEmail", "customer.address": "city", "customer.address.city": "city", "customer.address.state": "state", "customer.foreign": "foreignTaxId", "customer.foreign.taxId": "foreignTaxId", "customer.foreign.noTaxIdReason": "foreignTaxId", "customer.foreign.country": "country", "customer.foreign.postalCode": "postalCode", "customer.foreign.city": "foreignCity", "customer.foreign.region": "region", "customer.foreign.street": "street", "customer.foreign.number": "number", "customer.foreign.district": "district", "customer.foreign.complement": "complement", "service.code": "serviceCode", "service.municipalityCode": "municipalityCode", "service.description": "serviceDescription", amount: "amount", deduction: "deduction", purchaseOrder: "purchaseOrder", notes: "notes", competenceDate: "competenceDate", companyId: "companyId", companyTaxId: "companyId", "company.municipalityCode": "companyId" }, (code) => (te.has(code) ? te(code) : te("invalid")));
+      const { _form, ...perField } = mapIssues(err, { "customer.taxId": "customerTaxId", "customer.name": "customerName", "customer.email": "customerEmail", "customer.address": "city", "customer.address.city": "city", "customer.address.state": "state", "customer.foreign": "foreignTaxId", "customer.foreign.taxId": "foreignTaxId", "customer.foreign.noTaxIdReason": "foreignTaxId", "customer.foreign.country": "country", "customer.foreign.postalCode": "postalCode", "customer.foreign.city": "foreignCity", "customer.foreign.region": "region", "customer.foreign.street": "street", "customer.foreign.number": "number", "customer.foreign.district": "district", "customer.foreign.complement": "complement", ...Object.fromEntries(Object.keys(emptyForeignTrade()).map((key) => [`service.foreignTrade.${key}`, `ft.${key}`])), "service.code": "serviceCode", "service.municipalityCode": "municipalityCode", "service.description": "serviceDescription", amount: "amount", deduction: "deduction", purchaseOrder: "purchaseOrder", notes: "notes", competenceDate: "competenceDate", companyId: "companyId", companyTaxId: "companyId", "company.municipalityCode": "companyId" }, (code) => (te.has(code) ? te(code) : te("invalid")));
       setFieldErrors(perField);
       const errorCodes = [...fieldIssues(err).map((issue) => errorCodeKey(issue.code)), ...(err instanceof ApiError && err.code ? [errorCodeKey(err.code)] : [])];
       setFixOnCompany(errorCodes.some((code) => FIX_ON_COMPANY.has(code)));
@@ -340,6 +345,12 @@ export default function NewInvoicePage() {
 
   const set = (key: keyof typeof form, mask?: (value: string) => string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     { setForm((f) => ({ ...f, [key]: mask ? mask(e.target.value) : e.target.value })); setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: "" } : prev)); };
+
+  const updateForeignTrade = (patch: Partial<ForeignTradeForm>) => {
+    setForm((f) => ({ ...f, foreignTrade: { ...f.foreignTrade, ...patch } }));
+    setFieldErrors((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(patch).map((key) => [`ft.${key}`, ""])) }));
+  };
+  const foreignTradeApiErrors = Object.fromEntries(Object.keys(emptyForeignTrade()).map((key) => [key, fieldErrors[`ft.${key}`]]).filter(([, message]) => message)) as Partial<Record<keyof ForeignTradeForm, string>>;
 
   const company = companies.find((c) => c.id === form.companyId && c.environment === fiscalEnvironment);
   const serviceCode = form.serviceCode || company?.defaultServiceCode || DEFAULT_SERVICE_CODE;
@@ -369,6 +380,7 @@ export default function NewInvoicePage() {
     if (!form.customerName.trim()) missing.push(t("fields.name"));
     if (!form.noTaxIdReason && !form.foreignTaxId.trim()) missing.push(t("foreign.taxId"));
     if (!form.country) missing.push(t("foreign.country"));
+    if (Object.keys(foreignTradeErrors(form.foreignTrade)).length > 0) missing.push(t("foreignTrade.title"));
     for (const [value, label] of [[form.postalCode, "postalCode"], [form.foreignCity, "city"], [form.region, "region"], [form.street, "street"], [form.number, "number"], [form.district, "district"]] as const) if (!value.trim()) missing.push(t(`foreign.${label}`));
   } else if (hasCustomer && !(taxDigits.length === 11 ? isValidCpf(taxDigits) : taxDigits.length === 14 && isValidCnpj(taxDigits))) missing.push(t("fields.taxId"));
   if (!/^\d{6}$/.test(serviceCode)) missing.push(t("fields.serviceCode"));
@@ -508,6 +520,7 @@ export default function NewInvoicePage() {
                     {(c) => <input {...c} type="text" className="field font-mono" maxLength={11} value={form.postalCode} onChange={set("postalCode")} autoComplete="postal-code" required />}
                   </Field>
                 </div>
+                <ForeignTradeFields value={form.foreignTrade} onChange={updateForeignTrade} apiErrors={foreignTradeApiErrors} />
                 <p className="banner banner-accent text-[13px]">{t("foreign.notExport")}</p>
               </>
             )}

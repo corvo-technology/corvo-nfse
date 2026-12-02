@@ -1195,7 +1195,59 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
       }
     }
   }'` },
-        { kind: "callout", tone: "warn", body: "Informing a customer abroad **does not declare a service export**: the invoice keeps the same tax treatment. Exports (with the country of the result and the foreign trade data) are not supported yet. Confirm the classification with your accountant." },
+        { kind: "heading", level: 3, body: "Foreign trade (`service.foreignTrade`)" },
+        { kind: "text", body: "A customer abroad always needs the foreign trade group of the DPS (`serv/comExt`). Without it the Sefin rejects the invoice with rule **E0330**, so Corvo answers `422` (in Portuguese) before queueing, without spending a credit, listing what is missing. Send `service.foreignTrade` together with `customer.foreign`. There are no defaults: each choice belongs to the issuer, and when in doubt confirm it with your accountant. Code `0` (\"unknown\") is refused by the Sefin (E0333, E0341, E0343 and E0345), so Corvo does not accept it." },
+        { kind: "table", head: ["Field", "Rule"], rows: [
+          ["`serviceMode`", "Service mode (`mdPrestacao`): `1` Cross-border (Transfronteiriço); `2` Consumption in Brazil; `3` Temporary movement of individuals; `4` Consumption abroad; `5` Concurrent consumption in Brazil and abroad (NT 009 layout only)."],
+          ["`relationship`", "Relationship between provider and customer (`vincPrest`): `0` No relationship; `1` Subsidiary (Controlada); `2` Parent company (Controladora); `3` Affiliate (Coligada); `4` Head office (Matriz); `5` Branch (Filial ou sucursal); `6` Other."],
+          ["`currency`", "Currency (`tpMoeda`): 3-number code of the Banco Central do Brasil table. `220` USD, `978` EUR, `540` GBP."],
+          ["`amountInCurrency`", "Value of the service in that currency (`vServMoeda`; `vFatura` in NT 009). A number greater than zero, up to 2 decimals."],
+          ["`supportMechanismProvider`", "Provider support mechanism (`mecAFComexP`), `01` to `08`: `01` None; `02` ACC; `03` ACE; `04` BNDES-Exim post-shipment; `05` BNDES-Exim pre-shipment; `06` FGE; `07` PROEX equalization; `08` PROEX financing."],
+          ["`supportMechanismTaker`", "Customer support mechanism (`mecAFComexT`), `01` to `26` (official names in Portuguese): `01` None; `02` Public administration and international representation; `03` Rentals and leasing of machines, equipment, vessels and aircraft; `04` Aircraft leasing for a public air transport company; `05` Commission to foreign agents on exports; `06` Storage, handling and cargo transport expenses abroad; `07` FIFA events (subsidiary); `08` FIFA events; `09` Freight, vessel or aircraft charters and others; `10` Aeronautical material; `11` Promotion of goods abroad; `12` Promotion of Brazilian tourist destinations; `13` Promotion of Brazil abroad; `14` Promotion of services abroad; `15` RECINE; `16` RECOPA; `17` Registration and maintenance of trademarks, patents and cultivars; `18` REICOMP; `19` REIDI; `20` REPENEC; `21` REPES; `22` RETAERO; `23` RETID; `24` Royalties, technical, scientific and similar assistance; `25` Conformity assessment services under WTO agreements; `26` ZPE."],
+          ["`temporaryGoodsMovement`", "Temporary movement of goods (`movTempBens`): `1` No; `2` Linked to a Single Import Declaration; `3` Linked to a Single Export Declaration."],
+          ["`importDeclarationNumber`", "Optional, up to 15 characters (`nDI` in the v1.01 layout; `nDUIMP` in NT 009). Required when `temporaryGoodsMovement` is `2`; not allowed when it is `1`."],
+          ["`exportRegistrationNumber`", "Optional, up to 14 characters (`nRE` in the v1.01 layout; `nDUE` in NT 009). Required when `temporaryGoodsMovement` is `3`; not allowed when it is `1`."],
+          ["`invoiceNumber`, `exchangeContractNumber`", "Optional, 1 to 20 numbers (`nFatura` and `nContCambio`). They exist only in the NT 009 layout."],
+          ["`sendToMdic`", "Optional: `\"0\"` do not send to the MDIC (default) or `\"1\"` send."],
+          ["`resultCountry`", "Optional: country where the result of the service happened (ISO 3166-1, for example `US`). Only for the export scenarios where the Sefin requires it (rule E0590)."],
+        ] },
+        { kind: "code", label: "Invoice for a customer abroad, with foreign trade", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
+  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -H 'Idempotency-Key: pedido_123_emissao' \\
+  -d '{
+    "companyTaxId": "11222333000181",
+    "service": {
+      "description": "Software development",
+      "foreignTrade": {
+        "serviceMode": "1",
+        "relationship": "0",
+        "currency": "220",
+        "amountInCurrency": 1000.00,
+        "supportMechanismProvider": "01",
+        "supportMechanismTaker": "01",
+        "temporaryGoodsMovement": "1"
+      }
+    },
+    "amount": 5000,
+    "competenceDate": "2026-11-10",
+    "customer": {
+      "name": "Acme Inc.",
+      "foreign": {
+        "taxId": "12-3456789",
+        "country": "US",
+        "postalCode": "94105",
+        "city": "San Francisco",
+        "region": "CA",
+        "street": "1 Market St",
+        "number": "100",
+        "district": "SoMa"
+      }
+    }
+  }'` },
+        { kind: "text", body: "Without the block the answer is `422` with the field `service.foreignTrade` and a message in Portuguese: \"Tomador no exterior exige as informações de comércio exterior (regra E0330 da Sefin). Informe service.foreignTrade com: service.foreignTrade.serviceMode, service.foreignTrade.relationship, ...\". A code outside the list, a currency without 3 numbers, or an import/export document that disagrees with `temporaryGoodsMovement` also come back as `422`, field by field." },
+        { kind: "text", body: "Two layouts: NT 009 uses `nFatura` (`invoiceNumber`), `nContCambio` (`exchangeContractNumber`), `nDUIMP` and `nDUE` in place of the v1.01 `nDI` and `nRE`. The same `importDeclarationNumber` and `exportRegistrationNumber` fields serve both." },
+        { kind: "callout", tone: "warn", body: "Corvo **does not set the service export on its own** (`tribISSQN` 3): informing the customer abroad and the foreign trade data does not change the invoice's tax treatment. Confirm the classification with your accountant. The block also applies to `POST /v1/invoices/calculate`, batches, schedules and the MCP tools `nfse_issue`, `nfse_issue_batch` and `nfse_calculate` (field `foreign_trade`, in snake_case)." },
         { kind: "callout", tone: "accent", body: "It applies to single invoices, batches, schedules and the MCP tool `nfse_issue` (field `customer.foreign`, in snake_case). In spreadsheets, use the optional customer-abroad columns (see Importing a spreadsheet). It is not added to saved customers." },
         { kind: "heading", level: 2, body: "Substituting an invoice" },
         { kind: "text", body: "`POST /v1/invoices/:id/substitute` issues a new invoice that replaces an **authorized** one. The Receita cancels the original in the same act that authorizes the substitute, so there is no gap without a valid invoice. The answer is `202` with the substitute in `queued`, with `substitutesInvoiceId` pointing at the original." },
@@ -3184,7 +3236,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse_issue`",
               "`nfse:write`",
-              "`company_tax_id` (CNPJ) or `company_id`, `amount` (or `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?, address? {street, number, complement?, district, city, city_code (IBGE, 7 digits), state, zip}}` (the full address is required with ISS withheld) or `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` for a customer abroad (`tax_id` required when the customer is in Brazil), `description?`, `discount?`, `deduction?` (ISS base deduction declared by the issuer), `purchase_order?` (purchase order number, up to 60 characters), `notes?` (free text printed on the invoice), `competence_date?` (default: today), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, required with `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
+              "`company_tax_id` (CNPJ) or `company_id`, `amount` (or `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?, address? {street, number, complement?, district, city, city_code (IBGE, 7 digits), state, zip}}` (the full address is required with ISS withheld) or `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` for a customer abroad (`tax_id` required when the customer is in Brazil), which also needs `foreign_trade {service_mode, relationship, currency, amount_in_currency, support_mechanism_provider, support_mechanism_taker, temporary_goods_movement, import_declaration_number?, export_registration_number?, invoice_number?, exchange_contract_number?, send_to_mdic?, result_country?}` (without it `422`, Sefin E0330; same in `nfse_issue_batch` and `nfse_calculate`), `description?`, `discount?`, `deduction?` (ISS base deduction declared by the issuer), `purchase_order?` (purchase order number, up to 60 characters), `notes?` (free text printed on the invoice), `competence_date?` (default: today), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, required with `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
               "`{ invoice_id, access_key, status }`; with `SCHEDULE` or `RECURRING`, `{ schedule_id, kind, frequency, status, next_run_on, ends_on }`"
             ],
             [

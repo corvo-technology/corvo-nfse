@@ -12,6 +12,7 @@ import {
   TipoRetISSQN,
   TipoTribISSQN,
   type BuildDpsParams,
+  type ComExterior,
   type DPS,
   type RtcInfoIbsCbs,
 } from 'open-nfse';
@@ -32,6 +33,7 @@ import {
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
 import { rememberValidatedDpsXml } from './validated-dps-xml';
 import type { ForeignCustomer } from '../../foreign-customer';
+import type { ForeignTrade } from '../../foreign-trade';
 import type { NationalAddress } from '../../customer-national-address';
 
 const STEP = 'DpsBuilder';
@@ -104,6 +106,48 @@ function resolveRegEspTrib(
   return ok(code as RegimeEspecialTributacao);
 }
 
+/**
+ * `serv/comExt` of the tomador abroad (E0330). The two layouts name the same facts differently:
+ * v1.01 has `vServMoeda`, `nDI` and `nRE`; NT 009 has `vFatura`, `nDUIMP`, `nDUE`, `nFatura`
+ * and `nContCambio`.
+ */
+function comExteriorFor(
+  trade: ForeignTrade,
+  layoutId: DpsLayout['id'],
+): ComExterior {
+  const common = {
+    mdPrestacao: trade.serviceMode,
+    vincPrest: trade.relationship,
+    tpMoeda: trade.currency,
+    mecAFComexP: trade.supportMechanismProvider,
+    mecAFComexT: trade.supportMechanismTaker,
+    movTempBens: trade.temporaryGoodsMovement,
+    mdic: trade.sendToMdic ?? '0',
+  };
+  const { importDeclarationNumber: di, exportRegistrationNumber: re } = trade;
+  const comExt =
+    layoutId === 'nt009-r1'
+      ? {
+          ...common,
+          vFatura: trade.amountInCurrency,
+          ...(trade.invoiceNumber !== undefined
+            ? { nFatura: trade.invoiceNumber }
+            : {}),
+          ...(di !== undefined ? { nDUIMP: di } : {}),
+          ...(re !== undefined ? { nDUE: re } : {}),
+          ...(trade.exchangeContractNumber !== undefined
+            ? { nContCambio: trade.exchangeContractNumber }
+            : {}),
+        }
+      : {
+          ...common,
+          vServMoeda: trade.amountInCurrency,
+          ...(di !== undefined ? { nDI: di } : {}),
+          ...(re !== undefined ? { nRE: re } : {}),
+        };
+  return comExt as unknown as ComExterior;
+}
+
 export interface DpsBuildInput {
   readonly result: FiscalCalculationResult;
   readonly invoice: {
@@ -154,6 +198,8 @@ export interface DpsBuildInput {
     readonly purchaseOrder?: string;
     /** Complementary information, sent as `serv/infoCompl/xInfComp`. */
     readonly notes?: string;
+    /** Foreign trade data, sent as `serv/comExt` (and `cPaisResult` in `tribMun`). */
+    readonly foreignTrade?: ForeignTrade;
   };
   readonly emitente: {
     readonly cnpj: string;
@@ -174,6 +220,25 @@ export interface DpsBuildInput {
   };
 }
 
+const MAX_SDK_MESSAGE = 300;
+
+/** The SDK's own reason (field-level text, no secrets), digits of CPF/CNPJ size redacted and capped. */
+const sdkReason = (error: unknown): string | undefined => {
+  if (!(error instanceof Error) || error.message.trim() === '')
+    return undefined;
+  return error.message
+    .replace(PERSONAL_DATA_PATTERN, '[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SDK_MESSAGE);
+};
+
+/** Appends the SDK reason to a generic message so lastErrorMessage says what failed. */
+const withSdkReason = (message: string, error: unknown): string => {
+  const reason = sdkReason(error);
+  return reason === undefined ? message : `${message}: ${reason}`;
+};
+
 const sdkRejectionDetails = (
   reason: string,
   error: unknown,
@@ -182,9 +247,13 @@ const sdkRejectionDetails = (
     return { reason, errorName: 'unknown_error' };
   }
   const rule = (error as unknown as { readonly rule?: unknown }).rule;
-  return typeof rule === 'string'
-    ? { reason, errorName: error.name, rule }
-    : { reason, errorName: error.name };
+  const message = sdkReason(error);
+  return {
+    reason,
+    errorName: error.name,
+    ...(typeof rule === 'string' ? { rule } : {}),
+    ...(message === undefined ? {} : { message }),
+  };
 };
 
 const redactViolations = (
@@ -270,6 +339,27 @@ export class DpsBuilder {
           category: 'UNSUPPORTED',
           step: STEP,
           details: { layout: layout.id, reason: 'restricted_environment_only' },
+        }),
+      );
+    }
+
+    const trade = input.invoice.foreignTrade;
+    if (
+      layout.id !== 'nt009-r1' &&
+      trade !== undefined &&
+      (trade.invoiceNumber !== undefined ||
+        trade.exchangeContractNumber !== undefined)
+    ) {
+      return err(
+        fiscalError({
+          code: 'DPS_LAYOUT_UNSUPPORTED',
+          message: `The DPS layout '${layout.id}' has no invoiceNumber nor exchangeContractNumber in the foreign trade group (only 'nt009-r1' has)`,
+          category: 'UNSUPPORTED',
+          step: STEP,
+          details: {
+            layout: layout.id,
+            fields: ['invoiceNumber', 'exchangeContractNumber'],
+          },
         }),
       );
     }
@@ -554,7 +644,7 @@ export class DpsBuilder {
       return err(
         fiscalError({
           code: 'DPS_SCHEMA_VALIDATION_FAILED',
-          message: 'open-nfse rejected the DPS assembly',
+          message: withSdkReason('open-nfse rejected the DPS assembly', error),
           category: 'VALIDATION',
           step: STEP,
           details: sdkRejectionDetails('build_rejected', error),
@@ -659,6 +749,33 @@ export class DpsBuilder {
         },
       };
     }
+    const { foreignTrade } = input.invoice;
+    if (foreignTrade !== undefined) {
+      const { resultCountry } = foreignTrade;
+      const tribMun = dps.infDPS.valores.trib.tribMun;
+      dps = {
+        ...dps,
+        infDPS: {
+          ...dps.infDPS,
+          serv: {
+            ...dps.infDPS.serv,
+            comExt: comExteriorFor(foreignTrade, layout.id),
+          },
+          ...(resultCountry !== undefined
+            ? {
+                valores: {
+                  ...dps.infDPS.valores,
+                  trib: {
+                    ...dps.infDPS.valores.trib,
+                    // Element order of TCTribMunicipal: cPaisResult follows tribISSQN.
+                    tribMun: { ...tribMun, cPaisResult: resultCountry },
+                  },
+                },
+              }
+            : {}),
+        },
+      };
+    }
 
     try {
       const xmlLayout = XML_LAYOUT[layout.id];
@@ -680,7 +797,10 @@ export class DpsBuilder {
       return err(
         fiscalError({
           code: 'DPS_SCHEMA_VALIDATION_FAILED',
-          message: `The DPS XML could not be validated against layout ${layout.id}`,
+          message: withSdkReason(
+            `The DPS XML could not be validated against layout ${layout.id}`,
+            error,
+          ),
           category: 'VALIDATION',
           step: STEP,
           details: sdkRejectionDetails('schema_validation_failed', error),

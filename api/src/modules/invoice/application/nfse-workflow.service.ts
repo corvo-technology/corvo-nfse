@@ -1325,7 +1325,19 @@ export class NfseWorkflowService {
         );
       }
       // Same reasoning for the complementary info: never issue without what was asked.
-      const { purchaseOrder, notes } = snapshot.serviceSnapshot;
+      const { purchaseOrder, notes, foreignTrade } = snapshot.serviceSnapshot;
+      if (foreignTrade !== undefined) {
+        throw new DpsBuildRejectionError(
+          fiscalError({
+            code: 'FISCAL_VALIDATION_FAILED',
+            message:
+              'Foreign trade data (service.foreignTrade) cannot be issued without a fiscal calculation snapshot',
+            category: 'VALIDATION',
+            step: 'NfseWorkflow',
+            details: { fields: ['service.foreignTrade'] },
+          }),
+        );
+      }
       if (purchaseOrder !== undefined || notes !== undefined) {
         throw new DpsBuildRejectionError(
           fiscalError({
@@ -1387,6 +1399,9 @@ export class NfseWorkflowService {
             : {}),
           ...(snapshot.serviceSnapshot.notes !== undefined
             ? { notes: snapshot.serviceSnapshot.notes }
+            : {}),
+          ...(snapshot.serviceSnapshot.foreignTrade !== undefined
+            ? { foreignTrade: snapshot.serviceSnapshot.foreignTrade }
             : {}),
         },
         emitente: {

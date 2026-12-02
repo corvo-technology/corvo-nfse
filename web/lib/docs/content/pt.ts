@@ -1175,7 +1175,59 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
       }
     }
   }'` },
-        { kind: "callout", tone: "warn", body: "Informar um cliente no exterior **não declara exportação de serviço**: a nota segue com a mesma tributação. A exportação (com o país do resultado e os dados de comércio exterior) ainda não é suportada. Confirme o enquadramento com o seu contador." },
+        { kind: "heading", level: 3, body: "Comércio exterior (`service.foreignTrade`)" },
+        { kind: "text", body: "Todo cliente no exterior exige o grupo de comércio exterior da DPS (`serv/comExt`). Sem ele a Sefin recusa a nota com a regra **E0330**, então a Corvo responde `422` em português antes de enfileirar, sem gastar crédito, listando o que falta. Envie `service.foreignTrade` junto de `customer.foreign`. Não há valor padrão: cada escolha é do emitente e, na dúvida, vale confirmar com o seu contador. O código `0` (\"desconhecido\") é recusado pela Sefin (E0333, E0341, E0343 e E0345), por isso a Corvo não o aceita." },
+        { kind: "table", head: ["Campo", "Regra"], rows: [
+          ["`serviceMode`", "Modo de prestação (`mdPrestacao`): `1` Transfronteiriço; `2` Consumo no Brasil; `3` Movimento Temporário de Pessoas Físicas; `4` Consumo no Exterior; `5` Consumo concomitante no território nacional e exterior (só no leiaute da NT 009)."],
+          ["`relationship`", "Vínculo entre prestador e tomador (`vincPrest`): `0` Sem vínculo com o Tomador/Prestador; `1` Controlada; `2` Controladora; `3` Coligada; `4` Matriz; `5` Filial ou sucursal; `6` Outro vínculo."],
+          ["`currency`", "Moeda (`tpMoeda`): código numérico de 3 posições da tabela do Banco Central. `220` USD, `978` EUR, `540` GBP."],
+          ["`amountInCurrency`", "Valor do serviço na moeda (`vServMoeda`; `vFatura` na NT 009). Número maior que zero, com até 2 casas."],
+          ["`supportMechanismProvider`", "Mecanismo de apoio do prestador (`mecAFComexP`), `01` a `08`: `01` Nenhum; `02` ACC; `03` ACE; `04` BNDES-Exim Pós-Embarque; `05` BNDES-Exim Pré-Embarque; `06` FGE; `07` PROEX Equalização; `08` PROEX Financiamento."],
+          ["`supportMechanismTaker`", "Mecanismo de apoio do tomador (`mecAFComexT`), `01` a `26`: `01` Nenhum; `02` Adm. Pública e Repr. Internacional; `03` Aluguéis e Arrend. Mercantil de máquinas, equip., embarc. e aeronaves; `04` Arrendamento Mercantil de aeronave para empresa de transporte aéreo público; `05` Comissão a agentes externos na exportação; `06` Despesas de armazenagem, mov. e transporte de carga no exterior; `07` Eventos FIFA (subsidiária); `08` Eventos FIFA; `09` Fretes, arrendamentos de embarcações ou aeronaves e outros; `10` Material Aeronáutico; `11` Promoção de Bens no Exterior; `12` Promoção de Dest. Turísticos Brasileiros; `13` Promoção do Brasil no Exterior; `14` Promoção Serviços no Exterior; `15` RECINE; `16` RECOPA; `17` Registro e Manutenção de marcas, patentes e cultivares; `18` REICOMP; `19` REIDI; `20` REPENEC; `21` REPES; `22` RETAERO; `23` RETID; `24` Royalties, Assistência Técnica, Científica e Assemelhados; `25` Serviços de avaliação da conformidade vinculados aos Acordos da OMC; `26` ZPE."],
+          ["`temporaryGoodsMovement`", "Movimentação temporária de bens (`movTempBens`): `1` Não; `2` Vinculada - Declaração Única de Importação; `3` Vinculada - Declaração Única de Exportação."],
+          ["`importDeclarationNumber`", "Opcional, até 15 caracteres (`nDI` no leiaute v1.01; `nDUIMP` na NT 009). Obrigatório se `temporaryGoodsMovement` for `2`; proibido se for `1`."],
+          ["`exportRegistrationNumber`", "Opcional, até 14 caracteres (`nRE` no leiaute v1.01; `nDUE` na NT 009). Obrigatório se `temporaryGoodsMovement` for `3`; proibido se for `1`."],
+          ["`invoiceNumber`, `exchangeContractNumber`", "Opcionais, de 1 a 20 números (`nFatura` e `nContCambio`). Só existem no leiaute da NT 009."],
+          ["`sendToMdic`", "Opcional: `\"0\"` não enviar ao MDIC (padrão) ou `\"1\"` enviar."],
+          ["`resultCountry`", "Opcional: país onde o resultado do serviço ocorreu (ISO 3166-1, por exemplo `US`). Só nos cenários de exportação em que a Sefin exige (regra E0590)."],
+        ] },
+        { kind: "code", label: "Nota para cliente no exterior, com comércio exterior", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
+  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -H 'Idempotency-Key: pedido_123_emissao' \\
+  -d '{
+    "companyTaxId": "11222333000181",
+    "service": {
+      "description": "Software development",
+      "foreignTrade": {
+        "serviceMode": "1",
+        "relationship": "0",
+        "currency": "220",
+        "amountInCurrency": 1000.00,
+        "supportMechanismProvider": "01",
+        "supportMechanismTaker": "01",
+        "temporaryGoodsMovement": "1"
+      }
+    },
+    "amount": 5000,
+    "competenceDate": "2026-11-10",
+    "customer": {
+      "name": "Acme Inc.",
+      "foreign": {
+        "taxId": "12-3456789",
+        "country": "US",
+        "postalCode": "94105",
+        "city": "San Francisco",
+        "region": "CA",
+        "street": "1 Market St",
+        "number": "100",
+        "district": "SoMa"
+      }
+    }
+  }'` },
+        { kind: "text", body: "Sem o bloco, a resposta é `422` com o campo `service.foreignTrade` e a mensagem: \"Tomador no exterior exige as informações de comércio exterior (regra E0330 da Sefin). Informe service.foreignTrade com: service.foreignTrade.serviceMode, service.foreignTrade.relationship, service.foreignTrade.currency, service.foreignTrade.amountInCurrency, service.foreignTrade.supportMechanismProvider, service.foreignTrade.supportMechanismTaker, service.foreignTrade.temporaryGoodsMovement.\" Um código fora da lista, uma moeda que não tenha 3 posições ou o número da DI/RE em desacordo com `temporaryGoodsMovement` também voltam como `422`, campo a campo." },
+        { kind: "text", body: "Dois leiautes: a NT 009 usa `nFatura` (`invoiceNumber`), `nContCambio` (`exchangeContractNumber`), `nDUIMP` e `nDUE` no lugar de `nDI` e `nRE` do leiaute v1.01. Os mesmos campos `importDeclarationNumber` e `exportRegistrationNumber` servem aos dois." },
+        { kind: "callout", tone: "warn", body: "A Corvo **não define sozinha a exportação de serviço** (`tribISSQN` 3): informar o cliente no exterior e o comércio exterior não muda a tributação da nota. Confirme o enquadramento com o seu contador. O bloco vale também em `POST /v1/invoices/calculate`, no lote, nas agendas e nas ferramentas MCP `nfse_issue`, `nfse_issue_batch` e `nfse_calculate` (campo `foreign_trade`, em snake_case)." },
         { kind: "callout", tone: "accent", body: "Vale para nota avulsa, lote, agendas e a ferramenta `nfse_issue` do MCP (campo `customer.foreign`, em snake_case). Na planilha, use as colunas opcionais de cliente no exterior (veja Importar planilha). Ele não entra nos clientes salvos." },
         { kind: "heading", level: 2, body: "Substituir uma nota" },
         { kind: "text", body: "`POST /v1/invoices/:id/substitute` emite uma nota nova que substitui uma nota **autorizada**. A Receita cancela a original no mesmo ato em que autoriza a substituta, então não fica intervalo sem nota válida. A resposta é `202` com a substituta em `queued`, com `substitutesInvoiceId` apontando para a original." },
@@ -3161,7 +3213,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse_issue`",
               "`nfse:write`",
-              "`company_tax_id` (CNPJ) ou `company_id`, `amount` (ou `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?, address? {street, number, complement?, district, city, city_code (IBGE, 7 dígitos), state, zip}}` (com ISS retido o endereço completo é obrigatório) ou `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` para cliente no exterior (`tax_id` obrigatório quando o tomador é do Brasil), `description?`, `discount?`, `deduction?` (dedução da base do ISS declarada pelo emitente), `purchase_order?` (nº do pedido, até 60 caracteres), `notes?` (texto livre impresso na nota), `competence_date?` (padrão: hoje), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, obrigatório com `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
+              "`company_tax_id` (CNPJ) ou `company_id`, `amount` (ou `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?, address? {street, number, complement?, district, city, city_code (IBGE, 7 dígitos), state, zip}}` (com ISS retido o endereço completo é obrigatório) ou `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` para cliente no exterior (`tax_id` obrigatório quando o tomador é do Brasil), que também exige `foreign_trade {service_mode, relationship, currency, amount_in_currency, support_mechanism_provider, support_mechanism_taker, temporary_goods_movement, import_declaration_number?, export_registration_number?, invoice_number?, exchange_contract_number?, send_to_mdic?, result_country?}` (sem ele `422`, E0330 da Sefin; vale também em `nfse_issue_batch` e `nfse_calculate`), `description?`, `discount?`, `deduction?` (dedução da base do ISS declarada pelo emitente), `purchase_order?` (nº do pedido, até 60 caracteres), `notes?` (texto livre impresso na nota), `competence_date?` (padrão: hoje), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, obrigatório com `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
               "`{ invoice_id, access_key, status }`; com `SCHEDULE` ou `RECURRING`, `{ schedule_id, kind, frequency, status, next_run_on, ends_on }`"
             ],
             [

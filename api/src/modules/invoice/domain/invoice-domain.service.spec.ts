@@ -777,6 +777,17 @@ describe('InvoiceDomainService complementary info', () => {
   });
 });
 
+const validForeignTrade = (over: Record<string, unknown> = {}) => ({
+  serviceMode: '1',
+  relationship: '0',
+  currency: '220',
+  amountInCurrency: 1500.5,
+  supportMechanismProvider: '01',
+  supportMechanismTaker: '01',
+  temporaryGoodsMovement: '1',
+  ...over,
+});
+
 describe('InvoiceDomainService foreign customer', () => {
   const service = new InvoiceDomainService();
   const foreign = (over: Record<string, unknown> = {}) => ({
@@ -792,7 +803,16 @@ describe('InvoiceDomainService foreign customer', () => {
   });
   // No email delivery here: these cases are about who the customer is.
   const dtoWith = (customer: Record<string, unknown>) =>
-    validDto({ customer, options: undefined });
+    validDto({
+      customer,
+      options: undefined,
+      service: {
+        code: '010101',
+        municipalityCode: '3550308',
+        description: 'Serviço',
+        foreignTrade: validForeignTrade(),
+      },
+    });
   const issuesOf = (customer: Record<string, unknown>) => {
     try {
       service.normalizeAndValidate(dtoWith(customer), 'live');
@@ -947,6 +967,199 @@ describe('InvoiceDomainService foreign customer', () => {
     expect(issuesOf({ name: 'Acme', foreign: 'US' })).toEqual([
       expect.objectContaining({
         field: 'customer.foreign',
+        code: 'invalid_type',
+      }),
+    ]);
+  });
+});
+
+describe('InvoiceDomainService foreign trade (E0330)', () => {
+  const service = new InvoiceDomainService();
+  const abroad = {
+    name: 'Acme Inc.',
+    foreign: {
+      taxId: '12-3456789',
+      country: 'US',
+      postalCode: '94105',
+      city: 'San Francisco',
+      region: 'CA',
+      street: '1 Market St',
+      number: '100',
+      district: 'SoMa',
+    },
+  };
+  const dto = (
+    foreignTrade: unknown,
+    customer: Record<string, unknown> = abroad,
+  ) =>
+    validDto({
+      customer,
+      options: undefined,
+      service: {
+        code: '010101',
+        municipalityCode: '3550308',
+        description: 'Serviço',
+        ...(foreignTrade === undefined ? {} : { foreignTrade }),
+      },
+    });
+  const issuesOf = (foreignTrade: unknown, customer = abroad) => {
+    try {
+      service.normalizeAndValidate(dto(foreignTrade, customer), 'live');
+    } catch (error) {
+      if (error instanceof FiscalValidationError) return error.issues;
+      throw error;
+    }
+    return [];
+  };
+
+  it('answers in Portuguese, naming the fields, when a customer abroad has no foreign trade data', () => {
+    const issues = issuesOf(undefined);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      field: 'service.foreignTrade',
+      code: 'required',
+    });
+    for (const field of [
+      'serviceMode',
+      'relationship',
+      'currency',
+      'amountInCurrency',
+      'supportMechanismProvider',
+      'supportMechanismTaker',
+      'temporaryGoodsMovement',
+    ])
+      expect(issues[0].message).toContain(`service.foreignTrade.${field}`);
+    expect(issues[0].message).toContain('E0330');
+  });
+
+  it('keeps a Brazilian customer without foreign trade data as before', () => {
+    expect(
+      service.normalizeAndValidate(validDto({ options: undefined }), 'live')
+        .service.foreignTrade,
+    ).toBeUndefined();
+  });
+
+  it('normalizes the foreign trade data of a customer abroad', () => {
+    const result = service.normalizeAndValidate(
+      dto(
+        validForeignTrade({
+          sendToMdic: '1',
+          resultCountry: 'us',
+          invoiceNumber: ' 2026001 ',
+        }),
+      ),
+      'live',
+    );
+    expect(result.service.foreignTrade).toEqual({
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 1500.5,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '1',
+      sendToMdic: '1',
+      resultCountry: 'US',
+      invoiceNumber: '2026001',
+    });
+  });
+
+  it('names every missing required field in Portuguese', () => {
+    const issues = issuesOf({ serviceMode: '1' });
+    expect(issues.map((i) => i.field).sort()).toEqual(
+      [
+        'service.foreignTrade.relationship',
+        'service.foreignTrade.currency',
+        'service.foreignTrade.amountInCurrency',
+        'service.foreignTrade.supportMechanismProvider',
+        'service.foreignTrade.supportMechanismTaker',
+        'service.foreignTrade.temporaryGoodsMovement',
+      ].sort(),
+    );
+    expect(issues.every((i) => i.code === 'required')).toBe(true);
+    expect(issues[0].message).toMatch(/^Informe /);
+  });
+
+  it('refuses the code 0 that the Sefin rejects (E0333, E0341, E0343, E0345)', () => {
+    for (const [field, value] of [
+      ['serviceMode', '0'],
+      ['supportMechanismProvider', '00'],
+      ['supportMechanismTaker', '00'],
+      ['temporaryGoodsMovement', '0'],
+    ] as const)
+      expect(issuesOf(validForeignTrade({ [field]: value }))).toEqual([
+        expect.objectContaining({
+          field: `service.foreignTrade.${field}`,
+          code: 'invalid_option',
+        }),
+      ]);
+  });
+
+  it('checks the currency code, the amount and the optional numbers', () => {
+    expect(issuesOf(validForeignTrade({ currency: 'USD' }))).toEqual([
+      expect.objectContaining({ field: 'service.foreignTrade.currency' }),
+    ]);
+    for (const amountInCurrency of [0, -1, 10.123, '10'])
+      expect(issuesOf(validForeignTrade({ amountInCurrency }))).toEqual([
+        expect.objectContaining({
+          field: 'service.foreignTrade.amountInCurrency',
+        }),
+      ]);
+    expect(issuesOf(validForeignTrade({ invoiceNumber: 'A1' }))).toEqual([
+      expect.objectContaining({ field: 'service.foreignTrade.invoiceNumber' }),
+    ]);
+    expect(issuesOf(validForeignTrade({ resultCountry: 'ZZZ' }))).toEqual([
+      expect.objectContaining({ field: 'service.foreignTrade.resultCountry' }),
+    ]);
+    expect(issuesOf(validForeignTrade({ sendToMdic: '2' }))).toEqual([
+      expect.objectContaining({ field: 'service.foreignTrade.sendToMdic' }),
+    ]);
+  });
+
+  it('follows the temporary goods movement for the documents (E0352, E0354, E0356)', () => {
+    expect(
+      issuesOf(validForeignTrade({ temporaryGoodsMovement: '2' })),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade.importDeclarationNumber',
+        code: 'required',
+      }),
+    ]);
+    expect(
+      issuesOf(validForeignTrade({ temporaryGoodsMovement: '3' })),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade.exportRegistrationNumber',
+        code: 'required',
+      }),
+    ]);
+    expect(
+      issuesOf(
+        validForeignTrade({
+          temporaryGoodsMovement: '1',
+          importDeclarationNumber: '123',
+        }),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade.temporaryGoodsMovement',
+        code: 'not_allowed',
+      }),
+    ]);
+    expect(
+      issuesOf(
+        validForeignTrade({
+          temporaryGoodsMovement: '2',
+          importDeclarationNumber: '123456789012345',
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects a foreign trade block that is not an object', () => {
+    expect(issuesOf('x')).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade',
         code: 'invalid_type',
       }),
     ]);

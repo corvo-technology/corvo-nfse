@@ -27,6 +27,10 @@ const renderUI = (children: React.ReactNode) => render(<NextIntlClientProvider l
 const field = (label: string) => screen.getByLabelText(new RegExp(label, "i")) as HTMLInputElement;
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save company" }));
+/** The "Foreign trade" section a customer abroad needs before the note can be issued. */
+function fillForeignTrade() {
+  for (const [label, value] of [["^Service mode", "1"], ["^Relationship", "0"], ["^Currency\\*", "220"], ["^Service amount in the foreign", "100"], ["^Provider support", "01"], ["^Customer support", "01"], ["^Temporary goods", "1"]] as const) fill(label, value);
+}
 function chooseService(code: string) {
   fireEvent.focus(screen.getByRole("combobox", { name: /Default service code|Tax code/i }));
   fireEvent.change(screen.getByRole("combobox", { name: /Default service code|Tax code/i }), { target: { value: code } });
@@ -140,7 +144,8 @@ describe("Invoice company defaults", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
     expect((screen.getByRole("button", { name: messages.Invoices.submit }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Invoices.foreign.country}`)), { target: { value: "US" } });
-    fill("Tax id \\(NIF\\)", "12-3456789"); fill("Street", "1 Market St"); fill("Number", "100"); fill("District or neighbourhood", "SoMa"); fill("City", "San Francisco"); fill("State, province or region", "CA"); fill("Postal code", "94105");
+    fill("Tax id \\(NIF\\)", "12-3456789"); fill("Street", "1 Market St"); fill("^Number", "100"); fill("District or neighbourhood", "SoMa"); fill("City", "San Francisco"); fill("State, province or region", "CA"); fill("Postal code", "94105");
+    fillForeignTrade();
     fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     const sent = mocks.create.mock.calls[0][0];
@@ -165,7 +170,8 @@ describe("Invoice company defaults", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Invoices.foreign.country}`)), { target: { value: "DE" } });
     fireEvent.click(screen.getByRole("checkbox", { name: messages.Invoices.foreign.noTaxIdToggle }));
     fireEvent.change(screen.getByLabelText(messages.Invoices.foreign.reasonLabel), { target: { value: "not_required" } });
-    fill("Street", "Unter den Linden"); fill("Number", "1"); fill("District or neighbourhood", "Mitte"); fill("City", "Berlin"); fill("State, province or region", "BE"); fill("Postal code", "10117");
+    fill("Street", "Unter den Linden"); fill("^Number", "1"); fill("District or neighbourhood", "Mitte"); fill("City", "Berlin"); fill("State, province or region", "BE"); fill("Postal code", "10117");
+    fillForeignTrade();
     fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     expect(mocks.create.mock.calls[0][0].customer.foreign).toEqual({ noTaxIdReason: "not_required", country: "DE", postalCode: "10117", city: "Berlin", region: "BE", street: "Unter den Linden", number: "1", district: "Mitte" });

@@ -771,6 +771,68 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(fakes.providers.resolve).not.toHaveBeenCalled();
   });
 
+  const invoiceWithForeignTrade = (
+    customer: Parameters<typeof Invoice.create>[0]['customer'] = abroad,
+  ): Invoice =>
+    Invoice.create(
+      {
+        companyId: company.id,
+        customer,
+        service: {
+          description: 'Consultoria em TI',
+          code: '010601',
+          municipalityCode: '3550308',
+          foreignTrade: {
+            serviceMode: '1',
+            relationship: '0',
+            currency: '220',
+            amountInCurrency: 1500.5,
+            supportMechanismProvider: '01',
+            supportMechanismTaker: '01',
+            temporaryGoodsMovement: '1',
+          },
+        },
+        amount: 1000,
+        competenceDate: new Date('2026-10-13'),
+      },
+      tenantId,
+    );
+
+  it('sends the foreign trade data in the preparedDps as serv/comExt', async () => {
+    const invoice = invoiceWithForeignTrade();
+    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(
+      fiscalSnapshot(invoice.id),
+    );
+
+    const payload = await callPayload(invoice);
+
+    expect(payload.preparedDps?.infDPS.serv.comExt).toMatchObject({
+      mdPrestacao: '1',
+      tpMoeda: '220',
+      mecAFComexP: '01',
+    });
+  });
+
+  it('rejects foreign trade data when there is no fiscal snapshot instead of issuing without it', async () => {
+    const invoice = invoiceWithForeignTrade({
+      taxId: '12345678000195',
+      name: 'Cliente Teste LTDA',
+    });
+    fakes.invoices.findByIdAndTenantId.mockResolvedValue(invoice);
+    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
+    fakes.providers.resolve.mockReturnValue({ issue: jest.fn() });
+    const rejectSpy = spyOnReject();
+
+    await processInvoice(invoice);
+
+    expect(rejectSpy).toHaveBeenCalledWith(
+      invoice,
+      'FISCAL_VALIDATION_FAILED',
+      expect.stringContaining('service.foreignTrade'),
+    );
+    expect(fakes.providers.resolve).not.toHaveBeenCalled();
+  });
+
   const ORIGINAL_KEY = '43144000000000000000000000000000000000000000000000';
   const authorizedOriginal = (): Invoice => {
     const original = createInvoice();

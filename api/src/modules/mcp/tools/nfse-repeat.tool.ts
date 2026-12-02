@@ -140,6 +140,7 @@ export function createNfseRepeatHandler(
         description: params.description ?? service.description,
         serviceProfileId: service.serviceProfileId,
         fiscal: service.fiscal,
+        foreignTrade: service.foreignTrade,
       },
       amount: params.amount ?? snapshot.amount,
       discount: keepsAmount ? snapshot.discount : undefined,
