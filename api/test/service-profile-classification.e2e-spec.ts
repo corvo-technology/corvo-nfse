@@ -99,6 +99,7 @@ describe('Service profile classification (e2e)', () => {
     const fiscal = await api('put', `/companies/${companyId}/fiscal-profile`, {
       taxRegime: 'SIMPLES_NACIONAL',
       simpleNational: true,
+      simplesIssRate: '3.00',
       validFrom: '2026-01-01',
     });
     expect(fiscal.status).toBe(200);
