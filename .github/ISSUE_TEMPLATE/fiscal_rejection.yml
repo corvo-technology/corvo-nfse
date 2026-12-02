@@ -1,0 +1,137 @@
+name: Nota recusada ou erro fiscal
+description: Uma NFS-e (ou NF-e/NFC-e) foi recusada ou deu erro fiscal. / An invoice was rejected or returned a fiscal error.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este formulário ajuda a separar o problema em um de três grupos: **configuração do emitente**, **bug da Corvo** ou **mudança do lado do provedor** (Sefin Nacional, Calculadora RTC ou parametrização do município). / This form helps split a rejection into: issuer configuration, Corvo bug, or a provider-side change.
+
+        **Use apenas dados fictícios ou anonimizados.** Nunca cole chaves, certificados, tokens, CNPJ/CPF reais, nomes, endereços ou valores ligados a um cliente real.
+
+        Como anonimizar (how to anonymize):
+        - troque os dígitos por outros, mantendo o formato (14 dígitos continuam 14 dígitos);
+        - mantenha só as tags XML relevantes para o erro;
+        - o código IBGE do município é público e pode ser informado normalmente.
+  - type: dropdown
+    id: where-runs
+    attributes:
+      label: Onde roda
+      options:
+        - Corvo nuvem (corvo.tech)
+        - Self-hosted
+    validations:
+      required: true
+  - type: input
+    id: corvo-version
+    attributes:
+      label: Versão ou commit da Corvo
+      description: Version or commit of Corvo.
+      placeholder: "main em abc1234"
+    validations:
+      required: true
+  - type: dropdown
+    id: fiscal-environment
+    attributes:
+      label: Ambiente fiscal
+      options:
+        - Produção Restrita (teste)
+        - Produção
+    validations:
+      required: true
+  - type: dropdown
+    id: document-type
+    attributes:
+      label: Tipo de documento
+      options:
+        - NFS-e
+        - NF-e
+        - NFC-e
+    validations:
+      required: true
+  - type: dropdown
+    id: dps-layout
+    attributes:
+      label: Layout da DPS (FISCAL_DPS_LAYOUT)
+      description: Só para self-hosted. Na nuvem, escolha "não sei".
+      options:
+        - rtc-v1.01
+        - nt009-r1
+        - auto
+        - não sei
+    validations:
+      required: true
+  - type: input
+    id: rtc-version
+    attributes:
+      label: Versão da Calculadora RTC
+      description: Valor de RTC_EXPECTED_VERSION ou a tag da imagem da Calculadora RTC. Opcional.
+      placeholder: "ex.: 1.2.3"
+  - type: input
+    id: municipality
+    attributes:
+      label: Município (código IBGE de 7 dígitos)
+      description: Local da prestação / incidência. Dado público, não é sensível. Obrigatório para NFS-e (deixe em branco para NF-e/NFC-e).
+      placeholder: "ex.: 3550308"
+  - type: dropdown
+    id: tax-regime
+    attributes:
+      label: Regime tributário
+      options:
+        - MEI
+        - Simples Nacional
+        - Lucro Presumido
+        - Lucro Real
+        - não sei
+    validations:
+      required: true
+  - type: textarea
+    id: rejection
+    attributes:
+      label: Código e mensagem de rejeição
+      description: Copie o código e a mensagem exatamente como vieram.
+      placeholder: |
+        E0314: ...
+        ou
+        FISCAL_VALIDATION_FAILED: ...
+    validations:
+      required: true
+  - type: input
+    id: ver-aplic
+    attributes:
+      label: verAplic / versão do Sefin
+      description: Se aparecer na resposta. Opcional.
+      placeholder: "ex.: SefinNac_1.2.3"
+  - type: input
+    id: dates
+    attributes:
+      label: Data de competência e data/hora da tentativa
+      description: Sem dados de cliente. Inclua o fuso horário.
+      placeholder: "competência 2026-12-01; tentativa 2026-12-02 14:30 (UTC-3)"
+    validations:
+      required: true
+  - type: textarea
+    id: anonymized-example
+    attributes:
+      label: Exemplo anonimizado
+      description: Corpo da requisição ou só o trecho relevante da DPS (JSON ou XML), com dados fictícios.
+      render: json
+      placeholder: |
+        {
+          "prestador": { "cnpj": "00000000000000" },
+          "tomador": { "documento": "00000000000", "nome": "Cliente Exemplo" },
+          "servico": { "codigo_tributacao_nacional": "010101", "descricao": "Serviço de exemplo" },
+          "valor": 100.00
+        }
+    validations:
+      required: true
+  - type: checkboxes
+    id: already-tried
+    attributes:
+      label: O que já testou
+      description: Ajuda a separar configuração de mudança do provedor.
+      options:
+        - label: Funciona no Emissor Nacional com os mesmos dados
+        - label: Funciona em outro ambiente (teste/produção)
+        - label: Funcionava antes nesta mesma versão
+        - label: Li a página de erros da documentação

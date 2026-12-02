@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         Use **fictional data only**. Never paste API keys, certificates, tokens, real CNPJ/CPF or customer information.
+
+        Invoice rejected or fiscal error? Use the "Nota recusada ou erro fiscal" form instead.
   - type: textarea
     id: what-happened
     attributes:
