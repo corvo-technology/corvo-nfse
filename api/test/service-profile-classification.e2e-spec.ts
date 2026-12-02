@@ -91,15 +91,14 @@ describe('Service profile classification (e2e)', () => {
       `INSERT INTO "${schema}".nfse_companies
          (id, tenant_id, legal_name, tax_id, municipality_code, environment, status,
           address_street, address_number, address_district, address_zip, address_city, address_state,
-          created_at, updated_at)
+          simples_rate, created_at, updated_at)
        VALUES ($1, $2, 'Empresa Simples LTDA', $3, '3550308', 'test', 'ready',
-          'Avenida Paulista', '1000', 'Bela Vista', '01310100', 'São Paulo', 'SP', NOW(), NOW())`,
+          'Avenida Paulista', '1000', 'Bela Vista', '01310100', 'São Paulo', 'SP', 6, NOW(), NOW())`,
       [companyId, ctx.tenantId, COMPANY_TAX_ID],
     );
     const fiscal = await api('put', `/companies/${companyId}/fiscal-profile`, {
       taxRegime: 'SIMPLES_NACIONAL',
       simpleNational: true,
-      simplesIssRate: '3.00',
       validFrom: '2026-01-01',
     });
     expect(fiscal.status).toBe(200);
