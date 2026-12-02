@@ -6,7 +6,7 @@
       "name": "Corvo",
       "url": "https://corvo.tech"
     },
-    "description": "The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.\n\n## Authentication\nSend your key in the `x-api-key` header. Keys are created in the dashboard and come in two environments:\n\n- `corvo_test_...` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.\n- `corvo_live_...` works on the **live** environment: invoices are real and each one uses a credit.\n\nA key only sees the data of its own environment. Every route needs a permission (for example `nfse.invoices.issue`) that the key must carry; without it the answer is 403.\n\n## Responses\nSuccessful answers are wrapped: `{ \"data\": ... }`. Lists are `{ \"data\": [...], \"pagination\": { \"limit\", \"hasMore\", \"nextCursor\" } }`: pass `nextCursor` as `cursor` to get the next page. Errors are `{ \"statusCode\", \"code\", \"message\", \"details\"?, \"requestId\" }`. Fields are `camelCase`, except in billing, schedules and imports, which use `snake_case`.\n\n## Issuing is asynchronous\n`POST /invoices` answers 202 with the invoice queued. Follow it with `GET /invoices/{id}` or the invoice webhooks until `status` is final (`authorized`, `rejected`, `failed`, `cancelled`).\n\n## Idempotency\nSend an `Idempotency-Key` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`.\n\n## Rate limits\nEvery answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds). When exceeded the API answers 429 with `Retry-After` (seconds).",
+    "description": "The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.\n\n## Authentication\nSend your key in the `x-api-key` header. Keys are created in the dashboard and come in two environments:\n\n- `corvo_test_...` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value, but the company still needs an active A1 certificate.\n- `corvo_live_...` works on the **live** environment: invoices are real and each one uses a credit.\n\nA key only sees the data of its own environment. Every route needs a permission (for example `nfse.invoices.issue`) that the key must carry; without it the answer is 403.\n\n## Responses\nSuccessful answers are wrapped: `{ \"data\": ... }`. Lists are `{ \"data\": [...], \"pagination\": { \"limit\", \"hasMore\", \"nextCursor\" } }`: pass `nextCursor` as `cursor` to get the next page. Errors are `{ \"statusCode\", \"code\", \"message\", \"details\"?, \"requestId\" }`. Fields are `camelCase`, except in billing, schedules and imports, which use `snake_case`.\n\n## Issuing is asynchronous\n`POST /invoices` answers 202 with the invoice queued. Follow it with `GET /invoices/{id}` or the invoice webhooks until `status` is final (`authorized`, `rejected`, `failed`, `cancelled`).\n\n## Idempotency\nSend an `Idempotency-Key` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`.\n\n## Rate limits\nEvery answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds). When exceeded the API answers 429 with `Retry-After` (seconds).",
     "license": {
       "name": "AGPL-3.0-only",
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
@@ -76,7 +76,7 @@
       "name": "Integrations"
     },
     {
-      "description": "NF-e (modelo 55, only in the homologation environment while the release is limited): company settings, issuing and queries.",
+      "description": "NF-e (model 55) and NFC-e (model 65), Simples Nacional: company settings, issuing and queries. Every workspace has them; `live` needs the operator to enable production (`NFE_PRODUCTION_DISABLED` otherwise).",
       "name": "NF-e"
     },
     {
@@ -6488,7 +6488,7 @@
     },
     "/invoices": {
       "get": {
-        "description": "Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: \"nfe\"`:** The NF-e of the environment of the key, newest first. Filter by `companyId`, `status` and `externalId`.\n\n**With `type: \"nfce\"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters. Answers 404 while NFC-e (or NF-e, for `type: \"nfe\"`) is not released for the workspace.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "description": "Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: \"nfe\"`:** The NF-e of the environment of the key, newest first. Filter by `companyId`, `status` and `externalId`.\n\n**With `type: \"nfce\"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
         "operationId": "invoices_list",
         "parameters": [
           {
@@ -6726,7 +6726,7 @@
         ]
       },
       "post": {
-        "description": "Issues an NFS-e for a company. Issuing is asynchronous: the answer is 202 with the invoice `queued`, and the final result comes by webhook or by polling `GET /invoices/{id}`. In `live`, each accepted invoice reserves one credit. With `options.type` `SCHEDULE` or `RECURRING` nothing is issued now: the answer is the schedule (see Schedules). Send `Idempotency-Key` to make retries safe. A test key issues on the restricted-production environment, with no fiscal value.\n\n**With `type: \"nfe\"`:** Issues an NF-e (model 55, Simples Nacional, homologation only). The answer is asynchronous: `202` with the `id` and `status: queued`; the result comes by webhook (`nfe.document.*`) or by `GET /invoices/{id}`. Same body as `POST /invoices/validate`, which is the way to check a note without issuing it.\n\n`Idempotency-Key` (1 to 200 characters) is **required**: without it the answer is `400 IDEMPOTENCY_KEY_REQUIRED`. Repeating a key with the same body answers `200` with the same `id` and `replayed: true`; with another body, `409 IDEMPOTENCY_KEY_REUSED`.\n\nEverything that can be refused is refused here with `422` and nothing is saved or charged: `type` `validation` (fix the fields in `details`) or `configuration` (`COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`; a NFC-e from a state that has no NFC-e addresses yet answers `UF_NOT_ENABLED`). Every workspace can issue in `test`; in `live` the answer is `NFE_PRODUCTION_DISABLED` until production is turned on. In `live`, each accepted NF-e reserves one credit, given back if the note ends rejected, denied or discarded.\n\n**Scheduling an NF-e:** with `options.type` `SCHEDULE` or `RECURRING` (and `competenceDate` as the day of the first run) nothing is issued now: the whole NF-e is checked as `POST /invoices/validate` does, and the answer is `202` with the schedule (`type: \"nfe\"`). Each run, at 09:00 America/Sao_Paulo on business days, issues the NF-e as it was saved: items and prices stay as they are, because Corvo does not control stock. The credit is used at the run. If the SEFAZ is down at the run, the note is queued as usual; if the note is refused (invalid, company not ready, production closed, no credits), the attempt fails and the third failure in a row pauses the schedule. A NFC-e cannot be scheduled: it answers `422 INVOICE_OPERATION_NOT_SUPPORTED`.\n\n**With `type: \"nfce\"`:** Issues a NFC-e (model 65, sale to the final consumer, Simples Nacional, homologation only, QR Code v3 online, no CSC). Same body as the dry-run `POST /invoices/validate` with `type: \"nfce\"`; the consumer is optional. Same rules as the NF-e: `Idempotency-Key` required, `202` with `{ type: \"nfce\", id, status: \"queued\" }`, the result by webhook (`nfce.document.*`) or `GET /invoices/{id}`, one credit reserved in `live`. The note carries `qrCode` and `urlChave` once the first attempt is built.\n\n**Off-line NFC-e (`contingency: \"offline\"`):** the PDV asks for the contingency `tpEmis` 9. Corvo numbers, signs and answers **`201` at once** with `{ type: \"nfce\", id, status: \"contingency_pending\", accessKey, qrCode, xmlUrl, pdfUrl }`; the DANFCE says \"EMITIDA EM CONTINGÊNCIA\". Nothing is sent to the SEFAZ in this call: Corvo transmits when the authority answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after 20 hours (the limit is 24). Without `contingency`, a company that turned on \"issue off-line automatically\" gets the same answer when the SEFAZ cannot be reached; otherwise the NFC-e goes the normal way. A state with no off-line QR Code address answers `422 NFCE_OFFLINE_NOT_AVAILABLE`. The note can still be rejected after it was handed to the consumer: fix it with `PUT /invoices/{id}` (only the description, barcode, NCM, CEST, unit and `additionalInfo` may change, `422 NFCE_CONTINGENCY_FIELD_LOCKED` otherwise).\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "description": "Issues an NFS-e for a company. Issuing is asynchronous: the answer is 202 with the invoice `queued`, and the final result comes by webhook or by polling `GET /invoices/{id}`. In `live`, each accepted invoice reserves one credit. With `options.type` `SCHEDULE` or `RECURRING` nothing is issued now: the answer is the schedule (see Schedules). Send `Idempotency-Key` to make retries safe. A test key issues on the restricted-production environment, with no fiscal value. With a `customer` that has a CPF/CNPJ, `customer.name` is required (`422`) unless that CPF/CNPJ was saved from an earlier invoice; a saved customer also fills the address when the request has none (needed when the ISS is withheld).\n\n**With `type: \"nfe\"`:** Issues an NF-e (model 55, Simples Nacional; the person informs CFOP, NCM, CSOSN `102`, `101`, `400` or `500`, and origin in each item). The answer is asynchronous: `202` with the `id` and `status: queued`; the result comes by webhook (`nfe.document.*`) or by `GET /invoices/{id}`. Same body as `POST /invoices/validate`, which is the way to check a note without issuing it.\n\n`Idempotency-Key` (1 to 200 characters) is **required**: without it the answer is `400 IDEMPOTENCY_KEY_REQUIRED`. Repeating a key with the same body answers `200` with the same `id` and `replayed: true`; with another body, `409 IDEMPOTENCY_KEY_REUSED`.\n\nEverything that can be refused is refused here with `422` and nothing is saved or charged: `type` `validation` (fix the fields in `details`) or `configuration` (`COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`; a NFC-e from a state that has no NFC-e addresses yet answers `UF_NOT_ENABLED`). Every workspace can issue in `test`; `live` needs the operator to enable production (`NFE_PRODUCTION_ENABLED`, off by default): until then the answer is `NFE_PRODUCTION_DISABLED`. In `live`, each accepted NF-e reserves one credit, given back if the note ends rejected, denied or discarded.\n\n**Scheduling an NF-e:** with `options.type` `SCHEDULE` or `RECURRING` (and `competenceDate` as the day of the first run) nothing is issued now: the whole NF-e is checked as `POST /invoices/validate` does, and the answer is `202` with the schedule (`type: \"nfe\"`). Each run, at 09:00 America/Sao_Paulo on business days, issues the NF-e as it was saved: items and prices stay as they are, because Corvo does not control stock. The credit is used at the run. If the SEFAZ is down at the run, the note is queued as usual; if the note is refused (invalid, company not ready, production closed, no credits), the attempt fails and the third failure in a row pauses the schedule. A NFC-e cannot be scheduled: it answers `422 INVOICE_OPERATION_NOT_SUPPORTED`.\n\n**With `type: \"nfce\"`:** Issues a NFC-e (model 65, sale to the final consumer, Simples Nacional, QR Code v3 online, no CSC; `live` as for the NF-e). Same body as the dry-run `POST /invoices/validate` with `type: \"nfce\"`; the consumer is optional. Same rules as the NF-e: `Idempotency-Key` required, `202` with `{ type: \"nfce\", id, status: \"queued\" }`, the result by webhook (`nfce.document.*`) or `GET /invoices/{id}`, one credit reserved in `live`. The note carries `qrCode` and `urlChave` once the first attempt is built.\n\n**Off-line NFC-e (`contingency: \"offline\"`):** the PDV asks for the contingency `tpEmis` 9. Corvo numbers, signs and answers **`201` at once** with `{ type: \"nfce\", id, status: \"contingency_pending\", accessKey, qrCode, xmlUrl, pdfUrl }`; the DANFCE says \"EMITIDA EM CONTINGÊNCIA\". Nothing is sent to the SEFAZ in this call: Corvo transmits when the authority answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after 20 hours (the limit is 24). Without `contingency`, a company that turned on \"issue off-line automatically\" gets the same answer when the SEFAZ cannot be reached; otherwise the NFC-e goes the normal way. A state with no off-line QR Code address answers `422 NFCE_OFFLINE_NOT_AVAILABLE`. The note can still be rejected after it was handed to the consumer: fix it with `PUT /invoices/{id}` (only the description, barcode, NCM, CEST, unit and `additionalInfo` may change, `422 NFCE_CONTINGENCY_FIELD_LOCKED` otherwise).\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
         "operationId": "invoices_create",
         "parameters": [
           {
@@ -8987,7 +8987,7 @@
     },
     "/invoices/validate": {
       "post": {
-        "description": "Dry-run of `POST /invoices` with `type: \"nfe\"` (same body): runs the company checks, every validator and the official XSD, and answers `200` with `accessKeyPreview` (the key the next NF-e would get; it changes at each call) or `422` with all the problems at once. Nothing is saved, no credit is used and the SEFAZ is not called. Add `?includeXml=true` to get the preview XML (without a real signature).\n\nA `422` has `type` `validation` (fix the fields in `details`, `NFE_VALIDATION_FAILED`) or `configuration` (complete the company or use a test key: `COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`, and `UF_NOT_ENABLED` for a NFC-e from a state with no NFC-e addresses yet). In `live`, while production is not turned on, the answer is `422 NFE_PRODUCTION_DISABLED`; use a test key.\n\n**With `type: \"nfce\"`:** the same dry-run for a NFC-e (model 65, sale to the final consumer, homologation only): the consumer is optional (the CPF or CNPJ is required from the limit of the state, R$ 10.000,00 by default, and for a delivery sale, `indPres` 4), payments may carry the `card` group, and the preview XML has the QR Code (`infNFeSupl`). Besides `NFE_VALIDATION_FAILED`, the issues can be `NFCE_CONSUMER_ID_REQUIRED`, `NFCE_DELIVERY_ADDRESS_REQUIRED`, `NFCE_IND_PRES_INVALID`, `NFCE_CARD_DATA_REQUIRED`, `NFCE_CARD_BRAND_INVALID`, `NFCE_CARD_NOT_ALLOWED`, `NFCE_NO_PAYMENT_AMOUNT` and `NFCE_SCOPE_NOT_SUPPORTED`.\n\nPermission: `nfe.documents.issue`.",
+        "description": "Dry-run of `POST /invoices` with `type: \"nfe\"` (same body): runs the company checks, every validator and the official XSD, and answers `200` with `accessKeyPreview` (the key the next NF-e would get; it changes at each call) or `422` with all the problems at once. Nothing is saved, no credit is used and the SEFAZ is not called. Add `?includeXml=true` to get the preview XML (without a real signature).\n\nA `422` has `type` `validation` (fix the fields in `details`, `NFE_VALIDATION_FAILED`) or `configuration` (complete the company or use a test key: `COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`, and `UF_NOT_ENABLED` for a NFC-e from a state with no NFC-e addresses yet). In `live`, while the operator has not enabled production (`NFE_PRODUCTION_ENABLED`), the answer is `422 NFE_PRODUCTION_DISABLED`; use a test key.\n\n**With `type: \"nfce\"`:** the same dry-run for a NFC-e (model 65, sale to the final consumer): the consumer is optional (the CPF or CNPJ is required from the limit of the state, R$ 10.000,00 by default, and for a delivery sale, `indPres` 4), payments may carry the `card` group, and the preview XML has the QR Code (`infNFeSupl`). Besides `NFE_VALIDATION_FAILED`, the issues can be `NFCE_CONSUMER_ID_REQUIRED`, `NFCE_DELIVERY_ADDRESS_REQUIRED`, `NFCE_IND_PRES_INVALID`, `NFCE_CARD_DATA_REQUIRED`, `NFCE_CARD_BRAND_INVALID`, `NFCE_CARD_NOT_ALLOWED`, `NFCE_NO_PAYMENT_AMOUNT` and `NFCE_SCOPE_NOT_SUPPORTED`.\n\nPermission: `nfe.documents.issue`.",
         "operationId": "invoices_validate",
         "parameters": [
           {
@@ -11438,7 +11438,7 @@
             "type": "number"
           },
           "vTotTrib": {
-            "description": "Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.",
+            "description": "Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins. If the table or the NCM is missing, vTotTrib stays out and the answer warns `IBPT_TABLE_UNAVAILABLE` or `IBPT_NCM_NOT_FOUND`.",
             "minimum": 0,
             "type": "number"
           }
@@ -11929,7 +11929,7 @@
             "type": "boolean"
           },
           "setupGaps": {
-            "description": "What is still missing before the company can issue (for example `certificate`).",
+            "description": "What is still missing before the company can issue, in test and in live (for example `certificate`: no active A1 certificate).",
             "items": {
               "type": "string"
             },
@@ -12426,6 +12426,7 @@
             "type": "string"
           },
           "classCode": {
+            "description": "cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.",
             "maxLength": 6,
             "nullable": true,
             "type": "string"
@@ -12435,6 +12436,7 @@
             "type": "string"
           },
           "cst": {
+            "description": "IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).",
             "maxLength": 3,
             "nullable": true,
             "type": "string"
@@ -12471,6 +12473,7 @@
             "type": "boolean"
           },
           "municipalServiceCode": {
+            "description": "Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).",
             "maxLength": 20,
             "nullable": true,
             "type": "string"
@@ -12480,11 +12483,13 @@
             "type": "string"
           },
           "nbsCode": {
+            "description": "NBS code (9 digits).",
             "maxLength": 9,
             "nullable": true,
             "type": "string"
           },
           "operationIndicator": {
+            "description": "cIndOp (6 digits). Goes together with `cst` and `classCode`.",
             "maxLength": 6,
             "nullable": true,
             "type": "string"
@@ -16289,7 +16294,7 @@
             "type": "number"
           },
           "vTotTrib": {
-            "description": "Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.",
+            "description": "Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins. If the table or the NCM is missing, vTotTrib stays out and the answer warns `IBPT_TABLE_UNAVAILABLE` or `IBPT_NCM_NOT_FOUND`.",
             "minimum": 0,
             "type": "number"
           }
@@ -18187,7 +18192,7 @@
             "type": "string"
           },
           "cst": {
-            "description": "Municipal tax code — cTribMun (3 digits, [0-9]{3}).",
+            "description": "IBS/CBS tax situation code — CST (3 digits, [0-9]{3}). Send it together with `classCode` and `operationIndicator`.",
             "example": "001",
             "pattern": "^\\d{3}$",
             "type": "string"
@@ -18793,6 +18798,7 @@
             "type": "string"
           },
           "classCode": {
+            "description": "cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.",
             "maxLength": 6,
             "nullable": true,
             "type": "string"
@@ -18802,6 +18808,7 @@
             "type": "string"
           },
           "cst": {
+            "description": "IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).",
             "maxLength": 3,
             "nullable": true,
             "type": "string"
@@ -18837,6 +18844,7 @@
             "type": "boolean"
           },
           "municipalServiceCode": {
+            "description": "Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).",
             "maxLength": 20,
             "nullable": true,
             "type": "string"
@@ -18846,11 +18854,13 @@
             "type": "string"
           },
           "nbsCode": {
+            "description": "NBS code (9 digits).",
             "maxLength": 9,
             "nullable": true,
             "type": "string"
           },
           "operationIndicator": {
+            "description": "cIndOp (6 digits). Goes together with `cst` and `classCode`.",
             "maxLength": 6,
             "nullable": true,
             "type": "string"

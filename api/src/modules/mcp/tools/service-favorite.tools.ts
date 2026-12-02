@@ -121,7 +121,8 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
       description: {
         type: 'string',
         maxLength: 2000,
-        description: 'Service description printed on the invoice',
+        description:
+          'Service description printed on the invoice (up to 2000 characters; product: up to 120)',
       },
       service_code: {
         type: 'string',

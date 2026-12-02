@@ -101,7 +101,7 @@ export function createCompanyCreateHandler(companyService: CompanyService) {
       tax_id: snapshot.taxId,
       status: snapshot.status,
       message:
-        'Company created. Upload the certificate with certificate_upload before issuing in live.',
+        'Company created. Upload the certificate with certificate_upload before issuing (test and live both need an active A1 certificate).',
     };
   };
 }

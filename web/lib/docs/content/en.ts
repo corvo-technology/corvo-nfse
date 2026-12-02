@@ -30,8 +30,8 @@ const enWithRetiredCredits: DocsTree = {
         body: "The Corvo API lets you register companies (MEI and Simples Nacional), upload A1 certificates, calculate taxes before issuing, issue service invoices (NFS-e) and track their full lifecycle via webhooks. AI agents such as Claude Code, Cursor and Codex can do the same through the MCP server (see AI agents).",
       },
       { kind: "heading", level: 2, body: "Quickstart" },
-      { kind: "text", body: "From signup to your first invoice, in the test environment. In test no certificate is needed; production needs a `corvo_live_` key and an A1 certificate." },
-      { kind: "list", items: ["Create a free account at https://www.corvo.tech/login?mode=signup (no credit card).", "In the dashboard, create a test key. It starts with `corvo_test_`; invoices issued with it have no fiscal value.", "Register the issuer company with `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` and `municipalityCode` are required).", "Issue the invoice with `POST /v1/invoices`. The answer is `202` with status `queued`: issuance is asynchronous.", "Track it with `GET /v1/invoices/:id` or receive the `nfse.invoice.authorized` / `nfse.invoice.rejected` webhook.", "Go to production: create a `corvo_live_` key and upload the company's A1 certificate, through the dashboard or the API (`POST /v1/companies/:companyId/certificates`)."] },
+      { kind: "text", body: "From signup to your first invoice, in the test environment. The test environment is not a simulation: it issues for real on the Sefin restricted production (no fiscal value), so the company needs an active A1 certificate in test too. Production needs a `corvo_live_` key, the company and its certificate registered in `live`, and credits." },
+      { kind: "list", items: ["Create a free account at https://www.corvo.tech/login?mode=signup (no credit card).", "In the dashboard, create a test key. It starts with `corvo_test_`; invoices issued with it have no fiscal value.", "Register the issuer company with `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` and `municipalityCode` are required) and upload its A1 certificate (`POST /v1/companies/:companyId/certificates`): without an active certificate the API refuses before queueing, in test as well.", "Issue the invoice with `POST /v1/invoices`. The answer is `202` with status `queued`: issuance is asynchronous.", "Track it with `GET /v1/invoices/:id` or receive the `nfse.invoice.authorized` / `nfse.invoice.rejected` webhook.", "Go to production: create a `corvo_live_` key and, in the `live` environment, register the company and upload its A1 certificate again (companies and certificates are separate per environment), through the dashboard or the API."] },
       { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_your_key'\n\n# 3. Register the company\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Example Company Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Issue the invoice (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consulting\"}}'\n\n# 5. Track it\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $CORVO_API_KEY" },
       {
         kind: "text",
@@ -127,8 +127,8 @@ const enWithRetiredCredits: DocsTree = {
         kind: "list",
         items: [
           "`POST /v1/companies` — register the company with its CNPJ, tax regime and fiscal municipality (`municipalityCode`); set `defaultServiceCode` to simplify invoices.",
-          "In `live`, upload a valid A1 certificate (.p12) matching the CNPJ, with its password (`POST /v1/companies/:companyId/certificates`). The municipal registration is optional: provide it only if the city registered the company in the national registry.",
-          "`POST /v1/invoices` — use `companyTaxId` (company CNPJ) to request issuance (the `live` environment requires the company to be ready).",
+          "Upload a valid A1 certificate (.p12) matching the CNPJ, with its password (`POST /v1/companies/:companyId/certificates`), in test and in `live`: both environments sign with it. The municipal registration is optional: provide it only if the city registered the company in the national registry.",
+          "`POST /v1/invoices` — use `companyTaxId` (company CNPJ) to request issuance (the company must be ready and have an active certificate, in test and in `live`).",
           "Track the lifecycle with `GET /v1/invoices/:id` and webhooks — issuance is asynchronous.",
         ],
       },
@@ -198,8 +198,8 @@ const enWithRetiredCredits: DocsTree = {
           kind: "list",
           items: [
             "Companies, certificates and invoices are accessed in the key's persisted environment: `test` or `live`.",
-            "In `live`, issuance verifies the company, blocks and active certificate; credits and issuance limits also apply.",
-            "In `test`, issuance requires an existing company but skips the readiness and certificate checks of the `live` flow.",
+            "Issuance verifies the company, blocks and active certificate, in `test` and in `live`. Credits are used only in `live`.",
+            "`test` is not a simulation: it issues on the Sefin restricted production (no fiscal value), signed with the company's A1 certificate, and uses no credits.",
             "Webhook deliveries use the explicit `?environment=test|live` filter; without it, they may return both of the account's environments, regardless of the key's environment.",
           ],
         },
@@ -296,7 +296,7 @@ const enWithRetiredCredits: DocsTree = {
             ["`ERROR_INVALID_CURSOR`", "Tampered cursor, or one from another collection, tenant or filter (400)."],
             ["`ERROR_RATE_LIMIT_EXCEEDED`", "Request limit exceeded (429)."],
             ["`ERROR_INSUFFICIENT_CREDITS` / `ERROR_QUOTA_EXCEEDED`", "Not enough credits or quota to issue."],
-            ["`ERROR_COMPANY_NOT_READY` / `ERROR_COMPANY_BLOCKED`", "Company without an active certificate in `live`, or blocked."],
+            ["`ERROR_COMPANY_NOT_READY` / `ERROR_COMPANY_BLOCKED`", "Company with incomplete setup (for example without `municipalityCode`), in test and in `live`, or blocked. Without an active certificate the answer is `ERROR_CERTIFICATE_NOT_FOUND` (404)."],
             ["`ERROR_IDEMPOTENCY_CONFLICT`", "Same `Idempotency-Key` with a different payload (409)."],
             ["`ERROR_TAX_REGIME_NOT_SUPPORTED`", "Only MEI and Simples Nacional companies are supported (422)."],
             ["`ERROR_VALIDATION` with `details[].code` `ERROR_DEDUCTION_NOT_ALLOWED_FOR_REGIME` or `ERROR_SIMPLES_SUBLIMIT_NOT_SUPPORTED`", "A deduction from the ISS base that a MEI or a Simples company cannot declare, or a Simples company above a sublimit (`regApTribSN` 2 or 3), which is not supported yet (422)."],
@@ -762,7 +762,7 @@ console.log(res.status); // 204`,
               { name: "companyId", type: "string UUID", required: false, description: "Send this field or `companyTaxId`; if both exist, `companyId` takes precedence." },
               { name: "companyTaxId", type: "string", required: false, description: "CNPJ of a company already registered in the account/environment; punctuation optional." },
               { name: "externalId", type: "string", required: false, description: "Reference from the integrating system; does not replace the idempotency key." },
-              { name: "customer", type: "object", required: false, description: "Optional: omit it or send `{}` for an invoice without tomador (the customer is left out of the DPS). When sent with any data, `taxId` is required (valid CPF or CNPJ, normalized); `name` is optional, `email` (optional; required when email sending is enabled; no email format validation in this DTO/domain) and `address` (optional: `street`, `city`, `state`, `zip`, `country` are optional strings; if you fill in city or state, fill in both; state must be valid)." },
+              { name: "customer", type: "object", required: false, description: "Optional: omit it or send `{}` for an invoice without tomador (the customer is left out of the DPS). When sent with any data, `taxId` is required (valid CPF or CNPJ, normalized); `name` is required, except when that CPF/CNPJ was saved from an earlier invoice (then the saved name is used); otherwise the answer is `422` with `customer.name` `required`, because a CPF/CNPJ never goes out as `Consumidor`. `email` is optional (required when email sending is enabled; no email format validation in this DTO/domain). `address` is optional (`street`, `number`, `complement`, `district`, `zip`, `cityCode` (IBGE, 7 digits), `city`, `state`, `country`; if you fill in city or state, fill in both; state must be valid). With no address in the request, the address saved for that CPF/CNPJ (from an accepted NF-e or set with `PATCH /v1/customers/:taxId`) is used. When street, number, district, zip and `cityCode` are all filled in, the address goes in the DPS; when the customer withholds the ISS, they are required (`422` naming the fields; the Sefin refuses it with E0237 otherwise)." },
               { name: "service", type: "object", required: true, description: "`code` is optional: without it the company `defaultServiceCode` is used and, if the company has none, `100901` (LC 116 item 10.09, representation of any nature); exactly 6 digits when provided. `municipalityCode` inherits the company municipality; when provided, exactly 7 digits and sets the service location. `description` is optional: when empty, the name of the service code is used. Empty, null or invalid values of the other fields do not use the defaults." },
               { name: "amount", type: "number", required: true, description: "Value in reais, positive, up to 9999999999.99 with at most 2 decimals." },
               { name: "competenceDate", type: "string ISO 8601", required: true, description: "Valid competence date. Without `options.type` it cannot be in the future (`422` `ERROR_FUTURE_DATE`). With `SCHEDULE` or `RECURRING` it is the date of the first run, from tomorrow on (see Scheduled and recurring invoices)." },
@@ -956,7 +956,7 @@ for (const item of data.results) {
 }`,
           },
           notes: [
-            { kind: "callout", tone: "accent", body: "**All or nothing for the valid ones, never for the batch.** Every `accepted` item is saved in one single commit, with its credit reservation and its queue message. An invalid item (validation, company not found or not ready, missing certificate in `live`, plan limit) comes back `rejected` and is discarded without affecting the others. If something unexpected fails while saving, nothing at all is saved and you can repeat the same batch safely." },
+            { kind: "callout", tone: "accent", body: "**All or nothing for the valid ones, never for the batch.** Every `accepted` item is saved in one single commit, with its credit reservation and its queue message. An invalid item (validation, company not found or not ready, missing certificate, plan limit) comes back `rejected` and is discarded without affecting the others. If something unexpected fails while saving, nothing at all is saved and you can repeat the same batch safely." },
             { kind: "callout", tone: "accent", body: "**Reading the result.** `results` has one entry per item, in the order sent: use `index` to match each result to the row of your spreadsheet or to your own record. Fix only the `rejected` rows and send them again; the `accepted` ones are already saved. Always send an `idempotencyKey` per item (for example `file-row-7`): after a timeout, repeating the whole batch returns the saved ones as `replayed: true` and retries only the missing ones. A key repeated inside the same batch is rejected with `ERROR_DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH`." },
             { kind: "callout", tone: "warn", body: "In `live`, each accepted item reserves one credit, like `POST /v1/invoices`. When the monthly or daily limit is reached in the middle of the batch, the items that fit are saved and the rest come back `rejected` with `ERROR_MONTHLY_LIMIT_EXCEEDED`, `ERROR_DAILY_LIMIT_EXCEEDED` or `ERROR_PLAN_BLOCKED`. The route accepts up to 10 batches per minute per tenant (`429` with `Retry-After`). For AI agents, the MCP tool `nfse_issue_batch` has the same contract." },
           ],
@@ -1270,11 +1270,11 @@ console.log(res.status, data.status, data.substitutesInvoiceId); // 202 "queued"
         },
         { kind: "callout", tone: "warn", body: "The deadline to substitute and some rules (for example, an invoice without an identified customer) are set by each municipality. Corvo does not know that deadline in advance: if the Receita refuses, the error code comes on the substitute invoice. Send `Idempotency-Key` to repeat the call without issuing two substitutes. On MCP, the tool is `nfse_substitute`." },
         { kind: "heading", level: 2, body: "Saved customers" },
-        { kind: "text", body: "After an invoice with a customer is accepted, Corvo keeps the CPF or CNPJ, the name and the email of that customer (an accepted NF-e also keeps the address, the `indIeDest` and the state registration, to fill the next NF-e). On the next invoice for the same document, send only `customer.taxId`: the `name` comes from the saved customer. What you send in the request always wins, and an invoice already issued never changes." },
+        { kind: "text", body: "After an invoice with a customer is accepted, Corvo keeps the CPF or CNPJ, the name and the email of that customer (an accepted NF-e also keeps the address, the `indIeDest` and the state registration, to fill the next NF-e). On the next invoice for the same document, send only `customer.taxId`: the `name` (and, for an NFS-e, the saved address, when the request has none) comes from the saved customer. What you send in the request always wins, and an invoice already issued never changes." },
         { kind: "table", head: ["Rule", "Detail"], rows: [
           ["Scope", "One saved customer per document in each workspace and environment. `test` and `live` never mix."],
-          ["What is filled", "Only the `name`, and only when the request carries none. The saved email is not used to send the invoice."],
-          ["Not saved yet", "The invoice follows as before: without a `name`, the customer is issued as `Consumidor`. Send the name on the first invoice."],
+          ["What is filled", "The `name`, when the request carries none, and the address, when the request carries no address at all. The saved email is not used to send the invoice."],
+          ["Not saved yet", "A CPF/CNPJ without `customer.name` and without a saved customer is refused with `422` (`customer.name` `required`): it never goes out as `Consumidor`. Send the name on the first invoice."],
           ["Updates", "The saved name follows the latest invoice; a saved email is kept when the invoice carries no email."],
           ["Where it applies", "Single invoices, batches, spreadsheets, schedules and recurrences, and the MCP tools."],
           ["Idempotency", "The request hash is computed before the name is filled, so repeating the same call still returns the same invoice."],
@@ -2822,7 +2822,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           items: [
             "1. Get a `test` key with the right scope. Registering companies/certificates requires `full_access`; an `invoices_read_write` key can issue once the registration exists.",
             "2. Register or fetch the company in the corresponding environment (`POST /v1/companies`, `GET /v1/companies/:id`).",
-            "3. In `live`, upload a valid A1 certificate matching the CNPJ (`POST /v1/companies/:companyId/certificates`). The municipal registration is optional.",
+            "3. Upload a valid A1 certificate matching the CNPJ (`POST /v1/companies/:companyId/certificates`), in `test` and again in `live`. The municipal registration is optional.",
             "4. Check readiness with `GET /v1/companies/:id` — `status` must be `ready` and `setupGaps` empty.",
             "5. Issue the first invoices in `test` with a stable `Idempotency-Key` and store `data.id`.",
             "6. Register a webhook (`POST /v1/webhooks`) and confirm delivery with `POST /v1/webhooks/:id/test`.",
@@ -2832,7 +2832,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "callout",
           tone: "accent",
-          body: "Going live requires an active certificate matching the CNPJ and credits/quota available (`GET /v1/billing/usage` — `canEmit` must be `true`).",
+          body: "Going live requires the company and its active certificate registered in `live`, and credits/quota available (`GET /v1/billing/usage` — `canEmit` must be `true`).",
         },
       ],
     },
@@ -3400,6 +3400,11 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`company_id`, `profile_id` and the fields that change",
               "The saved profile (same rule for the three codes)"
             ],
+            ["`mei_limit_get`", "`nfse:read`", "`company_id` or `tax_id`, `year?`", "The yearly MEI limit (R$ 81,000): `limit`, `revenue { total, corvo, portal, manual }`, `remaining`, `percentUsed`, `status`; `{ applicable: false }` for a company that is not MEI"],
+            ["`mei_limit_set_manual_revenue`", "`nfse:write`", "`company_id` or `tax_id`, `year`, `amount` (reais billed outside Corvo)", "Replaces the value typed for that year (0 clears it) and returns the updated limit"],
+            ["`company_numbering_check`", "`nfse:read`", "`company_id` or `tax_id`", "Asks the government whether the next DPS numbers were already used; read-only, changes nothing"],
+            ["`webhook_deliveries_list`", "`nfse:read`", "`invoice_id?`, `event_type?`, `status?`, `hours?` (default 24, up to 30 days), `limit?`, `cursor?`", "`{ deliveries, next_cursor }`"],
+            ["`webhook_delivery_retry`", "`nfse:write`", "`delivery_id`", "`{ delivery_id, retried: true }`; a delivery older than 30 days answers `WEBHOOK_DELIVERY_CONTENT_ERASED`"],
             [
               "`nfse_download_pdf`",
               "`nfse:read`",
@@ -3467,7 +3472,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "For every account (test mode, no tax value; live answers `NFE_PRODUCTION_DISABLED` until production is turned on), the tools `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` and `nfse_download_pdf` take `type`: `nfse` (default, nothing changes), `nfe` or `nfce` (sale to the consumer, also test mode). In `nfse_list`, `type: \"all\"` lists NFS-e, NF-e and NFC-e together. With `type: \"nfce\"` the NFC-e body goes in the `nfe` object of `nfse_issue` (no `natOp`, the consumer CPF is optional); the NFC-e has no correction letter and can only be cancelled within 30 minutes. With `type: \"nfe\"` use `invoice_id` (not the access key). `nfse_issue` with `nfe` needs `company_id`, the `nfe` object (the same body as `POST /v1/invoices`, without `companyId`) and `idempotency_key`; `nfse_cancel` uses only `description` as the justification. `nfse_calculate` with `type: \"nfe\"` or `\"nfce\"` shows the Simples credit (CSOSN 101) and the approximate value of the taxes before issuing, and issuing fills them in on its own. The agent still informs CFOP, NCM and CSOSN of each item."
+          "body": "For every account (test has no fiscal value; live issues for real and reserves one credit per accepted note, and answers `NFE_PRODUCTION_DISABLED` where production is switched off), the tools `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` and `nfse_download_pdf` take `type`: `nfse` (default, nothing changes), `nfe` or `nfce` (sale to the consumer). In `nfse_list`, `type: \"all\"` lists NFS-e, NF-e and NFC-e together. With `type: \"nfce\"` the NFC-e body goes in the `nfe` object of `nfse_issue` (no `natOp`, the consumer CPF is optional); the NFC-e has no correction letter and can only be cancelled within 30 minutes. With `type: \"nfe\"` use `invoice_id` (not the access key). `nfse_issue` with `nfe` needs `company_id`, the `nfe` object (the same body as `POST /v1/invoices`, without `companyId`) and `idempotency_key`; `nfse_cancel` uses only `description` as the justification. `nfse_calculate` with `type: \"nfe\"` or `\"nfce\"` shows the Simples credit (CSOSN 101) and the approximate value of the taxes before issuing, and issuing fills them in on its own. The agent still informs CFOP, NCM and CSOSN of each item."
         },
         {
           "kind": "list",

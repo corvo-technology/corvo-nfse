@@ -232,7 +232,7 @@ export function importsPage(locale: DocsLocale): DocSection {
     { kind: "table", head: [t("Column", "Coluna"), t("Required", "Obrigatória"), t("What it is", "O que é")], rows: [
       ["`cnpj_prestador`", t("if no company is chosen", "se não escolher a empresa"), t("CNPJ of the company that issues the row.", "CNPJ da empresa que emite a linha.")],
       ["`tomador_documento`", t("no", "não"), t("Customer CPF or CNPJ, with or without punctuation. Leading zeros lost by Excel are restored.", "CPF ou CNPJ do tomador, com ou sem pontuação. Zeros à esquerda perdidos pelo Excel são restaurados.")],
-      ["`tomador_nome`", t("no", "não"), t("Customer name.", "Nome do tomador.")],
+      ["`tomador_nome`", t("no", "não"), t("Customer name. Needed when the row has `tomador_documento`, unless that CPF/CNPJ was already saved.", "Nome do tomador. Necessário quando a linha tem `tomador_documento`, a não ser que esse CPF/CNPJ já esteja salvo.")],
       ["`tomador_email`", t("no", "não"), t("Customer e-mail, to send the invoice.", "E-mail do tomador, para enviar a nota.")],
       ["`descricao`", t("yes", "sim"), t("Service description.", "Descrição do serviço.")],
       ["`valor`", t("yes", "sim"), t("Amount in BRL, up to 2 decimals.", "Valor em reais, com até 2 casas decimais.")],

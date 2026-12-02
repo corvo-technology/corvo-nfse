@@ -44,13 +44,13 @@ export const post: BlogPost = {
         ["Quem autoriza", "A prefeitura ou o ambiente nacional da NFS-e", "A SEFAZ do estado", "A SEFAZ do estado"],
         ["Documento", "Nota de serviço em PDF", "DANFE (A4)", "Cupom com QR Code (80 mm ou A4)"],
         ["Carta de correção", "Não", "Sim, em casos limitados", "Não: cancela e emite de novo"],
-        ["Na Corvo hoje", "Emissão de verdade", "Só em teste (homologação)", "Só em teste (homologação), começa por SP"],
+        ["Na Corvo hoje", "Emissão de verdade", "Teste e produção", "Teste e produção, só em SP por enquanto"],
       ],
     },
     {
       kind: "callout",
       tone: "warn",
-      text: "A NF-e e a NFC-e da Corvo estão em **teste (homologação)**: as notas emitidas nesse ambiente **não têm valor fiscal**. A produção chega em breve. A NFS-e já emite de verdade.",
+      text: "A NFS-e, a NF-e e a NFC-e da Corvo têm teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. A NFC-e começa só por São Paulo.",
     },
     { kind: "h2", text: "NFS-e: nota de serviço" },
     {
@@ -105,7 +105,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite as três notas?",
-      a: "Sim, com uma diferença: a NFS-e emite de verdade, e a NF-e e a NFC-e estão em teste (homologação), sem valor fiscal. A produção dessas duas chega em breve.",
+      a: "Sim. Cada uma tem ambiente de teste (homologação), sem valor fiscal, e produção. A NFC-e começa só por São Paulo.",
     },
     {
       q: "As três notas gastam o mesmo crédito?",

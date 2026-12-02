@@ -218,7 +218,8 @@ export class ServiceFiscalDto {
 
   @ApiPropertyOptional({
     example: '001',
-    description: 'Municipal tax code — cTribMun (3 digits, [0-9]{3}).',
+    description:
+      'IBS/CBS tax situation code — CST (3 digits, [0-9]{3}). Send it together with `classCode` and `operationIndicator`.',
   })
   @IsOptional()
   @IsString()

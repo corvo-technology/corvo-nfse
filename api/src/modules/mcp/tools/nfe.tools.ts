@@ -41,7 +41,7 @@ export const TYPE_PROPERTY = {
   enum: [...INVOICE_TYPES],
   default: 'nfse',
   description:
-    'Kind of invoice: "nfse" (default, services), "nfe" (goods, model 55) or "nfce" (sale to the consumer, model 65). NF-e and NFC-e are homologação only and need their own release for the account. With "nfe" or "nfce" use invoice_id, not access_key.',
+    'Kind of invoice: "nfse" (default, services), "nfe" (goods, model 55) or "nfce" (sale to the consumer, model 65). Every workspace has them; test (homologação) always works and live needs the operator to turn on NFE_PRODUCTION_ENABLED (else 422 NFE_PRODUCTION_DISABLED). With "nfe" or "nfce" use invoice_id, not access_key.',
 } as const;
 
 export const TYPE_ALL_PROPERTY = {
@@ -52,7 +52,7 @@ export const TYPE_ALL_PROPERTY = {
 } as const;
 
 const NFE_BODY_DESCRIPTION =
-  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?. The customer informs CFOP, NCM and CSOSN; Corvo calculates an estimate (Simples credit and approximate taxes, see nfse_calculate). Phase 1: homologação only, Simples Nacional (CSOSN 102 or 400). For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
+  'The NF-e as in POST /v1/invoices (camelCase, without companyId and type): recipient {taxId, name, indIeDest, stateRegistration?, email?, address{street, number, district, zip, cityCode, city, state}}, items[] {code, description, ncm, cfop, unit, quantity, unitPrice, tax? {csosn}}, payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}: left out, tPag 03, 04 and 17 go with tpIntegra 2}, natOp?, change?, additionalInfo?. The customer informs CFOP, NCM, CSOSN and origin; Corvo calculates the CSOSN 101 credit (pCredSN, vCredICMSSN) and the approximate taxes vTotTrib from the IBPT table (see nfse_calculate; a vTotTrib you send wins). Simples Nacional only: tax.csosn 102, 101, 400 or 500. For type "nfce" (consumer sale, model 65) put the NFC-e here instead: recipient? {taxId?, name?, email?, address? (needed for indPres 4)}, indPres? (1 in person, 4 delivery, 5 in person outside the store), items[], payments[] {tPag, amount, card? {tpIntegra?, cnpj?, tBand?, cAut?}}, change?, additionalInfo?; no natOp. The CPF/CNPJ of the consumer is optional but required above the limit of the state (R$ 10.000,00 by default). The NFC-e uses QR Code v3 (no CSC), has no correction letter and can be cancelled within 30 minutes.';
 
 export const NFE_PROPERTY = {
   type: 'object',
@@ -552,7 +552,7 @@ export function createNfeReviewHandler(
 export const NFE_VALIDATE_TOOL = {
   name: 'nfe_validate',
   description:
-    'Dry-run of an NF-e or a NFC-e: checks the data and returns the problems field by field (issues), without numbering, sending or charging anything. Always run it before nfse_issue with type "nfe" or "nfce". `valid` only says the data is fine: `warnings` (when present) comes from the last SEFAZ check kept for the company and says it may not be able to issue (for example the SEFAZ answered 257, no state registration or not enabled), or that it was never checked (run nfe_settings_get with check_sefaz=true). Warnings do not block. Homologação (test) only for now.',
+    'Dry-run of an NF-e or a NFC-e: checks the data and returns the problems field by field (issues), without numbering, sending or charging anything. Always run it before nfse_issue with type "nfe" or "nfce". `valid` only says the data is fine: `warnings` (when present) comes from the last SEFAZ check kept for the company and says it may not be able to issue (for example the SEFAZ answered 257, no state registration or not enabled), or that it was never checked (run nfe_settings_get with check_sefaz=true). Warnings do not block. Live emission also needs NFE_PRODUCTION_ENABLED (else NFE_PRODUCTION_DISABLED).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -579,7 +579,7 @@ export const NFE_REPEAT_TOOL = {
     'Issue a new NF-e or NFC-e copying a previous one: same company, recipient, items, payments, nature of operation and additional information. ' +
     'Use it for "emit the same note as last time": find the previous note with nfse_list (type "nfe" or "nfce"), then pass its invoice_id and the same type. ' +
     'It never copies the number, access key, protocol or date: the new note is numbered and dated when it is issued, and goes through the same checks as nfse_issue (run nfe_validate first when the data may have changed, such as prices). ' +
-    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. Homologação (test) only for now. Confirm the recipient and the amount with the user before calling.',
+    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. Live emission needs NFE_PRODUCTION_ENABLED (else 422 NFE_PRODUCTION_DISABLED). Confirm the recipient and the amount with the user before calling.',
   inputSchema: {
     type: 'object',
     properties: {

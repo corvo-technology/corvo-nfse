@@ -69,7 +69,7 @@ const INFO_DESCRIPTION = `The Corvo API issues Brazilian NFS-e (nota fiscal de s
 ## Authentication
 Send your key in the \`x-api-key\` header. Keys are created in the dashboard and come in two environments:
 
-- \`corvo_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.
+- \`corvo_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value, but the company still needs an active A1 certificate.
 - \`corvo_live_...\` works on the **live** environment: invoices are real and each one uses a credit.
 
 A key only sees the data of its own environment. Every route needs a permission (for example \`nfse.invoices.issue\`) that the key must carry; without it the answer is 403.

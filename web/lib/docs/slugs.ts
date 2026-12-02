@@ -13,7 +13,7 @@ export const DOC_GROUPS: { key: DocGroupKey; slugs: DocSlug[] }[] = [
     key: "guides",
     slugs: ["async-issuance", "pagination", "receiving-webhooks", "integration-checklist", "payment-integrations", "municipalities", "mcp", "llms"],
   },
-  // NF-e (goods): test mode only for now. The pages are public; the routes need the release of the account.
+  // NF-e (goods): the pages are public; the routes are open to every account (production depends on NFE_PRODUCTION_ENABLED).
   { key: "nfe", slugs: [...NFE_SLUGS] },
 ];
 

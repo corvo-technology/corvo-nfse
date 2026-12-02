@@ -83,7 +83,7 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "Cadastre a empresa e envie o [certificado digital A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa), se for emitir de verdade.",
+        "Cadastre a empresa e envie o [certificado digital A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
         "Teste antes. O ambiente de teste é grátis e as notas dele não têm valor fiscal.",
         "Confira com o seu contador a descrição do serviço e a regra de cancelamento que você vai ligar.",
       ],

@@ -95,7 +95,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "E nas notas de produto?" },
     {
       kind: "p",
-      text: "A NF-e e a NFC-e, que estão em teste na Corvo, também se cancelam com uma justificativa. Na NF-e, a SEFAZ tem um prazo para aceitar o cancelamento, e a NFC-e não tem carta de correção. Veja [o que é NF-e](/pt/blog/o-que-e-nf-e-como-emitir-nota-fiscal-de-produto) e [o que é NFC-e](/pt/blog/o-que-e-nfc-e-cupom-fiscal-eletronico).",
+      text: "A NF-e e a NFC-e também se cancelam com uma justificativa. Na NF-e, a SEFAZ tem um prazo para aceitar o cancelamento, e a NFC-e não tem carta de correção. Veja [o que é NF-e](/pt/blog/o-que-e-nf-e-como-emitir-nota-fiscal-de-produto) e [o que é NFC-e](/pt/blog/o-que-e-nfc-e-cupom-fiscal-eletronico).",
     },
   ],
   faq: [

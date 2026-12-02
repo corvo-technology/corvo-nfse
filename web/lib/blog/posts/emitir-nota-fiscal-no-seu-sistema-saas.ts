@@ -61,7 +61,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Em que cidades funciona" },
     {
       kind: "p",
-      text: "A Corvo emite a NFS-e pelo padrão nacional, então atende empresas de qualquer município que use esse padrão, sem você montar uma integração por prefeitura. O cadastro aceita MEI e Simples Nacional. A NF-e e a NFC-e estão em **teste (homologação)**: as notas desse ambiente não têm valor fiscal, e a produção chega em breve. Veja [qual nota fiscal emitir](/pt/blog/nfse-nfe-ou-nfce-qual-nota-fiscal-emitir) em cada caso.",
+      text: "A Corvo emite a NFS-e pelo padrão nacional, então atende empresas de qualquer município que use esse padrão, sem você montar uma integração por prefeitura. O cadastro aceita MEI e Simples Nacional. A NF-e e a NFC-e também têm teste (homologação), sem valor fiscal, e produção. A NFC-e começa só por São Paulo. Veja [qual nota fiscal emitir](/pt/blog/nfse-nfe-ou-nfce-qual-nota-fiscal-emitir) em cada caso.",
     },
     { kind: "h2", text: "O que o seu agente de IA já encontra pronto" },
     {
@@ -170,7 +170,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite nota de produto para os meus clientes?",
-      a: "A NFS-e, nota de serviço, emite de verdade. A NF-e e a NFC-e estão em teste, sem valor fiscal, e a produção chega em breve.",
+      a: "Sim: a NFS-e (serviço), a NF-e (produto) e a NFC-e (balcão, começa só por São Paulo). Em teste, as notas não têm valor fiscal.",
     },
   ],
   readNext: [
