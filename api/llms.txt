@@ -114,8 +114,10 @@ regular regime, IBS/CBS comes from the official RTC calculator (private
 network) using the competence date; if it is down the work is retried with
 backoff (the invoice is rejected with TAX_CALCULATION_UNAVAILABLE only after the
 attempts are exhausted). With no calculator configured and
-FISCAL_IBSCBS_UNAVAILABLE_MODE=block (default), mandatory IBS/CBS is rejected
-instead of emitted incomplete. Competence dates from 2027-01-01 in the regular
+FISCAL_IBSCBS_UNAVAILABLE_MODE=block (default, recommended), mandatory IBS/CBS is rejected
+instead of emitted incomplete. The value warn only lets an NFS-e go out without IBS/CBS
+when the calculator is NOT configured and the competence is on or before 2026-12-31
+(Sefin tolerance); from 2027-01-01 it has no effect. Competence dates from 2027-01-01 in the regular
 regime return TAX_RATE_NOT_FOUND (the official engine has no 2027 rates yet and
 Corvo never estimates rates). The DPS only declares the IBS/CBS classification
 (CST, cClassTrib); Sefin consolidates the amounts.

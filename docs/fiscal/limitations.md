@@ -30,11 +30,11 @@ aqui foi validado contra a **Calculadora RTC oficial** nem contra o ambiente de
 
 ## 3. Decisões humanas pendentes
 
-- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn` (emite com warning durante a tolerância até 31/12/2026, data oficial; depois dela não há regra definida: veja a nota abaixo)? Definição de operação, não de código.
+- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn`? O `warn` **não é uma saída geral**: só deixa a nota sair sem IBS/CBS quando a Calculadora RTC **não** está configurada (`RTC_CALCULATOR_URL` vazio) **e** a competência é até 31/12/2026 (tolerância da Sefin). Com a Calculadora configurada, ou com competência a partir de 01/01/2027, o `warn` não tem efeito e a nota segue o caminho do `block`. Recomendado: `block`, com a Calculadora ligada e `RTC_EXPECTED_VERSION` igual a `deploy/rtc-pinned-version.txt`. Definição de operação, não de código.
 - **D2 — Aprovação de perfil fiscal em produção**: quem pode `approve` um `company_fiscal_profile` / `company_service_tax_profile` no ambiente `live` (papel/`RequirePermission`)? Hoje o fluxo existe mas o papel autorizado não está definido.
 - **D3 — Categorias específicas do Ato Conjunto nº 4/2026 (alterado pelo nº 7/2026)**: mapear os subitens 1.03, 1.05, 1.09 e 16.01 (01/03/2027) e as demais naturezas para códigos internos quando houver equivalência oficial. O dia 01/12/2026 deixou de existir: o Ato Conjunto nº 7/2026 escalonou essas categorias em 01/01/2027 (regime regular e Simples alíneas "d" a "h") e 01/03/2027 (demais hipóteses do Simples e categorias específicas).
 
-**Nota sobre "31/12/2026":** agora é **fonte oficial** (orientação da CGNFS-e: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico>). Até 31/12/2026 a NFS-e sem o grupo IBS/CBS não é rejeitada. **Depois dessa data o comitê não definiu a regra**; por isso é preciso revisar `FISCAL_IBSCBS_UNAVAILABLE_MODE` antes do fim do ano.
+**Nota sobre "31/12/2026":** agora é **fonte oficial** (orientação da CGNFS-e: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico>). Até 31/12/2026 a NFS-e sem o grupo IBS/CBS não é rejeitada. **Depois dessa data o comitê não definiu a regra**; por isso é preciso revisar `FISCAL_IBSCBS_UNAVAILABLE_MODE` antes do fim do ano. Lembrete: o `warn` só vale sem a Calculadora e só até 31/12/2026; depois disso não muda nada.
 
 - **D4 — IBS/CBS com dedução**: confirmar se e como a dedução declarada também reduz a base de IBS/CBS e, se sim, em qual campo da Calculadora RTC/DPS. Hoje não reduz.
 
@@ -53,7 +53,7 @@ Data: 2026-10-15 · Escopo: `feat/rtc-dps-reconciliation`.
 - A Calculadora foi validada contra a versão `1.7.2/V0073` em ambiente local (fixtures reais em `docs/fiscal/rtc/fixtures`). O teste de contrato `rtc-integration` só roda com `RTC_CALCULATOR_URL`.
 
 ### 5.2 Calculadora RTC
-- **Competência ≥ 2027-01-01 (regime regular): bloqueada.** O motor exige alíquotas nominais que a base dele ainda não tem; sem elas responde 422 e a Corvo devolve `TAX_RATE_NOT_FOUND` (não retryable). Com alíquotas informadas o motor calcula, mas marca `calculoSimulado: true`, que a Corvo rejeita. Nenhuma alíquota é estimada.
+- **Competência ≥ 2027-01-01 (regime regular): bloqueada.** O motor exige alíquotas nominais que a base dele ainda não tem; sem elas responde 422 e a Corvo devolve `TAX_RATE_NOT_FOUND` (não retryable). Com alíquotas informadas o motor calcula, mas marca `calculoSimulado: true`, que a Corvo rejeita. Nenhuma alíquota é estimada. Com a RTC `1.7.2`, competência a partir de 2027-01-01 no regime regular é recusada com `TAX_RATE_NOT_FOUND` até a Receita publicar uma versão da Calculadora com as alíquotas de 2027; `FISCAL_IBSCBS_UNAVAILABLE_MODE=warn` não contorna isso (só vale sem a Calculadora e até 31/12/2026).
 - Diferimento (`gDif` com valor ≠ 0) em qualquer componente ⇒ `TAX_CALCULATION_UNSUPPORTED` (não mapeado).
 - A ferramenta se declara **beta**; o grupo de endpoints de NFS-e também. O pacote oficial não traz arquivo de licença (decisão **E1**); o jar e o banco não são versionados no repositório.
 - Partida do serviço ~4 min e ~714 MiB: o healthcheck usa `start_period: 420s`. Atualizações de versão são manuais (`runbooks/rtc-update.md`); o workflow semanal só avisa.

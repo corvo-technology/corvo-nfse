@@ -702,8 +702,10 @@ dessas ações.
 >   fora do ar a nota **não** é rejeitada de imediato: o processamento é
 >   reentregue com backoff (`TAX_CALCULATION_UNAVAILABLE` só aparece depois de
 >   esgotadas as tentativas). Sem Calculadora configurada e com
->   `FISCAL_IBSCBS_UNAVAILABLE_MODE=block` (padrão), IBS/CBS obrigatório é
->   recusado em vez de emitido incompleto.
+>   `FISCAL_IBSCBS_UNAVAILABLE_MODE=block` (padrão, recomendado), IBS/CBS obrigatório é
+>   recusado em vez de emitido incompleto. O valor `warn` só deixa a nota sair sem
+>   IBS/CBS quando a Calculadora **não** está configurada e a competência é até
+>   31/12/2026 (tolerância da Sefin); a partir de 01/01/2027 não tem efeito.
 > - Competências a partir de **2027-01-01** no regime regular retornam
 >   `TAX_RATE_NOT_FOUND`: o motor oficial ainda não tem as alíquotas e a Corvo
 >   não usa alíquotas estimadas.

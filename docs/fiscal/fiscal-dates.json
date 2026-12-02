@@ -44,9 +44,9 @@
   {
     "date": "2026-12-31",
     "title": "Fim da não rejeição de nota sem IBS/CBS",
-    "what": "Fonte oficial (CGNFS-e): até 31/12/2026 a NFS-e sem IBS/CBS não é rejeitada. Depois disso o comitê não definiu a regra. Também acabam a tolerância sefinToleranceUntil e a fase de teste ibscbs.test-phase. Fonte: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico",
+    "what": "Fonte oficial (CGNFS-e): até 31/12/2026 a NFS-e sem IBS/CBS não é rejeitada. Depois disso o comitê não definiu a regra. FISCAL_IBSCBS_UNAVAILABLE_MODE=warn só deixa a nota sair sem IBS/CBS sem a Calculadora RTC e só até esta data; depois dela não tem efeito. Também acabam a tolerância sefinToleranceUntil e a fase de teste ibscbs.test-phase. Fonte: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico",
     "who": "Empresas do regime regular que emitem com IBS/CBS.",
-    "check": "Revisar FISCAL_IBSCBS_UNAVAILABLE_MODE, já que não há regra definida para depois de 31/12. Ver se a Calculadora RTC já está disponível para 2027.",
+    "check": "Manter FISCAL_IBSCBS_UNAVAILABLE_MODE=block (o warn não vale depois de 31/12) e a Calculadora ligada, já que não há regra definida para depois de 31/12. Ver se a Calculadora RTC já está disponível para 2027.",
     "sources": [
       "api/src/modules/invoice/domain/fiscal/policies/rules/index.ts",
       "api/src/infra/config/env.schema.ts",
