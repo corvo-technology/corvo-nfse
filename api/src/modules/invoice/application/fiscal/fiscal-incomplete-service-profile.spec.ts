@@ -10,14 +10,14 @@ import {
 import { defaultInvoice } from './testing/context';
 
 /**
- * Production case: a Simples/MEI note of R$ 9.000 with a service profile that has CST + cClassTrib
+ * A Simples/MEI note with a service profile that has CST + cClassTrib
  * but no cIndOp. The profile saves fine, then FiscalValidator rejects every emission.
  */
 describe.each(['MEI', 'SIMPLES_NACIONAL'] as const)(
   'service profile with CST and cClassTrib but no cIndOp (%s)',
   (taxRegime) => {
     const invoice = defaultInvoice({
-      grossAmount: '9000.00',
+      grossAmount: '1000.00',
       service: {
         code: '010101',
         municipalityCode: '3550308',

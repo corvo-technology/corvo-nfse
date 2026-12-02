@@ -67,6 +67,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_list: read('List schedules'),
   schedule_runs: read('Schedule runs'),
   service_favorite_list: read('List favorite services'),
+  service_profile_list: read('List service tax profiles'),
   webhook_deliveries_list: read('List webhook deliveries'),
 
   // writes that can be changed back
@@ -83,6 +84,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_resume: write('Resume a schedule', { idempotent: true }),
   schedule_update: write('Update a schedule', { idempotent: true }),
   service_favorite_create: write('Create a favorite service'),
+  service_profile_create: write('Create a service tax profile'),
+  service_profile_update: write('Update a service tax profile', {
+    idempotent: true,
+  }),
   webhook_delivery_retry: write('Retry a webhook delivery', { world: true }),
 
   // irreversible: issue, cancel, delete, send, pay

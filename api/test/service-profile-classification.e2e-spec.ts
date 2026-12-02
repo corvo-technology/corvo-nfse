@@ -64,7 +64,7 @@ describe('Service profile classification (e2e)', () => {
         municipalityCode: '3550308',
         serviceProfileId,
       },
-      amount: 9000,
+      amount: 1000,
       competenceDate: '2026-10-13',
     });
 
@@ -126,7 +126,7 @@ describe('Service profile classification (e2e)', () => {
     ]);
   });
 
-  it('calculates R$ 9.000 with a complete profile without blocking', async () => {
+  it('calculates a note with a complete profile without blocking', async () => {
     const created = await api(
       'post',
       `/companies/${companyId}/service-tax-profiles`,

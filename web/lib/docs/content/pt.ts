@@ -3380,6 +3380,24 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`{ favorite_id, deleted: true }`"
             ],
             [
+              "`service_profile_list`",
+              "`nfse:read`",
+              "`company_id`, `date?`",
+              "`{ profiles }` vigentes na data, com `cst`, `class_code` e `operation_indicator`"
+            ],
+            [
+              "`service_profile_create`",
+              "`nfse:write`",
+              "`company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?`, campos de ISS e retenções",
+              "O perfil salvo; `cst`, `class_code` e `operation_indicator` vão juntos ou todos vazios, senão 422 dizendo o campo que falta"
+            ],
+            [
+              "`service_profile_update`",
+              "`nfse:write`",
+              "`company_id`, `profile_id` e os campos que mudam",
+              "O perfil salvo (mesma regra dos três códigos)"
+            ],
+            [
               "`nfse_download_pdf`",
               "`nfse:read`",
               "`access_key` (nota autorizada), `inline?` (`true` devolve base64)",

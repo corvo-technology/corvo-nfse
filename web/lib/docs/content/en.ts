@@ -3383,6 +3383,24 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`{ favorite_id, deleted: true }`"
             ],
             [
+              "`service_profile_list`",
+              "`nfse:read`",
+              "`company_id`, `date?`",
+              "`{ profiles }` effective on the date, with `cst`, `class_code` and `operation_indicator`"
+            ],
+            [
+              "`service_profile_create`",
+              "`nfse:write`",
+              "`company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?`, ISS and withholding fields",
+              "The saved profile; `cst`, `class_code` and `operation_indicator` go together or all empty, otherwise 422 naming the missing field"
+            ],
+            [
+              "`service_profile_update`",
+              "`nfse:write`",
+              "`company_id`, `profile_id` and the fields that change",
+              "The saved profile (same rule for the three codes)"
+            ],
+            [
               "`nfse_download_pdf`",
               "`nfse:read`",
               "`access_key` (authorized invoice), `inline?` (`true` returns base64)",

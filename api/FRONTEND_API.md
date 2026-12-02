@@ -880,6 +880,9 @@ A tabela mostra as ferramentas principais. A lista completa (empresas, certifica
 | `service_favorite_list` | `nfse:read` | `company_id` | `{ favorites }` |
 | `service_favorite_create` | `nfse:write` | `company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?` | favorito salvo |
 | `service_favorite_delete` | `nfse:write` | `company_id`, `favorite_id` | `{ favorite_id, deleted: true }` |
+| `service_profile_list` | `nfse:read` | `company_id`, `date?` | `{ profiles }` |
+| `service_profile_create` | `nfse:write` | `company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?` (os três juntos ou nenhum), ISS e retenções | perfil salvo |
+| `service_profile_update` | `nfse:write` | `company_id`, `profile_id` e os campos que mudam | perfil salvo |
 | `customer_list`     | `nfse:read`  | `search?`, `limit?` (1-100), `offset?` | `{ customers, total, limit, offset }` |
 | `customer_update`   | `nfse:write` | `tax_id`, `name?`, `email?` (`null` apaga) | `{ tax_id, name, email, last_used_at }` |
 | `customer_delete`   | `nfse:write` | `tax_id` | `{ tax_id, deleted: true }` |

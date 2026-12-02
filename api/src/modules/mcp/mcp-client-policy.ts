@@ -203,6 +203,9 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   service_favorite_create: ISSUE_ANY,
   service_favorite_delete: ISSUE_ANY,
   service_favorite_list: VIEW_ANY,
+  service_profile_create: 'nfse.companies.manage',
+  service_profile_list: 'nfse.companies.view',
+  service_profile_update: 'nfse.companies.manage',
   webhook_deliveries_list: 'webhooks.view',
   webhook_delivery_retry: 'webhooks.manage',
 };

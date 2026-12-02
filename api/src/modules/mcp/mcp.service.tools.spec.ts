@@ -35,6 +35,9 @@ describe('McpService tool registration', () => {
         'service_favorite_list',
         'service_favorite_create',
         'service_favorite_delete',
+        'service_profile_list',
+        'service_profile_create',
+        'service_profile_update',
         'invoices_overview',
         'credits_balance',
         'nfse_get',
@@ -126,6 +129,7 @@ const READ_ONLY = [
   'schedule_list',
   'schedule_runs',
   'service_favorite_list',
+  'service_profile_list',
   'webhook_deliveries_list',
 ];
 

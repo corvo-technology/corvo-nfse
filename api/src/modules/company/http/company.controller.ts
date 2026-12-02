@@ -31,6 +31,10 @@ import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { CompanyService } from '../application/company.service';
 import type { CurrentCompanyRegime } from '../application/company.service';
 import { CompanyFiscalProfileService } from '../application/company-fiscal-profile.service';
+import {
+  mergeServiceTaxProfile,
+  serviceTaxProfileInputFromDto,
+} from './service-tax-profile-input';
 import { CompanyServiceTaxProfileService } from '../application/company-service-tax-profile.service';
 import { MunicipalityAgreementService } from '../application/municipality-agreement.service';
 import type { MunicipalityAgreementView } from '../domain/municipality-agreement';
@@ -52,7 +56,6 @@ import type {
 import type { CompanyFiscalProfile } from '../domain/fiscal-profile';
 import type { NewFiscalProfile } from '../domain/fiscal-profile.repository';
 import type { CompanyServiceTaxProfile } from '../domain/service-tax-profile';
-import type { NewServiceTaxProfile } from '../domain/service-tax-profile.repository';
 
 function toView(
   company: Company,
@@ -166,95 +169,6 @@ function fiscalProfileMatches(
     (profile.simplesApuracao ?? null) === (desired.simplesApuracao ?? null) &&
     profile.reviewStatus === desired.reviewStatus
   );
-}
-
-/** Flattens the validated DTO rates into a plain percent-string record. */
-function withholdingRatesFromDto(
-  rates: Record<string, string> | undefined,
-): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(rates ?? {})) {
-    if (value !== undefined) result[key] = value;
-  }
-  return result;
-}
-
-function mergeServiceTaxProfile(
-  existing: CompanyServiceTaxProfile,
-  dto: UpdateServiceTaxProfileDto,
-): NewServiceTaxProfile {
-  const keep = <T>(patched: T | undefined, current: T): T =>
-    patched !== undefined ? patched : current;
-  return {
-    name: keep(dto.name, existing.name),
-    serviceCode: keep(dto.serviceCode, existing.serviceCode),
-    municipalServiceCode: keep(
-      dto.municipalServiceCode,
-      existing.municipalServiceCode,
-    ),
-    nbsCode: keep(dto.nbsCode, existing.nbsCode),
-    cst: keep(dto.cst, existing.cst),
-    classCode: keep(dto.classCode, existing.classCode),
-    operationIndicator: keep(
-      dto.operationIndicator,
-      existing.operationIndicator,
-    ),
-    operationNature: keep(dto.operationNature, existing.operationNature),
-    regimeApplicability:
-      dto.regimeApplicability !== undefined
-        ? [...dto.regimeApplicability]
-        : existing.regimeApplicability,
-    incidenceMunicipalityCode: keep(
-      dto.incidenceMunicipalityCode,
-      existing.incidenceMunicipalityCode,
-    ),
-    issTaxation: keep(dto.issTaxation, existing.issTaxation),
-    issRate: keep(dto.issRate, existing.issRate),
-    issWithholdingDefault: keep(
-      dto.issWithholdingDefault,
-      existing.issWithholdingDefault,
-    ),
-    withholdingPolicy: keep(dto.withholdingPolicy, existing.withholdingPolicy),
-    withholdingRates:
-      dto.withholdingRates !== undefined
-        ? withholdingRatesFromDto(dto.withholdingRates)
-        : { ...existing.withholdingRates },
-    effectiveFrom: keep(dto.effectiveFrom, existing.effectiveFrom),
-    effectiveUntil: keep(dto.effectiveUntil, existing.effectiveUntil),
-    classificationSource: keep(
-      dto.classificationSource,
-      existing.classificationSource,
-    ),
-    reviewStatus: existing.reviewStatus,
-    catalogVersion: keep(dto.catalogVersion, existing.catalogVersion),
-  };
-}
-
-function serviceTaxProfileInputFromDto(
-  dto: CreateServiceTaxProfileDto,
-): NewServiceTaxProfile {
-  return {
-    name: dto.name,
-    serviceCode: dto.serviceCode,
-    municipalServiceCode: dto.municipalServiceCode ?? null,
-    nbsCode: dto.nbsCode ?? null,
-    cst: dto.cst ?? null,
-    classCode: dto.classCode ?? null,
-    operationIndicator: dto.operationIndicator ?? null,
-    operationNature: dto.operationNature ?? 'SERVICE',
-    regimeApplicability: [...(dto.regimeApplicability ?? [])],
-    incidenceMunicipalityCode: dto.incidenceMunicipalityCode ?? null,
-    issTaxation: dto.issTaxation ?? null,
-    issRate: dto.issRate ?? null,
-    issWithholdingDefault: dto.issWithholdingDefault ?? false,
-    withholdingPolicy: dto.withholdingPolicy ?? 'UNKNOWN',
-    withholdingRates: withholdingRatesFromDto(dto.withholdingRates),
-    effectiveFrom: dto.effectiveFrom,
-    effectiveUntil: dto.effectiveUntil ?? null,
-    classificationSource: dto.classificationSource ?? 'manual',
-    reviewStatus: 'unreviewed',
-    catalogVersion: dto.catalogVersion ?? null,
-  };
 }
 
 @UseGuards(ExecutionEnvironmentGuard)

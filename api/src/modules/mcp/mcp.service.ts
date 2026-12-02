@@ -173,6 +173,14 @@ import {
   createServiceFavoriteListHandler,
 } from './tools/service-favorite.tools';
 import { AccountantPackageService } from '@/modules/invoice/application/package/accountant-package.service';
+import {
+  SERVICE_PROFILE_CREATE_TOOL,
+  SERVICE_PROFILE_LIST_TOOL,
+  SERVICE_PROFILE_UPDATE_TOOL,
+  createServiceProfileCreateHandler,
+  createServiceProfileListHandler,
+  createServiceProfileUpdateHandler,
+} from './tools/service-profile.tools';
 import { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
 import { InvoiceOverviewService } from '@/modules/invoice/application/invoice-overview.service';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
@@ -425,6 +433,37 @@ export class McpService {
         SERVICE_FAVORITE_DELETE_TOOL,
         createServiceFavoriteDeleteHandler(
           this.serviceFavorites,
+          this.companyService,
+        ),
+      ],
+    ] as const)
+      this.server.registerTool(
+        tool,
+        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+      );
+    this.server.registerTool(
+      SERVICE_PROFILE_LIST_TOOL,
+      this.wrapWithScopeCheck(
+        createServiceProfileListHandler(
+          this.serviceTaxProfiles,
+          this.companyService,
+        ),
+        'nfse:read',
+        toolPermission(SERVICE_PROFILE_LIST_TOOL),
+      ),
+    );
+    for (const [tool, handler] of [
+      [
+        SERVICE_PROFILE_CREATE_TOOL,
+        createServiceProfileCreateHandler(
+          this.serviceTaxProfiles,
+          this.companyService,
+        ),
+      ],
+      [
+        SERVICE_PROFILE_UPDATE_TOOL,
+        createServiceProfileUpdateHandler(
+          this.serviceTaxProfiles,
           this.companyService,
         ),
       ],
