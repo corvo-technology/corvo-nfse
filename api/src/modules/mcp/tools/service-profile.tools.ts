@@ -134,7 +134,7 @@ export const SERVICE_PROFILE_LIST_TOOL = {
 export const SERVICE_PROFILE_CREATE_TOOL = {
   name: 'service_profile_create',
   description:
-    'Create a service tax profile for a company. CST, cClassTrib and cIndOp must be filled together or all left empty; otherwise it is refused naming the missing field. The profile is saved unreviewed.',
+    'Create a service tax profile for a company. CST, cClassTrib and cIndOp must be filled together or all left empty; otherwise it is refused with a 422 validation error naming the missing field. The profile is saved unreviewed.',
   inputSchema: {
     type: 'object',
     properties: { company_id: COMPANY_ID, ...FIELD_PROPERTIES },
@@ -145,7 +145,7 @@ export const SERVICE_PROFILE_CREATE_TOOL = {
 export const SERVICE_PROFILE_UPDATE_TOOL = {
   name: 'service_profile_update',
   description:
-    'Change a service tax profile that is not approved yet. Send only what changes. The same rule applies: CST, cClassTrib and cIndOp together or all empty.',
+    'Change a service tax profile. Send only what changes. The same rule applies: CST, cClassTrib and cIndOp together or all empty (422 otherwise). An approved profile cannot be changed while keeping the same effective_from (409 IMMUTABLE_APPROVED_PROFILE): create a new profile with a later effective_from.',
   inputSchema: {
     type: 'object',
     properties: {

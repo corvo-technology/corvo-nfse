@@ -6,7 +6,7 @@
   <img alt="License: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" />
 </p>
 
-NestJS backend that registers companies, calculates taxes, issues NFS-e on the national standard (and NF-e and NFC-e in test mode) and reports the result by webhook. Part of the [Corvo monorepo](../README.md); the dashboard is in [`web/`](../web/README.md).
+NestJS backend that registers companies, calculates taxes, issues NFS-e on the national standard (and NF-e and NFC-e, live only when `NFE_PRODUCTION_ENABLED=true`) and reports the result by webhook. Part of the [Corvo monorepo](../README.md); the dashboard is in [`web/`](../web/README.md).
 
 ## 📑 Contents
 
@@ -125,7 +125,7 @@ Modules follow `domain` (rules), `application` (use cases), `infra` (persistence
 4. The DPS is built, signed with the company certificate and sent to the national system. The result, XML and PDF are stored.
 5. The calculation is reconciled against the authorized NFS-e (`nfse.invoice.fiscal_discrepancy` when they differ), and webhooks and email are sent.
 
-The `test` environment uses a fake provider and needs no certificate. `live` requires an active A1 certificate and municipal registration. `POST /v1/invoices/calculate` runs steps 1 to 3 without storing anything. See [docs/fiscal](../docs/fiscal) for rules, limitations and runbooks.
+The `test` environment emits for real on the Sefin Produção Restrita (no fiscal value) and, like `live`, needs an active A1 certificate (`NFSE_TEST_PROVIDER=fake` simulates it, for automated tests only). `live` also requires the municipal registration. `POST /v1/invoices/calculate` runs steps 1 to 3 without storing anything. See [docs/fiscal](../docs/fiscal) for rules, limitations and runbooks.
 
 ## 🔌 HTTP contract
 
@@ -137,7 +137,7 @@ The `test` environment uses a fake provider and needs no certificate. `live` req
 
 ## 🤖 MCP server
 
-`POST /mcp` (also served as `/v1/mcp`) is a JSON-RPC server for AI agents. The tools are in `src/modules/mcp/tools`: companies and certificates (`cnpj_lookup`, `company_create`, `company_get`, `company_list`, `company_update`, `company_fiscal_status`, `company_numbering_check`, `certificate_upload`), invoices (`nfse_issue`, `nfse_issue_batch`, `nfse_calculate`, `nfse_get`, `nfse_list`, `nfse_query`, `nfse_cancel`, `nfse_substitute`, `nfse_repeat`, `nfse_review`, `nfse_download_pdf`, `nfse_get_download_url`, `nfse_get_package_url`, `nfse_email_resend`, `invoices_overview`, `accountant_package_send`), spreadsheet imports (`import_*`), schedules (`schedule_*`), customers (`customer_*`), service favorites (`service_favorite_*`), webhooks (`webhook_deliveries_list`, `webhook_delivery_retry`) and billing (`credits_balance`, `credits_purchase`, `payment_status`, `billing_usage`; the purchase steps are left out in self-hosted mode). NF-e and NFC-e have their own tools (`nfe_validate`, `nfe_correct`, `nfe_inutilize`, `nfe_number_gaps`, `nfe_settings_get`, `nfe_settings_update`), and the invoice tools take `type`. Discovery is published at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, clients register at `/mcp/register`, and login and approval happen on the dashboard (`DASHBOARD_URL/mcp/authorize`). Each connection stays in the test or live environment chosen at approval. See `FRONTEND_API.md` for the dashboard calls.
+`POST /mcp` (also served as `/v1/mcp`) is a JSON-RPC server for AI agents. The tools are in `src/modules/mcp/tools`: companies and certificates (`cnpj_lookup`, `company_create`, `company_get`, `company_list`, `company_update`, `company_fiscal_status`, `company_numbering_check`, `certificate_upload`), invoices (`nfse_issue`, `nfse_issue_batch`, `nfse_calculate`, `nfse_get`, `nfse_list`, `nfse_query`, `nfse_cancel`, `nfse_substitute`, `nfse_repeat`, `nfse_review`, `nfse_download_pdf`, `nfse_get_download_url`, `nfse_get_package_url`, `nfse_email_resend`, `invoices_overview`, `accountant_package_send`), spreadsheet imports (`import_*`), schedules (`schedule_*`), customers (`customer_*`), service favorites (`service_favorite_*`), webhooks (`webhook_deliveries_list`, `webhook_delivery_retry`) and service profiles (`service_profile_*`), the MEI yearly limit (`mei_limit_get`, `mei_limit_set_manual_revenue`) and billing (`credits_balance`, `credits_purchase`, `payment_status`, `billing_usage`; the purchase steps are left out in self-hosted mode). NF-e and NFC-e have their own tools (`nfe_validate`, `nfe_repeat`, `nfe_correct`, `nfe_inutilize`, `nfe_number_gaps`, `nfe_settings_get`, `nfe_settings_update`), and the invoice tools take `type`. Discovery is published at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, clients register at `/mcp/register`, and login and approval happen on the dashboard (`DASHBOARD_URL/mcp/authorize`). Each connection stays in the test or live environment chosen at approval. See `FRONTEND_API.md` for the dashboard calls.
 
 ## 🗄️ Database
 

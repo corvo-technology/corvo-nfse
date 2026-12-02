@@ -182,7 +182,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       status: str({ enum: ['pending_setup', 'ready', 'blocked'] }),
       setupGaps: array(str(), {
         description:
-          'What is still missing before the company can issue (for example `certificate`).',
+          'What is still missing before the company can issue, in test and in live (for example `certificate`: no active A1 certificate).',
       }),
       taxRegime: nullable(
         str({

@@ -281,7 +281,7 @@ export class NfeItemDto {
 
   @ApiPropertyOptional({
     description:
-      'Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins.',
+      'Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send wins. If the table or the NCM is missing, vTotTrib stays out and the answer warns `IBPT_TABLE_UNAVAILABLE` or `IBPT_NCM_NOT_FOUND`.',
   })
   @IsOptional()
   @IsNumber(money)

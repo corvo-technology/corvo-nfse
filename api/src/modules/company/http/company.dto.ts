@@ -290,11 +290,54 @@ export class CreateServiceTaxProfileDto {
   @Matches(/^\d{6}$/)
   serviceCode!: string;
 
-  @IsOptional() @IsString() @MaxLength(20) municipalServiceCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(9) nbsCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(3) cst?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) classCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) operationIndicator?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  municipalServiceCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'NBS code (9 digits).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(9)
+  nbsCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  cst?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  classCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'cIndOp (6 digits). Goes together with `cst` and `classCode`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  operationIndicator?: string | null;
   @IsOptional() @IsIn(OPERATION_NATURES) operationNature?: OperationNature;
   @IsOptional()
   @IsArray()
@@ -328,11 +371,54 @@ export class CreateServiceTaxProfileDto {
 export class UpdateServiceTaxProfileDto {
   @IsOptional() @IsString() @MaxLength(120) name?: string;
   @IsOptional() @Matches(/^\d{6}$/) serviceCode?: string;
-  @IsOptional() @IsString() @MaxLength(20) municipalServiceCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(9) nbsCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(3) cst?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) classCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) operationIndicator?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  municipalServiceCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'NBS code (9 digits).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(9)
+  nbsCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  cst?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  classCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'cIndOp (6 digits). Goes together with `cst` and `classCode`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  operationIndicator?: string | null;
   @IsOptional() @IsIn(OPERATION_NATURES) operationNature?: OperationNature;
   @IsOptional()
   @IsArray()

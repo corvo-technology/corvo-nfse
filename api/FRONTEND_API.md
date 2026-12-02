@@ -52,12 +52,13 @@ não mudam com o seletor. As entregas de webhooks mostram ambos os ambientes
 por padrão; `?environment=test` ou `live` filtra explicitamente o histórico.
 Cada evento fiscal informa seu ambiente real em `environment`.
 
-Em `test`, a emissão é uma simulação offline: dispensa certificado, produz
-XML/PDF marcados **SIMULAÇÃO SEM VALIDADE FISCAL**, permite download e envio
-por e-mail, e não consome créditos, limite diário ou vagas de empresas live.
-O envio de e-mail em test continua passando pelo provedor de e-mail: use um
-destinatário seu. O assunto recebe `[TESTE]`. A simulação não valida regras
-fiscais municipais nem autoriza uma nota no governo.
+Em `test`, a nota é emitida de verdade na Produção Restrita da Sefin, sem
+validade fiscal (só com `NFSE_TEST_PROVIDER=fake`, em testes automáticos, ela
+é simulada). A empresa precisa de certificado A1 ativo, como em `live`
+(sem ele, `setupGaps` traz `certificate`). Em `test` não se consomem créditos,
+limite diário nem vagas de empresas live. O envio de e-mail em test continua
+passando pelo provedor de e-mail: use um destinatário seu. O assunto recebe
+`[TESTE]`.
 
 Em `live`, exige empresa com certificado PKCS#12 válido
 e correspondente ao CNPJ, plano ativo, créditos e quota disponível. Reserva
@@ -360,7 +361,7 @@ status da empresa".
 ```
 
 `code` é o código nacional de tributação de seis dígitos. O exemplo serve
-ao simulador; em live, usar os códigos e cadastro fiscal reais da empresa.
+à Produção Restrita; use os códigos e o cadastro fiscal reais da empresa.
 Enviar CPF/CNPJ sem pontuação e competência como `YYYY-MM-DD`.
 
 **Nota fiscal**: `POST /invoices` retorna 202 com `{data: {...}}` (a nota, sem `props`) em estado
@@ -652,8 +653,9 @@ dessas ações.
   consumidor: `customerSnapshot` fica `null` e o tomador **não** é enviado na
   DPS. Se enviar qualquer dado do tomador (nome, e-mail, endereço), `customer.taxId`
   (CPF/CNPJ válido) é **obrigatório**; sem ele a API devolve 422 (`customer.taxId`,
-  `required`). `name` é opcional (padrão `Consumidor`, cidade `SIM`, UF `SS` para o
-  que faltar). `customer.email` é obrigatório
+  `required`). Com CPF/CNPJ, `name` é obrigatório (422 `customer.name`) a menos que o
+  documento já esteja salvo de uma nota anterior; nunca sai como `Consumidor`. Cidade `SIM`
+  e UF `SS` valem para o endereço que faltar. `customer.email` é obrigatório
   se o envio por e-mail estiver ligado. `customer.address`: se enviar `city` ou
   `state`, os dois são obrigatórios; `state` é UF válida.
 - `discount`: opcional. >= 0, <= `amount`, no máximo 2 casas decimais (number). Valores inválidos retornam 422 com o issue fiscal
@@ -674,8 +676,9 @@ dessas ações.
   (até 11), `city`, `region`, `street`, `number`, `district` (até 60 cada;
   `street` até 255) e `complement?` (até 156). Não declara exportação.
 - Cliente salvo: se `customer.taxId` vem sem `name` e o documento já foi usado
-  numa nota aceita, o nome vem do cadastro (`GET /customers`). Sem cadastro o
-  nome sai como `Consumidor`.
+  numa nota aceita, o nome vem do cadastro (`GET /customers`); se `customer` vem sem
+  nenhum endereço, o endereço salvo também é preenchido. Sem cadastro e sem `name` a API
+  devolve 422 (`customer.name`, `required`).
 - `purchaseOrder` (até 60, uma linha) e `notes` (até 2000): opcionais, vão na DPS
   em `serv/infoCompl` (`xPed`, `xInfComp`) e não mudam nenhum tributo.
 - `amount`: > 0, no máximo 2 casas decimais.

@@ -27,7 +27,7 @@ const TAX_ID = {
 export const CUSTOMER_LIST_TOOL = {
   name: 'customer_list',
   description:
-    'List the customers saved from earlier invoices, most recently used first. Use it to find the CPF/CNPJ of a customer by name before issuing: an invoice for a saved customer needs only the tax_id, the name is filled in.',
+    'List the customers saved from earlier invoices, most recently used first. Use it to find the CPF/CNPJ of a customer by name before issuing: an invoice for a saved customer needs only the tax_id: the name is filled in, and so is the address when the request has none. Without a name and without a saved customer, the invoice is refused with 422.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -44,7 +44,7 @@ export const CUSTOMER_LIST_TOOL = {
 export const CUSTOMER_UPDATE_TOOL = {
   name: 'customer_update',
   description:
-    'Correct the name, email, NF-e address or state registration (IE) of a saved customer. Applies to the next invoices only; invoices already issued do not change. Send a field as null to remove it. An NF-e for a saved customer is filled from this address and IE.',
+    'Correct the name, email, NF-e address or state registration (IE) of a saved customer. Applies to the next invoices only; invoices already issued do not change. Send a field as null to remove it. An NFS-e or NF-e for a saved customer is filled from this address (NFS-e: only when the request carries no address) and the IE.',
   inputSchema: {
     type: 'object',
     properties: {

@@ -16,7 +16,7 @@ info:
 
 
     - `corvo_test_...` works on the **test** environment (restricted production of the Receita):
-    invoices have no fiscal value and use the company test certificate.
+    invoices have no fiscal value, but the company still needs an active A1 certificate.
 
     - `corvo_live_...` works on the **live** environment: invoices are real and each one uses a
     credit.
@@ -92,8 +92,9 @@ tags:
   - description: Payment-platform connections that issue an invoice for each paid sale.
     name: Integrations
   - description: >-
-      NF-e (modelo 55, only in the homologation environment while the release is limited): company
-      settings, issuing and queries.
+      NF-e (model 55) and NFC-e (model 65), Simples Nacional: company settings, issuing and queries.
+      Every workspace has them; `live` needs the operator to enable production
+      (`NFE_PRODUCTION_DISABLED` otherwise).
     name: NF-e
   - description: Service status.
     name: Health
@@ -4564,8 +4565,7 @@ paths:
 
 
         **With `type: "nfce"`:** The NFC-e (model 65) of the environment of the key, newest first,
-        with the same filters. Answers 404 while NFC-e (or NF-e, for `type: "nfe"`) is not released
-        for the workspace.
+        with the same filters.
 
 
         Permission: `nfse.invoices.view` or `nfe.documents.view`.
@@ -4745,13 +4745,16 @@ paths:
         `live`, each accepted invoice reserves one credit. With `options.type` `SCHEDULE` or
         `RECURRING` nothing is issued now: the answer is the schedule (see Schedules). Send
         `Idempotency-Key` to make retries safe. A test key issues on the restricted-production
-        environment, with no fiscal value.
+        environment, with no fiscal value. With a `customer` that has a CPF/CNPJ, `customer.name` is
+        required (`422`) unless that CPF/CNPJ was saved from an earlier invoice; a saved customer
+        also fills the address when the request has none (needed when the ISS is withheld).
 
 
-        **With `type: "nfe"`:** Issues an NF-e (model 55, Simples Nacional, homologation only). The
-        answer is asynchronous: `202` with the `id` and `status: queued`; the result comes by
-        webhook (`nfe.document.*`) or by `GET /invoices/{id}`. Same body as `POST
-        /invoices/validate`, which is the way to check a note without issuing it.
+        **With `type: "nfe"`:** Issues an NF-e (model 55, Simples Nacional; the person informs CFOP,
+        NCM, CSOSN `102`, `101`, `400` or `500`, and origin in each item). The answer is
+        asynchronous: `202` with the `id` and `status: queued`; the result comes by webhook
+        (`nfe.document.*`) or by `GET /invoices/{id}`. Same body as `POST /invoices/validate`, which
+        is the way to check a note without issuing it.
 
 
         `Idempotency-Key` (1 to 200 characters) is **required**: without it the answer is `400
@@ -4762,9 +4765,10 @@ paths:
         Everything that can be refused is refused here with `422` and nothing is saved or charged:
         `type` `validation` (fix the fields in `details`) or `configuration`
         (`COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`; a NFC-e from a state that has no NFC-e
-        addresses yet answers `UF_NOT_ENABLED`). Every workspace can issue in `test`; in `live` the
-        answer is `NFE_PRODUCTION_DISABLED` until production is turned on. In `live`, each accepted
-        NF-e reserves one credit, given back if the note ends rejected, denied or discarded.
+        addresses yet answers `UF_NOT_ENABLED`). Every workspace can issue in `test`; `live` needs
+        the operator to enable production (`NFE_PRODUCTION_ENABLED`, off by default): until then the
+        answer is `NFE_PRODUCTION_DISABLED`. In `live`, each accepted NF-e reserves one credit,
+        given back if the note ends rejected, denied or discarded.
 
 
         **Scheduling an NF-e:** with `options.type` `SCHEDULE` or `RECURRING` (and `competenceDate`
@@ -4779,7 +4783,7 @@ paths:
 
 
         **With `type: "nfce"`:** Issues a NFC-e (model 65, sale to the final consumer, Simples
-        Nacional, homologation only, QR Code v3 online, no CSC). Same body as the dry-run `POST
+        Nacional, QR Code v3 online, no CSC; `live` as for the NF-e). Same body as the dry-run `POST
         /invoices/validate` with `type: "nfce"`; the consumer is optional. Same rules as the NF-e:
         `Idempotency-Key` required, `202` with `{ type: "nfce", id, status: "queued" }`, the result
         by webhook (`nfce.document.*`) or `GET /invoices/{id}`, one credit reserved in `live`. The
@@ -6454,14 +6458,14 @@ paths:
         A `422` has `type` `validation` (fix the fields in `details`, `NFE_VALIDATION_FAILED`) or
         `configuration` (complete the company or use a test key: `COMPANY_NFE_INCOMPLETE`,
         `NFE_PRODUCTION_DISABLED`, and `UF_NOT_ENABLED` for a NFC-e from a state with no NFC-e
-        addresses yet). In `live`, while production is not turned on, the answer is `422
-        NFE_PRODUCTION_DISABLED`; use a test key.
+        addresses yet). In `live`, while the operator has not enabled production
+        (`NFE_PRODUCTION_ENABLED`), the answer is `422 NFE_PRODUCTION_DISABLED`; use a test key.
 
 
-        **With `type: "nfce"`:** the same dry-run for a NFC-e (model 65, sale to the final consumer,
-        homologation only): the consumer is optional (the CPF or CNPJ is required from the limit of
-        the state, R$ 10.000,00 by default, and for a delivery sale, `indPres` 4), payments may
-        carry the `card` group, and the preview XML has the QR Code (`infNFeSupl`). Besides
+        **With `type: "nfce"`:** the same dry-run for a NFC-e (model 65, sale to the final
+        consumer): the consumer is optional (the CPF or CNPJ is required from the limit of the
+        state, R$ 10.000,00 by default, and for a delivery sale, `indPres` 4), payments may carry
+        the `card` group, and the preview XML has the QR Code (`infNFeSupl`). Besides
         `NFE_VALIDATION_FAILED`, the issues can be `NFCE_CONSUMER_ID_REQUIRED`,
         `NFCE_DELIVERY_ADDRESS_REQUIRED`, `NFCE_IND_PRES_INVALID`, `NFCE_CARD_DATA_REQUIRED`,
         `NFCE_CARD_BRAND_INVALID`, `NFCE_CARD_NOT_ALLOWED`, `NFCE_NO_PAYMENT_AMOUNT` and
@@ -8217,7 +8221,8 @@ components:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
             out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            wins. If the table or the NCM is missing, vTotTrib stays out and the answer warns
+            `IBPT_TABLE_UNAVAILABLE` or `IBPT_NCM_NOT_FOUND`.
           minimum: 0
           type: number
       required:
@@ -8595,7 +8600,9 @@ components:
         sendMunicipalReg:
           type: boolean
         setupGaps:
-          description: What is still missing before the company can issue (for example `certificate`).
+          description: >-
+            What is still missing before the company can issue, in test and in live (for example
+            `certificate`: no active A1 certificate).
           items:
             type: string
           type: array
@@ -9016,6 +9023,7 @@ components:
           nullable: true
           type: string
         classCode:
+          description: cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.
           maxLength: 6
           nullable: true
           type: string
@@ -9023,6 +9031,9 @@ components:
           maxLength: 30
           type: string
         cst:
+          description: >-
+            IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave
+            all three empty; otherwise 422 (`incomplete_classification`).
           maxLength: 3
           nullable: true
           type: string
@@ -9051,6 +9062,9 @@ components:
         issWithholdingDefault:
           type: boolean
         municipalServiceCode:
+          description: >-
+            Municipal tax code (cTribMun) sent in the DPS. It must be registered for the
+            municipality, or the Receita refuses the note (E0314).
           maxLength: 20
           nullable: true
           type: string
@@ -9058,10 +9072,12 @@ components:
           maxLength: 120
           type: string
         nbsCode:
+          description: NBS code (9 digits).
           maxLength: 9
           nullable: true
           type: string
         operationIndicator:
+          description: cIndOp (6 digits). Goes together with `cst` and `classCode`.
           maxLength: 6
           nullable: true
           type: string
@@ -12058,7 +12074,8 @@ components:
           description: >-
             Approximate value of the taxes of the item (Lei 12.741/2012), up to 2 decimals. Left
             out, Corvo fills it from the IBPT table (by NCM and the UF of the issuer); what you send
-            wins.
+            wins. If the table or the NCM is missing, vTotTrib stays out and the answer warns
+            `IBPT_TABLE_UNAVAILABLE` or `IBPT_NCM_NOT_FOUND`.
           minimum: 0
           type: number
       required:
@@ -13529,7 +13546,9 @@ components:
           pattern: ^\d{6}$
           type: string
         cst:
-          description: Municipal tax code — cTribMun (3 digits, [0-9]{3}).
+          description: >-
+            IBS/CBS tax situation code — CST (3 digits, [0-9]{3}). Send it together with `classCode`
+            and `operationIndicator`.
           example: '001'
           pattern: ^\d{3}$
           type: string
@@ -14016,6 +14035,7 @@ components:
           nullable: true
           type: string
         classCode:
+          description: cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.
           maxLength: 6
           nullable: true
           type: string
@@ -14023,6 +14043,9 @@ components:
           maxLength: 30
           type: string
         cst:
+          description: >-
+            IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave
+            all three empty; otherwise 422 (`incomplete_classification`).
           maxLength: 3
           nullable: true
           type: string
@@ -14050,6 +14073,9 @@ components:
         issWithholdingDefault:
           type: boolean
         municipalServiceCode:
+          description: >-
+            Municipal tax code (cTribMun) sent in the DPS. It must be registered for the
+            municipality, or the Receita refuses the note (E0314).
           maxLength: 20
           nullable: true
           type: string
@@ -14057,10 +14083,12 @@ components:
           maxLength: 120
           type: string
         nbsCode:
+          description: NBS code (9 digits).
           maxLength: 9
           nullable: true
           type: string
         operationIndicator:
+          description: cIndOp (6 digits). Goes together with `cst` and `classCode`.
           maxLength: 6
           nullable: true
           type: string
