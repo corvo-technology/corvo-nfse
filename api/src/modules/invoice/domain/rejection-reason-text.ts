@@ -26,6 +26,8 @@ const FRIENDLY: Record<string, string> = {
     'O município do endereço do tomador não bate com o cadastro dele na Receita. Corrija o endereço do cliente (no pedido ou no cadastro salvo do cliente: código do município/CEP) e emita de novo.',
   E0314:
     'O código de tributação municipal (cTribMun) do perfil de serviço não está cadastrado para esse município na Receita, nesse ambiente. Confira o código com a prefeitura; no ambiente de teste, o município pode não ter esse código configurado. Se precisar, tire o código municipal do perfil e emita de novo.',
+  E0591:
+    'O país do resultado (resultCountry) só pode ser informado em cenários de exportação de serviço previstos pela Receita. Tire o campo resultCountry e emita de novo, ou confira o cenário com o contador.',
   SIMPLES_RATE_STALE:
     'A alíquota do Simples Nacional da empresa está desatualizada. Atualize na página da empresa.',
   CERTIFICATE_EXPIRED:

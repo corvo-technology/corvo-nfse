@@ -1189,7 +1189,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
           ["`exportRegistrationNumber`", "Opcional, até 14 caracteres (`nRE` no leiaute v1.01; `nDUE` na NT 009). Obrigatório se `temporaryGoodsMovement` for `3`; proibido se for `1`."],
           ["`invoiceNumber`, `exchangeContractNumber`", "Opcionais, de 1 a 20 números (`nFatura` e `nContCambio`). Só existem no leiaute da NT 009."],
           ["`sendToMdic`", "Opcional: `\"0\"` não enviar ao MDIC (padrão) ou `\"1\"` enviar."],
-          ["`resultCountry`", "Opcional: país onde o resultado do serviço ocorreu (ISO 3166-1, por exemplo `US`). Só nos cenários de exportação em que a Sefin exige (regra E0590)."],
+          ["`resultCountry`", "Opcional: país onde o resultado do serviço ocorreu (ISO 3166-1, por exemplo `US`). Só nos cenários de exportação em que a Sefin exige (regra E0590); fora deles a Sefin rejeita com E0591. Na dúvida, não envie."],
         ] },
         { kind: "code", label: "Nota para cliente no exterior, com comércio exterior", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
   -H "X-API-Key: $CORVO_API_KEY" \\

@@ -10,6 +10,7 @@ describe('friendlyRejectionReason', () => {
     ['E0174', 'regime'],
     ['E0245', 'endereço do tomador'],
     ['E0314', 'código de tributação municipal'],
+    ['E0591', 'país do resultado'],
     ['SIMPLES_RATE_STALE', 'alíquota do Simples'],
     ['CERTIFICATE_EXPIRED', 'certificado digital'],
     ['TAX_RATE_NOT_FOUND', 'alíquota'],
