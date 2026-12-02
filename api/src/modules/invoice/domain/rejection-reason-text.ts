@@ -23,7 +23,7 @@ const FRIENDLY: Record<string, string> = {
   E0175:
     'O regime especial de tributação não combina com o regime da empresa (MEI ou Simples Nacional). Confira o cadastro da empresa.',
   E0245:
-    'O município do endereço do tomador não bate com o cadastro dele na Receita. Corrija o endereço do cliente (código do município/CEP) e emita de novo.',
+    'O município do endereço do tomador não bate com o cadastro dele na Receita. Corrija o endereço do cliente (no pedido ou no cadastro salvo do cliente: código do município/CEP) e emita de novo.',
   E0314:
     'O código de tributação municipal (cTribMun) do perfil de serviço não está cadastrado para esse município na Receita, nesse ambiente. Confira o código com a prefeitura; no ambiente de teste, o município pode não ter esse código configurado. Se precisar, tire o código municipal do perfil e emita de novo.',
   SIMPLES_RATE_STALE:
@@ -64,6 +64,11 @@ const isReceitaCode = (code: string): boolean => /^E\d{4}$/.test(code);
 /** "Rejeição da Receita [E0999]: texto" -> "texto". */
 function authorityText(message: string): string {
   return message.replace(/^Rejeição da Receita \[E\d{4}\]:\s*/, '').trim();
+}
+
+/** The fix we know for a Receita code (E0245, E0314...), or null. Same texts as the e-mail. */
+export function receitaRejectionHint(code: string): string | null {
+  return isReceitaCode(code) ? (FRIENDLY[code] ?? null) : null;
 }
 
 export function friendlyRejectionReason(

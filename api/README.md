@@ -47,7 +47,7 @@ yarn migration:run   # needs MIGRATION_DATABASE_URL (schema owner)
 yarn dev:api         # API and worker with watchers
 ```
 
-Prepare the runtime database role once with `scripts/provision-runtime-role.sql`. To run the whole stack in Docker instead, follow the [root README](../README.md#-quick-start).
+Prepare the runtime database role once with `scripts/provision-runtime-role.sql`. To run the whole stack in Docker instead, follow the [root README](../README.md#início-rápido).
 
 ## ⌨️ Commands
 
@@ -85,7 +85,8 @@ Copy [.env.example](.env.example) to `.env` for development outside Docker. The 
 | Email and sign-in | `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM`, `MAGIC_LINK_*`, `GOOGLE_*`, `GITHUB_*` |
 | Billing (cloud mode only) | `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET`, `STRIPE_PORTAL_CONFIGURATION_ID`, `STRIPE_CHECKOUT_*` |
 | NF-e and NFC-e | `NFE_PRODUCTION_ENABLED` (default `false`: production blocked), `NFE_TEST_PROVIDER`, `NFE_SEFAZ_TIMEOUT_MS`, `NFE_RESP_TEC_*` |
-| Tax calculator | `RTC_CALCULATOR_URL`, `RTC_CALCULATOR_*`, `FISCAL_DPS_LAYOUT`, `FISCAL_IBSCBS_UNAVAILABLE_MODE` (`block` default and recommended; `warn` only without `RTC_CALCULATOR_URL` and for competence up to 2026-12-31, no effect from 2027-01-01) |
+| NFS-e environments | `NFSE_TEST_PROVIDER` (`sefin` default, or `fake`), `NFSE_SEFIN_ENVIRONMENT` (`production` default, or `restricted`) |
+| Tax calculator | `RTC_CALCULATOR_URL`, `RTC_CALCULATOR_*`, `FISCAL_DPS_LAYOUT` (`rtc-v1.01` default, `nt009-r1`, `auto`), `FISCAL_NT009_CUTOVER_AT`, `FISCAL_IBSCBS_UNAVAILABLE_MODE` (`block` default and recommended; `warn` only without `RTC_CALCULATOR_URL` and for competence up to 2026-12-31, no effect from 2027-01-01) |
 | Outbox and scheduling | `OUTBOX_RELAY_INTERVAL_MS`, `OUTBOX_BATCH_SIZE`, `OUTBOX_SCHEDULE_MAX_DAYS`, `NFSE_EMISSION_CONCURRENCY`, `TEST_QUEUE_CONCURRENCY`, `NFSE_PORTAL_BREAKER_*`, `NFSE_UNCERTAIN_MAX_HOURS`, `PORTAL_SYNC_ENABLED`, `MANUAL_REVIEW_SWEEP_*`, `MANUAL_REVIEW_AUTO_DISCARD_AFTER_HOURS`, `MANUAL_REVIEW_WARN_*`, `GOV_RATE_LIMIT_*`, `DATA_RETENTION_ENABLED` |
 | Rate limits | `RATE_LIMIT_AUTHENTICATED`, `RATE_LIMIT_PUBLIC`, `RATE_LIMIT_PRE_AUTH` |
 | Observability | `OTEL_ENABLED`, `OTEL_SERVICE_NAME`, `SENTRY_ENABLED` |
@@ -103,10 +104,10 @@ Copy [.env.example](.env.example) to `.env` for development outside Docker. The 
 
 ```text
 src/modules/    account-audit, auth, billing, certificate, company, credits,
-                credits-alerts, email, fiscal-core, health, import,
+                credits-alerts, download-links, email, fiscal-core, health, import,
                 integrations (sales and payment connectors), invoice (NFS-e),
-                invoice-schedule, lifecycle-emails, mcp, nfce, nfe,
-                platform-admin, plans, portal-reachability, portal-sync,
+                invoice-schedule, lifecycle-emails, manual-review-warnings,
+                mcp, mei-limit, nfce, nfe, platform-admin, plans, portal-reachability, portal-sync,
                 public-config, security, service-favorites, webhooks-config
 src/infra/      config, database, queues, redis, storage, retention, external
                 (nfse, nfe, stripe, email), observability, openapi, persistence
@@ -115,7 +116,7 @@ test/           end-to-end and fiscal integration suites
 scripts/        runtime-role SQL, smoke tests, scenario runner, release helpers
 ```
 
-Modules follow `domain` (rules), `application` (use cases), `infra` (persistence and adapters) and `http` (controllers and DTOs). The architecture tests in `src/architecture` enforce the boundaries.
+Modules follow `domain` (rules), `application` (use cases), `infra` (persistence and adapters) and `http` (controllers and DTOs). Boundary specs (`*.boundaries.spec.ts`, for example `fiscal-core.boundaries.spec.ts` and `persistence-boundaries.spec.ts`) enforce the boundaries.
 
 ## 🧾 How an invoice is issued
 
@@ -125,7 +126,7 @@ Modules follow `domain` (rules), `application` (use cases), `infra` (persistence
 4. The DPS is built, signed with the company certificate and sent to the national system. The result, XML and PDF are stored.
 5. The calculation is reconciled against the authorized NFS-e (`nfse.invoice.fiscal_discrepancy` when they differ), and webhooks and email are sent.
 
-The `test` environment emits for real on the Sefin Produção Restrita (no fiscal value) and, like `live`, needs an active A1 certificate (`NFSE_TEST_PROVIDER=fake` simulates it, for automated tests only). `live` also requires the municipal registration. `POST /v1/invoices/calculate` runs steps 1 to 3 without storing anything. See [docs/fiscal](../docs/fiscal) for rules, limitations and runbooks.
+With the default `NFSE_TEST_PROVIDER=sefin`, the `test` environment emits on the Sefin Produção Restrita (no fiscal value) and needs an active A1 certificate; with `NFSE_TEST_PROVIDER=fake` it is simulated and needs none. `live` requires an active A1 certificate and municipal registration. `POST /v1/invoices/calculate` runs steps 1 to 3 without storing anything. See [docs/fiscal](../docs/fiscal) for rules, limitations and runbooks.
 
 ## 🔌 HTTP contract
 

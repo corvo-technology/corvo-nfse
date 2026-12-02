@@ -50,12 +50,12 @@ Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focus
 | SDKs | Official SDKs for Node.js, Python, Go, PHP, Ruby, Rust, Java, Elixir and .NET, all on the same API (list in the [API reference](https://corvo.tech/en/docs/sdks)). |
 | AI agents | A remote MCP server lets agents issue, query, cancel, import and schedule invoices, and `llms.txt` lets a coding agent write the integration for you. |
 | Dashboard | Companies, invoices, API keys, members, billing and connected agents, in English or Portuguese. |
-| Fiscal environments | Test and live are kept apart. Test needs no certificate and has no fiscal value. |
+| Fiscal environments | Test and live are kept apart. No test note has fiscal value. By default (`NFSE_TEST_PROVIDER=sefin`) test emits on the Sefin Produção Restrita and needs an active A1 certificate; with `NFSE_TEST_PROVIDER=fake` it is simulated, with no Receita call and no certificate. See [SELF_HOSTING.md](SELF_HOSTING.md). |
 | Plans and credits | A free test environment, 5 free invoices for every new cloud account, paid plans with monthly allowances and single-invoice credits. Public prices at `GET /v1/plans`. |
 | Self-hosted | Run it on your own server with `DEPLOYMENT_MODE=self_hosted`: no billing, credits or plan limits. See [SELF_HOSTING.md](SELF_HOSTING.md). |
 
 > [!NOTE]
-> **NFS-e** (services) is the production product. **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) run in test mode (homologação) for every account, through the same `/v1/invoices` routes with `type: "nfe"` or `type: "nfce"`. Production for both stays blocked (`422 NFE_PRODUCTION_DISABLED`) until `NFE_PRODUCTION_ENABLED=true`. Corvo does not calculate NF-e/NFC-e taxes: you send the CFOP, NCM and CSOSN of each item, for Simples Nacional and MEI companies. See [fiscal limitations](docs/fiscal/limitations.md).
+> **NFS-e** (services) is the production product. **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) run in test mode (homologação) for every account, through the same `/v1/invoices` routes with `type: "nfe"` or `type: "nfce"`. Production for both stays blocked (`422 NFE_PRODUCTION_DISABLED`) until `NFE_PRODUCTION_ENABLED=true`. For Simples Nacional and MEI companies you send the CFOP, NCM and CSOSN (102, 101, 400 or 500) of each item; Corvo calculates the CSOSN 101 credit and the approximate total of taxes (`vTotTrib`, from the IBPT table, which may be unavailable for the state or NCM; the note then goes out with a warning). See [fiscal limitations](docs/fiscal/limitations.md).
 
 ## How it works
 
@@ -136,7 +136,7 @@ curl -X POST "$BASE_URL/invoices" \
   -d '{"companyTaxId":"11222333000181","service":{"description":"Haircut"},"amount":50,"competenceDate":"2026-10-16"}'
 ```
 
-The second call returns `202` with the invoice in `queued` state. Follow it with `GET /v1/invoices/:id` or a webhook. Every endpoint, field and error is in the [API reference](http://localhost:4000/en/docs).
+The second call returns `202` with the invoice in `queued` state. With the default `NFSE_TEST_PROVIDER=sefin`, the company needs an active A1 certificate even in test (without it the API refuses the note before queueing). Follow it with `GET /v1/invoices/:id` or a webhook. Every endpoint, field and error is in the [API reference](http://localhost:4000/en/docs).
 
 ## SDKs and CLI
 

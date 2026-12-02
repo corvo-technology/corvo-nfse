@@ -1,3 +1,5 @@
+import { receitaRejectionHint } from '@/modules/invoice/domain/rejection-reason-text';
+
 /**
  * Receita rejection codes that have a known fix on our side. The original message is kept;
  * the guidance is appended so the user knows what to change.
@@ -14,8 +16,12 @@ const GUIDANCE: [RegExp, string][] = [
 ];
 
 export function explainRejection(message: string): string {
-  const hint = GUIDANCE.find(([pattern]) => pattern.test(message))?.[1];
-  return hint ? `${message} ${hint}` : message;
+  const own = GUIDANCE.find(([pattern]) => pattern.test(message))?.[1];
+  if (own) return `${message} ${own}`;
+  // Other Receita codes with a known fix (E0245, E0314...) share the texts of the rejection e-mail.
+  const code = /\[(E\d{4})\]/.exec(message)?.[1];
+  const hint = code ? receitaRejectionHint(code) : null;
+  return hint ? `${message} — O que fazer: ${hint}` : message;
 }
 
 /**

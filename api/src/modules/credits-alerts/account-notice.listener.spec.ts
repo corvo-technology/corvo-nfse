@@ -117,6 +117,27 @@ describe('AccountNoticeListener', () => {
     expect(message.html).toContain('https://corvo.tech/app/invoices/i1');
   });
 
+  it('does not repeat the hint when the stored reason already carries it', async () => {
+    const f = build();
+    const hint =
+      'O município do endereço do tomador não bate com o cadastro dele na Receita.';
+    await f.listener.handle(
+      accountNotice('t1', {
+        kind: 'invoice-rejected',
+        invoiceId: 'i1',
+        reason: `Rejeição da Receita [E0245]: texto original — O que fazer: ${hint} Corrija o endereço do cliente (no pedido ou no cadastro salvo do cliente: código do município/CEP) e emita de novo.`,
+        errorCode: 'E0245',
+      }),
+    );
+    const [, message] = (
+      f.email.enqueueNotice.mock.calls as unknown as Array<
+        [string, { subject: string; html: string; text: string }]
+      >
+    )[0];
+    expect(message.text.split(hint).length - 1).toBe(1);
+    expect(message.text).not.toContain('O que fazer:');
+  });
+
   it('keeps the old rejection e-mail when its switch is off', async () => {
     const f = build({ rejectionHelp: false });
     await f.listener.handle(

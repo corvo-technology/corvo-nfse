@@ -44,7 +44,7 @@ From the repository root, `yarn setup` installs both applications. Create `web/.
 yarn dev:web     # http://localhost:4000
 ```
 
-To run everything in Docker instead, follow the [root README](../README.md#-quick-start).
+To run everything in Docker instead, follow the [root README](../README.md#início-rápido).
 
 ## ⌨️ Commands
 
@@ -77,7 +77,10 @@ Copy [.env.example](.env.example) to `.env.local` for development outside Docker
 | `SUPPORT_EMAIL` | Optional. Support e-mail, shown in the Ajuda menu. |
 | `COMMUNITY_WHATSAPP_URL` | Optional. Group invite, `https://chat.whatsapp.com/...` or `https://wa.me/...`. |
 | `SUPPORT_AVATAR_URL` | Optional. `https://` image shown on the help button. |
+| `NFE_PRODUCTION_ENABLED` | Optional, read at runtime. Same switch as the api; only changes the NF-e/NFC-e availability text on the site. |
 | `NEXT_PUBLIC_GA_ID` | Optional analytics, only after consent; never on login or dashboard. |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` / `NEXT_PUBLIC_POSTHOG_HOST` | Optional PostHog browser analytics (build time). |
+| `POSTHOG_API_KEY` / `POSTHOG_PROJECT_ID` | Optional, build time only: source-map upload. Leave empty to skip. |
 
 Browser requests go to `/api/proxy/v1`. The proxy forwards them to `API_BASE_URL`, passes only the session cookie and the CSRF header, and allows only the routes and methods listed in `app/api/proxy/[...path]/route.ts`. Production uses HTTPS so session cookies are secure.
 
@@ -105,7 +108,7 @@ The API reference is typed content, not Markdown: `lib/docs/content/en.ts` and `
 
 ## 🔎 SEO
 
-Per-page metadata (canonical, hreflang, Open Graph, Twitter) comes from `lib/seo.ts`. Structured data is rendered with `components/seo/json-ld.tsx`. `app/sitemap.ts` and `app/robots.ts` list every public page in both languages; the dashboard, login and agent approval screens are sent with `noindex`. The share image is `public/open-graph-1200x630.png`.
+Per-page metadata (canonical, hreflang, Open Graph, Twitter) comes from `lib/seo.ts`. Structured data is rendered with `components/seo/json-ld.tsx`. `app/sitemap.ts` and `app/robots.ts` list every public page in both languages; the dashboard, login and agent approval screens are sent with `noindex`. The share image is `public/og-corvo-1200x630.png`.
 
 ## 🧪 Testing
 

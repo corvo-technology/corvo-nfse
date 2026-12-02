@@ -100,9 +100,22 @@ The redirect URL goes through the dashboard, so the session cookie belongs to th
 
 Only a verified provider email signs a user in or links an existing account.
 
+### Fiscal environments: test, live and the DPS layout
+
+A `corvo_test_` key and a `corvo_live_` key never see each other's data. Where each one emits is set by these variables (put them in `deploy/.env`; Compose passes the whole file to the api and the worker):
+
+| Variable | Values (default first) | What it does |
+| --- | --- | --- |
+| `NFSE_TEST_PROVIDER` | `sefin`, `fake` | Where **test** NFS-e go. `sefin` is the recommended setting and the one Corvo cloud uses: the Sefin Produção Restrita (no fiscal value), signed with the company's A1 certificate, so a test company needs an active certificate (without it the API refuses the note before queueing). `fake`: an in-process simulation; nothing is sent to the Receita and no certificate is needed. |
+| `NFSE_SEFIN_ENVIRONMENT` | `production`, `restricted` | Where **live** NFS-e go. `restricted` sends even live notes to the Produção Restrita (useful to validate a real certificate before going live). |
+| `FISCAL_DPS_LAYOUT` | `rtc-v1.01`, `nt009-r1`, `auto` | XML layout of the DPS. The Produção Restrita rejects `rtc-v1.01` since 2026-12-01 (error `E1235`), so with the default `rtc-v1.01` test notes sent to the `sefin` provider are rejected. `nt009-r1` is accepted only with `NFSE_SEFIN_ENVIRONMENT=restricted`. |
+| `FISCAL_NT009_CUTOVER_AT` | ISO-8601 with offset; default `2026-12-07T00:00:00-03:00` | With `auto`: the Produção Restrita (every test note) uses `nt009-r1`; production uses `rtc-v1.01` until this instant and `nt009-r1` from it on, decided by each note's `dhEmi`. |
+
+Recommended for a self-hosted instance that emits test notes on the Sefin: `FISCAL_DPS_LAYOUT=auto` and a `FISCAL_NT009_CUTOVER_AT` you chose on purpose (keep it in the future while the production XSD of the NT 009 is not published; see [the readiness plan](docs/fiscal/nt-009-prontidao.md)). To roll back the layout without a deploy, set `FISCAL_DPS_LAYOUT=rtc-v1.01` or postpone the cutover and restart the api and the worker ([runbook](docs/fiscal/runbooks/dps-layout-unsupported.md)).
+
 ### NF-e and NFC-e
 
-NF-e and NFC-e are open to every workspace in test (homologação), with nothing to release. `NFE_PRODUCTION_ENABLED=false` (the default) keeps production blocked; turn it on only when you are ready for live notes. `NFE_ENABLED` no longer exists. `NFE_TEST_PROVIDER` (`sefaz` or `fake`) and `NFE_SEFAZ_TIMEOUT_MS` tune the homologation transport. Compose passes `NFE_PRODUCTION_ENABLED` to the api, the worker and the web (the web reads it at runtime, no rebuild).
+NF-e and NFC-e are open to every workspace in test (homologação), with nothing to release. `NFE_PRODUCTION_ENABLED=false` (the default) keeps production blocked; turn it on only when you are ready for live notes. `NFE_ENABLED` no longer exists. `NFE_TEST_PROVIDER` (`sefaz`, the default, sends test notes to the SEFAZ homologation; `fake` simulates them in-process) and `NFE_SEFAZ_TIMEOUT_MS` tune the homologation transport. Items use CSOSN 102, 101, 400 or 500; the credit of CSOSN 101 and the approximate taxes (`vTotTrib`, from the IBPT table, which may be unavailable) are calculated by Corvo. Compose passes `NFE_PRODUCTION_ENABLED` to the api, the worker and the web (the web reads it at runtime, no rebuild).
 
 ### Worker settings
 
