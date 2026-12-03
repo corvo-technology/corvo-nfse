@@ -230,6 +230,8 @@ export default function configuration(): AppConfiguration {
       ttlSeconds: env.OTP_TTL_SECONDS,
       proofTtlSeconds: env.OTP_PROOF_TTL_SECONDS,
       maxAttempts: env.OTP_MAX_ATTEMPTS,
+      maxFailuresPerTarget: env.OTP_MAX_FAILURES_PER_TARGET,
+      failureWindowSeconds: env.OTP_FAILURE_WINDOW_SECONDS,
       resendCooldownSeconds: env.OTP_RESEND_COOLDOWN_SECONDS,
       issueWindowSeconds: env.OTP_ISSUE_WINDOW_SECONDS,
       maxIssuesPerChannelWindow: env.OTP_MAX_ISSUES_PER_CHANNEL_WINDOW,
