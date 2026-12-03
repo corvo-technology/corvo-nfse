@@ -444,7 +444,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       redirectUri: 'https://example.invalid/callback',
     });
     const now = new Date();
-    const webSession = await runAsSystem('test', () =>
+    const webSession = await runAsSystem('oauth-bootstrap', () =>
       sessions.save({
         id: randomUUID(),
         authUserId: account.id,
@@ -461,12 +461,14 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     );
 
     // New web login (CookieSessionService.createSession) revokes older web sessions.
-    const revoked = await runAsSystem('test', () =>
+    const revoked = await runAsSystem('oauth-bootstrap', () =>
       sessions.revokeAllForUser(account.id, 'new_session_created'),
     );
     expect(revoked).toBe(1);
     expect(
-      await runAsSystem('test', () => sessions.findActiveById(webSession.id)),
+      await runAsSystem('oauth-bootstrap', () =>
+        sessions.findActiveById(webSession.id),
+      ),
     ).toBeNull();
     await expect(
       mcp.validateAccessToken(tokens.accessToken),

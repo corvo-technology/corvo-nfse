@@ -5,6 +5,7 @@ import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
 import type {
   NewPortalDocument,
   PortalSyncCursor,
+  PortalSyncCursorUpdate,
   StoredPortalDocument,
   SyncTarget,
 } from '../domain/portal-sync.repository';
@@ -16,9 +17,15 @@ const target: SyncTarget = { companyId: 'company-1', environment: 'live' };
 const NOW = new Date('2026-11-11T12:00:00Z');
 const HOUR = 3_600_000;
 
+/** What the repository keeps per company: the cursor plus the columns an update can set. */
+type StoredCursor = PortalSyncCursor & {
+  lastRunAt?: Date;
+  lastError?: string | null;
+};
+
 /** In-memory stand-in for the repository, keyed like the real tables are. */
 class MemoryRepository {
-  cursors = new Map<string, PortalSyncCursor>();
+  cursors = new Map<string, StoredCursor>();
   documents = new Map<string, StoredPortalDocument>();
   failSaveAt: number | null = null;
   calls: Array<{ tenantId: string; op: string }> = [];
@@ -42,7 +49,7 @@ class MemoryRepository {
     return Promise.resolve();
   });
   updateCursor = jest.fn(
-    (tenantId: string, t: SyncTarget, update: Partial<PortalSyncCursor>) => {
+    (tenantId: string, t: SyncTarget, update: PortalSyncCursorUpdate) => {
       const key = this.key(tenantId, t);
       this.cursors.set(key, { ...this.cursors.get(key)!, ...update });
       return Promise.resolve();

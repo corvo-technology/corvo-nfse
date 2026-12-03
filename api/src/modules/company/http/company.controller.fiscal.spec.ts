@@ -153,7 +153,6 @@ const makeController = (
     fiscalProfiles as unknown as CompanyFiscalProfileService,
     serviceTaxProfiles as unknown as CompanyServiceTaxProfileService,
     {} as MunicipalityAgreementService,
-    {},
   );
   return { controller, companyService, fiscalProfiles, serviceTaxProfiles };
 };

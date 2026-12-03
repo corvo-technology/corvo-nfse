@@ -36,6 +36,7 @@ const settings: NfeSettings = {
   defaultOrigin: 0,
   defaultPisCst: '49',
   defaultCofinsCst: '49',
+  pCredSN: null,
   enabledAt: null,
 };
 

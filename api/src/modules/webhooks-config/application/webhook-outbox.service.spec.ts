@@ -53,7 +53,7 @@ describe('WebhookOutboxService', () => {
           work('tenant-1'),
       } as never,
       repo as never,
-      adapter,
+      adapter as never,
       secrets,
       bus as never,
     );
@@ -68,7 +68,8 @@ describe('WebhookOutboxService', () => {
     });
     const logSpy = jest
       .spyOn(
-        (service as unknown as { logger: { log: () => void } }).logger,
+        (service as unknown as { logger: { log: (message: string) => void } })
+          .logger,
         'log',
       )
       .mockImplementation();
@@ -116,7 +117,8 @@ describe('WebhookOutboxService', () => {
     const { service } = buildService();
     const logSpy = jest
       .spyOn(
-        (service as unknown as { logger: { log: () => void } }).logger,
+        (service as unknown as { logger: { log: (message: string) => void } })
+          .logger,
         'log',
       )
       .mockImplementation();

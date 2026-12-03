@@ -36,6 +36,10 @@ function build(invoice: Invoice, transition: jest.Mock) {
     invoices as any,
     {
       reserveNext: jest.fn().mockResolvedValue({ series: '1', number: 7 }),
+      current: jest.fn(),
+      raiseTo: jest.fn(),
+      numberingCheckedAt: jest.fn(),
+      markNumberingChecked: jest.fn(),
     },
     {
       findById: jest.fn().mockResolvedValue({

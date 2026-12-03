@@ -263,10 +263,10 @@ describePostgres('test invoice retention', () => {
   });
 
   it('removes every final state of an NFS-e and of an NF-e or NFC-e', async () => {
-    const ids = [];
+    const ids: string[] = [];
     for (const status of ['authorized', 'cancelled', 'rejected', 'failed'])
       ids.push(await addInvoice({ status }));
-    const nfeIds = [];
+    const nfeIds: string[] = [];
     for (const status of [
       'authorized',
       'cancelled',

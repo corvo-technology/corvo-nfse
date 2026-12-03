@@ -64,6 +64,7 @@ describe('InvoiceService.prepareEmission', () => {
       {} as never,
       providers as never,
       new FakeAccountAudit(),
+      {} as never,
     );
   });
 

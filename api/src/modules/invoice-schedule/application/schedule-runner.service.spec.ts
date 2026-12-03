@@ -56,6 +56,9 @@ class MemoryRepo extends InvoiceScheduleRepository {
   findById() {
     return Promise.resolve(null);
   }
+  findByIdempotencyKey() {
+    return Promise.resolve(null);
+  }
   list() {
     return Promise.resolve({ items: [], total: 0 });
   }

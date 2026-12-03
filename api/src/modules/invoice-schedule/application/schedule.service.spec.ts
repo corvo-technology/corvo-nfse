@@ -81,6 +81,36 @@ class MemoryRepo extends InvoiceScheduleRepository {
     this.runs.push({ ...run, id: String(this.runs.length), createdAt: NOW });
     return Promise.resolve();
   }
+  nextAttempt(scheduleId: string, _tenantId: string, occurrenceOn: string) {
+    const attempts = this.runs
+      .filter(
+        (r) => r.scheduleId === scheduleId && r.occurrenceOn === occurrenceOn,
+      )
+      .map((r) => r.attempt);
+    return Promise.resolve(Math.max(0, ...attempts) + 1);
+  }
+  async nextAttempts(
+    tenantId: string,
+    items: Array<{ scheduleId: string; occurrenceOn: string }>,
+  ) {
+    const next = new Map<string, number>();
+    for (const { scheduleId, occurrenceOn } of items)
+      next.set(
+        `${scheduleId}:${occurrenceOn}`,
+        await this.nextAttempt(scheduleId, tenantId, occurrenceOn),
+      );
+    return next;
+  }
+  addRuns(_tenantId: string, runs: NewScheduleRun[]) {
+    for (const run of runs) {
+      this.runs.push({
+        ...run,
+        id: String(this.runs.length),
+        createdAt: NOW,
+      });
+    }
+    return Promise.resolve();
+  }
   listRuns(scheduleId: string) {
     const items = this.runs.filter((r) => r.scheduleId === scheduleId);
     return Promise.resolve({ items, total: items.length });

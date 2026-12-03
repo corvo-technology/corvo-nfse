@@ -28,6 +28,8 @@ describe('BullmqQueueService', () => {
       service: new BullmqQueueService(queues, {
         defaultAttempts: 3,
         defaultBackoffMs: 5000,
+        nfseEmissionConcurrency: 2,
+        testQueueConcurrency: 1,
       }),
       queue,
     };

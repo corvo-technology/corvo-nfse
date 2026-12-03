@@ -17,7 +17,7 @@ describe(ApiKeyService.name, () => {
   const repository = {
     findByKeyPrefix: jest.fn(),
     findByTenantId: jest.fn(),
-    findById: jest.fn(),
+    listPage: jest.fn(),
     findByIdAndTenantId: jest.fn(),
     save: jest.fn(),
     remove: jest.fn(),

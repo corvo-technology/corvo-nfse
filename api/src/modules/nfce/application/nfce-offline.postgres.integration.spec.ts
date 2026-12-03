@@ -5,6 +5,8 @@ import {
 } from '@/modules/nfe/testing/postgres-harness';
 import { createNfeStack, type NfeStack } from '@/modules/nfe/testing/nfe-stack';
 
+import type { NfeAuthorization } from '@/infra/external/nfe/sefaz/signed-nfe';
+
 const HOUR = 3_600_000;
 
 describePostgres('off-line NFC-e on PostgreSQL (simulated SEFAZ)', () => {
@@ -113,17 +115,17 @@ describePostgres('off-line NFC-e on PostgreSQL (simulated SEFAZ)', () => {
   it('cStat 150 (authorized after the deadline) is an authorization', async () => {
     const id = await s.issueNfceOffline('FAKE-100');
     const key = String((await s.row(id)).access_key);
-    const issue = jest.spyOn(s.fakeNfce.issuer, 'issue').mockResolvedValueOnce({
-      kind: 'ok',
-      value: {
-        accessKey: key,
-        protocol: '135260000000150',
-        authorizedAt: new Date(),
-        cStat: '150',
-        xMotivo: 'Autorizado fora de prazo',
-        protNFeXml: '<protNFe/>',
-      },
-    });
+    const authorization: NfeAuthorization = {
+      accessKey: key,
+      protocol: '135260000000150',
+      authorizedAt: new Date(),
+      cStat: '150',
+      xMotivo: 'Autorizado fora de prazo',
+      protNFeXml: '<protNFe/>',
+    };
+    const issue = jest
+      .spyOn(s.fakeNfce.issuer, 'issue')
+      .mockResolvedValueOnce({ kind: 'ok', value: authorization });
     try {
       await s.dispatch('nfe.emit', id);
     } finally {
@@ -310,19 +312,17 @@ describePostgres('off-line NFC-e on PostgreSQL (simulated SEFAZ)', () => {
         (await s.messages('nfe.emit', id)).map((m) => m.dedupeKey),
       ).toContain(`emit:${id}:2:offline`);
 
+      const authorization: NfeAuthorization = {
+        accessKey: String(after.access_key),
+        protocol: '135260000000777',
+        authorizedAt: new Date(),
+        cStat: '100',
+        xMotivo: 'Autorizado o uso da NF-e',
+        protNFeXml: '<protNFe/>',
+      };
       const issue = jest
         .spyOn(s.fakeNfce.issuer, 'issue')
-        .mockResolvedValueOnce({
-          kind: 'ok',
-          value: {
-            accessKey: String(after.access_key),
-            protocol: '135260000000777',
-            authorizedAt: new Date(),
-            cStat: '100',
-            xMotivo: 'Autorizado o uso da NF-e',
-            protNFeXml: '<protNFe/>',
-          },
-        });
+        .mockResolvedValueOnce({ kind: 'ok', value: authorization });
       try {
         await s.dispatch('nfe.emit', id);
       } finally {

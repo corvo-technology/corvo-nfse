@@ -7,7 +7,7 @@ import { ActiveTenantService } from './active-tenant.service';
 describe('ActiveTenantService', () => {
   it('switches active tenant when membership is active and audits it', async () => {
     const membershipRepo: jest.Mocked<ITenantMembershipRepository> = {
-      findById: jest.fn(),
+      findByIdAndTenantId: jest.fn(),
       findByAuthUserAndTenant: jest.fn().mockResolvedValue(makeMembership()),
       findByAuthUserTenantAndProduct: jest
         .fn()
@@ -17,9 +17,7 @@ describe('ActiveTenantService', () => {
       listActiveWithEstablishmentByAuthUserAndProduct: jest.fn(),
       listActiveByTenant: jest.fn(),
       listPage: jest.fn(),
-      listPage: jest.fn(),
       listByTenant: jest.fn(),
-      listWithAuthEmail: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
     };
@@ -41,7 +39,7 @@ describe('ActiveTenantService', () => {
 
   it('rejects tenant switch without active membership', async () => {
     const membershipRepo: jest.Mocked<ITenantMembershipRepository> = {
-      findById: jest.fn(),
+      findByIdAndTenantId: jest.fn(),
       findByAuthUserAndTenant: jest.fn().mockResolvedValue(null),
       findByAuthUserTenantAndProduct: jest.fn().mockResolvedValue(null),
       listActiveByAuthUser: jest.fn(),
@@ -49,9 +47,7 @@ describe('ActiveTenantService', () => {
       listActiveWithEstablishmentByAuthUserAndProduct: jest.fn(),
       listActiveByTenant: jest.fn(),
       listPage: jest.fn(),
-      listPage: jest.fn(),
       listByTenant: jest.fn(),
-      listWithAuthEmail: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
     };

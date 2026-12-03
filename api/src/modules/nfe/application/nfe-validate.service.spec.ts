@@ -47,6 +47,7 @@ const settings: NfeSettings = {
   defaultCofinsCst: '49',
   pCredSN: null,
   enabledAt: null,
+  nfceAutoOffline: false,
 };
 
 function setup(

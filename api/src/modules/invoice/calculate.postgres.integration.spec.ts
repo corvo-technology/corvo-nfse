@@ -333,6 +333,7 @@ describePostgres('POST /v1/invoices/calculate with PostgreSQL RLS', () => {
               isSimulated: (environment: string) => environment !== 'live',
             } as never,
             new FakeAccountAudit(),
+            {} as never,
           ),
         },
       ],

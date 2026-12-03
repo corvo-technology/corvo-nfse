@@ -13,6 +13,8 @@ describe('DpsSequenceController', () => {
     current: jest.fn(),
     raiseTo: jest.fn(),
     reserveNext: jest.fn(),
+    numberingCheckedAt: jest.fn(),
+    markNumberingChecked: jest.fn(),
   };
   const controller = new DpsSequenceController(sequences);
 
@@ -44,6 +46,8 @@ describe('DpsSequenceController lowering', () => {
     current: jest.fn(),
     raiseTo: jest.fn(),
     reserveNext: jest.fn(),
+    numberingCheckedAt: jest.fn(),
+    markNumberingChecked: jest.fn(),
   };
   const controller = new DpsSequenceController(sequences);
 

@@ -18,22 +18,31 @@ import {
 // Helper to create a mock repository
 function createMockRepo() {
   return {
+    listPage: jest.fn(),
     findById: jest.fn(),
     findByIdAndCompanyId: jest.fn(),
     findActiveByCompanyId: jest.fn(),
+    findActiveByCompanyIds: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
+    expireExpiredCertificates: jest.fn(),
+    findExpiringSoon: jest.fn(),
   } as jest.Mocked<ICertificateRepository>;
 }
 
 function createMockCompanyRepo() {
   return {
-    findById: jest.fn(),
+    listPage: jest.fn(),
     findByIdAndTenantId: jest.fn(),
+    findByTaxIdAndTenantId: jest.fn(),
     findByTenantId: jest.fn(),
+    saveWithLimit: jest.fn(),
     save: jest.fn(),
     existsWithTaxId: jest.fn(),
-    findAllActive: jest.fn(),
+    countActiveByTenantId: jest.fn(),
+    batchRecomputeStatus: jest.fn(),
+    findMunicipalityAgreement: jest.fn(),
+    saveMunicipalityAgreement: jest.fn(),
   } as jest.Mocked<ICompanyRepository>;
 }
 
@@ -41,14 +50,15 @@ function createMockEncryptor() {
   return {
     encrypt: jest.fn(),
     decrypt: jest.fn(),
-  } as jest.Mocked<CertificateEncryptor>;
+  } as unknown as jest.Mocked<CertificateEncryptor>;
 }
 
 function createMockParser() {
   return {
     parseP12: jest.fn(),
+    extractTaxId: jest.fn(),
     extractCNPJFromSubject: jest.fn(),
-  } as jest.Mocked<CertificateParserService>;
+  } as unknown as jest.Mocked<CertificateParserService>;
 }
 
 describe('CertificateService', () => {

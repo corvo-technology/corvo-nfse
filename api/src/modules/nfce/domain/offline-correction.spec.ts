@@ -28,6 +28,7 @@ const content = (): NfeContent => ({
       other: '0.00',
       tax: { origin: 0, csosn: '102', pisCst: '49', cofinsCst: '49' },
       ibsCbs: null,
+      calc: null,
     },
   ],
   totals: {

@@ -132,6 +132,10 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     },
     sequences: {
       reserveNext: jest.fn().mockResolvedValue({ series: '1', number: 7 }),
+      current: jest.fn(),
+      raiseTo: jest.fn(),
+      numberingCheckedAt: jest.fn(),
+      markNumberingChecked: jest.fn(),
     },
     companies: { findById: jest.fn() },
     profiles: { findEffective: jest.fn() },
@@ -442,7 +446,13 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
     },
-    sequences: { reserveNext: jest.fn() },
+    sequences: {
+      reserveNext: jest.fn(),
+      current: jest.fn(),
+      raiseTo: jest.fn(),
+      numberingCheckedAt: jest.fn(),
+      markNumberingChecked: jest.fn(),
+    },
     companies: { findById: jest.fn() },
     certificates: { decryptCredentials: jest.fn() },
     providers: { resolve: jest.fn(), isSimulated: jest.fn() },
@@ -1145,7 +1155,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
         simplesRate: totalRate ?? undefined,
         simplesIssRate: issRate ?? undefined,
       });
-      return new NfseWorkflowService(
+      const args = [
         fakes.invoices,
         fakes.sequences,
         fakes.companies,
@@ -1159,7 +1169,8 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
         fakes.fiscalSnapshots,
         new DpsBuilder(),
         fakes.config,
-      ) as unknown as {
+      ] as unknown as WorkflowArgs;
+      return new NfseWorkflowService(...args) as unknown as {
         payload: (i: Invoice) => Promise<IIssuePayload>;
       };
     };
