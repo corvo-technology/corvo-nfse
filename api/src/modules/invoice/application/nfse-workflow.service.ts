@@ -290,7 +290,7 @@ export class NfseWorkflowService {
     await this.breaker?.assertAvailable(invoice.environment);
     let payload: IIssuePayload;
     try {
-      payload = await this.payload(invoice);
+      payload = await this.payload(invoice, true);
     } catch (error: unknown) {
       if (!(error instanceof DpsBuildRejectionError)) throw error;
       recordDpsValidationFailure(error.error.code);
@@ -1178,7 +1178,31 @@ export class NfseWorkflowService {
     }
   }
 
-  private async payload(invoice: Invoice): Promise<IIssuePayload> {
+  /**
+   * `forIssue` marks a payload that will be signed and sent. Without the fiscal
+   * snapshot it is refused: the legacy payload drops the discount and skips the
+   * engine's validation and taxes. A lookup (`queryByDps`) only needs the ids.
+   */
+  private async payload(
+    invoice: Invoice,
+    forIssue = false,
+  ): Promise<IIssuePayload> {
+    const fiscalSnapshot = await this.fiscalSnapshots.findByInvoiceId(
+      invoice.id,
+      invoice.tenantId,
+    );
+    if (forIssue && fiscalSnapshot === null) {
+      throw new DpsBuildRejectionError(
+        fiscalError({
+          code: 'FISCAL_VALIDATION_FAILED',
+          message:
+            'The tax calculation did not finish for this invoice, so it cannot be issued. Issue it again',
+          category: 'VALIDATION',
+          step: 'NfseWorkflow',
+          details: { fields: ['fiscalSnapshot'] },
+        }),
+      );
+    }
     this.assertCompetenceNotAfterIssue(invoice);
     const company = await this.companies.findById(
       invoice.companyId,
@@ -1278,80 +1302,8 @@ export class NfseWorkflowService {
           }
         : {}),
     };
-    const fiscalSnapshot = await this.fiscalSnapshots.findByInvoiceId(
-      invoice.id,
-      invoice.tenantId,
-    );
-    // Flag off / engine did not run: byte-identical legacy payload, no DPS build.
-    if (fiscalSnapshot === null) {
-      // The legacy payload cannot carry a deduction: issuing it would silently
-      // tax the full amount, so a declared deduction is rejected instead.
-      if (snapshot.deduction !== undefined && snapshot.deduction > 0) {
-        throw new DpsBuildRejectionError(
-          fiscalError({
-            code: 'FISCAL_VALIDATION_FAILED',
-            message:
-              'A declared deduction cannot be issued without a fiscal calculation snapshot',
-            category: 'VALIDATION',
-            step: 'NfseWorkflow',
-            details: { fields: ['deduction'] },
-          }),
-        );
-      }
-      // The legacy payload only identifies a customer by CPF or CNPJ.
-      if (customer?.foreign) {
-        throw new DpsBuildRejectionError(
-          fiscalError({
-            code: 'FISCAL_VALIDATION_FAILED',
-            message:
-              'A customer abroad (customer.foreign) cannot be issued without a fiscal calculation snapshot',
-            category: 'VALIDATION',
-            step: 'NfseWorkflow',
-            details: { fields: ['customer.foreign'] },
-          }),
-        );
-      }
-      // A substitute must carry the `subst` group, which the legacy payload cannot.
-      if (invoice.substitutesInvoiceId) {
-        throw new DpsBuildRejectionError(
-          fiscalError({
-            code: 'FISCAL_VALIDATION_FAILED',
-            message:
-              'A substitute invoice cannot be issued without a fiscal calculation snapshot',
-            category: 'VALIDATION',
-            step: 'NfseWorkflow',
-            details: { fields: ['substitutesInvoiceId'] },
-          }),
-        );
-      }
-      // Same reasoning for the complementary info: never issue without what was asked.
-      const { purchaseOrder, notes, foreignTrade } = snapshot.serviceSnapshot;
-      if (foreignTrade !== undefined) {
-        throw new DpsBuildRejectionError(
-          fiscalError({
-            code: 'FISCAL_VALIDATION_FAILED',
-            message:
-              'Foreign trade data (service.foreignTrade) cannot be issued without a fiscal calculation snapshot',
-            category: 'VALIDATION',
-            step: 'NfseWorkflow',
-            details: { fields: ['service.foreignTrade'] },
-          }),
-        );
-      }
-      if (purchaseOrder !== undefined || notes !== undefined) {
-        throw new DpsBuildRejectionError(
-          fiscalError({
-            code: 'FISCAL_VALIDATION_FAILED',
-            message:
-              'purchaseOrder and notes cannot be issued without a fiscal calculation snapshot',
-            category: 'VALIDATION',
-            step: 'NfseWorkflow',
-            details: { fields: ['purchaseOrder', 'notes'] },
-          }),
-        );
-      }
-      return payload;
-    }
+    // Lookup only: an issue without a snapshot was refused above.
+    if (fiscalSnapshot === null) return payload;
     // The numbering was already reserved and persisted above, so a failure from
     // here on keeps the number associated with this invoice.
     const dpsNumber = invoice.dpsNumber;

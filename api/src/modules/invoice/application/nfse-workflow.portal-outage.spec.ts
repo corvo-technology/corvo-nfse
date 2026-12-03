@@ -2,6 +2,7 @@ import type { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { HttpStatusError, NetworkError, TimeoutError } from 'open-nfse';
 import { Invoice } from '../domain/invoice';
+import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
 import type { IFiscalSnapshotRepository } from '../domain/fiscal/fiscal-snapshot.repository';
 import { InvoiceWebhookPublisher } from './invoice-webhook.publisher';
@@ -113,14 +114,17 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     fakes.companies.findById.mockResolvedValue(company);
     fakes.sequences.reserveNext.mockResolvedValue({ series: '1', number: 7 });
     fakes.profiles.findEffective.mockResolvedValue({
-      taxRegime: 'MEI',
+      taxRegime: 'LUCRO_PRESUMIDO',
       specialTaxRegime: null,
     });
     fakes.certificates.decryptCredentials.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });
-    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
+    fakes.fiscalSnapshots.findByInvoiceId.mockImplementation(
+      (id: string, t: string) =>
+        Promise.resolve(fiscalSnapshotFor(id, t, company.id)),
+    );
     fakes.config.getOrThrow.mockReturnValue({ dpsLayout: 'rtc-v1.01' });
     fakes.webhooks.findByTenantIdAndEvent.mockResolvedValue([]);
     fakes.lifecycle.transition.mockResolvedValue(true);
@@ -154,7 +158,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
         customer: null,
         service: {
           description: 'Serviço',
-          code: '010101',
+          code: '010601',
           municipalityCode: '3550308',
         },
         amount: 100,

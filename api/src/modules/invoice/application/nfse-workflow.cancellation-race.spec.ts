@@ -3,6 +3,8 @@ import { VALID_CNPJ } from '@/shared/fiscal/fixtures';
 import { Invoice } from '../domain/invoice';
 import { cancellationReason } from '../domain/cancellation-reason';
 import { ConcurrentInvoiceTransitionError } from '../domain/errors';
+import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
+import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
 import { NfseWorkflowService } from './nfse-workflow.service';
 
 const tenantId = '11111111-1111-4111-8111-111111111111';
@@ -15,7 +17,7 @@ function queuedInvoice(): Invoice {
       customer: { taxId: VALID_CNPJ, name: 'Cliente' },
       service: {
         description: 'Serviço',
-        code: '010101',
+        code: '010601',
         municipalityCode: '3550308',
       },
       amount: 100,
@@ -54,13 +56,22 @@ function build(invoice: Invoice, transition: jest.Mock) {
     {} as any,
     {
       findEffective: jest.fn().mockResolvedValue({
-        taxRegime: 'SIMPLES_NACIONAL',
+        taxRegime: 'LUCRO_PRESUMIDO',
         specialTaxRegime: null,
       }),
     } as any,
-    { findByInvoiceId: jest.fn().mockResolvedValue(null) } as any,
-    {} as any,
-    { get: jest.fn(), getOrThrow: jest.fn() } as any,
+    {
+      findByInvoiceId: jest
+        .fn()
+        .mockImplementation((id: string, t: string) =>
+          Promise.resolve(fiscalSnapshotFor(id, t, 'company-1')),
+        ),
+    } as any,
+    new DpsBuilder(),
+    {
+      get: jest.fn(),
+      getOrThrow: jest.fn().mockReturnValue({ dpsLayout: 'rtc-v1.01' }),
+    } as any,
   );
   return { service, invoices, provider };
 }
