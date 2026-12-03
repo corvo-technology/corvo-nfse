@@ -22,7 +22,7 @@ From the repository root, run `node scripts/setup-env.mjs` to generate the env f
 
 `PLATFORM_ADMIN_EMAILS` (in `.env`, comma-separated, lowercase, no spaces) lists who can open `/app/admin`. Empty or missing means nobody is admin. The e-mail must be verified, and only a cookie session counts (API keys and MCP never are admin). The list is read at startup: restart the API after changing it. In self-hosted mode the credit grant does not exist.
 
-`AUTH_SIGNUP_MODE` (`closed`, `allowlist` or `open`; default `closed` when self-hosted) decides who can create a **new** account; `AUTH_SIGNUP_ALLOWLIST` lists the e-mails or `@domains` for `allowlist`. People who already have an account, e-mails in `PLATFORM_ADMIN_EMAILS` and e-mails with an open invitation always get in, so put your own e-mail in `PLATFORM_ADMIN_EMAILS` before the first login. Both are read at startup.
+`AUTH_SIGNUP_MODE` (`closed`, `allowlist` or `open`; default `closed` when self-hosted) decides who can create a **new** account; `AUTH_SIGNUP_ALLOWLIST` lists the e-mails or `@domains` for `allowlist`. People who already have an account, e-mails in `PLATFORM_ADMIN_EMAILS` and e-mails invited by a platform admin always get in (outside `open`, only a platform admin can invite someone who has no account yet; other admins can only add people who already have one), so put your own e-mail in `PLATFORM_ADMIN_EMAILS` before the first login. Both are read at startup.
 
 ## Data cleanup
 

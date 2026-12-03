@@ -88,6 +88,9 @@ function build(
   };
   const audit = new FakeAccountAudit();
   const sessions = { revokeMcpAccess: jest.fn().mockResolvedValue(undefined) };
+  const signupPolicy = {
+    assertMayInvite: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new InvitationService(
     invitations as never,
     authUsers as never,
@@ -96,9 +99,11 @@ function build(
     unitOfWork as never,
     audit,
     sessions as never,
+    signupPolicy as never,
   );
   return {
     service,
+    signupPolicy,
     invitations,
     authUsers,
     memberships,
@@ -173,6 +178,7 @@ describe('InvitationService audit', () => {
       { execute: (work: () => Promise<unknown>) => work() } as never,
       failingAccountAudit(),
       f.sessions as never,
+      f.signupPolicy as never,
     );
     await expect(
       failing.invite(TENANT, INVITER, {
@@ -508,5 +514,25 @@ describe('InvitationService', () => {
         NotFoundException,
       );
     });
+  });
+
+  it('does not invite when the signup policy refuses', async () => {
+    const f = build();
+    f.signupPolicy.assertMayInvite.mockRejectedValue(
+      new ForbiddenException({ code: 'SIGNUP_DISABLED' }),
+    );
+    await expect(
+      f.service.invite(TENANT, INVITER, {
+        email: 'new@x.com',
+        name: 'New',
+        role: 'developer',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'SIGNUP_DISABLED' } });
+    expect(f.signupPolicy.assertMayInvite).toHaveBeenCalledWith(
+      INVITER,
+      'new@x.com',
+    );
+    expect(f.invitations.save).not.toHaveBeenCalled();
+    expect(f.events.publishBestEffort).not.toHaveBeenCalled();
   });
 });

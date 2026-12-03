@@ -126,6 +126,8 @@ describePostgres('invitation links with strict RLS', () => {
       bus,
       new TypeOrmUnitOfWork(runtime, context),
       new FakeAccountAudit(),
+      undefined as never,
+      { assertMayInvite: async () => undefined } as never,
     );
   }, 180000);
 
