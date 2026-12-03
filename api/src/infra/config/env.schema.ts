@@ -607,7 +607,7 @@ export const envSchema = z
       .number()
       .int()
       .positive()
-      .default(86_400),
+      .default(3_600),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce
       .number()
       .int()

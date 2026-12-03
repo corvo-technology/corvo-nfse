@@ -33,7 +33,7 @@ describe('OtpChallengeService', () => {
         proofTtlSeconds: 300,
         maxAttempts: 5,
         maxFailuresPerTarget: 10,
-        failureWindowSeconds: 86400,
+        failureWindowSeconds: 3600,
         resendCooldownSeconds: 60,
         issueWindowSeconds: 900,
         maxIssuesPerChannelWindow: 3,
@@ -170,7 +170,7 @@ describe('OtpChallengeService', () => {
       expect.objectContaining({
         targetHash: challenge.targetHash,
         failureLimit: 10,
-        failureWindowSeconds: 86400,
+        failureWindowSeconds: 3600,
       }),
     );
   });
