@@ -153,6 +153,31 @@ describe('NfseCancellationService', () => {
     expect(ctx.certificates.decryptCredentials).not.toHaveBeenCalled();
   });
 
+  it('gives the invoice back as authorized with the error and notifies when attempts run out', async () => {
+    const invoice = cancelling();
+    const ctx = build(invoice, { status: 'cancelled' });
+    await ctx.service.handleExhausted(job(invoice), new Error('timeout'));
+    expect(invoice.status).toBe('authorized');
+    expect(invoice.toSnapshot().lastErrorCode).toBe(
+      'CANCELLATION_PROCESSING_FAILED',
+    );
+    expect(ctx.lifecycle.transition).toHaveBeenCalledTimes(1);
+    expect(ctx.webhooks.publish).toHaveBeenCalledWith(
+      invoice,
+      'nfse.invoice.cancellation_rejected',
+      expect.objectContaining({ errorCode: 'CANCELLATION_PROCESSING_FAILED' }),
+    );
+  });
+
+  it('ignores exhaustion for an invoice that is no longer cancelling', async () => {
+    const invoice = cancelling();
+    invoice.confirmCancellation();
+    const ctx = build(invoice, { status: 'cancelled' });
+    await ctx.service.handleExhausted(job(invoice), new Error('timeout'));
+    expect(ctx.lifecycle.transition).not.toHaveBeenCalled();
+    expect(ctx.webhooks.publish).not.toHaveBeenCalled();
+  });
+
   it('does nothing for an invoice that is no longer cancelling', async () => {
     const invoice = cancelling();
     invoice.confirmCancellation();

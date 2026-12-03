@@ -73,6 +73,36 @@ export class NfseCancellationService {
     });
   }
 
+  /**
+   * Every attempt failed (Sefin down, throttled or still pending). The note may well still be valid
+   * at the portal, so it goes back to `authorized` with the error, the same state a rejection
+   * leaves it in: the owner is told by webhook and can request the cancellation again.
+   */
+  async handleExhausted(data: FiscalJobData, error: Error): Promise<void> {
+    await runWithTenant(data.tenantId, async () => {
+      const invoice = await this.invoices.findByIdAndTenantId(
+        data.invoiceId,
+        data.tenantId,
+      );
+      if (!invoice || invoice.status !== 'cancelling') return;
+      const errorCode = 'CANCELLATION_PROCESSING_FAILED';
+      const errorMessage =
+        `A nota ainda pode estar válida no portal; tente cancelar de novo. Detalhe: ${error.message}`.slice(
+          0,
+          300,
+        );
+      await this.lifecycle.transition(
+        invoice,
+        invoice.rejectCancellation(errorCode, errorMessage),
+      );
+      await this.webhooks.publish(
+        invoice,
+        'nfse.invoice.cancellation_rejected',
+        { errorCode, errorMessage },
+      );
+    });
+  }
+
   private credentials(
     invoice: Invoice,
     companyId: string,
