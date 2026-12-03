@@ -1,3 +1,4 @@
+import { buildDpsId } from 'open-nfse';
 import type { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { HttpStatusError, NetworkError, TimeoutError } from 'open-nfse';
@@ -410,6 +411,35 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       expect(invoice.status).toBe('rejected');
       expect(invoice.toSnapshot().lastErrorCode).toBe(DISCARDED_ERROR_CODE);
       expect(provider.issue).not.toHaveBeenCalled();
+    });
+
+    it('looks up the DPS id that was sent even if the company municipality changed since', async () => {
+      const invoice = invoiceIn('manual_review');
+      const sentId = buildDpsId({
+        cLocEmi: '3550308',
+        tipoInsc: 'CNPJ',
+        inscricaoFederal: company.taxId,
+        serie: '1',
+        nDPS: '7',
+      });
+      invoice.setDpsId(sentId);
+      fakes.companies.findById.mockResolvedValue({
+        ...company,
+        municipalityCode: '3304557',
+      });
+      provider.queryByDps.mockResolvedValue({
+        status: 'authorized',
+        ...authorized,
+      });
+
+      await discard(invoice);
+
+      expect(provider.queryByDps).toHaveBeenCalledWith(
+        sentId,
+        expect.anything(),
+      );
+      expect(invoice.status).not.toBe('rejected');
+      expect(invoice.toSnapshot().dpsId).toBe(sentId);
     });
 
     it('authorizing from a discard clears the old error and uses the portal time', async () => {
