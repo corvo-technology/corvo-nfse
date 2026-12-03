@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copyInvoiceHref, invoiceToFormValues } from "@/lib/invoice-copy";
+import { emptyForeignTrade } from "@/lib/foreign-trade";
 import type { Invoice } from "@/lib/types";
 
 const invoice = {
@@ -16,7 +17,7 @@ describe("invoice copy", () => {
     expect(invoiceToFormValues(invoice, "2026-10-18")).toEqual({
       companyId: "company", externalId: "", customerTaxId: "11.222.333/0001-81", customerName: "Acme", customerEmail: "a@acme.com",
       city: "São Paulo", state: "SP", nationalAddress: null, serviceDescription: "Consulting", serviceCode: "010601", municipalityCode: "3550308",
-      competenceDate: "2026-10-18", amount: "1.234,50", deduction: "", purchaseOrder: "", notes: "", abroad: "", foreignTaxId: "", noTaxIdReason: "", country: "", postalCode: "", foreignCity: "", region: "", street: "", number: "", district: "", complement: "", sendEmail: true,
+      competenceDate: "2026-10-18", amount: "1.234,50", deduction: "", purchaseOrder: "", notes: "", abroad: "", foreignTaxId: "", noTaxIdReason: "", country: "", postalCode: "", foreignCity: "", region: "", street: "", number: "", district: "", complement: "", foreignTrade: emptyForeignTrade(), sendEmail: true,
     });
   });
   it("keeps every address field of the customer, not only city and state", () => {
@@ -32,6 +33,13 @@ describe("invoice copy", () => {
     const foreign = { taxId: "12-3456789", country: "US", postalCode: "94105", city: "San Francisco", region: "CA", street: "1 Market St", number: "100", district: "SoMa" };
     const values = invoiceToFormValues({ ...invoice, customerSnapshot: { name: "Acme Inc.", foreign } } as Invoice, "2026-10-18");
     expect(values).toMatchObject({ abroad: "yes", customerName: "Acme Inc.", customerTaxId: "", foreignTaxId: "12-3456789", noTaxIdReason: "", country: "US", postalCode: "94105", foreignCity: "San Francisco", region: "CA", street: "1 Market St", number: "100", district: "SoMa", complement: "" });
+  });
+  it("copies the foreign trade data and drops the derived Brazilian address of a customer abroad", () => {
+    const foreign = { taxId: "12-3456789", country: "US", postalCode: "94105", city: "San Francisco", region: "CA", street: "1 Market St", number: "100", district: "SoMa" };
+    const foreignTrade = { serviceMode: "1", relationship: "0", currency: "220", amountInCurrency: 1500.5, supportMechanismProvider: "01", supportMechanismTaker: "01", temporaryGoodsMovement: "1" };
+    const values = invoiceToFormValues({ ...invoice, customerSnapshot: { name: "Acme Inc.", foreign, address: { city: "San Francisco", state: "EX" } }, serviceSnapshot: { ...invoice.serviceSnapshot, foreignTrade } } as Invoice, "2026-10-18");
+    expect(values).toMatchObject({ abroad: "yes", city: "", state: "", nationalAddress: null });
+    expect(values.foreignTrade).toMatchObject({ serviceMode: "1", currency: "220", currencyOther: "", amountInCurrency: "1500.5", temporaryGoodsMovement: "1" });
   });
   it("copies the purchase order and the notes printed on the source invoice", () => {
     const source = { ...invoice, serviceSnapshot: { ...invoice.serviceSnapshot, purchaseOrder: "PO-4521", notes: "Parcela 2 de 3" } } as Invoice;

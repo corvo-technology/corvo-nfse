@@ -157,6 +157,37 @@ describe('McpServer', () => {
     });
   });
 
+  it('names the foreign trade fields the MCP way in tool errors', async () => {
+    const mcp = new McpServer();
+    mcp.registerTool({ name: 'boom', description: 'x', inputSchema: {} }, () =>
+      Promise.reject(
+        new Error(
+          'service.foreignTrade: Informe service.foreignTrade com: service.foreignTrade.serviceMode.',
+        ),
+      ),
+    );
+    const response = await mcp.handleRequest(
+      {
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: { name: 'boom' },
+      },
+      ctx,
+    );
+    expect(response).toMatchObject({
+      result: {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: 'foreign_trade: Informe foreign_trade com: foreign_trade.service_mode.',
+          },
+        ],
+      },
+    });
+  });
+
   it('passes McpToolResult content through, including images', async () => {
     const mcp = new McpServer();
     const content = [

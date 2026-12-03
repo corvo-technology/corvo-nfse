@@ -1,5 +1,6 @@
 import type { AuthContext } from '../auth/auth-context';
 import { TOOL_ANNOTATIONS } from './tool-annotations';
+import { toMcpFieldNames } from './tools/tool-input-errors';
 
 /** MCP tool annotations: hints for the client, never a security boundary. */
 export interface ToolAnnotations {
@@ -253,8 +254,9 @@ export class McpServer {
       };
     } catch (err) {
       // MCP reports tool failures as a normal result with isError so the agent can read and react to them.
-      const message =
-        err instanceof Error ? err.message : 'Tool execution failed';
+      const message = toMcpFieldNames(
+        err instanceof Error ? err.message : 'Tool execution failed',
+      );
       return {
         jsonrpc: '2.0',
         id,

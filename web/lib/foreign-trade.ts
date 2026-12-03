@@ -88,6 +88,23 @@ export const emptyForeignTrade = (): ForeignTradeForm => ({
   sendToMdic: "", resultCountry: "",
 });
 
+/** The saved `service.foreignTrade` as form values, so a copy of a note to a customer abroad keeps the comércio exterior data. */
+export function foreignTradeToForm(trade: ForeignTrade | undefined): ForeignTradeForm {
+  if (!trade) return emptyForeignTrade();
+  const known = CURRENCIES.some(([code]) => code === trade.currency);
+  return {
+    ...emptyForeignTrade(),
+    serviceMode: trade.serviceMode, relationship: trade.relationship,
+    currency: known ? trade.currency : OTHER_CURRENCY, currencyOther: known ? "" : trade.currency,
+    amountInCurrency: String(trade.amountInCurrency),
+    supportMechanismProvider: trade.supportMechanismProvider, supportMechanismTaker: trade.supportMechanismTaker,
+    temporaryGoodsMovement: trade.temporaryGoodsMovement,
+    importDeclarationNumber: trade.importDeclarationNumber ?? "", exportRegistrationNumber: trade.exportRegistrationNumber ?? "",
+    invoiceNumber: trade.invoiceNumber ?? "", exchangeContractNumber: trade.exchangeContractNumber ?? "",
+    sendToMdic: trade.sendToMdic ?? "", resultCountry: trade.resultCountry ?? "",
+  };
+}
+
 export const currencyCode = (f: Pick<ForeignTradeForm, "currency" | "currencyOther">) => (f.currency === OTHER_CURRENCY ? f.currencyOther.trim() : f.currency);
 
 /** Accepts "1500", "1500.5", "1.500,50". */

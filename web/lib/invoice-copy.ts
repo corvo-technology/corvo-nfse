@@ -1,3 +1,4 @@
+import { foreignTradeToForm } from "./foreign-trade";
 import { maskCurrency, maskTaxId } from "./masks";
 import type { Invoice } from "./types";
 
@@ -22,10 +23,11 @@ export function invoiceToFormValues(invoice: Invoice, today: string) {
     customerTaxId: customer?.taxId ? maskTaxId(customer.taxId) : "",
     customerName: customer?.name ?? "",
     customerEmail: customer?.email ?? "",
-    city: customer?.address?.city ?? "",
-    state: customer?.address?.state ?? "",
+    // A customer abroad has a derived address (state "EX") that is not a Brazilian one: it is not copied.
+    city: foreign ? "" : customer?.address?.city ?? "",
+    state: foreign ? "" : customer?.address?.state ?? "",
     // The rest of the Brazilian address (not editable in the form) travels with the copy, so the DPS keeps the tomador address.
-    nationalAddress: nationalAddressOf(customer?.address),
+    nationalAddress: foreign ? null : nationalAddressOf(customer?.address),
     serviceDescription: invoice.serviceSnapshot.description ?? "",
     serviceCode: invoice.serviceSnapshot.code ?? "",
     municipalityCode: invoice.serviceSnapshot.municipalityCode ?? "",
@@ -36,6 +38,7 @@ export function invoiceToFormValues(invoice: Invoice, today: string) {
     notes: invoice.serviceSnapshot.notes ?? "",
     // A customer abroad is copied as such, and the Brazilian fields stay empty.
     ...(foreign ? { abroad: "yes", foreignTaxId: foreign.taxId ?? "", noTaxIdReason: foreign.noTaxIdReason ?? "", country: foreign.country, postalCode: foreign.postalCode, foreignCity: foreign.city, region: foreign.region, street: foreign.street, number: foreign.number, district: foreign.district, complement: foreign.complement ?? "" } : { abroad: "", foreignTaxId: "", noTaxIdReason: "", country: "", postalCode: "", foreignCity: "", region: "", street: "", number: "", district: "", complement: "" }),
+    foreignTrade: foreignTradeToForm(foreign ? invoice.serviceSnapshot.foreignTrade : undefined),
     sendEmail: Boolean(customer?.email),
   };
 }

@@ -13,6 +13,7 @@ import {
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
+import type { Invoice } from '@/modules/invoice/domain/invoice';
 import type { IInvoiceRepository } from '@/modules/invoice/domain/invoice.repository';
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
 import { invalidInput } from './tool-input-errors';
@@ -76,6 +77,29 @@ const SAO_PAULO_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo',
 });
 
+type SavedCustomer = ReturnType<Invoice['toSnapshot']>['customerSnapshot'];
+
+/** The customer of the new request, rebuilt from the saved one. */
+function repeatedCustomer(customer: SavedCustomer) {
+  if (!customer) return undefined;
+  // A customer abroad: only its foreign address goes along. The saved Brazilian-looking
+  // address (city, state "EX") is derived, and the intake rejects it next to customer.foreign.
+  if (customer.foreign)
+    return {
+      name: customer.name,
+      email: customer.email,
+      foreign: customer.foreign,
+    };
+  return {
+    taxId: customer.taxId,
+    name: customer.name,
+    email: customer.email,
+    // The whole saved address goes along (CEP, street, number, district, cityCode...),
+    // not just city and state: the Sefin needs it when the ISS is withheld.
+    address: customer.address ? { ...customer.address } : undefined,
+  };
+}
+
 export function createNfseRepeatHandler(
   emitter: Pick<EmissionRouterService, 'emit'>,
   invoiceRepo: Pick<
@@ -123,17 +147,7 @@ export function createNfseRepeatHandler(
     const keepsAmount = params.amount === undefined;
     const dto = {
       companyId: snapshot.companyId,
-      customer: customer
-        ? {
-            taxId: customer.taxId,
-            name: customer.name,
-            email: customer.email,
-            foreign: customer.foreign,
-            // The whole saved address goes along (CEP, street, number, district, cityCode...),
-            // not just city and state: the Sefin needs it when the ISS is withheld.
-            address: customer.address ? { ...customer.address } : undefined,
-          }
-        : undefined,
+      customer: repeatedCustomer(customer),
       service: {
         code: service.code,
         municipalityCode: service.municipalityCode,
