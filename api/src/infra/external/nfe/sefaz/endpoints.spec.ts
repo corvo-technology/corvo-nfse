@@ -92,6 +92,32 @@ describe('ENDPOINTS', () => {
 });
 
 describe('ENDPOINTS_65', () => {
+  it.each([1, 2] as const)(
+    'routes all GO model 65 services to GO model 55 URLs in tpAmb %s',
+    (tpAmb) => {
+      const resolver = new TableAuthorityEndpointResolver();
+      for (const service of SERVICES) {
+        const target = {
+          uf: 'GO' as const,
+          tpAmb,
+          tpEmis: 1 as const,
+          service,
+        };
+        const nfce = resolver.resolve({ ...target, model: 65 });
+        expect(nfce).toEqual(resolver.resolve({ ...target, model: 55 }));
+        expect(nfce.authority).toBe('GO');
+        expect(new URL(nfce.url).hostname).toBe(
+          tpAmb === 2 ? 'homolog.sefaz.go.gov.br' : 'nfe.sefaz.go.gov.br',
+        );
+      }
+      expect(
+        ENDPOINTS_65.filter((e) => e.authority === 'GO' && e.tpAmb === tpAmb)
+          .map((e) => e.service)
+          .sort(),
+      ).toEqual([...SERVICES].sort());
+    },
+  );
+
   it('has the six services for SP in both environments, all model 65, on .gov.br hosts', () => {
     for (const tpAmb of [1, 2])
       expect(
