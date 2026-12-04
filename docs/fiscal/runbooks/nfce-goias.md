@@ -6,6 +6,10 @@ reaproveitadas das linhas modelo 55, com homologação e produção separadas. O
 
 ## Fontes
 
+- [SEFAZ-GO: preparar a empresa para NFC-e](https://goias.gov.br/economia/nfc-e-nota-fiscal-do-consumidor-eletronica/):
+  relaciona IE regular, e-CNPJ, DTe e credenciamento; informa que o credenciamento de NF-e também habilita NFC-e.
+  A página ainda lista CSC. O Corvo usa QR v3; confirmar a regra vigente de GO para esse leiaute no aceite,
+  sem presumir que a configuração de URLs dispensa requisitos do contribuinte.
 - [SEFAZ-GO: NFC-e em homologação](https://goias.gov.br/economia/nota-fiscal-de-consumidor-eletronica-nfc-e-disponivel-em-ambiente-de-homologacao/):
   confirma que os serviços são os mesmos do modelo 55 e exige contribuinte ICMS, certificado e credenciamento.
 - [SEFAZ-GO: URLs do QR Code](https://goias.gov.br/economia/sefaz-disponibiliza-consulta-da-nota-fiscal-eletronica-do-consumidor-por-qr-code/):
