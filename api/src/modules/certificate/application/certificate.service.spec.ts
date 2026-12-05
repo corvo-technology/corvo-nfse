@@ -110,6 +110,11 @@ describe('CertificateService', () => {
       validFrom: new Date(),
       validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
       p12Buffer: Buffer.from('fake-p12'),
+      holder: {
+        taxId: '12345678000190',
+        kind: 'cnpj' as const,
+        name: 'Test Company',
+      },
     };
 
     beforeEach(() => {
@@ -179,6 +184,11 @@ describe('CertificateService', () => {
         validUntil: new Date('2099-01-01'),
         p12Buffer: Buffer.from('x'),
         taxId: mockCompany.taxId,
+        holder: {
+          taxId: mockCompany.taxId,
+          kind: 'cnpj' as const,
+          name: 'SOMETHING',
+        },
       });
       mockParser.extractCNPJFromSubject.mockReturnValue('99999999000199');
       mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);

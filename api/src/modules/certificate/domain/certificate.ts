@@ -4,6 +4,13 @@ import { randomUUID } from 'crypto';
 
 export type CertificateStatus = 'active' | 'expired' | 'revoked';
 
+/** Who a certificate was issued to, read from the file itself. */
+export type CertificateHolder = {
+  taxId: string | null;
+  kind: 'cpf' | 'cnpj' | 'unknown';
+  name: string;
+};
+
 // ─── Props ──────────────────────────────────────────────────────────────────
 
 export interface CertificateProps {
@@ -50,6 +57,7 @@ export interface DecryptedCertificate {
 export interface ParsedP12 {
   /** CNPJ the certificate was issued to, when it can be read reliably; null for e-CPF or unknown layouts. */
   taxId?: string | null;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
