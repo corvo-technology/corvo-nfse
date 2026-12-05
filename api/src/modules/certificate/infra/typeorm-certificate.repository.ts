@@ -1,5 +1,5 @@
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -11,6 +11,7 @@ import {
   ICertificateRepository,
   type ExpiringCertificate,
 } from '../domain/certificate.repository';
+import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { CertificateMapper } from './certificate.mapper';
 import { CertificateOrmEntity } from './certificate.orm-entity';
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
@@ -20,8 +21,17 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
   private readonly mapper = new CertificateMapper();
   constructor(
     @InjectRepository(CertificateOrmEntity)
-    private readonly repo: Repository<CertificateOrmEntity>,
+    private readonly base: Repository<CertificateOrmEntity>,
+    @Optional() private readonly transactions?: TypeOrmTransactionContext,
   ) {}
+
+  /** Inside a unit of work the repository joins its transaction. */
+  private get repo(): Repository<CertificateOrmEntity> {
+    return (
+      this.transactions?.getManager()?.getRepository(CertificateOrmEntity) ??
+      this.base
+    );
+  }
   private scoped(tenantId: string, environment?: ExecutionEnvironment) {
     return runWithTenant(tenantId, () => {
       requireTenantId(tenantId);

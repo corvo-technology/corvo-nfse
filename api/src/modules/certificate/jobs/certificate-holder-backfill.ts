@@ -7,6 +7,8 @@ export type HolderBackfillResult = {
   scanned: number;
   changed: number;
   unreadable: number;
+  /** Rows the store could not write (no row matched): the holder was NOT changed. */
+  failed: number;
 };
 
 /** One stored certificate, as far as the backfill needs to see it. */
@@ -22,12 +24,12 @@ export type StoredCertificate = {
 export interface HolderBackfillStore {
   /** Live (not deleted) certificates after `afterId`, in id order, across every tenant. */
   listPage(afterId: string, limit: number): Promise<StoredCertificate[]>;
-  /** Writes only the holder columns of one certificate. */
+  /** Writes only the holder columns of one certificate. Resolves `false` when no row was written. */
   updateHolder(
     id: string,
     tenantId: string,
     holder: CertificateHolder,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 export interface HolderBackfillDeps {
@@ -57,6 +59,7 @@ export async function runHolderBackfill(
     scanned: 0,
     changed: 0,
     unreadable: 0,
+    failed: 0,
   };
   let afterId = '00000000-0000-0000-0000-000000000000';
   for (;;) {
@@ -92,17 +95,23 @@ export async function runHolderBackfill(
       }
       if (sameHolder(holder, stored.holder)) continue;
       result.changed++;
-      log(
-        `${opts.apply ? 'updated' : 'would update'} certificate=${stored.id} kind=${stored.holder.kind}->${holder.kind}`,
-      );
-      if (opts.apply)
-        await deps.store.updateHolder(stored.id, stored.tenantId, holder);
+      const change = `certificate=${stored.id} kind=${stored.holder.kind}->${holder.kind}`;
+      if (!opts.apply) {
+        log(`would update ${change}`);
+        continue;
+      }
+      if (await deps.store.updateHolder(stored.id, stored.tenantId, holder))
+        log(`updated ${change}`);
+      else {
+        result.failed++;
+        log(`failed (no row written) ${change}`);
+      }
     }
     if (page.length < PAGE_SIZE) break;
     afterId = page[page.length - 1].id;
   }
   log(
-    `${opts.apply ? 'applied' : 'dry run'}: scanned=${result.scanned} changed=${result.changed} unreadable=${result.unreadable}`,
+    `${opts.apply ? 'applied' : 'dry run'}: scanned=${result.scanned} changed=${result.changed} unreadable=${result.unreadable} failed=${result.failed}`,
   );
   return result;
 }

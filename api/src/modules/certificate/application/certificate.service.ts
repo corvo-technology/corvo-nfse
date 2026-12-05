@@ -14,6 +14,8 @@ import {
   CertificateTaxIdMismatchError,
 } from '../domain/errors';
 import { MunicipalityAgreementService } from '@/modules/company/application/municipality-agreement.service';
+import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
+import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
@@ -54,6 +56,7 @@ export class CertificateService {
     private readonly municipalityAgreements: MunicipalityAgreementService,
     private readonly audit: AccountAuditRecorder,
     private readonly eventBus: ApplicationEventBus,
+    private readonly unitOfWork: UnitOfWorkPort,
   ) {}
 
   async upload(
@@ -93,19 +96,7 @@ export class CertificateService {
       throw new CertificateTaxIdMismatchError(certCNPJ, company.taxId);
     }
 
-    // 5. Revoke existing active certificate if any
-    const existingActive = await this.certRepo.findActiveByCompanyId(
-      companyId,
-      tenantId,
-      environment,
-    );
-    if (existingActive) {
-      existingActive.markRevoked();
-      existingActive.markDeleted();
-      await this.certRepo.save(existingActive, tenantId, environment);
-    }
-
-    // 6. Encrypt P12
+    // 5. Encrypt P12
     const { encryptedBlob, encryptedDek, dekIv } = await this.encryptor.encrypt(
       Buffer.from(
         JSON.stringify({
@@ -116,7 +107,6 @@ export class CertificateService {
       ),
     );
 
-    // 7. Create and save certificate
     const certificate = Certificate.createFromP12(
       parsed,
       encryptedBlob,
@@ -133,7 +123,31 @@ export class CertificateService {
       certificate.environment !== company.environment
     )
       throw new CertificateNotFoundError(certificate.id);
-    await this.certRepo.save(certificate, tenantId, environment);
+
+    // 6. Revoke the old one, save the new one and repoint the company in ONE transaction: a
+    // failure in the middle must never leave the company with no certificate.
+    const existingActive = await runWithTenant(tenantId, () =>
+      this.unitOfWork.execute(async () => {
+        const previous = await this.certRepo.findActiveByCompanyId(
+          companyId,
+          tenantId,
+          environment,
+        );
+        if (previous) {
+          previous.markRevoked();
+          previous.markDeleted();
+          await this.certRepo.save(previous, tenantId, environment);
+        }
+        await this.certRepo.save(certificate, tenantId, environment);
+        await this.companyRepo.pointToCertificate(
+          companyId,
+          tenantId,
+          environment,
+          certificate.id,
+        );
+        return previous;
+      }),
+    );
 
     // Audit after the write; never carries the file or the password.
     await this.recordAudit({
@@ -155,7 +169,7 @@ export class CertificateService {
       environment,
     );
     if (companyForStatus) {
-      companyForStatus.pointToCertificate(certificate.id);
+      companyForStatus.pointToCertificate(certificate.id); // in memory; the row was written above
       companyForStatus.recomputeStatus(true); // just uploaded active cert
       await this.companyRepo.save(companyForStatus, tenantId);
     }
@@ -233,9 +247,19 @@ export class CertificateService {
       throw new CertificateNotFoundError(certificateId);
     }
 
-    cert.markRevoked();
-    cert.markDeleted();
-    await this.certRepo.save(cert, tenantId, environment);
+    await runWithTenant(tenantId, () =>
+      this.unitOfWork.execute(async () => {
+        cert.markRevoked();
+        cert.markDeleted();
+        await this.certRepo.save(cert, tenantId, environment);
+        await this.companyRepo.clearCertificate(
+          company.id,
+          tenantId,
+          environment,
+          cert.id,
+        );
+      }),
+    );
 
     // Recompute company status — cert no longer active
     if (company.certificateId === cert.id) company.pointToCertificate(null);
@@ -276,7 +300,7 @@ export class CertificateService {
           environment,
         )
       : null;
-    if (!cert || cert.status !== 'active') {
+    if (!cert || cert.status !== 'active' || cert.companyId !== company.id) {
       throw new ActiveCertificateMissingError();
     }
 

@@ -98,9 +98,7 @@ describe('CertificateResolver', () => {
 
   it('a revoked certificate counts as missing, as it did before the pointer', async () => {
     companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
-    certificates.findById.mockResolvedValue(
-      certificate({ status: 'revoked' }),
-    );
+    certificates.findById.mockResolvedValue(certificate({ status: 'revoked' }));
     await expect(resolve()).rejects.toBeInstanceOf(
       ActiveCertificateMissingError,
     );
@@ -108,9 +106,7 @@ describe('CertificateResolver', () => {
 
   it('a certificate already marked expired reports the expiry, not a missing certificate', async () => {
     companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
-    certificates.findById.mockResolvedValue(
-      certificate({ status: 'expired' }),
-    );
+    certificates.findById.mockResolvedValue(certificate({ status: 'expired' }));
     await expect(resolve()).rejects.toBeInstanceOf(CertificateExpiredError);
   });
 
@@ -120,6 +116,17 @@ describe('CertificateResolver', () => {
       certificate({ validUntil: new Date(Date.now() - 1000) }),
     );
     await expect(resolve()).rejects.toBeInstanceOf(CertificateExpiredError);
+    expect(encryptor.decrypt).not.toHaveBeenCalled();
+  });
+
+  it('never uses the certificate of another company of the same tenant and environment', async () => {
+    companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
+    certificates.findById.mockResolvedValue(
+      certificate({ companyId: 'company-2' }),
+    );
+    await expect(resolve()).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
     expect(encryptor.decrypt).not.toHaveBeenCalled();
   });
 

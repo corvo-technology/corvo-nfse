@@ -49,9 +49,11 @@ export class CertificateResolver {
         tenantId,
         environment,
       );
-      // A company only ever uses a live certificate of its own tenant and environment.
+      // A company only ever uses a live certificate of its own tenant and environment, and a
+      // company certificate must belong to this very company.
       if (
         !cert ||
+        (cert.purpose === 'company' && cert.companyId !== company.id) ||
         cert.tenantId !== tenantId ||
         cert.environment !== environment
       )

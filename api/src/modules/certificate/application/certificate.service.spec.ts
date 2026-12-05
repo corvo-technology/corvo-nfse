@@ -1,4 +1,5 @@
 import { DOMAIN_ERRORS } from '@/shared/http/api-error';
+import { ImmediateUnitOfWork } from '@/infra/transactions/unit-of-work.port';
 import { CertificateService } from './certificate.service';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { runWithAuditActor } from '@/modules/account-audit/application/audit-actor.context';
@@ -38,6 +39,8 @@ function createMockCompanyRepo() {
     findByTenantId: jest.fn(),
     saveWithLimit: jest.fn(),
     save: jest.fn(),
+    pointToCertificate: jest.fn(),
+    clearCertificate: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
     batchRecomputeStatus: jest.fn(),
@@ -70,7 +73,7 @@ describe('CertificateService', () => {
   let fakeAudit: FakeAccountAudit;
   let eventBus: { publishBestEffort: jest.Mock };
 
-  const tenantId = 'tenant-123';
+  const tenantId = '00000000-0000-4000-8000-000000000001';
   const companyId = 'company-456';
 
   const mockCompany = {
@@ -106,6 +109,7 @@ describe('CertificateService', () => {
       { refresh: jest.fn().mockResolvedValue(null) } as any,
       fakeAudit,
       eventBus as never,
+      new ImmediateUnitOfWork(),
     );
   });
 
@@ -157,6 +161,71 @@ describe('CertificateService', () => {
           environment: 'test',
         }),
       );
+    });
+
+    it('publishes the announcement only after the transaction commits', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.save.mockImplementation(async (c) => c);
+      let insideTransaction = false;
+      let publishedInside = false;
+      eventBus.publishBestEffort.mockImplementation(() => {
+        if (insideTransaction) publishedInside = true;
+      });
+      const transactional = new CertificateService(
+        mockRepo,
+        mockCompanyRepo,
+        mockEncryptor,
+        mockParser,
+        { refresh: jest.fn().mockResolvedValue(null) } as any,
+        fakeAudit,
+        eventBus as never,
+        {
+          execute: async <T>(work: () => Promise<T>) => {
+            insideTransaction = true;
+            try {
+              return await work();
+            } finally {
+              insideTransaction = false;
+            }
+          },
+        },
+      );
+
+      await transactional.upload(
+        companyId,
+        tenantId,
+        Buffer.from('p12'),
+        'pw',
+        'test',
+      );
+
+      expect(publishedInside).toBe(false);
+      expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+    });
+
+    it('publishes nothing when the transaction fails and rolls back', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.pointToCertificate.mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.upload(companyId, tenantId, Buffer.from('p12'), 'pw', 'test'),
+      ).rejects.toThrow('boom');
+
+      expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
     });
 
     it('parses P12 and uploads valid certificate', async () => {
@@ -477,6 +546,7 @@ describe('CertificateService', () => {
           { refresh: jest.fn().mockResolvedValue(null) } as any,
           failing,
           eventBus as never,
+          new ImmediateUnitOfWork(),
         );
         await expect(
           failingService.upload(
