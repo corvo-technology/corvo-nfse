@@ -45,9 +45,7 @@ const REFUSAL_WORDS = /procura|autoriza/i;
  * transient gateway failure must NEVER read as "no procuração", since that would reject the note
  * and refund the credit for a problem that will go away on its own.
  */
-export function isProxyAuthorizationRefusal(
-  input: ProxyRefusalInput,
-): boolean {
+export function isProxyAuthorizationRefusal(input: ProxyRefusalInput): boolean {
   if (input.certificateSource !== 'proxy') return false;
   const byCode = (input.errors ?? []).some(
     (e) =>
