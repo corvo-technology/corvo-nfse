@@ -66,12 +66,13 @@ export class TypeOrmHolderBackfillStore implements HolderBackfillStore {
 /** `yarn certificates:backfill-holder` is a dry run; add `--apply` to write. */
 async function main(): Promise<void> {
   // Loaded only here: it reads the database settings from the environment as soon as it is imported.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  /* eslint-disable @typescript-eslint/no-require-imports */
   const dataSource = (
     require('../../../infra/database/data-source') as {
       default: DataSource;
     }
   ).default;
+  /* eslint-enable @typescript-eslint/no-require-imports */
   await dataSource.initialize();
   try {
     await runHolderBackfill(
@@ -89,6 +90,7 @@ async function main(): Promise<void> {
 
 if (require.main === module) {
   main().catch((error: unknown) => {
+    // eslint-disable-next-line no-console
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
   });

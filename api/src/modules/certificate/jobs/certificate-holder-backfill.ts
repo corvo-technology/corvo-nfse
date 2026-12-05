@@ -51,6 +51,7 @@ export async function runHolderBackfill(
   opts: { apply: boolean },
   deps: HolderBackfillDeps,
 ): Promise<HolderBackfillResult> {
+  // eslint-disable-next-line no-console
   const log = deps.log ?? ((line: string) => console.log(line));
   const result: HolderBackfillResult = {
     scanned: 0,
