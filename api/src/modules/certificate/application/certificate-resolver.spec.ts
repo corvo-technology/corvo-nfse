@@ -96,16 +96,23 @@ describe('CertificateResolver', () => {
     );
   });
 
-  it.each(['revoked', 'expired'] as const)(
-    'a %s certificate counts as missing, as it did before the pointer',
-    async (status) => {
-      companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
-      certificates.findById.mockResolvedValue(certificate({ status }));
-      await expect(resolve()).rejects.toBeInstanceOf(
-        ActiveCertificateMissingError,
-      );
-    },
-  );
+  it('a revoked certificate counts as missing, as it did before the pointer', async () => {
+    companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
+    certificates.findById.mockResolvedValue(
+      certificate({ status: 'revoked' }),
+    );
+    await expect(resolve()).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
+  });
+
+  it('a certificate already marked expired reports the expiry, not a missing certificate', async () => {
+    companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
+    certificates.findById.mockResolvedValue(
+      certificate({ status: 'expired' }),
+    );
+    await expect(resolve()).rejects.toBeInstanceOf(CertificateExpiredError);
+  });
 
   it('fails with CertificateExpiredError when the active certificate is past its validity', async () => {
     companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));

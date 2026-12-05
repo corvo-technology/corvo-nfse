@@ -21,7 +21,11 @@ import {
 } from '../domain/dps-sequence';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { CompanyFiscalProfileService } from '@/modules/company/application/company-fiscal-profile.service';
-import { CertificateExpiredError } from '@/modules/certificate/domain/errors';
+import {
+  ACTIVE_CERTIFICATE_MISSING_MESSAGE,
+  ActiveCertificateMissingError,
+  CertificateExpiredError,
+} from '@/modules/certificate/domain/errors';
 import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
 import type {
@@ -174,6 +178,7 @@ function dpsIssuedAt(snapshot: {
 
 /** Stored on the invoice when the company's certificate expired before the note was sent. */
 export const CERTIFICATE_EXPIRED_CODE = 'CERTIFICATE_EXPIRED';
+const CERTIFICATE_NOT_FOUND_CODE = 'CERTIFICATE_NOT_FOUND';
 const CERTIFICATE_EXPIRED_MESSAGE =
   'O certificado digital da empresa venceu. Envie um novo certificado e emita a nota de novo.';
 
@@ -298,14 +303,26 @@ export class NfseWorkflowService {
     try {
       payload = await this.payload(invoice);
     } catch (error: unknown) {
-      // An expired certificate stays expired: retrying only delays the answer and hides the cause.
-      if (error instanceof CertificateExpiredError) {
-        await this.rejectBeforeProcessing(
-          invoice,
-          CERTIFICATE_EXPIRED_CODE,
-          CERTIFICATE_EXPIRED_MESSAGE,
-        );
-        return;
+      // An expired or missing certificate stays so: retrying only delays the answer and hides the cause.
+      // Only a note never sent (queued) is rejected here; a note that may already be at the portal
+      // keeps the retry and reconciliation path, so an authorized note is never hidden.
+      if (invoice.status === 'queued') {
+        if (error instanceof CertificateExpiredError) {
+          await this.rejectBeforeProcessing(
+            invoice,
+            CERTIFICATE_EXPIRED_CODE,
+            CERTIFICATE_EXPIRED_MESSAGE,
+          );
+          return;
+        }
+        if (error instanceof ActiveCertificateMissingError) {
+          await this.rejectBeforeProcessing(
+            invoice,
+            CERTIFICATE_NOT_FOUND_CODE,
+            ACTIVE_CERTIFICATE_MISSING_MESSAGE,
+          );
+          return;
+        }
       }
       if (!(error instanceof DpsBuildRejectionError)) throw error;
       recordDpsValidationFailure(error.error.code);

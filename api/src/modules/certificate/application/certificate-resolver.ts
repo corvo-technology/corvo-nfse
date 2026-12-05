@@ -52,11 +52,14 @@ export class CertificateResolver {
       // A company only ever uses a live certificate of its own tenant and environment.
       if (
         !cert ||
-        cert.status !== 'active' ||
         cert.tenantId !== tenantId ||
         cert.environment !== environment
       )
         throw new ActiveCertificateMissingError();
+      // Already marked expired (by the daily routine or a read): say so, instead of "missing".
+      if (cert.status === 'expired')
+        throw new CertificateExpiredError(cert.validUntil);
+      if (cert.status !== 'active') throw new ActiveCertificateMissingError();
       if (cert.validUntil < new Date())
         throw new CertificateExpiredError(cert.validUntil);
       const secret = await this.open(cert);

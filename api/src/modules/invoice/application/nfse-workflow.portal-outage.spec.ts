@@ -20,7 +20,10 @@ import {
   PORTAL_DPS_QUERY_REJECTED,
   reconciliationJobKey,
 } from './reconciliation-job';
-import { CertificateExpiredError } from '@/modules/certificate/domain/errors';
+import {
+  ActiveCertificateMissingError,
+  CertificateExpiredError,
+} from '@/modules/certificate/domain/errors';
 import { portalNfseXml } from '../domain/fiscal/__fixtures__/portal-nfse-xml';
 
 jest.mock('./fiscal/fiscal.metrics');
@@ -233,6 +236,49 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       invoice,
       expect.objectContaining({ toStatus: 'rejected' }),
     );
+  });
+
+  it('an expired certificate on a note already sent to the portal is not rejected: it keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      CertificateExpiredError,
+    );
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+  });
+
+  it('a missing active certificate rejects a queued note at once, with the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    expect(invoice.toSnapshot().lastErrorCode).toBe('CERTIFICATE_NOT_FOUND');
+    expect(invoice.toSnapshot().lastErrorMessage).toMatch(/certificado/);
+  });
+
+  it('a missing active certificate on a note already sent to the portal keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
+
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
   });
 
   describe('when the portal refuses the DPS lookup (HTTP 400)', () => {
