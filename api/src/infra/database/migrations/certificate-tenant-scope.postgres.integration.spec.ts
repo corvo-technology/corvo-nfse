@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '../typeorm.options';
 import { CertificateTenantScopeAndCompanyPointer1794500000000 } from './1794500000000-CertificateTenantScopeAndCompanyPointer';
@@ -26,6 +26,9 @@ type CertRow = {
 /** Old-shape rows in, migration up, new-shape rows out; and down puts the shape back. */
 describePostgres('certificate tenant scope migration', () => {
   let db: DataSource;
+  // A migration owner that is neither superuser nor BYPASSRLS: the tables are FORCE RLS for it too.
+  let owner: DataSource;
+  const ownerRole = `${schema}_owner`;
   const migration = new CertificateTenantScopeAndCompanyPointer1794500000000();
   const tenantId = randomUUID();
   const ids = {
@@ -149,7 +152,30 @@ describePostgres('certificate tenant scope migration', () => {
       'C=BR, CN=EMPRESA NOVA:55666777000145',
       'active',
     );
-    const up = db.createQueryRunner();
+    // Run the migration as a plain role that owns the two tables (FORCE RLS applies to owners).
+    const ownerPassword = randomBytes(16).toString('hex');
+    await db.query(
+      `CREATE ROLE "${ownerRole}" LOGIN PASSWORD '${ownerPassword}' NOSUPERUSER NOBYPASSRLS NOINHERIT`,
+    );
+    await db.query(`GRANT USAGE, CREATE ON SCHEMA "${schema}" TO "${ownerRole}"`);
+    await db.query(`GRANT REFERENCES ON "${schema}".tenants TO "${ownerRole}"`);
+    for (const table of ['nfse_certificates', 'nfse_companies'])
+      await db.query(
+        `ALTER TABLE "${schema}".${table} OWNER TO "${ownerRole}"`,
+      );
+    const ownerUrl = new URL(url);
+    ownerUrl.username = ownerRole;
+    ownerUrl.password = ownerPassword;
+    owner = new DataSource(
+      createTypeOrmOptions({
+        url: ownerUrl.toString(),
+        schema,
+        ssl: false,
+        logging: false,
+      }),
+    );
+    await owner.initialize();
+    const up = owner.createQueryRunner();
     try {
       await migration.up(up);
     } finally {
@@ -158,8 +184,10 @@ describePostgres('certificate tenant scope migration', () => {
   }, 180000);
 
   afterAll(async () => {
+    if (owner?.isInitialized) await owner.destroy();
     if (db?.isInitialized) {
       await db.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+      await db.query(`DROP ROLE IF EXISTS "${ownerRole}"`);
       await db.destroy();
     }
   });
@@ -248,7 +276,7 @@ describePostgres('certificate tenant scope migration', () => {
   });
 
   it('down drops the new columns and leaves the rest as it was; up again restores them', async () => {
-    const runner = db.createQueryRunner();
+    const runner = owner.createQueryRunner();
     try {
       await migration.down(runner);
       expect(await hasColumn('nfse_certificates', 'tenant_id')).toBe(false);

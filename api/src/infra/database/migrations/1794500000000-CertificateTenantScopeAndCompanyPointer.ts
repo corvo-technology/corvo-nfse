@@ -6,6 +6,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Purely additive: `company_id` and the one-active-per-company index stay, and every existing
  * certificate is `purpose = 'company'`, so nothing changes for anyone. The row policy is untouched.
  * The migration checks its own backfill and throws (rolling the transaction back) on a mismatch.
+ * Both tables are FORCE ROW LEVEL SECURITY, so the data steps run in system context; without it a
+ * role that lacks BYPASSRLS would update (and count) zero rows.
  */
 export class CertificateTenantScopeAndCompanyPointer1794500000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
@@ -30,6 +32,8 @@ export class CertificateTenantScopeAndCompanyPointer1794500000000 implements Mig
     await runner.query(
       `ALTER TABLE ${companies} ADD COLUMN IF NOT EXISTS certificate_id uuid`,
     );
+
+    await runner.query(`SELECT set_config('app.system_context', 'on', false)`);
 
     // Tenant and environment come from the owning company, history (revoked, deleted) included.
     await runner.query(`UPDATE ${certs} k SET tenant_id = c.tenant_id, environment = c.environment
@@ -62,6 +66,8 @@ export class CertificateTenantScopeAndCompanyPointer1794500000000 implements Mig
       throw new Error(
         `certificate backfill mismatch: ${expected} companies with an active certificate, ${pointed} pointing to one`,
       );
+
+    await runner.query(`SELECT set_config('app.system_context', 'off', false)`);
 
     await runner.query(
       `ALTER TABLE ${certs} ADD CONSTRAINT ck_nfse_certificates_environment CHECK ("environment" IN ('test', 'live'))`,
