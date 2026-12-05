@@ -7,7 +7,6 @@ import {
 import { CompanyOrmEntity } from '@/modules/company/infra/company.orm-entity';
 import { TypeOrmCompanyRepository } from '@/modules/company/infra/typeorm-company.repository';
 import type { MunicipalityAgreementService } from '@/modules/company/application/municipality-agreement.service';
-import type { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { CertificateOrmEntity } from '../infra/certificate.orm-entity';
 import { TypeOrmCertificateRepository } from '../infra/typeorm-certificate.repository';
 import type { CertificateEncryptor } from '../infra/aes-encryptor';
@@ -101,7 +100,7 @@ describePostgres('certificate upload with real transactions', () => {
       {
         refresh: () => Promise.resolve(null),
       } as unknown as MunicipalityAgreementService,
-      { record: () => Promise.resolve() } as AccountAuditRecorder,
+      { record: () => Promise.resolve() },
       h.unitOfWork,
     );
     // The fixture company has this tax id.
