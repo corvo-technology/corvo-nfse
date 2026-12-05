@@ -34,6 +34,23 @@ export abstract class ICompanyRepository {
     tenantId: string,
   ): Promise<void>;
   abstract save(company: Company, tenantId: string): Promise<Company>;
+  /**
+   * The pointer to the certificate the company issues with. `save` never writes it (a company
+   * loaded earlier would put an old value back); these two are the only writers after creation.
+   */
+  abstract pointToCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<void>;
+  /** Clears the pointer only if it still points to `certificateId`. */
+  abstract clearCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<void>;
   abstract existsWithTaxId(
     taxId: string,
     tenantId: string,

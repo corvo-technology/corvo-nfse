@@ -22,6 +22,8 @@ function createMockRepo() {
     save: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
+    pointToCertificate: jest.fn(),
+    clearCertificate: jest.fn(),
     batchRecomputeStatus: jest.fn(),
     findMunicipalityAgreement: jest.fn(),
     saveMunicipalityAgreement: jest.fn(),

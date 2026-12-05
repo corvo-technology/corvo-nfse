@@ -10,11 +10,12 @@ import { queryCursorPage } from '@/shared/http/keyset-pagination';
 import { UnprocessableEntityException } from '@nestjs/common';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull } from 'typeorm';
 import { ICompanyRepository } from '../domain/company.repository';
 import { Company } from '../domain/company';
+import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { CompanyMapper } from './company.mapper';
 import { CompanyOrmEntity } from './company.orm-entity';
 import type {
@@ -49,8 +50,17 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
 
   constructor(
     @InjectRepository(CompanyOrmEntity)
-    private readonly repo: Repository<CompanyOrmEntity>,
+    private readonly base: Repository<CompanyOrmEntity>,
+    @Optional() private readonly transactions?: TypeOrmTransactionContext,
   ) {}
+
+  /** Inside a unit of work the repository joins its transaction. */
+  private get repo(): Repository<CompanyOrmEntity> {
+    return (
+      this.transactions?.getManager()?.getRepository(CompanyOrmEntity) ??
+      this.base
+    );
+  }
 
   async findByIdAndTenantId(
     id: string,
@@ -139,8 +149,41 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
         this.mapper.toPersistence(company) as CompanyOrmEntity,
         tenantId,
         ['environment'],
+        // The pointer is written only by pointToCertificate/clearCertificate: a company loaded
+        // before an upload must not put the old certificate back when it is saved.
+        ['certificateId'],
       );
       return company;
+    });
+  }
+
+  async pointToCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<void> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      await this.repo.update(
+        { id: companyId, tenantId, environment },
+        { certificateId },
+      );
+    });
+  }
+
+  async clearCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<void> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      await this.repo.update(
+        { id: companyId, tenantId, environment, certificateId },
+        { certificateId: null },
+      );
     });
   }
 
