@@ -44,6 +44,8 @@ export interface CompanyProps {
   simplesIssRate?: string;
   /** Date the CNPJ opened (YYYY-MM-DD). The MEI limit of that year is proportional to the months open. */
   openingDate?: string;
+  /** The certificate this company issues with; null when it has none. */
+  certificateId: string | null;
   fiscalSchemaVersion: string;
   environment: CompanyEnvironment;
   status: CompanyStatus;
@@ -156,6 +158,7 @@ export class Company {
       simplesRate: input.simplesRate?.trim(),
       simplesIssRate: input.simplesIssRate?.trim(),
       openingDate: input.openingDate?.trim() || undefined,
+      certificateId: null,
       fiscalSchemaVersion: 'v2_02',
       environment: input.environment ?? 'test',
       status: 'pending_setup',
@@ -249,6 +252,10 @@ export class Company {
     return this.props.openingDate;
   }
 
+  get certificateId(): string | null {
+    return this.props.certificateId;
+  }
+
   get fiscalSchemaVersion(): string {
     return this.props.fiscalSchemaVersion;
   }
@@ -294,6 +301,12 @@ export class Company {
   /** @deprecated use getSetupGaps() */
   getMissingForReady(): string[] {
     return this.getSetupGaps();
+  }
+
+  /** Points the company to the certificate it issues with, or to none. */
+  pointToCertificate(certificateId: string | null): void {
+    this.props.certificateId = certificateId;
+    this.props.updatedAt = new Date();
   }
 
   recomputeStatus(hasActiveCertificate: boolean): void {

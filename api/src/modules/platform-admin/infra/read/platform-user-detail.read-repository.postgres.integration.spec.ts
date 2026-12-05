@@ -78,7 +78,7 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
       [company, owner],
     );
     await admin.query(
-      `INSERT INTO ${table('nfse_certificates')} (company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,'1','i','s','f',now()-interval '1 day','2030-01-01T00:00:00Z','active','\\xdeadbeef','\\xdeadbeef','\\xdeadbeef')`,
+      `INSERT INTO ${table('nfse_certificates')} (company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$1),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$1),'unknown','1','i','s','f',now()-interval '1 day','2030-01-01T00:00:00Z','active','\\xdeadbeef','\\xdeadbeef','\\xdeadbeef')`,
       [company],
     );
     // A company with no certificate.

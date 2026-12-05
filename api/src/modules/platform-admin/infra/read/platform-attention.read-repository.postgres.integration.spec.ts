@@ -85,8 +85,8 @@ describePostgres('PlatformAttentionReadRepository (PostgreSQL)', () => {
     status = 'active',
   ) {
     await admin.query(
-      `INSERT INTO ${table('nfse_certificates')} (company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
-       VALUES ($1,'s','i','sub',$2,$3,$4,$5,'\\x00','\\x00','\\x00')`,
+      `INSERT INTO ${table('nfse_certificates')} (company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
+       VALUES ($1,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$1),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$1),'unknown','s','i','sub',$2,$3,$4,$5,'\\x00','\\x00','\\x00')`,
       [companyId, randomUUID(), ago(365 * DAY), validUntil, status],
     );
   }

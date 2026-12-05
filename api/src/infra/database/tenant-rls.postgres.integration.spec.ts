@@ -155,7 +155,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         [invoice],
       );
       await admin.query(
-        `INSERT INTO ${table('nfse_certificates')} (id,company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,'serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
+        `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$2),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$2),'unknown','serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
         [certificate, company, Buffer.from('fixture')],
       );
       await admin.query(

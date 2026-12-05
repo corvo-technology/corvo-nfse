@@ -1,8 +1,12 @@
 import { randomUUID } from 'crypto';
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 
 // ─── Value types ────────────────────────────────────────────────────────────
 
 export type CertificateStatus = 'active' | 'expired' | 'revoked';
+
+/** 'company': uploaded for one company. 'proxy': an office certificate shared by many companies. */
+export type CertificatePurpose = 'company' | 'proxy';
 
 /** Who a certificate was issued to, read from the file itself. */
 export type CertificateHolder = {
@@ -16,6 +20,10 @@ export type CertificateHolder = {
 export interface CertificateProps {
   id: string;
   companyId: string;
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  purpose: CertificatePurpose;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
@@ -76,10 +84,17 @@ export class Certificate {
     encryptedDek: Buffer,
     dekIv: Buffer,
     companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    purpose: CertificatePurpose = 'company',
   ): Certificate {
     return new Certificate({
       id: randomUUID(),
       companyId,
+      tenantId,
+      environment,
+      purpose,
+      holder: parsedP12.holder,
       serialNumber: parsedP12.serialNumber,
       issuer: parsedP12.issuer,
       subject: parsedP12.subject,
@@ -104,6 +119,22 @@ export class Certificate {
 
   get companyId(): string {
     return this.props.companyId;
+  }
+
+  get tenantId(): string {
+    return this.props.tenantId;
+  }
+
+  get environment(): ExecutionEnvironment {
+    return this.props.environment;
+  }
+
+  get purpose(): CertificatePurpose {
+    return this.props.purpose;
+  }
+
+  get holder(): CertificateHolder {
+    return this.props.holder;
   }
 
   get serialNumber(): string {

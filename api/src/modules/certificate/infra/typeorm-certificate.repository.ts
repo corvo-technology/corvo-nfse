@@ -124,6 +124,14 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
   ): Promise<Certificate> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
+      if (
+        certificate.tenantId !== tenantId ||
+        certificate.environment !== environment
+      )
+        throw new NotFoundException({
+          code: 'RESOURCE_NOT_FOUND',
+          message: 'Resource not found',
+        });
       const company = await this.repo.manager
         .getRepository(CompanyOrmEntity)
         .findOneBy({ id: certificate.companyId, tenantId, environment });
@@ -133,7 +141,14 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
           message: 'Resource not found',
         });
       const row = this.mapper.toPersistence(certificate);
-      const { id, companyId, createdAt: _createdAt, ...mutable } = row;
+      const {
+        id,
+        companyId,
+        tenantId: _tenantId,
+        environment: _environment,
+        createdAt: _createdAt,
+        ...mutable
+      } = row;
       const parent = this.repo.manager
         .getRepository(CompanyOrmEntity)
         .createQueryBuilder('company')

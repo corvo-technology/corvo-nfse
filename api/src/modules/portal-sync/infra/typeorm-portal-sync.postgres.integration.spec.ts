@@ -144,8 +144,8 @@ describePostgres('portal sync repository with restricted role', () => {
   it('lists only companies with an active certificate that has not expired', async () => {
     expect(await repository.listTargets(tenantA)).toEqual([]);
     await admin.query(
-      `INSERT INTO "${schema}".nfse_certificates (company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
-       VALUES ($1,'1','i','s','f',now() - interval '1 day',now() + interval '30 days','active','\\x00','\\x00','\\x00')`,
+      `INSERT INTO "${schema}".nfse_certificates (company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
+       VALUES ($1,(SELECT tenant_id FROM "${schema}".nfse_companies WHERE id=$1),(SELECT environment FROM "${schema}".nfse_companies WHERE id=$1),'unknown','1','i','s','f',now() - interval '1 day',now() + interval '30 days','active','\\x00','\\x00','\\x00')`,
       [companyA],
     );
     expect(await repository.listTargets(tenantA)).toEqual([

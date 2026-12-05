@@ -119,7 +119,16 @@ export class CertificateService {
       encryptedDek,
       dekIv,
       companyId,
+      tenantId,
+      environment,
+      'company',
     );
+    // A company only ever points to a certificate of its own tenant and environment.
+    if (
+      certificate.tenantId !== company.tenantId ||
+      certificate.environment !== company.environment
+    )
+      throw new CertificateNotFoundError(certificate.id);
     await this.certRepo.save(certificate, tenantId, environment);
 
     // Audit after the write; never carries the file or the password.
@@ -142,6 +151,7 @@ export class CertificateService {
       environment,
     );
     if (companyForStatus) {
+      companyForStatus.pointToCertificate(certificate.id);
       companyForStatus.recomputeStatus(true); // just uploaded active cert
       await this.companyRepo.save(companyForStatus, tenantId);
     }
@@ -219,6 +229,7 @@ export class CertificateService {
     await this.certRepo.save(cert, tenantId, environment);
 
     // Recompute company status — cert no longer active
+    if (company.certificateId === cert.id) company.pointToCertificate(null);
     company.recomputeStatus(false);
     await this.companyRepo.save(company, tenantId);
 

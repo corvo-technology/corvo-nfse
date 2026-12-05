@@ -397,6 +397,25 @@ describe('Company', () => {
     });
   });
 
+  describe('pointToCertificate', () => {
+    it('starts without a certificate, points to one and clears it', () => {
+      const company = Company.create(
+        {
+          legalName: 'Empresa Teste',
+          taxId: VALID_CNPJ,
+          taxRegime: 'Simples Nacional',
+        },
+        'tenant-1',
+      );
+      expect(company.certificateId).toBeNull();
+      company.pointToCertificate('cert-1');
+      expect(company.certificateId).toBe('cert-1');
+      expect(company.toSnapshot().certificateId).toBe('cert-1');
+      company.pointToCertificate(null);
+      expect(company.certificateId).toBeNull();
+    });
+  });
+
   describe('reconstitute', () => {
     it('reconstitutes from props without validation', () => {
       const props = {
@@ -405,6 +424,7 @@ describe('Company', () => {
         legalName: 'Reconstituted Company',
         taxId: '22334455000182',
         municipalityCode: '3550308',
+        certificateId: null,
         environment: 'live' as const,
         status: 'ready' as const,
         fiscalSchemaVersion: 'v2_02',
