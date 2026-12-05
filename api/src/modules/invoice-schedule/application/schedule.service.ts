@@ -397,7 +397,7 @@ export class ScheduleService {
   /**
    * A valid certificate was just saved for the company: puts back to work the schedules that paused
    * themselves (third failure in a row) because of the certificate. Those paused by hand, or by
-   * another cause, stay paused. The cause is the error of the last attempt in the run log.
+   * another cause, and one-time schedules, stay paused. The cause is the error of the last attempt in the run log.
    * Returns how many were resumed; one that cannot be resumed never stops the others.
    */
   async resumeAfterCertificate(
@@ -414,6 +414,8 @@ export class ScheduleService {
     let resumed = 0;
     for (const paused of items) {
       if (paused.props.pauseReason !== 'failures') continue;
+      // A one-time schedule paused for months would issue its note today, by surprise: the customer resumes it.
+      if (paused.props.kind === 'once') continue;
       try {
         const { items: last } = await this.repo.listRuns(
           paused.props.id,

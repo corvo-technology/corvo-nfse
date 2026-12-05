@@ -738,6 +738,7 @@ describe('ScheduleService.resumeAfterCertificate', () => {
       companyId?: string;
       reason: 'failures' | 'customer';
       errors?: string[];
+      kind?: 'once' | 'recurring';
     },
   ): Promise<InvoiceSchedule> {
     const schedule = InvoiceSchedule.create(
@@ -745,8 +746,8 @@ describe('ScheduleService.resumeAfterCertificate', () => {
         tenantId: TENANT,
         environment: 'live',
         companyId: options.companyId ?? COMPANY,
-        kind: 'recurring',
-        frequency: 'WEEKLY',
+        kind: options.kind ?? 'recurring',
+        frequency: options.kind === 'once' ? null : 'WEEKLY',
         firstOn: '2026-11-09',
         endsOn: null,
         invoiceInput: { amount: 100 },
@@ -827,6 +828,28 @@ describe('ScheduleService.resumeAfterCertificate', () => {
     expect(resumed).toBe(0);
     for (const schedule of [byHand, byCredit, lastWasCredit, otherCompany])
       expect(repo.rows.get(schedule.props.id)?.props.status).toBe('paused');
+  });
+
+  it('a one-time schedule stays paused: resuming it would issue an old note today, so the customer does it by hand', async () => {
+    const { service, repo } = build();
+    const once = await pausedWith(repo, {
+      kind: 'once',
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const recurring = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const resumed = await service.resumeAfterCertificate(
+      COMPANY,
+      TENANT,
+      'live',
+      NOW,
+    );
+    expect(resumed).toBe(1);
+    expect(repo.rows.get(once.props.id)?.props.status).toBe('paused');
+    expect(repo.rows.get(recurring.props.id)?.props.status).toBe('active');
   });
 
   it('one schedule that cannot be resumed does not stop the others', async () => {
