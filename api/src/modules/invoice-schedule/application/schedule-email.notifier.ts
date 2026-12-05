@@ -33,6 +33,27 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
   ): Promise<void> {
     const to = await this.recipients.emailsFor(tenantId);
     if (to.length === 0) return this.noRecipients(tenantId);
+    // A certificate problem is fixed on the company's page, anything else on billing: two e-mails.
+    const certificate = items.filter((item) => isCertificateCode(item.code));
+    const others = items.filter((item) => !isCertificateCode(item.code));
+    if (others.length > 0) await this.sendRetry(to, others);
+    if (certificate.length > 0) {
+      const companies = new Set(
+        certificate.map((item) => item.schedule.props.companyId),
+      );
+      await this.sendRetry(
+        to,
+        certificate,
+        companies.size === 1 ? [...companies][0] : null,
+      );
+    }
+  }
+
+  private async sendRetry(
+    to: string[],
+    items: FailedScheduleItem[],
+    certificateCompanyId?: string | null,
+  ): Promise<void> {
     const lines = await Promise.all(items.map((item) => this.describe(item)));
     const reason = [...new Set(items.map(reasonText))].join('; ');
     for (const address of to)
@@ -41,6 +62,7 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
         count: items.length,
         schedules: lines.join('; '),
         reason,
+        ...(certificateCompanyId !== undefined ? { certificateCompanyId } : {}),
       });
   }
 
@@ -56,6 +78,9 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
         companyName,
         amount: amount ?? '',
         reason: reasonText(item),
+        ...(isCertificateCode(item.code)
+          ? { certificateCompanyId: item.schedule.props.companyId }
+          : {}),
       });
   }
 
@@ -86,12 +111,23 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
   }
 }
 
+/** The refusal came from the company's digital certificate (expired, missing, invalid, wrong CNPJ). */
+export function isCertificateCode(code: string): boolean {
+  return /CERTIFICATE/i.test(code);
+}
+
 /**
  * Billing refusals get a plain explanation. The batch reports them as `monthly_limit_exceeded`,
  * `daily_limit_exceeded` and `plan_blocked` (with or without the ERROR_ prefix); the HTTP path as
  * ERROR_QUOTA_EXCEEDED. Anything else carries the refusal message.
  */
 function reasonText(item: FailedScheduleItem): string {
+  if (/CERTIFICATE_EXPIRED/i.test(item.code))
+    return 'o certificado digital venceu. Envie um novo certificado para voltar a emitir';
+  if (/CERTIFICATE_NOT_FOUND/i.test(item.code))
+    return 'a empresa está sem certificado digital ativo. Envie o certificado para voltar a emitir';
+  if (/CERTIFICATE/i.test(item.code))
+    return 'o certificado digital não é válido para esta empresa. Envie um novo certificado';
   if (/PLAN_BLOCKED/i.test(item.code))
     return 'o plano está bloqueado (assinatura pendente ou carência vencida)';
   if (/DAILY_LIMIT/i.test(item.code))

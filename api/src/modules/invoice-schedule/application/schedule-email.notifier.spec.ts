@@ -174,3 +174,66 @@ describe('ScheduleEmailNotifier.paused', () => {
     expect(email.enqueueSchedulePaused).not.toHaveBeenCalled();
   });
 });
+
+describe('ScheduleEmailNotifier: certificate failures point to the certificate', () => {
+  it.each([
+    ['ERROR_CERTIFICATE_EXPIRED', /certificado digital venceu/],
+    ['ERROR_CERTIFICATE_NOT_FOUND', /sem certificado digital/],
+    ['ERROR_CERTIFICATE_INVALID', /certificado digital não é válido/],
+  ])(
+    'retry notice for %s sends the customer to the company certificate',
+    async (code, expected) => {
+      const { notifier, email } = build(['a@example.com']);
+      await notifier.retryNotice(TENANT, [
+        item(schedule({ companyId: 'c1' }), code, 'Certificate has expired'),
+      ]);
+      const [sent] = email.enqueueScheduleRetry.mock.calls[0] as [
+        { reason: string; certificateCompanyId?: string },
+      ];
+      expect(sent.certificateCompanyId).toBe('c1');
+      expect(sent.reason).toMatch(expected);
+      expect(sent.reason).not.toMatch(/Certificate has expired/);
+    },
+  );
+
+  it('keeps billing causes on the billing link and sends certificate causes in their own e-mail', async () => {
+    const { notifier, email } = build(['a@example.com']);
+    await notifier.retryNotice(TENANT, [
+      item(schedule({ companyId: 'c1' }), 'ERROR_QUOTA_EXCEEDED'),
+      item(schedule({ companyId: 'c2' }), 'ERROR_CERTIFICATE_EXPIRED', 'x'),
+    ]);
+    expect(email.enqueueScheduleRetry).toHaveBeenCalledTimes(2);
+    const calls = email.enqueueScheduleRetry.mock.calls.map(
+      ([arg]) => arg as { certificateCompanyId?: string; count: number },
+    );
+    expect(calls.find((c) => c.certificateCompanyId === undefined)?.count).toBe(
+      1,
+    );
+    expect(calls.find((c) => c.certificateCompanyId === 'c2')?.count).toBe(1);
+  });
+
+  it('several companies with certificate problems go to the companies list', async () => {
+    const { notifier, email } = build(['a@example.com']);
+    await notifier.retryNotice(TENANT, [
+      item(schedule({ companyId: 'c1' }), 'ERROR_CERTIFICATE_EXPIRED', 'x'),
+      item(schedule({ companyId: 'c2' }), 'ERROR_CERTIFICATE_EXPIRED', 'x'),
+    ]);
+    const [sent] = email.enqueueScheduleRetry.mock.calls[0] as [
+      { certificateCompanyId?: string | null; count: number },
+    ];
+    expect(sent.count).toBe(2);
+    expect(sent.certificateCompanyId).toBeNull();
+  });
+
+  it('the pause notice also points to the certificate', async () => {
+    const { notifier, email } = build(['a@example.com']);
+    await notifier.paused(
+      item(schedule({ companyId: 'c1' }), 'ERROR_CERTIFICATE_EXPIRED', 'x'),
+    );
+    const [sent] = email.enqueueSchedulePaused.mock.calls[0] as [
+      { certificateCompanyId?: string; reason: string },
+    ];
+    expect(sent.certificateCompanyId).toBe('c1');
+    expect(sent.reason).toMatch(/certificado digital venceu/);
+  });
+});

@@ -46,6 +46,11 @@ export type EnqueueScheduleRetryInput = {
   /** Plain-text summary: "Acme Ltda (R$ 150,00); Beta ME (R$ 90,00)". */
   schedules: string;
   reason: string;
+  /**
+   * Set when the cause is the certificate: the button leads to that company's page, or to the
+   * list of companies when `null` (several companies).
+   */
+  certificateCompanyId?: string | null;
 };
 
 export type EnqueueSchedulePausedInput = {
@@ -53,6 +58,8 @@ export type EnqueueSchedulePausedInput = {
   companyName: string;
   amount: string;
   reason: string;
+  /** Set when the cause is the certificate: the button leads to that company's page. */
+  certificateCompanyId?: string | null;
 };
 
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
@@ -63,6 +70,8 @@ function appPage(appUrl: string, path: string): string {
 }
 const billingUrl = (appUrl: string) => appPage(appUrl, 'billing');
 const schedulesUrl = (appUrl: string) => appPage(appUrl, 'schedules');
+const certificateUrl = (appUrl: string, companyId: string | null) =>
+  appPage(appUrl, companyId ? `companies/${companyId}` : 'companies');
 
 @Injectable()
 export class EmailService {
@@ -162,6 +171,10 @@ export class EmailService {
         reason: input.reason,
         billingUrl: billingUrl(appUrl),
         schedulesUrl: schedulesUrl(appUrl),
+        certificateUrl:
+          input.certificateCompanyId === undefined
+            ? undefined
+            : certificateUrl(appUrl, input.certificateCompanyId),
       }),
       kind: 'schedule-retry',
     };
@@ -192,6 +205,10 @@ export class EmailService {
         amount: input.amount,
         reason: input.reason,
         schedulesUrl: schedulesUrl(appUrl),
+        certificateUrl:
+          input.certificateCompanyId === undefined
+            ? undefined
+            : certificateUrl(appUrl, input.certificateCompanyId),
       }),
       kind: 'schedule-paused',
     };

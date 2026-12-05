@@ -202,6 +202,29 @@ describe('email templates', () => {
     ).toBe('Uma nota recorrente foi pausada');
   });
 
+  it('sends a certificate failure to the certificate, not to billing', () => {
+    const retry = scheduleRetryEmail({
+      count: 1,
+      schedules: 'Mensal',
+      reason: 'o certificado digital venceu',
+      billingUrl: 'https://x/b',
+      schedulesUrl: 'https://x/s',
+      certificateUrl: 'https://x/c',
+    });
+    expect(retry.html).toContain('href="https://x/c"');
+    expect(retry.html).toContain('Enviar novo certificado');
+    expect(retry.html).not.toContain('https://x/b');
+    const paused = schedulePausedEmail({
+      companyName: 'Acme',
+      amount: 'R$ 10,00',
+      reason: 'o certificado digital venceu',
+      schedulesUrl: 'https://x/s',
+      certificateUrl: 'https://x/c',
+    });
+    expect(paused.html).toContain('href="https://x/c"');
+    expect(paused.html).toContain('Enviar novo certificado');
+  });
+
   it('marks only test invoices with [TESTE]', () => {
     expect(nfseDocumentsReadyEmail({ ...nfse, isTest: true }).subject).toMatch(
       /^\[TESTE\] /,
