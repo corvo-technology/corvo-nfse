@@ -249,7 +249,8 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
       requireTenantId(tenantId);
       if (companyIds.length === 0) return;
       // Single UPDATE — recompute status for each company based on
-      // the active certificate. Never touches blocked companies.
+      // the certificate the company points to (an office certificate has no company_id).
+      // Never touches blocked companies.
       const companyTable = this.repo.metadata.tablePath;
       const certificateTable =
         this.repo.manager.getRepository(CertificateOrmEntity).metadata
@@ -259,7 +260,7 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
        SET status = CASE
              WHEN EXISTS (
                 SELECT 1 FROM ${certificateTable} k
-                WHERE k.company_id = c.id
+                WHERE k.id = c.certificate_id
                   AND k.status = 'active'
                   AND k.deleted_at IS NULL
                   AND k.valid_until > now())
@@ -271,7 +272,7 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
          AND c.status <> CASE
              WHEN EXISTS (
                 SELECT 1 FROM ${certificateTable} k
-                WHERE k.company_id = c.id
+                WHERE k.id = c.certificate_id
                   AND k.status = 'active'
                   AND k.deleted_at IS NULL
                   AND k.valid_until > now())

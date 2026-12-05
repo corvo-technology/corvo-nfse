@@ -81,6 +81,25 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
       `INSERT INTO ${table('nfse_certificates')} (company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$1),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$1),'unknown','1','i','s','f',now()-interval '1 day','2030-01-01T00:00:00Z','active','\\xdeadbeef','\\xdeadbeef','\\xdeadbeef')`,
       [company],
     );
+    await admin.query(
+      `UPDATE ${table('nfse_companies')} SET certificate_id=(SELECT id FROM ${table('nfse_certificates')} WHERE company_id=$1) WHERE id=$1`,
+      [company],
+    );
+    // A company whose certificate is an office one: no company_id, only the pointer.
+    const office = randomUUID();
+    const officeCert = randomUUID();
+    await admin.query(
+      `INSERT INTO ${table('nfse_companies')} (id,tenant_id,legal_name,tax_id,municipality_code,environment) VALUES ($1,$2,'Por procuração','55444333000122','3550308','live')`,
+      [office, owner],
+    );
+    await admin.query(
+      `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,purpose,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,NULL,$2,'live','proxy','unknown','1','i','s','proxy-f',now()-interval '1 day','2031-01-01T00:00:00Z','active','\\xdeadbeef','\\xdeadbeef','\\xdeadbeef')`,
+      [officeCert, owner],
+    );
+    await admin.query(
+      `UPDATE ${table('nfse_companies')} SET certificate_id=$2 WHERE id=$1`,
+      [office, officeCert],
+    );
     // A company with no certificate.
     await admin.query(
       `INSERT INTO ${table('nfse_companies')} (id,tenant_id,legal_name,tax_id,municipality_code,environment) VALUES ($1,$2,'Sem certificado','99888777000155','3550308','test')`,
@@ -243,5 +262,8 @@ describePostgres('PlatformUserDetailReadRepository (PostgreSQL)', () => {
       '2030-01-01T00:00:00.000Z',
     );
     expect(byName['Sem certificado'].certificateValidUntil).toBeNull();
+    expect(byName['Por procuração'].certificateValidUntil).toBe(
+      '2031-01-01T00:00:00.000Z',
+    );
   });
 });
