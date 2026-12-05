@@ -20,6 +20,7 @@ import {
   PORTAL_DPS_QUERY_REJECTED,
   reconciliationJobKey,
 } from './reconciliation-job';
+import { CertificateExpiredError } from '@/modules/certificate/domain/errors';
 import { portalNfseXml } from '../domain/fiscal/__fixtures__/portal-nfse-xml';
 
 jest.mock('./fiscal/fiscal.metrics');
@@ -213,6 +214,25 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       attemptCount: 1,
       uncertainSince: expect.any(String),
     });
+  });
+
+  it('an expired certificate rejects the note at once, with no retry and the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    const snapshot = invoice.toSnapshot();
+    expect(snapshot.lastErrorCode).toBe('CERTIFICATE_EXPIRED');
+    expect(snapshot.lastErrorMessage).toMatch(/certificado digital/);
+    expect(fakes.lifecycle.transition).toHaveBeenCalledWith(
+      invoice,
+      expect.objectContaining({ toStatus: 'rejected' }),
+    );
   });
 
   describe('when the portal refuses the DPS lookup (HTTP 400)', () => {
