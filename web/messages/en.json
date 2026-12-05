@@ -796,6 +796,7 @@
       "user": "People",
       "agent": "Agents",
       "api_key": "API keys",
+      "schedule": "Scheduling",
       "system": "System",
       "d7": "Last 7 days",
       "d30": "Last 30 days",
