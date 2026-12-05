@@ -1,3 +1,4 @@
+import { computeTotals, type TotalsItem } from '@/modules/nfe/domain/totals';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { captureRuntimeException } from '@/infra/observability/sentry-reporter';
@@ -357,9 +358,8 @@ export class ScheduleRunner {
           scheduleId: schedule.props.id,
           environment: schedule.props.environment,
           invoiceId: id,
-          label: 'Consumidor',
+          ...nfeHistoryLabel(schedule.props.invoiceInput),
           occurrenceOn,
-          amount: null,
         },
       };
     } catch (error) {
@@ -455,4 +455,24 @@ export class ScheduleRunner {
       error: error instanceof Error ? error.message : String(error),
     });
   }
+}
+
+/** The recipient's name and the note's total (items summed, in reais) for the history; falls back to the nameless consumer. */
+function nfeHistoryLabel(input: Record<string, unknown>): {
+  label: string;
+  amount: number | null;
+} {
+  const recipient = input.recipient as { name?: unknown } | undefined;
+  const label =
+    typeof recipient?.name === 'string' && recipient.name.trim()
+      ? recipient.name
+      : 'Consumidor';
+  let amount: number | null = null;
+  try {
+    if (Array.isArray(input.items) && input.items.length > 0)
+      amount = computeTotals(input.items as TotalsItem[]).vNF / 100;
+  } catch {
+    // An item the validator already accepted but we cannot sum: the history just omits the amount.
+  }
+  return { label, amount };
 }

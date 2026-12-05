@@ -25,6 +25,7 @@ function schedule(
     endsOn: string | null;
     companyId: string;
     documentType: 'nfse' | 'nfe';
+    invoiceInput: Record<string, unknown>;
   }> = {},
 ): InvoiceSchedule {
   const kind = over.kind ?? 'recurring';
@@ -38,7 +39,10 @@ function schedule(
       frequency: kind === 'recurring' ? 'WEEKLY' : null,
       firstOn: over.firstOn ?? '2026-11-09',
       endsOn: over.endsOn ?? null,
-      invoiceInput: { companyId: over.companyId ?? 'c1', amount: 100 },
+      invoiceInput: over.invoiceInput ?? {
+        companyId: over.companyId ?? 'c1',
+        amount: 100,
+      },
       createdBy: null,
     },
     NOW,
@@ -348,6 +352,35 @@ describe('ScheduleRunner.runDue: the account history', () => {
       actor: { type: 'schedule', id: s.props.id },
       target: { type: 'invoice', id: `nfe:${key(s, run)}` },
     });
+  });
+
+  it('records a scheduled NF-e with its recipient and total, not as a nameless consumer', async () => {
+    const { runner, repo, audit } = build();
+    const s = schedule({
+      documentType: 'nfe',
+      invoiceInput: {
+        companyId: 'c1',
+        recipient: { taxId: '12345678909', name: 'Maria da Silva' },
+        items: [
+          { quantity: 2, unitPrice: 10.5, discount: 1 },
+          { quantity: 1, unitPrice: 30, freight: 4.25 },
+        ],
+      },
+    });
+    await repo.insert(s);
+    await runner.runDue(run);
+    expect(audit.events[0]).toMatchObject({
+      target: { label: 'Maria da Silva' },
+      metadata: { amount: 54.25 },
+    });
+  });
+
+  it('keeps "Consumidor" and no amount for an NF-e without recipient or items', async () => {
+    const { runner, repo, audit } = build();
+    await repo.insert(schedule({ documentType: 'nfe' }));
+    await runner.runDue(run);
+    expect(audit.events[0]).toMatchObject({ target: { label: 'Consumidor' } });
+    expect(audit.events[0].metadata).not.toHaveProperty('amount');
   });
 
   it('records nothing for a failed run or for a note an earlier attempt already created', async () => {
