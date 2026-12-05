@@ -1,3 +1,4 @@
+import { ImmediateUnitOfWork } from '@/infra/transactions/unit-of-work.port';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import * as sentry from '@/infra/observability/sentry-reporter';
@@ -104,6 +105,8 @@ function build(fakeAudit: FakeAccountAudit) {
       .fn()
       .mockResolvedValue({ ...company, recomputeStatus: jest.fn() }),
     save: jest.fn().mockResolvedValue(undefined),
+    pointToCertificate: jest.fn().mockResolvedValue(undefined),
+    clearCertificate: jest.fn().mockResolvedValue(undefined),
   };
   const certificates = new CertificateService(
     certRepo as never,
@@ -112,6 +115,7 @@ function build(fakeAudit: FakeAccountAudit) {
     parser as never,
     { refresh: jest.fn().mockResolvedValue(null) } as never,
     fakeAudit,
+    new ImmediateUnitOfWork(),
   );
   const deps: unknown[] = Array.from({ length: McpService.length }, () => ({}));
   deps[10] = { findByTaxId: jest.fn().mockResolvedValue(company) };

@@ -1,4 +1,5 @@
 import { DOMAIN_ERRORS } from '@/shared/http/api-error';
+import { ImmediateUnitOfWork } from '@/infra/transactions/unit-of-work.port';
 import { CertificateService } from './certificate.service';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { runWithAuditActor } from '@/modules/account-audit/application/audit-actor.context';
@@ -38,6 +39,8 @@ function createMockCompanyRepo() {
     findByTenantId: jest.fn(),
     saveWithLimit: jest.fn(),
     save: jest.fn(),
+    pointToCertificate: jest.fn(),
+    clearCertificate: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
     batchRecomputeStatus: jest.fn(),
@@ -69,7 +72,7 @@ describe('CertificateService', () => {
   let mockParser: jest.Mocked<CertificateParserService>;
   let fakeAudit: FakeAccountAudit;
 
-  const tenantId = 'tenant-123';
+  const tenantId = '00000000-0000-4000-8000-000000000001';
   const companyId = 'company-456';
 
   const mockCompany = {
@@ -103,6 +106,7 @@ describe('CertificateService', () => {
       mockParser,
       { refresh: jest.fn().mockResolvedValue(null) } as any,
       fakeAudit,
+      new ImmediateUnitOfWork(),
     );
   });
 
@@ -444,6 +448,7 @@ describe('CertificateService', () => {
           mockParser,
           { refresh: jest.fn().mockResolvedValue(null) } as any,
           failing,
+          new ImmediateUnitOfWork(),
         );
         await expect(
           failingService.upload(
