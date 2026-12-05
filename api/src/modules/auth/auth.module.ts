@@ -58,6 +58,7 @@ import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
+import { ProxyModePolicy } from './application/proxy-mode.policy';
 
 @Module({
   imports: [
@@ -104,6 +105,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    ProxyModePolicy,
     TenantContextGuard,
     TypeormApiKeyRepository,
     {
@@ -174,6 +176,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    ProxyModePolicy,
     TenantSettingsService,
     TenantContextGuard,
     TypeOrmTenantRepository,
