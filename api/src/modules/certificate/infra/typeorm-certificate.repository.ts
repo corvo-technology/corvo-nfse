@@ -1,7 +1,7 @@
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
@@ -100,21 +100,49 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       return row ? this.mapper.toDomain(row) : null;
     });
   }
-  async findActiveByCompanyIds(
+  async findActivePointedByCompanyIds(
     companyIds: string[],
     tenantId: string,
     environment: ExecutionEnvironment,
-  ): Promise<Certificate[]> {
+  ): Promise<Array<{ companyId: string; certificate: Certificate }>> {
     if (companyIds.length === 0) return [];
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
+      // Two queries for the whole list: who points where, then those certificates.
+      const pointers = await this.repo.manager
+        .getRepository(CompanyOrmEntity)
+        .find({
+          select: { id: true, certificateId: true },
+          where: {
+            id: In(companyIds),
+            tenantId,
+            environment,
+            deletedAt: IsNull(),
+          },
+        });
+      const certificateIds = [
+        ...new Set(
+          pointers.flatMap((p) => (p.certificateId ? [p.certificateId] : [])),
+        ),
+      ];
+      if (certificateIds.length === 0) return [];
       const rows = await this.scoped(tenantId, environment)
         .andWhere(
-          "cert.company_id IN (:...companyIds) AND cert.status = 'active'",
-          { companyIds },
+          "cert.id IN (:...certificateIds) AND cert.status = 'active'",
+          {
+            certificateIds,
+          },
         )
         .getMany();
-      return rows.map((row) => this.mapper.toDomain(row));
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return pointers.flatMap((pointer) => {
+        const row = pointer.certificateId
+          ? byId.get(pointer.certificateId)
+          : undefined;
+        return row
+          ? [{ companyId: pointer.id, certificate: this.mapper.toDomain(row) }]
+          : [];
+      });
     });
   }
   async save(

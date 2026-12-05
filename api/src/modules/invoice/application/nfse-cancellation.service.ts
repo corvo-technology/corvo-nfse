@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { CompanyService } from '@/modules/company/application/company.service';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
 import {
   INVOICE_REPOSITORY,
   type IInvoiceRepository,
 } from '../domain/invoice.repository';
 import type { Invoice } from '../domain/invoice';
+import type { Company } from '@/modules/company/domain/company';
+import type { ResolvedCertificate } from '@/modules/certificate/domain/resolved-certificate';
 import { InvoiceLifecycleService } from './invoice-lifecycle.service';
 import { InvoiceWebhookPublisher } from './invoice-webhook.publisher';
 import type { FiscalJobData } from './nfse-workflow.service';
@@ -18,7 +20,7 @@ export class NfseCancellationService {
   constructor(
     @Inject(INVOICE_REPOSITORY) private readonly invoices: IInvoiceRepository,
     private readonly companies: CompanyService,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
     private readonly providers: NfseProviderFactory,
     private readonly lifecycle: InvoiceLifecycleService,
     private readonly webhooks: InvoiceWebhookPublisher,
@@ -42,7 +44,7 @@ export class NfseCancellationService {
       invoice.tenantId,
       invoice.environment,
     );
-    const credentials = await this.credentials(invoice, company.id);
+    const credentials = await this.credentials(invoice, company);
     const result = await this.providers.resolve(invoice.environment).cancel({
       invoiceId: invoice.id,
       tenantId: invoice.tenantId,
@@ -50,7 +52,7 @@ export class NfseCancellationService {
       environment: invoice.environment,
       pfxBuffer: credentials.pfxBuffer,
       p12Password: credentials.password,
-      emitenteCnpj: company.taxId,
+      eventAuthor: credentials.eventAuthor,
       reason: reason.code,
       description: reason.description,
     });
@@ -75,15 +77,22 @@ export class NfseCancellationService {
 
   private credentials(
     invoice: Invoice,
-    companyId: string,
-  ): Promise<{ pfxBuffer: Buffer; password: string }> {
+    company: Company,
+  ): Promise<
+    Pick<ResolvedCertificate, 'pfxBuffer' | 'password' | 'eventAuthor'>
+  > {
     // Only the simulator runs without a certificate: test invoices live in the Produção Restrita now.
     return this.providers.isSimulated(invoice.environment)
-      ? Promise.resolve({ pfxBuffer: Buffer.alloc(0), password: '' })
-      : this.certificates.decryptCredentials(
-          companyId,
+      ? Promise.resolve({
+          pfxBuffer: Buffer.alloc(0),
+          password: '',
+          eventAuthor: { cnpj: company.taxId },
+        })
+      : this.certificates.forCompany(
+          company.id,
           invoice.tenantId,
           invoice.environment,
+          'nfse.cancel',
         );
   }
 }

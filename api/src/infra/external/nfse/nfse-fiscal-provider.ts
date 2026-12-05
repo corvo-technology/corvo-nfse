@@ -61,7 +61,8 @@ export interface ICancelPayload {
   environment: 'test' | 'live';
   pfxBuffer: Buffer;
   p12Password: string;
-  emitenteCnpj: string;
+  /** Who signs the cancellation event as its author. */
+  eventAuthor: { cnpj: string } | { cpf: string };
   reason: FiscalCancellationReason;
   description: string;
 }

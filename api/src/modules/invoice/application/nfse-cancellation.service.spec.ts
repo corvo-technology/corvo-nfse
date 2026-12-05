@@ -38,9 +38,11 @@ function build(invoice: Invoice | null, result: unknown, simulated = false) {
   const lifecycle = { transition: jest.fn() };
   const webhooks = { publish: jest.fn() };
   const certificates = {
-    decryptCredentials: jest
-      .fn()
-      .mockResolvedValue({ pfxBuffer: Buffer.from('pfx'), password: 'pw' }),
+    forCompany: jest.fn().mockResolvedValue({
+      pfxBuffer: Buffer.from('pfx'),
+      password: 'pw',
+      eventAuthor: { cnpj: '11222333000181' },
+    }),
   };
   const service = new NfseCancellationService(
     { findByIdAndTenantId: jest.fn().mockResolvedValue(invoice) } as never,
@@ -70,7 +72,7 @@ describe('NfseCancellationService', () => {
     expect(ctx.provider.cancel).toHaveBeenCalledWith(
       expect.objectContaining({
         accessKey: '9'.repeat(50),
-        emitenteCnpj: '11222333000181',
+        eventAuthor: { cnpj: '11222333000181' },
         reason: 'issue_error',
         description: 'Valor informado incorretamente',
         environment: 'test',
@@ -125,10 +127,11 @@ describe('NfseCancellationService', () => {
     const invoice = cancelling('live');
     const ctx = build(invoice, { status: 'cancelled' });
     await ctx.service.process(job(invoice));
-    expect(ctx.certificates.decryptCredentials).toHaveBeenCalledWith(
+    expect(ctx.certificates.forCompany).toHaveBeenCalledWith(
       'company-1',
       tenantId,
       'live',
+      'nfse.cancel',
     );
     expect(ctx.provider.cancel).toHaveBeenCalledWith(
       expect.objectContaining({ p12Password: 'pw' }),
@@ -139,18 +142,36 @@ describe('NfseCancellationService', () => {
     const invoice = cancelling('test');
     const ctx = build(invoice, { status: 'cancelled' });
     await ctx.service.process(job(invoice));
-    expect(ctx.certificates.decryptCredentials).toHaveBeenCalledWith(
+    expect(ctx.certificates.forCompany).toHaveBeenCalledWith(
       'company-1',
       tenantId,
       'test',
+      'nfse.cancel',
     );
   });
 
-  it('cancels a simulated test invoice without any certificate', async () => {
+  it('cancels a simulated test invoice without any certificate, authored by the company', async () => {
     const invoice = cancelling('test');
     const ctx = build(invoice, { status: 'cancelled' }, true);
     await ctx.service.process(job(invoice));
-    expect(ctx.certificates.decryptCredentials).not.toHaveBeenCalled();
+    expect(ctx.certificates.forCompany).not.toHaveBeenCalled();
+    expect(ctx.provider.cancel).toHaveBeenCalledWith(
+      expect.objectContaining({ eventAuthor: { cnpj: '11222333000181' } }),
+    );
+  });
+
+  it('passes the event author the resolver chose to the provider', async () => {
+    const invoice = cancelling('live');
+    const ctx = build(invoice, { status: 'cancelled' });
+    ctx.certificates.forCompany.mockResolvedValue({
+      pfxBuffer: Buffer.from('pfx'),
+      password: 'pw',
+      eventAuthor: { cpf: '52998224725' },
+    });
+    await ctx.service.process(job(invoice));
+    expect(ctx.provider.cancel).toHaveBeenCalledWith(
+      expect.objectContaining({ eventAuthor: { cpf: '52998224725' } }),
+    );
   });
 
   it('does nothing for an invoice that is no longer cancelling', async () => {

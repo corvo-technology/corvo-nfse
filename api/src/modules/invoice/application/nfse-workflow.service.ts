@@ -21,7 +21,7 @@ import {
 } from '../domain/dps-sequence';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { CompanyFiscalProfileService } from '@/modules/company/application/company-fiscal-profile.service';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
 import type {
   IIssuePayload,
@@ -184,7 +184,7 @@ export class NfseWorkflowService {
     @Inject(DPS_SEQUENCE_REPOSITORY)
     private readonly sequences: IDpsSequenceRepository,
     private readonly companies: CompanyService,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
     private readonly providers: NfseProviderFactory,
     private readonly lifecycle: InvoiceLifecycleService,
     private readonly queues: BullmqQueueService,
@@ -883,7 +883,7 @@ export class NfseWorkflowService {
     await this.breaker?.assertAvailable(invoice.environment);
     let found: FiscalQueryResult;
     try {
-      const payload = await this.payload(invoice);
+      const payload = await this.payload(invoice, 'nfse.query');
       const idDps = invoice.toSnapshot().dpsId;
       if (!idDps) throw new Error('Invoice has no DPS to look up');
       found = await this.providers
@@ -1010,7 +1010,7 @@ export class NfseWorkflowService {
   /** Asks the portal for the invoice's DPS; on failure the invoice stays in review with the reason. */
   private async lookUpDps(invoice: Invoice): Promise<FiscalQueryResult | null> {
     try {
-      const payload = await this.payload(invoice);
+      const payload = await this.payload(invoice, 'nfse.query');
       const idDps = invoice.toSnapshot().dpsId;
       if (!idDps) throw new Error('Invoice has no DPS to look up');
       return await this.providers
@@ -1178,7 +1178,10 @@ export class NfseWorkflowService {
     }
   }
 
-  private async payload(invoice: Invoice): Promise<IIssuePayload> {
+  private async payload(
+    invoice: Invoice,
+    use: 'nfse.issue' | 'nfse.query' = 'nfse.issue',
+  ): Promise<IIssuePayload> {
     this.assertCompetenceNotAfterIssue(invoice);
     const company = await this.companies.findById(
       invoice.companyId,
@@ -1188,10 +1191,11 @@ export class NfseWorkflowService {
     // The simulator never reaches the Sefin, so it needs no certificate; every other path signs with the company's.
     const credentials = this.providers.isSimulated(invoice.environment)
       ? { pfxBuffer: Buffer.alloc(0), password: '' }
-      : await this.certificates.decryptCredentials(
+      : await this.certificates.forCompany(
           company.id,
           invoice.tenantId,
           invoice.environment,
+          use,
         );
     if (!invoice.dpsNumber) {
       await this.skipUsedNumbers(invoice);

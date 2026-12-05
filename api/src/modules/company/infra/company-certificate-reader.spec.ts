@@ -1,15 +1,14 @@
 import { CompanyCertificateReader } from './company-certificate-reader';
 
-describe('CompanyCertificateReader.activeCertificateCounts', () => {
+describe('CompanyCertificateReader', () => {
   const future = new Date(Date.now() + 86_400_000);
   const past = new Date(Date.now() - 86_400_000);
 
   it('asks for every company in one query, not one per company', async () => {
     const certRepo = {
-      findActiveByCompanyId: jest.fn(),
-      findActiveByCompanyIds: jest.fn().mockResolvedValue([
-        { companyId: 'a', validUntil: future },
-        { companyId: 'b', validUntil: past },
+      findActivePointedByCompanyIds: jest.fn().mockResolvedValue([
+        { companyId: 'a', certificate: { validUntil: future } },
+        { companyId: 'b', certificate: { validUntil: past } },
       ]),
     };
     const reader = new CompanyCertificateReader(certRepo as never);
@@ -20,13 +19,37 @@ describe('CompanyCertificateReader.activeCertificateCounts', () => {
       'tenant-1',
     );
 
-    expect(certRepo.findActiveByCompanyIds).toHaveBeenCalledTimes(1);
-    expect(certRepo.findActiveByCompanyIds).toHaveBeenCalledWith(
+    expect(certRepo.findActivePointedByCompanyIds).toHaveBeenCalledTimes(1);
+    expect(certRepo.findActivePointedByCompanyIds).toHaveBeenCalledWith(
       ['a', 'b', 'c'],
       'tenant-1',
       'live',
     );
-    expect(certRepo.findActiveByCompanyId).not.toHaveBeenCalled();
+    // a points to a valid certificate; b to an expired one; c to none.
     expect(Object.fromEntries(result)).toEqual({ a: true, b: false, c: false });
+  });
+
+  it('a company whose only certificates are in the history (pointer cleared) has none', async () => {
+    const certRepo = {
+      findActivePointedByCompanyIds: jest.fn().mockResolvedValue([]),
+    };
+    const reader = new CompanyCertificateReader(certRepo as never);
+    await expect(
+      reader.hasActiveCertificate('a', 'live', 'tenant-1'),
+    ).resolves.toBe(false);
+  });
+
+  it('hasActiveCertificate is true for a valid certificate the company points to', async () => {
+    const certRepo = {
+      findActivePointedByCompanyIds: jest
+        .fn()
+        .mockResolvedValue([
+          { companyId: 'a', certificate: { validUntil: future } },
+        ]),
+    };
+    const reader = new CompanyCertificateReader(certRepo as never);
+    await expect(
+      reader.hasActiveCertificate('a', 'live', 'tenant-1'),
+    ).resolves.toBe(true);
   });
 });

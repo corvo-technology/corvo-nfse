@@ -24,12 +24,15 @@ export abstract class ICertificateRepository {
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
   ): Promise<Certificate | null>;
-  /** Batch variant of findActiveByCompanyId: one query for many companies. */
-  abstract findActiveByCompanyIds(
+  /**
+   * The active certificate each company points to (`certificate_id`), in one query for many
+   * companies. A company that points to none, or to a certificate that is not active, is absent.
+   */
+  abstract findActivePointedByCompanyIds(
     companyIds: string[],
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
-  ): Promise<Certificate[]>;
+  ): Promise<Array<{ companyId: string; certificate: Certificate }>>;
   abstract save(
     certificate: Certificate,
     tenantId: string,

@@ -362,7 +362,10 @@ export class OpenNfseProvider
       const result = await this.gov(payload.environment, 'sefin', () =>
         client.cancelar({
           chaveAcesso: payload.accessKey,
-          autor: { CNPJ: payload.emitenteCnpj },
+          autor:
+            'cpf' in payload.eventAuthor
+              ? { CPF: payload.eventAuthor.cpf }
+              : { CNPJ: payload.eventAuthor.cnpj },
           cMotivo: CANCELLATION_REASON[payload.reason],
           xMotivo: payload.description,
           // The library defaults the event's tpAmb to 2: a production note's event must say 1 (E0803).
@@ -544,6 +547,7 @@ export class OpenNfseProvider
     credentials: Pick<IIssuePayload, 'pfxBuffer' | 'p12Password'>,
     environment: 'test' | 'live',
     lastNsu: number,
+    cnpjConsulta?: string,
   ): Promise<NsuQueryResult> {
     const client = this.client(
       { ...credentials, environment },
@@ -553,7 +557,10 @@ export class OpenNfseProvider
     );
     try {
       return await this.gov(environment, 'adn', () =>
-        client.fetchByNsu({ ultimoNsu: lastNsu }),
+        client.fetchByNsu({
+          ultimoNsu: lastNsu,
+          ...(cnpjConsulta ? { cnpjConsulta } : {}),
+        }),
       );
     } finally {
       await client.close();

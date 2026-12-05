@@ -95,7 +95,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     },
     sequences: { reserveNext: jest.fn() },
     companies: { findById: jest.fn() },
-    certificates: { decryptCredentials: jest.fn() },
+    certificates: { forCompany: jest.fn() },
     providers: { resolve: () => provider, isSimulated: () => false },
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
@@ -116,7 +116,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       taxRegime: 'MEI',
       specialTaxRegime: null,
     });
-    fakes.certificates.decryptCredentials.mockResolvedValue({
+    fakes.certificates.forCompany.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });

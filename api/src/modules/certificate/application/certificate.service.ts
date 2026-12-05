@@ -259,12 +259,15 @@ export class CertificateService {
       throw new CertificateNotFoundError(companyId);
     }
 
-    const cert = await this.certRepo.findActiveByCompanyId(
-      companyId,
-      tenantId,
-      environment,
-    );
-    if (!cert) {
+    // The company points to the certificate it issues with.
+    const cert = company.certificateId
+      ? await this.certRepo.findById(
+          company.certificateId,
+          tenantId,
+          environment,
+        )
+      : null;
+    if (!cert || cert.status !== 'active') {
       throw new ActiveCertificateMissingError();
     }
 

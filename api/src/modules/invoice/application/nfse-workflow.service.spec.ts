@@ -454,7 +454,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       markNumberingChecked: jest.fn(),
     },
     companies: { findById: jest.fn() },
-    certificates: { decryptCredentials: jest.fn() },
+    certificates: { forCompany: jest.fn() },
     providers: { resolve: jest.fn(), isSimulated: jest.fn() },
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
@@ -478,7 +478,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       taxRegime: 'LUCRO_PRESUMIDO',
       specialTaxRegime: null,
     });
-    fakes.certificates.decryptCredentials.mockResolvedValue({
+    fakes.certificates.forCompany.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });
@@ -583,10 +583,11 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
 
     const payload = await callPayload(invoice);
 
-    expect(fakes.certificates.decryptCredentials).toHaveBeenCalledWith(
+    expect(fakes.certificates.forCompany).toHaveBeenCalledWith(
       company.id,
       invoice.tenantId,
       'test',
+      'nfse.issue',
     );
     expect(payload.preparedDps?.infDPS.tpAmb).toBe('2');
   });
@@ -600,7 +601,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
 
     await callPayload(invoice);
 
-    expect(fakes.certificates.decryptCredentials).not.toHaveBeenCalled();
+    expect(fakes.certificates.forCompany).not.toHaveBeenCalled();
   });
 
   it('builds preparedDps from the latest fiscal snapshot and keeps the legacy payload', async () => {

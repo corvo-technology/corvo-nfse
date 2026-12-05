@@ -22,7 +22,7 @@ function createMockRepo() {
     findById: jest.fn(),
     findByIdAndCompanyId: jest.fn(),
     findActiveByCompanyId: jest.fn(),
-    findActiveByCompanyIds: jest.fn(),
+    findActivePointedByCompanyIds: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
     expireExpiredCertificates: jest.fn(),
@@ -608,17 +608,43 @@ describe('CertificateService', () => {
         markExpired: jest.fn(),
       };
 
+      mockCompany.certificateId = 'cert-1';
       mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
-      mockRepo.findActiveByCompanyId.mockResolvedValue(cert as any);
+      mockRepo.findById.mockResolvedValue(cert as any);
 
       const result = await service.getActive(companyId, tenantId);
 
       expect(result.id).toBe('cert-1');
     });
 
-    it('throws when certificate not found', async () => {
+    it('a company that points to no certificate is missing one, even if the history has revoked ones', async () => {
+      mockCompany.certificateId = null;
       mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
-      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+
+      await expect(
+        service.getActive(companyId, tenantId),
+      ).rejects.toBeInstanceOf(ActiveCertificateMissingError);
+      expect(mockRepo.findById).not.toHaveBeenCalled();
+    });
+
+    it('a pointer to a revoked certificate counts as missing', async () => {
+      mockCompany.certificateId = 'cert-1';
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findById.mockResolvedValue({
+        id: 'cert-1',
+        status: 'revoked',
+        validUntil: new Date(Date.now() + 86400000),
+      } as any);
+
+      await expect(
+        service.getActive(companyId, tenantId),
+      ).rejects.toBeInstanceOf(ActiveCertificateMissingError);
+    });
+
+    it('throws when certificate not found', async () => {
+      mockCompany.certificateId = 'cert-1';
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findById.mockResolvedValue(null);
 
       const error = await service
         .getActive(companyId, tenantId)
@@ -646,8 +672,9 @@ describe('CertificateService', () => {
         markExpired: jest.fn(),
       };
 
+      mockCompany.certificateId = 'cert-1';
       mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
-      mockRepo.findActiveByCompanyId.mockResolvedValue(cert as any);
+      mockRepo.findById.mockResolvedValue(cert as any);
       mockRepo.save.mockImplementation(async (c) => c);
       mockCompanyRepo.save.mockImplementation(async (c) => c);
 

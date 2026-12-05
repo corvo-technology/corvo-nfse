@@ -6,7 +6,6 @@ import { CertificateEncryptor } from './infra/aes-encryptor';
 import { ICertificateRepository } from './domain/certificate.repository';
 import { CertificateParserService } from './domain/certificate-parser.service';
 import { CertificateService } from './application/certificate.service';
-import { ApplicationCertificateDecryptor } from './application/certificate-decryptor';
 import { CertificateResolver } from './application/certificate-resolver';
 import { OwnCertificateStrategy } from './application/own-certificate.strategy';
 import { CertificateController } from './http/certificate.controller';
@@ -24,14 +23,12 @@ import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler'
     CertificateParserService,
     CertificateEncryptor,
     CertificateService,
-    ApplicationCertificateDecryptor,
     OwnCertificateStrategy,
     CertificateResolver,
     CertificateExpiryScheduler,
   ],
   exports: [
     CertificateService,
-    ApplicationCertificateDecryptor,
     CertificateResolver,
     ICertificateRepository,
     CertificateParserService,

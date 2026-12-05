@@ -1,7 +1,11 @@
+import { Logger } from '@nestjs/common';
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { NetworkError, StatusDistribuicao } from 'open-nfse';
 import { PortalUnavailableError } from '@/modules/invoice/application/fiscal-portal-breaker';
-import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
+import {
+  CertificateExpiredError,
+  CertificateNotFoundError,
+} from '@/modules/certificate/domain/errors';
 import type {
   NewPortalDocument,
   PortalSyncCursor,
@@ -148,7 +152,7 @@ function setup(
     isSimulated: jest.fn().mockReturnValue(!!options.simulated),
   };
   const certificates = {
-    decryptCredentials: jest
+    forCompany: jest
       .fn()
       .mockResolvedValue({ pfxBuffer: Buffer.from('pfx'), password: 'pw' }),
   };
@@ -450,7 +454,7 @@ describe('PortalSyncService', () => {
 
     it('skips without error when the certificate is gone or expired', async () => {
       const gone = setup();
-      gone.certificates.decryptCredentials.mockRejectedValue(
+      gone.certificates.forCompany.mockRejectedValue(
         new CertificateNotFoundError('company-1'),
       );
       expect((await gone.service.sync(TENANT, target, NOW)).status).toBe(
@@ -458,19 +462,22 @@ describe('PortalSyncService', () => {
       );
       expect(cursorOf(gone.repository).failures).toBe(0);
 
+      const errorLog = jest.spyOn(Logger.prototype, 'error');
       const expired = setup();
-      expired.certificates.decryptCredentials.mockRejectedValue(
-        new Error('Certificate expired'),
+      expired.certificates.forCompany.mockRejectedValue(
+        new CertificateExpiredError(new Date('2026-01-01')),
       );
       expect((await expired.service.sync(TENANT, target, NOW)).status).toBe(
         'skipped',
       );
       expect(expired.provider.fetchPortalDocuments).not.toHaveBeenCalled();
+      expect(errorLog).not.toHaveBeenCalled();
+      errorLog.mockRestore();
     });
 
     it('records a refused or broken certificate as an error on the cursor', async () => {
       const { service, repository, certificates } = setup();
-      certificates.decryptCredentials.mockRejectedValue(
+      certificates.forCompany.mockRejectedValue(
         new Error('Invalid certificate bundle; upload it again'),
       );
 
@@ -596,10 +603,11 @@ describe('PortalSyncService', () => {
       ])
         for (const call of mock.mock.calls) tenants.add(call[0]);
       expect([...tenants]).toEqual([TENANT]);
-      expect(a.certificates.decryptCredentials).toHaveBeenCalledWith(
+      expect(a.certificates.forCompany).toHaveBeenCalledWith(
         target.companyId,
         TENANT,
         'live',
+        'nfse.distribution',
       );
       expect(a.processor.process.mock.calls[0][1]).toMatchObject({
         tenantId: TENANT,
