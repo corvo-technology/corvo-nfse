@@ -157,7 +157,9 @@ describePostgres('certificate tenant scope migration', () => {
     await db.query(
       `CREATE ROLE "${ownerRole}" LOGIN PASSWORD '${ownerPassword}' NOSUPERUSER NOBYPASSRLS NOINHERIT`,
     );
-    await db.query(`GRANT USAGE, CREATE ON SCHEMA "${schema}" TO "${ownerRole}"`);
+    await db.query(
+      `GRANT USAGE, CREATE ON SCHEMA "${schema}" TO "${ownerRole}"`,
+    );
     await db.query(`GRANT REFERENCES ON "${schema}".tenants TO "${ownerRole}"`);
     for (const table of ['nfse_certificates', 'nfse_companies'])
       await db.query(

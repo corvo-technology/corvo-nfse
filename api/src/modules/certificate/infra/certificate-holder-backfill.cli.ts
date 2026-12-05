@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import type { DataSource } from 'typeorm';
+import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import {
   runAsSystem,
   runWithTenant,
@@ -8,6 +9,7 @@ import { CertificateParserService } from '../domain/certificate-parser.service';
 import type { CertificateHolder } from '../domain/certificate';
 import {
   runHolderBackfill,
+  type HolderBackfillResult,
   type HolderBackfillStore,
   type StoredCertificate,
 } from '../jobs/certificate-holder-backfill';
@@ -46,9 +48,9 @@ export class TypeOrmHolderBackfillStore implements HolderBackfillStore {
     id: string,
     tenantId: string,
     holder: CertificateHolder,
-  ): Promise<void> {
-    await runWithTenant(tenantId, async () => {
-      await this.db
+  ): Promise<boolean> {
+    return runWithTenant(tenantId, async () => {
+      const result = await this.db
         .getRepository(CertificateOrmEntity)
         .createQueryBuilder()
         .update()
@@ -59,7 +61,32 @@ export class TypeOrmHolderBackfillStore implements HolderBackfillStore {
         })
         .where('id = :id AND tenant_id = :tenantId', { id, tenantId })
         .execute();
+      return (result.affected ?? 0) > 0;
     });
+  }
+}
+
+/**
+ * Opens the connection, installs the RLS scope (without it `runAsSystem` and `runWithTenant` never
+ * reach the database, so every read comes back empty and no write lands), runs and closes.
+ */
+export async function runHolderBackfillCommand(
+  dataSource: DataSource,
+  apply: boolean,
+): Promise<HolderBackfillResult> {
+  await dataSource.initialize();
+  try {
+    installRlsConnectionScope(dataSource);
+    return await runHolderBackfill(
+      { apply },
+      {
+        store: new TypeOrmHolderBackfillStore(dataSource),
+        encryptor: new CertificateEncryptor(),
+        parser: new CertificateParserService(),
+      },
+    );
+  } finally {
+    await dataSource.destroy();
   }
 }
 
@@ -73,19 +100,11 @@ async function main(): Promise<void> {
     }
   ).default;
   /* eslint-enable @typescript-eslint/no-require-imports */
-  await dataSource.initialize();
-  try {
-    await runHolderBackfill(
-      { apply: process.argv.includes('--apply') },
-      {
-        store: new TypeOrmHolderBackfillStore(dataSource),
-        encryptor: new CertificateEncryptor(),
-        parser: new CertificateParserService(),
-      },
-    );
-  } finally {
-    await dataSource.destroy();
-  }
+  const result = await runHolderBackfillCommand(
+    dataSource,
+    process.argv.includes('--apply'),
+  );
+  if (result.failed > 0) process.exitCode = 1;
 }
 
 if (require.main === module) {

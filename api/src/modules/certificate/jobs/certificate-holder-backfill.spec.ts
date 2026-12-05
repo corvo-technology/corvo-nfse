@@ -76,6 +76,7 @@ describe('runHolderBackfill', () => {
   let rows: StoredCertificate[];
   let updates: Array<{ id: string; holder: CertificateHolder }>;
   let store: HolderBackfillStore;
+  let written = true;
   const logs: string[] = [];
 
   const stored = async (
@@ -103,6 +104,7 @@ describe('runHolderBackfill', () => {
 
   beforeEach(async () => {
     logs.length = 0;
+    written = true;
     updates = [];
     rows = [
       // An e-CPF stored as "unknown" by the migration: the backfill fixes it.
@@ -129,7 +131,7 @@ describe('runHolderBackfill', () => {
         Promise.resolve(rows.filter((r) => r.id > afterId).slice(0, limit)),
       updateHolder: (id, _tenantId, holder) => {
         updates.push({ id, holder });
-        return Promise.resolve();
+        return Promise.resolve(written);
       },
     };
   });
@@ -150,6 +152,7 @@ describe('runHolderBackfill', () => {
       scanned: 3,
       changed: 1,
       unreadable: 1,
+      failed: 0,
     });
     expect(updates).toEqual([]);
   });
@@ -162,6 +165,13 @@ describe('runHolderBackfill', () => {
         holder: { taxId: CPF, kind: 'cpf', name: 'FULANO TESTE' },
       },
     ]);
+  });
+
+  it('a write that touched no row counts as a failure and is not logged as updated', async () => {
+    written = false;
+    await expect(run(true)).resolves.toMatchObject({ changed: 1, failed: 1 });
+    expect(logs.join('\n')).not.toMatch(/\bupdated\b/);
+    expect(logs.join('\n')).toContain('failed');
   });
 
   it('only ever writes the holder: the store has no way to change purpose', async () => {
