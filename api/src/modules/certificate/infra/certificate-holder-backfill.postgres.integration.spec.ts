@@ -59,7 +59,7 @@ describePostgres('holder backfill store with RLS', () => {
       `SELECT 1 FROM "${h.schema}".nfse_certificates`,
     );
     expect(rows).toEqual([]);
-    const seen = await runAsSystem('test', () =>
+    const seen = await runAsSystem('certificate-holder-backfill', () =>
       h.runtime.query<unknown[]>(
         `SELECT 1 FROM "${h.schema}".nfse_certificates`,
       ),
