@@ -22,6 +22,11 @@ import {
   unique: true,
 })
 @Index('idx_nfse_companies_tenant', ['tenantId'])
+@ForeignKey('CertificateOrmEntity', ['certificateId'], ['id'], {
+  name: 'fk_nfse_companies_certificate',
+  onDelete: 'SET NULL',
+})
+@Index('idx_nfse_companies_certificate', ['certificateId'])
 @Index(
   'idx_nfse_companies_tenant_tax_id',
   ['tenantId', 'environment', 'taxId'],
@@ -42,6 +47,10 @@ export class CompanyOrmEntity {
 
   @Column({ name: 'tenant_id', type: 'uuid' })
   tenantId!: string;
+
+  /** The certificate this company issues with; null when it has none. */
+  @Column({ name: 'certificate_id', type: 'uuid', nullable: true })
+  certificateId?: string | null;
 
   @Column({ name: 'legal_name', type: 'varchar', length: 200 })
   legalName!: string;
