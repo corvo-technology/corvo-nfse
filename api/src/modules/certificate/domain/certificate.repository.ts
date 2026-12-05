@@ -1,5 +1,5 @@
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
-import { Certificate } from './certificate';
+import { Certificate, type CertificatePurpose } from './certificate';
 
 export abstract class ICertificateRepository {
   abstract listPage(
@@ -33,6 +33,41 @@ export abstract class ICertificateRepository {
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
   ): Promise<Array<{ companyId: string; certificate: Certificate }>>;
+  /** Tenant-wide list (no company needed), each with how many live companies point to it. */
+  abstract listForTenant(
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    filter: { purpose?: CertificatePurpose },
+    options: CursorQuery,
+  ): Promise<CursorPage<CertificateWithUsage>>;
+  abstract countCompaniesUsing(
+    certificateId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+  ): Promise<number>;
+  abstract listCompaniesUsing(
+    certificateId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+  ): Promise<Array<{ id: string; name: string }>>;
+  /** Moves every live company of the tenant/environment from one certificate to another, in one UPDATE. Returns their ids. */
+  abstract repointCompanies(
+    fromCertificateId: string,
+    toCertificateId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+  ): Promise<string[]>;
+  /** Live companies pointing to a proxy certificate; all environments when none is given. */
+  abstract countCompaniesOnProxyCertificates(
+    tenantId: string,
+    environment?: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+  ): Promise<number>;
+  abstract findByFingerprint(
+    fingerprint: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    purpose: CertificatePurpose,
+  ): Promise<Certificate | null>;
   abstract save(
     certificate: Certificate,
     tenantId: string,
@@ -58,6 +93,11 @@ export abstract class ICertificateRepository {
     days: number,
   ): Promise<ExpiringCertificate[]>;
 }
+
+export type CertificateWithUsage = {
+  certificate: Certificate;
+  companiesCount: number;
+};
 
 export type ExpiringCertificate = {
   companyId: string;
