@@ -65,6 +65,22 @@ describe('AccountNoticeListener', () => {
     ).toContain('Prod');
   });
 
+  it('sends the "certificate expired" notice once, even when two places announce it', async () => {
+    const notice = accountNotice('t1', {
+      kind: 'certificate-expiring',
+      companyId: 'c1',
+      companyName: 'Acme',
+      stage: 0,
+      validUntil: new Date('2026-12-01T12:00:00Z'),
+    });
+    const sent = build();
+    await sent.listener.handle(notice);
+    expect(sent.email.enqueueNotice).toHaveBeenCalled();
+    const repeated = build({ first: false });
+    await repeated.listener.handle(notice);
+    expect(repeated.email.enqueueNotice).not.toHaveBeenCalled();
+  });
+
   it('warns about a rejected invoice once per hour', async () => {
     const first = build();
     await first.listener.handle(

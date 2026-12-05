@@ -68,6 +68,7 @@ describe('CertificateService', () => {
   let mockEncryptor: jest.Mocked<CertificateEncryptor>;
   let mockParser: jest.Mocked<CertificateParserService>;
   let fakeAudit: FakeAccountAudit;
+  let eventBus: { publishBestEffort: jest.Mock };
 
   const tenantId = 'tenant-123';
   const companyId = 'company-456';
@@ -96,6 +97,7 @@ describe('CertificateService', () => {
     mockEncryptor = createMockEncryptor();
     mockParser = createMockParser();
     fakeAudit = new FakeAccountAudit();
+    eventBus = { publishBestEffort: jest.fn() };
     service = new CertificateService(
       mockRepo,
       mockCompanyRepo,
@@ -103,6 +105,7 @@ describe('CertificateService', () => {
       mockParser,
       { refresh: jest.fn().mockResolvedValue(null) } as any,
       fakeAudit,
+      eventBus as never,
     );
   });
 
@@ -684,6 +687,57 @@ describe('CertificateService', () => {
 
       expect(cert.markExpired).toHaveBeenCalled();
       expect(mockRepo.save).toHaveBeenCalledWith(cert, tenantId, 'test');
+    });
+
+    describe('the "certificate expired" notice', () => {
+      const expired = () => ({
+        id: 'cert-1',
+        companyId,
+        validUntil: new Date(Date.now() - 86400000),
+        status: 'active' as const,
+        markExpired: jest.fn(),
+      });
+
+      it('goes out when an emission attempt is the one that marks a live certificate expired', async () => {
+        mockCompany.certificateId = 'cert-1';
+        mockCompanyRepo.findByIdAndTenantId.mockResolvedValue({
+          ...mockCompany,
+          environment: 'live',
+          tradeName: 'Acme',
+        } as any);
+        mockRepo.findById.mockResolvedValue(expired() as any);
+
+        await expect(
+          service.getActive(companyId, tenantId, 'live'),
+        ).rejects.toBeInstanceOf(CertificateExpiredError);
+
+        expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+        expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tenantId,
+            notice: expect.objectContaining({
+              kind: 'certificate-expiring',
+              stage: 0,
+              companyId,
+              companyName: 'Acme',
+            }),
+          }),
+        );
+      });
+
+      it('is not sent for the test environment', async () => {
+        mockCompany.certificateId = 'cert-1';
+        mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(
+          mockCompany as any,
+        );
+        mockRepo.findById.mockResolvedValue(expired() as any);
+
+        await expect(
+          service.getActive(companyId, tenantId, 'test'),
+        ).rejects.toBeInstanceOf(CertificateExpiredError);
+
+        expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+      });
     });
   });
 });

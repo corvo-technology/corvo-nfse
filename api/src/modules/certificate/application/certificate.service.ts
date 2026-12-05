@@ -16,6 +16,8 @@ import {
 import { MunicipalityAgreementService } from '@/modules/company/application/municipality-agreement.service';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import { ApplicationEventBus } from '@/shared/events/application-event-bus';
+import { accountNotice } from '@/shared/events/account-notice.events';
 
 function formatCnpj(taxId: string): string {
   const digits = taxId.replace(/\D/g, '');
@@ -50,6 +52,7 @@ export class CertificateService {
     private readonly parser: CertificateParserService,
     private readonly municipalityAgreements: MunicipalityAgreementService,
     private readonly audit: AccountAuditRecorder,
+    private readonly eventBus: ApplicationEventBus,
   ) {}
 
   async upload(
@@ -277,6 +280,18 @@ export class CertificateService {
       // Recompute company status — expired cert
       company.recomputeStatus(false);
       await this.companyRepo.save(company, tenantId);
+      // The midnight job only warns about certificates it flips itself; one flipped here is
+      // announced here. The listener sends each company's notice once, whoever publishes it.
+      if (environment === 'live')
+        this.eventBus.publishBestEffort(
+          accountNotice(tenantId, {
+            kind: 'certificate-expiring',
+            companyId,
+            companyName: company.tradeName ?? company.legalName,
+            stage: 0,
+            validUntil: cert.validUntil,
+          }),
+        );
       throw new CertificateExpiredError(cert.validUntil);
     }
 
