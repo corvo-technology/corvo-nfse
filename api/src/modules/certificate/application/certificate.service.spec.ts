@@ -130,6 +130,35 @@ describe('CertificateService', () => {
       mockParser.extractCNPJFromSubject.mockReturnValue('12345678000190');
     });
 
+    it('announces the new certificate so paused schedules can resume', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.save.mockImplementation(async (c) => c);
+
+      await service.upload(
+        companyId,
+        tenantId,
+        Buffer.from('p12'),
+        'pw',
+        'test',
+      );
+
+      expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'certificate.uploaded',
+          tenantId,
+          companyId,
+          environment: 'test',
+        }),
+      );
+    });
+
     it('parses P12 and uploads valid certificate', async () => {
       const p12Buffer = Buffer.from('fake-p12-file');
 
@@ -447,6 +476,7 @@ describe('CertificateService', () => {
           mockParser,
           { refresh: jest.fn().mockResolvedValue(null) } as any,
           failing,
+          eventBus as never,
         );
         await expect(
           failingService.upload(

@@ -18,6 +18,7 @@ import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
+import { certificateUploaded } from '@/shared/events/certificate-uploaded.events';
 
 function formatCnpj(taxId: string): string {
   const digits = taxId.replace(/\D/g, '');
@@ -163,6 +164,11 @@ export class CertificateService {
     await this.municipalityAgreements
       .refresh(companyId, tenantId, environment)
       .catch(() => undefined);
+
+    // Schedules that paused because of the old certificate pick up the new one.
+    this.eventBus.publishBestEffort(
+      certificateUploaded(tenantId, companyId, environment),
+    );
 
     return certificate.toMetadata();
   }
