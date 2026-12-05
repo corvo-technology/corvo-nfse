@@ -116,6 +116,17 @@ describe('CertificateResolver', () => {
     expect(encryptor.decrypt).not.toHaveBeenCalled();
   });
 
+  it('never uses the certificate of another company of the same tenant and environment', async () => {
+    companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
+    certificates.findById.mockResolvedValue(
+      certificate({ companyId: 'company-2' }),
+    );
+    await expect(resolve()).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
+    expect(encryptor.decrypt).not.toHaveBeenCalled();
+  });
+
   it('never uses a certificate of another environment, even if the pointer says so', async () => {
     companies.findByIdAndTenantId.mockResolvedValue(company('cert-1', 'live'));
     certificates.findById.mockResolvedValue(
