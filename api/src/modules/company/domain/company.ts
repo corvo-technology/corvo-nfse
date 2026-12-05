@@ -46,6 +46,12 @@ export interface CompanyProps {
   openingDate?: string;
   /** The certificate this company issues with; null when it has none. */
   certificateId: string | null;
+  /** Series the company's DPS numbers are issued in. Only changes through the sequence repository. */
+  dpsSeries: string;
+  /** Whether the certificate's proxy (procuração) was last seen working. Always 'unknown' for own certificates. */
+  proxyStatus: ProxyStatus;
+  proxyCheckedAt: Date | null;
+  proxyLastError: string | null;
   fiscalSchemaVersion: string;
   environment: CompanyEnvironment;
   status: CompanyStatus;
@@ -67,7 +73,11 @@ export interface CompanyRegimeInput {
   specialRegime?: string;
 }
 
+export type ProxyStatus = 'unknown' | 'ok' | 'problem';
+
 export type CreateCompanyInput = {
+  /** Series of the DPS numbering; defaults to '1'. */
+  dpsSeries?: string;
   legalName: string;
   taxId: string;
   taxRegime: TaxRegime;
@@ -159,6 +169,10 @@ export class Company {
       simplesIssRate: input.simplesIssRate?.trim(),
       openingDate: input.openingDate?.trim() || undefined,
       certificateId: null,
+      dpsSeries: input.dpsSeries?.trim() || '1',
+      proxyStatus: 'unknown',
+      proxyCheckedAt: null,
+      proxyLastError: null,
       fiscalSchemaVersion: 'v2_02',
       environment: input.environment ?? 'test',
       status: 'pending_setup',
@@ -256,6 +270,22 @@ export class Company {
     return this.props.certificateId;
   }
 
+  get dpsSeries(): string {
+    return this.props.dpsSeries;
+  }
+
+  get proxyStatus(): ProxyStatus {
+    return this.props.proxyStatus;
+  }
+
+  get proxyCheckedAt(): Date | null {
+    return this.props.proxyCheckedAt;
+  }
+
+  get proxyLastError(): string | null {
+    return this.props.proxyLastError;
+  }
+
   get fiscalSchemaVersion(): string {
     return this.props.fiscalSchemaVersion;
   }
@@ -305,6 +335,12 @@ export class Company {
 
   /** Points the company to the certificate it issues with, or to none. */
   pointToCertificate(certificateId: string | null): void {
+    if (certificateId !== this.props.certificateId) {
+      // A new certificate has not been tried yet, so the old verdict about the proxy is void.
+      this.props.proxyStatus = 'unknown';
+      this.props.proxyCheckedAt = null;
+      this.props.proxyLastError = null;
+    }
     this.props.certificateId = certificateId;
     this.props.updatedAt = new Date();
   }

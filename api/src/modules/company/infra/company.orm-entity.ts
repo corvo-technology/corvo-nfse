@@ -39,6 +39,10 @@ import {
   'ck_nfse_companies_status',
   `"status" IN ('pending_setup', 'ready', 'blocked')`,
 )
+@Check(
+  'ck_nfse_companies_proxy_status',
+  `"proxy_status" IN ('unknown', 'ok', 'problem')`,
+)
 @Check('ck_nfse_companies_environment', `"environment" IN ('test', 'live')`)
 @ManagedIndex('idx_companies_cursor', { synchronize: false })
 export class CompanyOrmEntity {
@@ -51,6 +55,25 @@ export class CompanyOrmEntity {
   /** The certificate this company issues with; null when it has none. */
   @Column({ name: 'certificate_id', type: 'uuid', nullable: true })
   certificateId?: string | null;
+
+  /** Series of the DPS numbering (1 to 5 digits). Changed only by the sequence repository. */
+  @Column({ name: 'dps_series', type: 'varchar', length: 5, default: '1' })
+  dpsSeries!: string;
+
+  /** Whether the proxy certificate was last seen working: unknown, ok or problem. Written by the worker. */
+  @Column({
+    name: 'proxy_status',
+    type: 'varchar',
+    length: 10,
+    default: 'unknown',
+  })
+  proxyStatus!: string;
+
+  @Column({ name: 'proxy_checked_at', type: 'timestamptz', nullable: true })
+  proxyCheckedAt?: Date | null;
+
+  @Column({ name: 'proxy_last_error', type: 'text', nullable: true })
+  proxyLastError?: string | null;
 
   @Column({ name: 'legal_name', type: 'varchar', length: 200 })
   legalName!: string;
