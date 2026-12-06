@@ -42,7 +42,7 @@ const profile = (over: Partial<CnpjProfile> = {}): CnpjProfile =>
 function build() {
   const companies = {
     existsByTaxId: jest.fn().mockResolvedValue(false),
-    create: jest.fn((input: { taxId: string }) =>
+    create: jest.fn((input: { taxId: string; taxRegime?: string }) =>
       Promise.resolve({ id: `id-${input.taxId}` }),
     ),
   };
@@ -114,7 +114,9 @@ describe('CompanyBatchService', () => {
       profile: profile({ mei: true, simples: true }),
     });
     await run([{ cnpj: A }]);
-    expect(companies.create.mock.calls[0][0].taxRegime).toBe('MEI');
+    expect(
+      (companies.create.mock.calls[0][0] as { taxRegime: string }).taxRegime,
+    ).toBe('MEI');
   });
 
   it('a row of Simples Nacional without a rate is a row error', async () => {
