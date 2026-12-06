@@ -159,6 +159,10 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         [certificate, company, Buffer.from('fixture')],
       );
       await admin.query(
+        `UPDATE ${table('nfse_companies')} SET certificate_id=$1 WHERE id=$2`,
+        [certificate, company],
+      );
+      await admin.query(
         `INSERT INTO ${table('nfse_dps_sequences')} (company_id) VALUES ($1)`,
         [company],
       );

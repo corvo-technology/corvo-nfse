@@ -6,9 +6,11 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { queryCursorPage } from '@/shared/http/keyset-pagination';
-import { Certificate } from '../domain/certificate';
+import { Certificate, type CertificatePurpose } from '../domain/certificate';
+import { ProxyCertificateAlreadyExistsError } from '../domain/errors';
 import {
   ICertificateRepository,
+  type CertificateWithUsage,
   type ExpiringCertificate,
 } from '../domain/certificate.repository';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
@@ -35,14 +37,13 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
   private scoped(tenantId: string, environment?: ExecutionEnvironment) {
     return runWithTenant(tenantId, () => {
       requireTenantId(tenantId);
+      // A certificate carries its own tenant and environment; a proxy one has no company.
       const query = this.repo
         .createQueryBuilder('cert')
-        .innerJoin(CompanyOrmEntity, 'company', 'company.id = cert.company_id')
-        .where('company.tenant_id = :tenantId', { tenantId })
-        .andWhere('company.deleted_at IS NULL')
+        .where('cert.tenant_id = :tenantId', { tenantId })
         .andWhere('cert.deleted_at IS NULL');
       if (environment)
-        query.andWhere('company.environment = :environment', { environment });
+        query.andWhere('cert.environment = :environment', { environment });
       return query;
     });
   }
@@ -170,14 +171,6 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
           code: 'RESOURCE_NOT_FOUND',
           message: 'Resource not found',
         });
-      const company = await this.repo.manager
-        .getRepository(CompanyOrmEntity)
-        .findOneBy({ id: certificate.companyId, tenantId, environment });
-      if (!company || company.deletedAt)
-        throw new NotFoundException({
-          code: 'RESOURCE_NOT_FOUND',
-          message: 'Resource not found',
-        });
       const row = this.mapper.toPersistence(certificate);
       const {
         id,
@@ -187,35 +180,214 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
         createdAt: _createdAt,
         ...mutable
       } = row;
-      const parent = this.repo.manager
-        .getRepository(CompanyOrmEntity)
-        .createQueryBuilder('company')
-        .select('1')
-        .where(
-          'company.id = company_id AND company.tenant_id = :tenantId AND company.environment = :environment AND company.deleted_at IS NULL',
-          { tenantId, environment },
-        );
-      const updated = await this.repo
-        .createQueryBuilder()
-        .update()
-        .set(mutable)
-        .where({ id, companyId })
-        .andWhere(`EXISTS (${parent.getQuery()})`)
-        .setParameters(parent.getParameters())
-        .execute();
-      if (!updated.affected) {
-        await this.repo
+      try {
+        if (companyId === null) {
+          if (certificate.purpose !== 'proxy')
+            throw new NotFoundException({
+              code: 'RESOURCE_NOT_FOUND',
+              message: 'Resource not found',
+            });
+          const updated = await this.repo
+            .createQueryBuilder()
+            .update()
+            .set(mutable)
+            .where({ id, tenantId, environment, companyId: IsNull() })
+            .execute();
+          if (!updated.affected)
+            await this.repo.createQueryBuilder().insert().values(row).execute();
+          return certificate;
+        }
+        const company = await this.repo.manager
+          .getRepository(CompanyOrmEntity)
+          .findOneBy({ id: companyId, tenantId, environment });
+        if (!company || company.deletedAt)
+          throw new NotFoundException({
+            code: 'RESOURCE_NOT_FOUND',
+            message: 'Resource not found',
+          });
+        const parent = this.repo.manager
+          .getRepository(CompanyOrmEntity)
+          .createQueryBuilder('company')
+          .select('1')
+          .where(
+            'company.id = company_id AND company.tenant_id = :tenantId AND company.environment = :environment AND company.deleted_at IS NULL',
+            { tenantId, environment },
+          );
+        const updated = await this.repo
           .createQueryBuilder()
-          .insert()
-          .values({
-            ...row,
-            companyId: () =>
-              `(SELECT company.id FROM ${this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath} company WHERE company.id = :companyId AND company.tenant_id = :tenantId AND company.environment = :environment AND company.deleted_at IS NULL)`,
-          })
-          .setParameters({ companyId, tenantId, environment })
+          .update()
+          .set(mutable)
+          .where({ id, companyId })
+          .andWhere(`EXISTS (${parent.getQuery()})`)
+          .setParameters(parent.getParameters())
           .execute();
+        if (!updated.affected) {
+          await this.repo
+            .createQueryBuilder()
+            .insert()
+            .values({
+              ...row,
+              companyId: () =>
+                `(SELECT company.id FROM ${this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath} company WHERE company.id = :companyId AND company.tenant_id = :tenantId AND company.environment = :environment AND company.deleted_at IS NULL)`,
+            })
+            .setParameters({ companyId, tenantId, environment })
+            .execute();
+        }
+      } catch (error) {
+        const driver = (error as { driverError?: { constraint?: string } })
+          .driverError;
+        if (
+          driver?.constraint ===
+          'idx_nfse_certificates_tenant_proxy_fingerprint'
+        )
+          throw new ProxyCertificateAlreadyExistsError();
+        throw error;
       }
       return certificate;
+    });
+  }
+  async listForTenant(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    filter: { purpose?: CertificatePurpose },
+    options: CursorQuery,
+  ): Promise<CursorPage<CertificateWithUsage>> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const query = this.scoped(tenantId, environment);
+      if (filter.purpose)
+        query.andWhere('cert.purpose = :purpose', { purpose: filter.purpose });
+      const page = await queryCursorPage(
+        query,
+        options,
+        ['certificates-tenant', tenantId, environment, filter.purpose ?? null],
+        (entity) => this.mapper.toDomain(entity),
+      );
+      const ids = page.data.map((certificate) => certificate.id);
+      const counts = new Map<string, number>();
+      if (ids.length > 0) {
+        const rows = await this.repo.manager
+          .getRepository(CompanyOrmEntity)
+          .createQueryBuilder('company')
+          .select('company.certificate_id', 'certificate_id')
+          .addSelect('count(*)::int', 'total')
+          .where('company.certificate_id IN (:...ids)', { ids })
+          .andWhere('company.tenant_id = :tenantId', { tenantId })
+          .andWhere('company.environment = :environment', { environment })
+          .andWhere('company.deleted_at IS NULL')
+          .groupBy('company.certificate_id')
+          .getRawMany<{ certificate_id: string; total: number }>();
+        for (const row of rows) counts.set(row.certificate_id, row.total);
+      }
+      return page.map((certificate) => ({
+        certificate,
+        companiesCount: counts.get(certificate.id) ?? 0,
+      }));
+    });
+  }
+  private companiesUsing(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ) {
+    return this.repo.manager
+      .getRepository(CompanyOrmEntity)
+      .createQueryBuilder('company')
+      .where('company.certificate_id = :certificateId', { certificateId })
+      .andWhere('company.tenant_id = :tenantId', { tenantId })
+      .andWhere('company.environment = :environment', { environment })
+      .andWhere('company.deleted_at IS NULL');
+  }
+  async countCompaniesUsing(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      return this.companiesUsing(
+        certificateId,
+        tenantId,
+        environment,
+      ).getCount();
+    });
+  }
+  async listCompaniesUsing(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<Array<{ id: string; name: string }>> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const rows = await this.companiesUsing(
+        certificateId,
+        tenantId,
+        environment,
+      )
+        .orderBy('company.legal_name', 'ASC')
+        .getMany();
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.tradeName || row.legalName,
+      }));
+    });
+  }
+  async repointCompanies(
+    fromCertificateId: string,
+    toCertificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<string[]> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const company =
+        this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
+      const [rows] = await this.repo.query<[Array<{ id: string }>, number]>(
+        `UPDATE ${company} SET certificate_id = $2 WHERE certificate_id = $1 AND tenant_id = $3 AND environment = $4 AND deleted_at IS NULL RETURNING id`,
+        [fromCertificateId, toCertificateId, tenantId, environment],
+      );
+      return rows.map((row) => row.id);
+    });
+  }
+  async countCompaniesOnProxyCertificates(
+    tenantId: string,
+    environment?: ExecutionEnvironment,
+  ): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const query = this.repo.manager
+        .getRepository(CompanyOrmEntity)
+        .createQueryBuilder('company')
+        .innerJoin(
+          CertificateOrmEntity,
+          'cert',
+          "cert.id = company.certificate_id AND cert.purpose = 'proxy'",
+        )
+        .where('company.tenant_id = :tenantId', { tenantId })
+        .andWhere('company.deleted_at IS NULL');
+      if (environment)
+        query.andWhere('company.environment = :environment', { environment });
+      return query.getCount();
+    });
+  }
+  async findByFingerprint(
+    fingerprint: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    purpose: CertificatePurpose,
+  ): Promise<Certificate | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const row = await this.scoped(tenantId, environment)
+        .andWhere(
+          'cert.fingerprint = :fingerprint AND cert.purpose = :purpose',
+          {
+            fingerprint,
+            purpose,
+          },
+        )
+        .getOne();
+      return row ? this.mapper.toDomain(row) : null;
     });
   }
   async existsActiveForCompany(
@@ -238,10 +410,14 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       const cert = this.repo.metadata.tablePath;
       const company =
         this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
-      const [rows] = await this.repo.query<
-        [Array<{ company_id: string }>, number]
-      >(
-        `UPDATE ${cert} k SET status = 'expired' WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until <= now() AND EXISTS (SELECT 1 FROM ${company} c WHERE c.id = k.company_id AND c.tenant_id = $1 AND c.deleted_at IS NULL) RETURNING company_id`,
+      // Expire the certificates of the tenant, then name the live companies pointing to them.
+      const rows = await this.repo.query<Array<{ company_id: string }>>(
+        `WITH expired AS (
+           UPDATE ${cert} k SET status = 'expired'
+            WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until <= now() AND k.tenant_id = $1
+            RETURNING k.id)
+         SELECT c.id AS company_id FROM ${company} c JOIN expired e ON e.id = c.certificate_id
+          WHERE c.tenant_id = $1 AND c.deleted_at IS NULL`,
         [tenantId],
       );
       return rows.map((row) => row.company_id);
@@ -260,7 +436,7 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       const rows = await this.repo.query<
         Array<{ company_id: string; company_name: string; valid_until: Date }>
       >(
-        `SELECT k.company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, k.valid_until FROM ${cert} k JOIN ${company} c ON c.id = k.company_id WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until > now() AND k.valid_until <= now() + make_interval(days => $2) AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = 'live'`,
+        `SELECT c.id AS company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, k.valid_until FROM ${cert} k JOIN ${company} c ON c.certificate_id = k.id WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until > now() AND k.valid_until <= now() + make_interval(days => $2) AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = 'live'`,
         [tenantId, days],
       );
       return rows.map((row) => ({

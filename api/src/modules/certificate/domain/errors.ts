@@ -46,3 +46,11 @@ export class CertificateTaxIdMismatchError extends Error {
     }
   }
 }
+
+/** The tenant already has this proxy certificate file (same fingerprint) in this environment. */
+export class ProxyCertificateAlreadyExistsError extends Error {
+  constructor() {
+    super('This proxy certificate is already registered');
+    this.name = 'ProxyCertificateAlreadyExistsError';
+  }
+}
