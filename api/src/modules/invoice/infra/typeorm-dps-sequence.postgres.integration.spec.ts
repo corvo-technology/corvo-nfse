@@ -47,9 +47,10 @@ describePostgres('DPS sequence with real PostgreSQL', () => {
     const company = await newCompany();
     await expect(reserve(company)).resolves.toEqual({ series: '1', number: 1 });
     await expect(reserve(company)).resolves.toEqual({ series: '1', number: 2 });
-    await expect(
-      repo.current(company, h.tenantId, 'live'),
-    ).resolves.toEqual({ series: '1', lastNumber: 2 });
+    await expect(repo.current(company, h.tenantId, 'live')).resolves.toEqual({
+      series: '1',
+      lastNumber: 2,
+    });
   });
 
   it('a company with another series numbers in that series, and raiseTo and the check follow it', async () => {
@@ -59,9 +60,10 @@ describePostgres('DPS sequence with real PostgreSQL', () => {
       repo.raiseTo(company, h.tenantId, 'live', 40),
     ).resolves.toEqual({ series: '7', lastNumber: 40 });
     await repo.markNumberingChecked(company, h.tenantId, 'live');
-    await expect(
-      repo.current(company, h.tenantId, 'live'),
-    ).resolves.toEqual({ series: '7', lastNumber: 40 });
+    await expect(repo.current(company, h.tenantId, 'live')).resolves.toEqual({
+      series: '7',
+      lastNumber: 40,
+    });
   });
 
   it('changes the series before any number was reserved, restarting the numbering', async () => {
@@ -71,9 +73,10 @@ describePostgres('DPS sequence with real PostgreSQL', () => {
     await expect(
       repo.changeSeriesIfUnused(company, h.tenantId, 'live', '2'),
     ).resolves.toBe('changed');
-    await expect(
-      repo.current(company, h.tenantId, 'live'),
-    ).resolves.toEqual({ series: '2', lastNumber: 0 });
+    await expect(repo.current(company, h.tenantId, 'live')).resolves.toEqual({
+      series: '2',
+      lastNumber: 0,
+    });
     await expect(
       repo.numberingCheckedAt(company, h.tenantId, 'live'),
     ).resolves.toBeNull();
