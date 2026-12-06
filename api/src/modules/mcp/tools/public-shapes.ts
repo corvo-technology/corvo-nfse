@@ -69,6 +69,9 @@ const DETAILED_INVOICE_FIELDS = [
   'documentsStatus',
   'emailStatus',
   'stage',
+  // Who asked for the note (kind and label only) and the id of the certificate that signed it
+  'authorizedBy',
+  'certificate',
 ] as const;
 
 /**

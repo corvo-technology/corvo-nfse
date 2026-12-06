@@ -102,6 +102,7 @@ describe('McpService tool registration', () => {
 
 const READ_ONLY = [
   'billing_usage',
+  'certificate_list',
   'cnpj_lookup',
   'company_fiscal_status',
   'company_get',
@@ -135,6 +136,7 @@ const READ_ONLY = [
 
 const DESTRUCTIVE = [
   'accountant_package_send',
+  'certificate_replace',
   'certificate_upload',
   'credits_purchase',
   'customer_delete',
@@ -202,6 +204,9 @@ describe('McpService tool annotations', () => {
       'nfe_inutilize',
       'customer_delete',
       'credits_purchase',
+      'certificate_replace',
+      'company_create_batch',
+      'workspace_settings_update',
     ]) {
       const tool = tools.find((t) => t.name === name);
       expect(

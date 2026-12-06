@@ -13,7 +13,14 @@ import {
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { CompanyService } from '@/modules/company/application/company.service';
+import type { CertificateService } from '@/modules/certificate/application/certificate.service';
 import type { UpdateCompanyInput } from '@/modules/company/domain/company';
+import {
+  DpsSeriesLockedError,
+  parseDpsSeries,
+} from '@/modules/company/domain/dps-series';
+import type { IDpsSequenceRepository } from '@/modules/invoice/domain/dps-sequence';
+import { explainProxyError } from './proxy-tool-errors';
 import { invalidInput } from './tool-input-errors';
 
 export class CompanyUpdateAddressInput {
@@ -41,12 +48,17 @@ export class CompanyUpdateInput {
   @ValidateNested()
   @Type(() => CompanyUpdateAddressInput)
   address?: CompanyUpdateAddressInput;
+  /** null detaches the company from an office certificate. */
+  @ValidateIf((_o, value) => value !== undefined && value !== null)
+  @IsUUID()
+  certificate_id?: string | null;
+  @IsOptional() @IsString() dps_series?: string;
 }
 
 export const COMPANY_UPDATE_TOOL = {
   name: 'company_update',
   description:
-    'Update the safe registration data of a company: trade name, address, default service code and municipality code. Send only what changes. It does NOT change the CNPJ, legal name, tax regime, rates, certificate (use certificate_upload) or DPS numbering, and it cannot delete the company: those stay in the dashboard or the Companies API. Changing the municipality code changes the place of service of future invoices, so confirm it with the user.',
+    "Update the safe registration data of a company: trade name, address, default service code and municipality code, plus (office mode) the certificate it issues with (certificate_id: an office certificate from certificate_list, or the company's own; null detaches it from an office certificate) and the DPS series (dps_series, a number from 1 to 99999; it only changes before the company's first note in this environment, otherwise DPS_SERIES_LOCKED; the numbering of the new series starts from scratch). Send only what changes. It does NOT change the CNPJ, legal name, tax regime, rates or the certificate file (use certificate_upload), and it cannot delete the company: those stay in the dashboard or the Companies API. Changing the municipality code changes the place of service of future invoices, so confirm it with the user.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -73,22 +85,46 @@ export const COMPANY_UPDATE_TOOL = {
           zip: { type: 'string' },
         },
       },
+      certificate_id: {
+        type: ['string', 'null'],
+        description:
+          'UUID of the certificate the company issues with (see certificate_list for office certificates). null detaches the company from an office certificate.',
+      },
+      dps_series: {
+        type: 'string',
+        description:
+          'DPS series, a number from 1 to 99999. Only before the first note of the company in this environment.',
+      },
     },
     required: ['company_id'],
   },
 } as const;
 
+/** What the office-mode fields need: the certificates, the DPS series and the member permission. */
+export interface CompanyUpdateOfficeDeps {
+  certificates: Pick<
+    CertificateService,
+    'assertAssignable' | 'assignToCompany'
+  >;
+  dpsSequences: Pick<
+    IDpsSequenceRepository,
+    'current' | 'changeSeriesIfUnused'
+  >;
+  /** Throws unless the member may see certificates (pointing a company to one needs it). */
+  requireCertificateView: (ctx: AuthContext) => Promise<void>;
+}
+
 export function createCompanyUpdateHandler(
-  companyService: Pick<CompanyService, 'update'>,
+  companyService: Pick<CompanyService, 'update'> &
+    Partial<Pick<CompanyService, 'findById'>>,
+  office?: CompanyUpdateOfficeDeps,
 ) {
   return async function companyUpdateHandler(
     rawParams: unknown,
     ctx: AuthContext,
   ) {
-    const params = plainToInstance(
-      CompanyUpdateInput,
-      (rawParams ?? {}) as Record<string, unknown>,
-    );
+    const raw = (rawParams ?? {}) as Record<string, unknown>;
+    const params = plainToInstance(CompanyUpdateInput, raw);
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
 
@@ -99,17 +135,81 @@ export function createCompanyUpdateHandler(
     if (params.default_service_code !== undefined)
       input.defaultServiceCode = params.default_service_code;
     if (params.address !== undefined) input.address = { ...params.address };
-    if (Object.keys(input).length === 0)
+    const touchesCertificate = params.certificate_id !== undefined;
+    const touchesSeries = params.dps_series !== undefined;
+    if (
+      Object.keys(input).length === 0 &&
+      !touchesCertificate &&
+      !touchesSeries
+    )
       throw new Error(
-        'Invalid input: send at least one of trade_name, municipality_code, default_service_code, address',
+        'Invalid input: send at least one of trade_name, municipality_code, default_service_code, address, certificate_id, dps_series',
       );
+    if ((touchesCertificate || touchesSeries) && !office)
+      throw new Error('certificate_id and dps_series are not available here');
 
-    const company = await companyService.update(
+    const tenantId = ctx.activeTenantId;
+    const environment = executionEnvironment(ctx);
+
+    // Everything that can be refused is checked before anything is saved.
+    let series: string | undefined;
+    try {
+      if (touchesCertificate) {
+        await office!.requireCertificateView(ctx);
+        await office!.certificates.assertAssignable(
+          params.company_id,
+          params.certificate_id!,
+          tenantId,
+          environment,
+        );
+      }
+      if (touchesSeries) series = parseDpsSeries(params.dps_series);
+      if (series !== undefined) {
+        const current = await office!.dpsSequences.current(
+          params.company_id,
+          tenantId,
+          environment,
+        );
+        if (current.series !== series) {
+          const change = await office!.dpsSequences.changeSeriesIfUnused(
+            params.company_id,
+            tenantId,
+            environment,
+            series,
+          );
+          if (change === 'locked') throw new DpsSeriesLockedError();
+        }
+      }
+    } catch (error) {
+      throw explainProxyError(error);
+    }
+
+    let company =
+      Object.keys(input).length > 0
+        ? await companyService.update(
+            params.company_id,
+            input,
+            tenantId,
+            environment,
+            ctx.authUserId,
+          )
+        : undefined;
+    if (touchesCertificate) {
+      try {
+        company = await office!.certificates.assignToCompany(
+          params.company_id,
+          params.certificate_id!,
+          tenantId,
+          environment,
+        );
+      } catch (error) {
+        throw explainProxyError(error);
+      }
+    }
+    company ??= await companyService.findById!(
       params.company_id,
-      input,
-      ctx.activeTenantId,
-      executionEnvironment(ctx),
-      ctx.authUserId,
+      tenantId,
+      environment,
     );
     const snapshot = company.toSnapshot();
     return {
@@ -128,6 +228,12 @@ export function createCompanyUpdateHandler(
         state: snapshot.addressState ?? null,
         zip: snapshot.addressZip ?? null,
       },
+      ...(office
+        ? {
+            certificate_id: snapshot.certificateId ?? null,
+            dps_series: series ?? snapshot.dpsSeries ?? null,
+          }
+        : {}),
     };
   };
 }

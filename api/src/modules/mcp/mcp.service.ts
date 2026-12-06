@@ -104,6 +104,22 @@ import {
   createCertificateUploadHandler,
 } from './tools/certificate-upload.tool';
 import {
+  CERTIFICATE_LIST_TOOL,
+  CERTIFICATE_REPLACE_TOOL,
+  createCertificateListHandler,
+  createCertificateReplaceHandler,
+} from './tools/certificate-proxy.tools';
+import {
+  COMPANY_CREATE_BATCH_TOOL,
+  createCompanyCreateBatchHandler,
+} from './tools/company-create-batch.tool';
+import {
+  WORKSPACE_SETTINGS_UPDATE_TOOL,
+  createWorkspaceSettingsUpdateHandler,
+} from './tools/workspace-settings-update.tool';
+import { CompanyBatchService } from '@/modules/company/application/company-batch.service';
+import { WorkspaceSettingsService } from '@/modules/certificate/application/workspace-settings.service';
+import {
   NFSE_CALCULATE_TOOL,
   createNfseCalculateHandler,
 } from './tools/nfse-calculate.tool';
@@ -318,6 +334,8 @@ export class McpService {
     private readonly webhookOutbox: WebhookOutboxService,
     private readonly nfe: McpNfe,
     private readonly meiLimit: MeiLimitService,
+    private readonly companyBatch: CompanyBatchService,
+    private readonly workspaceSettings: WorkspaceSettingsService,
   ) {
     this.server = new McpServer({
       instructions: mcpInstructions(IS_SELF_HOSTED),
@@ -326,6 +344,10 @@ export class McpService {
     this.registerNfeTools();
     this.registerBillingTools();
   }
+
+  /** Pointing a company to a certificate also needs the right to see certificates (as on the HTTP routes). */
+  private readonly requireCertificateView = (ctx: AuthContext) =>
+    this.nfe.requirePermission(ctx, 'nfse.certificates.view');
 
   /** The notes (any type the member may read) that carry this externalId, for `nfse_get`. */
   private async findByExternalId(
@@ -385,7 +407,11 @@ export class McpService {
     this.server.registerTool(
       COMPANY_UPDATE_TOOL,
       this.wrapWithScopeCheck(
-        createCompanyUpdateHandler(this.companyService),
+        createCompanyUpdateHandler(this.companyService, {
+          certificates: this.certificates,
+          dpsSequences: this.dpsSequences,
+          requireCertificateView: this.requireCertificateView,
+        }),
         'nfse:write',
         toolPermission(COMPANY_UPDATE_TOOL),
       ),
@@ -515,9 +541,47 @@ export class McpService {
     this.server.registerTool(
       COMPANY_CREATE_TOOL,
       this.wrapWithScopeCheck(
-        createCompanyCreateHandler(this.companyService),
+        createCompanyCreateHandler(this.companyService, {
+          certificates: this.certificates,
+          requireCertificateView: this.requireCertificateView,
+        }),
         'nfse:write',
         toolPermission(COMPANY_CREATE_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      COMPANY_CREATE_BATCH_TOOL,
+      this.wrapWithScopeCheck(
+        createCompanyCreateBatchHandler({
+          batch: this.companyBatch,
+          requireCertificateView: this.requireCertificateView,
+        }),
+        'nfse:write',
+        toolPermission(COMPANY_CREATE_BATCH_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      WORKSPACE_SETTINGS_UPDATE_TOOL,
+      this.wrapWithScopeCheck(
+        createWorkspaceSettingsUpdateHandler(this.workspaceSettings),
+        'nfse:write',
+        toolPermission(WORKSPACE_SETTINGS_UPDATE_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      CERTIFICATE_LIST_TOOL,
+      this.wrapWithScopeCheck(
+        createCertificateListHandler(this.certificates),
+        'nfse:certificates',
+        toolPermission(CERTIFICATE_LIST_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      CERTIFICATE_REPLACE_TOOL,
+      this.wrapWithScopeCheck(
+        createCertificateReplaceHandler(this.certificates),
+        'nfse:certificates',
+        toolPermission(CERTIFICATE_REPLACE_TOOL),
       ),
     );
     this.server.registerTool(

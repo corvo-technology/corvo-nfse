@@ -29,4 +29,12 @@ describe('invoice shapes for agents', () => {
     expect(toDetailedInvoice(invoice).lastErrorMessage).toBeNull();
     expect(toPublicInvoice(invoice).error_message).toBeNull();
   });
+
+  it('the detail view shows who asked for the note and the signing certificate id, nothing of the requester', () => {
+    const invoice = authorizedWithStaleError();
+    const detail = toDetailedInvoice(invoice);
+    expect(detail).toHaveProperty('authorizedBy');
+    expect(detail).toHaveProperty('certificate');
+    expect(JSON.stringify(detail.authorizedBy)).not.toMatch(/[0-9a-f-]{36}/);
+  });
 });
