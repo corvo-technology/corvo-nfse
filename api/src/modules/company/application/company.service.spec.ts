@@ -41,6 +41,11 @@ describe('CompanyService.findByTaxId', () => {
       {} as any,
       {} as any,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
     );
     return { repo, service };
   }
@@ -83,6 +88,7 @@ describe('CompanyService', () => {
   };
   let companyDomain: CompanyDomainService;
   let audit: FakeAccountAudit;
+  let settings: { getSettings: jest.Mock };
 
   const tenantId = 'tenant-123';
   const VALID_CNPJ = '11222333000181';
@@ -114,12 +120,18 @@ describe('CompanyService', () => {
       findEffective: jest.fn().mockResolvedValue(null),
     };
     audit = new FakeAccountAudit();
+    settings = {
+      getSettings: jest
+        .fn()
+        .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+    };
     service = new CompanyService(
       mockRepo,
       { getStatus: jest.fn() } as any,
       companyDomain,
       mockProfiles as any,
       audit,
+      settings as never,
     );
   });
 
@@ -234,6 +246,60 @@ describe('CompanyService', () => {
         'test',
       );
       expect(mockRepo.save).toHaveBeenCalled();
+    });
+
+    describe('DPS series', () => {
+      const input = {
+        legalName: 'New Company',
+        taxId: '22.334.455/0001-86',
+        taxRegime: 'MEI' as const,
+        municipalityCode: '3550308',
+      };
+      const series = async (
+        tenantSettings: { proxyMode: boolean; defaultDpsSeries: string | null },
+        override?: string,
+      ) => {
+        settings.getSettings.mockResolvedValue(tenantSettings);
+        mockRepo.existsWithTaxId.mockResolvedValue(false);
+        mockRepo.save.mockImplementation(async (company) => company);
+        const company = await service.create(
+          override === undefined ? input : { ...input, dpsSeries: override },
+          tenantId,
+        );
+        return company.dpsSeries;
+      };
+
+      it('starts at 1 for a workspace outside the office mode', async () => {
+        expect(await series({ proxyMode: false, defaultDpsSeries: null })).toBe(
+          '1',
+        );
+      });
+
+      it('starts at 2 in the office mode', async () => {
+        expect(await series({ proxyMode: true, defaultDpsSeries: null })).toBe(
+          '2',
+        );
+      });
+
+      it('follows the explicit default of the workspace', async () => {
+        expect(await series({ proxyMode: true, defaultDpsSeries: '7' })).toBe(
+          '7',
+        );
+      });
+
+      it('takes the series asked for, without leading zeros', async () => {
+        expect(
+          await series({ proxyMode: false, defaultDpsSeries: null }, '009'),
+        ).toBe('9');
+      });
+
+      it('refuses an invalid series and saves nothing', async () => {
+        mockRepo.existsWithTaxId.mockResolvedValue(false);
+        await expect(
+          service.create({ ...input, dpsSeries: '90000' }, tenantId),
+        ).rejects.toMatchObject({ response: { code: 'DPS_SERIES_INVALID' } });
+        expect(mockRepo.save).not.toHaveBeenCalled();
+      });
     });
 
     it('throws CompanyAlreadyExistsError on duplicate tax_id', async () => {
@@ -709,6 +775,11 @@ describe('CompanyService regime restriction', () => {
       new CompanyDomainService(),
       profiles as never,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
     );
     return { service, repo, profiles };
   };
@@ -759,6 +830,11 @@ describe('CompanyService registry check', () => {
       new CompanyDomainService(),
       {} as never,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
       { lookup, lookupProfile: jest.fn() },
     );
 
@@ -825,6 +901,11 @@ describe('CompanyService Simples rates on update', () => {
       new CompanyDomainService(),
       profiles as never,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
     );
     return { service, company, repo };
   };
@@ -890,6 +971,11 @@ describe('CompanyService company limit by plan', () => {
       new CompanyDomainService(),
       profiles as never,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
     );
     return { service, repo };
   };

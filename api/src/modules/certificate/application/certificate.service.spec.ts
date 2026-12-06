@@ -24,6 +24,12 @@ function createMockRepo() {
     findByIdAndCompanyId: jest.fn(),
     findActiveByCompanyId: jest.fn(),
     findActivePointedByCompanyIds: jest.fn(),
+    listForTenant: jest.fn(),
+    countCompaniesUsing: jest.fn(),
+    listCompaniesUsing: jest.fn(),
+    repointCompanies: jest.fn(),
+    countCompaniesOnProxyCertificates: jest.fn(),
+    findByFingerprint: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
     expireExpiredCertificates: jest.fn(),
@@ -72,6 +78,7 @@ describe('CertificateService', () => {
   let mockParser: jest.Mocked<CertificateParserService>;
   let fakeAudit: FakeAccountAudit;
   let eventBus: { publishBestEffort: jest.Mock };
+  let policy: { assertCanEnter: jest.Mock; assertTenantEnabled: jest.Mock };
 
   const tenantId = '00000000-0000-4000-8000-000000000001';
   const companyId = 'company-456';
@@ -101,6 +108,10 @@ describe('CertificateService', () => {
     mockParser = createMockParser();
     fakeAudit = new FakeAccountAudit();
     eventBus = { publishBestEffort: jest.fn() };
+    policy = {
+      assertCanEnter: jest.fn(),
+      assertTenantEnabled: jest.fn().mockResolvedValue(undefined),
+    };
     service = new CertificateService(
       mockRepo,
       mockCompanyRepo,
@@ -110,6 +121,7 @@ describe('CertificateService', () => {
       fakeAudit,
       eventBus as never,
       new ImmediateUnitOfWork(),
+      policy as never,
     );
   });
 
@@ -196,6 +208,7 @@ describe('CertificateService', () => {
             }
           },
         },
+        policy as never,
       );
 
       await transactional.upload(
@@ -547,6 +560,7 @@ describe('CertificateService', () => {
           failing,
           eventBus as never,
           new ImmediateUnitOfWork(),
+          policy as never,
         );
         await expect(
           failingService.upload(

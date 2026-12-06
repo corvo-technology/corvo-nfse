@@ -30,11 +30,12 @@ export class ProxyModeDisabledError extends UnprocessableEntityException {
 
 /** The mode cannot be turned off while proxy certificates or companies still use it. */
 export class ProxyModeInUseError extends ConflictException {
-  constructor() {
+  constructor(companies?: number) {
     super({
       code: 'PROXY_MODE_IN_USE',
       message:
         'Há certificados de procuração em uso. Desvincule as empresas antes de desligar o modo escritório.',
+      ...(companies === undefined ? {} : { details: { companies } }),
     });
   }
 }
