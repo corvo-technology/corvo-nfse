@@ -37,11 +37,18 @@ export interface ProxyRefusalInput {
   errors?: ReadonlyArray<{ codigo?: string; descricao?: string }>;
 }
 
-const REFUSAL_WORDS = /procura|autoriza/i;
+/**
+ * GUESS (unconfirmed): the words the Sefin uses when the procuração is missing. "autoriza" is NOT
+ * here on purpose: it matches "autorizada", "não autorizado", "autorização" and would turn ordinary
+ * rejections (a duplicated DPS number, for one) into "no procuração". Add a phrase only when the
+ * Sefin's own wording for a missing procuração is seen.
+ */
+const REFUSAL_WORDS =
+  /procura(ção|cao|dor|ções|coes)|sem\s+(v[ií]nculo|representa[cç][aã]o)|n[aã]o\s+(possui|tem)\s+(v[ií]nculo|representa[cç][aã]o)/i;
 
 /**
  * Guess: the Sefin refuses a missing procuração with 401/403 or with an E-code whose text mentions
- * "procura" or "autoriza". A 401/403 only counts when it is a real Sefin answer: a WAF block or a
+ * the procuração (see REFUSAL_WORDS). A 401/403 only counts when it is a real Sefin answer: a WAF block or a
  * transient gateway failure must NEVER read as "no procuração", since that would reject the note
  * and refund the credit for a problem that will go away on its own.
  */

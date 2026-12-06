@@ -58,6 +58,7 @@ import { ICompanyRepository } from '@/modules/company/domain/company.repository'
 import {
   PROXY_NOT_AUTHORIZED_CODE,
   PROXY_NOT_AUTHORIZED_HINT,
+  isKnownRejectionCode,
 } from '../domain/rejection-reason-text';
 import {
   DpsNumberingService,
@@ -461,6 +462,13 @@ export class NfseWorkflowService {
         );
       else await this.schedule(invoice, attempts + 1, uncertainSince);
     } else if (
+      // Known codes first: a repeated DPS number is never read as a missing procuração.
+      neverSent &&
+      result.errorCode === 'DPS_NUMBER_ALREADY_USED' &&
+      (await this.renumberAndRetry(invoice, data, renumbers))
+    ) {
+      return;
+    } else if (
       result.refusal &&
       (await this.refusedForMissingProxy(
         invoice,
@@ -468,12 +476,6 @@ export class NfseWorkflowService {
         result.refusal,
         wasQueued,
       ))
-    ) {
-      return;
-    } else if (
-      neverSent &&
-      result.errorCode === 'DPS_NUMBER_ALREADY_USED' &&
-      (await this.renumberAndRetry(invoice, data, renumbers))
     ) {
       return;
     } else {
@@ -708,6 +710,7 @@ export class NfseWorkflowService {
     const signed = payload.signedWith;
     if (
       !signed ||
+      facts.errors.some((e) => isKnownRejectionCode(e.codigo)) ||
       !isProxyAuthorizationRefusal({
         certificateSource: signed.source,
         httpStatus: facts.httpStatus,

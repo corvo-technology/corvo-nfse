@@ -219,6 +219,49 @@ describe('NfseWorkflowService with a procurador certificate', () => {
     expect(reconciliationJobs()).toHaveLength(1);
   });
 
+  it('a 403 whose JSON has the error as a loose string is not a missing procuração', async () => {
+    fakes.certificates.forCompany.mockResolvedValue(certificate('proxy'));
+    provider.issue.mockRejectedValue(
+      new ForbiddenError(JSON.stringify({ erro: 'Acesso negado' })),
+    );
+    const invoice = invoiceIn('queued');
+
+    await run(invoice);
+
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.companyRepo.recordProxyStatus).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['E0014', 'DPS já autorizada com este número'],
+    ['E0245', 'Emitente sem autorização para este município'],
+    ['E0245', 'Procuração do município não confere'],
+  ])(
+    'a known code (%s: %s) is never a missing procuração',
+    async (codigo, descricao) => {
+      fakes.certificates.forCompany.mockResolvedValue(certificate('proxy'));
+      provider.issue.mockResolvedValue({
+        success: false,
+        requiresReconciliation: false,
+        errorCode: codigo === 'E0014' ? 'DPS_NUMBER_ALREADY_USED' : codigo,
+        errorMessage: descricao,
+        refusal: {
+          httpStatus: 403,
+          sefinResponse: true,
+          errors: [{ codigo, descricao }],
+        },
+      });
+      const invoice = invoiceIn('queued');
+
+      await run(invoice);
+
+      expect(invoice.toSnapshot().lastErrorCode).not.toBe(
+        'NFSE_PROXY_NOT_AUTHORIZED',
+      );
+      expect(fakes.companyRepo.recordProxyStatus).not.toHaveBeenCalled();
+    },
+  );
+
   it('a bare 403 with no body is not a missing procuração either', async () => {
     fakes.certificates.forCompany.mockResolvedValue(certificate('proxy'));
     provider.issue.mockRejectedValue(new ForbiddenError(undefined));

@@ -81,6 +81,15 @@ export function receitaRejectionHint(code: string): string | null {
   return isReceitaCode(code) ? (FRIENDLY[code] ?? null) : null;
 }
 
+/**
+ * A code we already know the meaning of (E0014, E0245, our own DPS_*...). Such a code is never a
+ * missing procuração, whatever words its text has.
+ */
+export function isKnownRejectionCode(code: string | null | undefined): boolean {
+  const key = (code ?? '').trim().toUpperCase();
+  return key !== '' && key !== PROXY_NOT_AUTHORIZED_CODE && key in FRIENDLY;
+}
+
 export function friendlyRejectionReason(
   code: string | null | undefined,
   message: string | null | undefined,

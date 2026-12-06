@@ -46,12 +46,20 @@ describe('isProxyAuthorizationRefusal', () => {
         errors: [{ codigo: 'E0999', descricao: 'Procuração não encontrada' }],
       }),
     ).toBe(true);
-    expect(
-      isProxyAuthorizationRefusal({
-        certificateSource: 'proxy',
-        errors: [{ codigo: 'E0123', descricao: 'Emitente não autorizado' }],
-      }),
-    ).toBe(true);
+  });
+
+  it('"autoriza" alone is NOT a refusal: duplicated number and ordinary rejections stay as they are', () => {
+    for (const descricao of [
+      'DPS já autorizada com este número',
+      'Emitente não autorizado a este serviço',
+      'Falta autorização do município',
+    ])
+      expect(
+        isProxyAuthorizationRefusal({
+          certificateSource: 'proxy',
+          errors: [{ codigo: 'E0014', descricao }],
+        }),
+      ).toBe(false);
   });
 
   it('other E-codes and non-E codes do not count', () => {

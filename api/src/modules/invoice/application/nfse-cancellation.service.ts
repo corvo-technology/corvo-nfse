@@ -23,6 +23,7 @@ import { ICompanyRepository } from '@/modules/company/domain/company.repository'
 import {
   PROXY_NOT_AUTHORIZED_CODE,
   PROXY_NOT_AUTHORIZED_HINT,
+  isKnownRejectionCode,
 } from '../domain/rejection-reason-text';
 
 /** Sends the cancellation event of a `cancelling` invoice and records the Sefin outcome. */
@@ -117,6 +118,7 @@ export class NfseCancellationService {
   }
 
   private isRefusal(facts: SefinRefusalFacts): boolean {
+    if (facts.errors.some((e) => isKnownRejectionCode(e.codigo))) return false;
     return isProxyAuthorizationRefusal({
       certificateSource: 'proxy',
       httpStatus: facts.httpStatus,
