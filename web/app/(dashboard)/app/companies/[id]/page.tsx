@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { companies, certificates, collectAll } from "@/lib/api";
+import { companies, certificates, collectAll, officeCertificates, type OfficeCertificate } from "@/lib/api";
+import { useOfficeMode } from "@/lib/use-office-mode";
+import { CompanyCertificateCard } from "@/components/office/company-certificate-card";
 import { useAuth } from "@/lib/auth";
 import type { Company, Certificate } from "@/lib/types";
 import { CompanyForm } from "@/components/dashboard/company-form";
@@ -36,6 +38,14 @@ export default function CompanyDetailPage() {
   const [stateRegistration, setStateRegistration] = useState<string | null | undefined>(undefined);
   const [now, setNow] = useState(() => Date.now());
   const certificateView = can("nfse.certificates.view");
+  const { proxyMode } = useOfficeMode();
+  const [office, setOffice] = useState<OfficeCertificate[]>([]);
+  useEffect(() => {
+    if (!proxyMode || !certificateView) return;
+    const abort = new AbortController();
+    officeCertificates.list(abort.signal).then((list) => { if (!abort.signal.aborted) setOffice(list); }).catch(() => {});
+    return () => abort.abort();
+  }, [proxyMode, certificateView, revision]);
   useScrollToHash("certificado", certificateView && company?.id === id);
   useEffect(() => {
     const abort = new AbortController();
@@ -92,7 +102,8 @@ export default function CompanyDetailPage() {
     {certificateView && <Card id="certificado" className={`flex scroll-mt-24 flex-col gap-4 p-5`}><div className="flex items-center justify-between gap-4"><h2 className="text-base font-medium">{t("certificates")}</h2>{can("nfse.certificates.manage") && <Button onClick={() => setUploading(true)}>{t("upload")}</Button>}</div>{certs.length === 0 ? <p className="text-sm text-text-3">{t("noCertificates")}</p> : certs.map((cert) => <div key={cert.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p>{cert.subject}</p><p className="font-mono text-xs text-text-3">{cert.serialNumber}</p><p className="text-sm text-text-3">{t("validUntil")}: {date(cert.validUntil)} · {t(new Date(cert.validUntil).getTime() < now ? "expired" : cert.status)}</p>{new Date(cert.validUntil).getTime() >= now && new Date(cert.validUntil).getTime() - now < 30 * 86400000 && <p className="text-[12.5px] text-warn">{t("expiresSoon")}</p>}</div>{can("nfse.certificates.manage") && <Button variant="danger" onClick={() => setConfirmation({ kind: "certificate", id: cert.id })}>{t("revoke")}</Button>}</div>)}</Card>}
     {can("nfe.documents.view") && <NfeSettingsForm nfce companyId={id} state={company.address?.state} canManage={can("nfe.documents.manage")} onSettings={(value) => setStateRegistration(value.stateRegistration)} />}
     <Modal open={editing} onClose={() => setEditing(false)} title={t("edit")} wide><CompanyForm company={company} onCancel={() => setEditing(false)} onSave={async (input) => { setCompany(await companies.update(id, input)); setEditing(false); }} /></Modal>
-    <DpsSequenceCard companyId={id} canManage={can("nfse.companies.manage")} environment={company.environment} />
+    {proxyMode && certificateView && <CompanyCertificateCard key={office.length} company={company} office={office} ownCertificates={certs} canManage={can("nfse.companies.manage") && can("nfse.certificates.manage")} onChanged={setCompany} onUploadOwn={() => setUploading(true)} />}
+    <DpsSequenceCard key={company.dpsSeries} companyId={id} canManage={can("nfse.companies.manage")} environment={company.environment} />
     {company.taxRegime === "MEI" && <MeiLimitCard companyId={id} canManage={can("nfse.companies.manage")} />}
     <AccountantPackageCard companyId={id} canManage={can("nfse.companies.manage")} environment={company.environment} />
     <Modal open={uploading} onClose={() => setUploading(false)} title={t("upload")}><CertificateUpload companyId={id} onUploaded={(cert) => { setCerts([cert]); setUploading(false); setRevision((value) => value + 1); }} /></Modal>
