@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ApiError, companies, tenantSettings } from "@/lib/api";
+import { ApiError, companies, tenantSettings, type TenantSettings } from "@/lib/api";
 import { errorCodeKey } from "@/lib/api-errors";
 import { useAuth } from "@/lib/auth";
 import { readFlag, writeFlag } from "@/lib/onboarding-flags";
@@ -17,16 +17,11 @@ import { Card } from "@/components/ui/card";
  * installation offers the office mode (so with the operator switch off it is never shown).
  */
 export function OfficeQuestion() {
-  const t = useTranslations("Office.question");
-  const router = useRouter();
-  const apiError = useApiErrorText();
   const { can, tenantId } = useAuth();
   const admin = can("settings.manage");
   const { settings, setSettings } = useOfficeMode(admin);
   const [empty, setEmpty] = useState(false);
   const [answered, setAnswered] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!admin || !tenantId || !settings?.proxyModeAvailable || settings.proxyMode || readFlag(tenantId, "officeQuestionAnswered")) return;
@@ -36,18 +31,25 @@ export function OfficeQuestion() {
   }, [admin, tenantId, settings]);
 
   if (!admin || !empty || answered || !settings?.proxyModeAvailable || settings.proxyMode) return null;
+  return <OfficeQuestionCard onSettings={setSettings} onAnswered={() => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); }} />;
+}
 
-  const answer = () => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); };
+function OfficeQuestionCard({ onSettings, onAnswered }: { onSettings: (settings: TenantSettings) => void; onAnswered: () => void }) {
+  const t = useTranslations("Office.question");
+  const router = useRouter();
+  const apiError = useApiErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function yes() {
     setBusy(true); setError(null);
     try {
-      setSettings(await tenantSettings.update({ proxyMode: true }));
-      answer();
+      onSettings(await tenantSettings.update({ proxyMode: true }));
+      onAnswered();
       router.push("/app/companies");
     } catch (cause) {
       // Not offered here after all: carry on with the normal onboarding, quietly.
-      if (cause instanceof ApiError && cause.status === 422 && cause.code && errorCodeKey(cause.code) === "proxy_mode_unavailable") { answer(); return; }
+      if (cause instanceof ApiError && cause.status === 422 && cause.code && errorCodeKey(cause.code) === "proxy_mode_unavailable") { onAnswered(); return; }
       setError(apiError(cause, t("failed")));
     } finally { setBusy(false); }
   }
@@ -61,7 +63,7 @@ export function OfficeQuestion() {
       </div>
       <div className="flex gap-2">
         <Button variant="accent" loading={busy} onClick={() => void yes()}>{t("yes")}</Button>
-        <Button disabled={busy} onClick={answer}>{t("no")}</Button>
+        <Button disabled={busy} onClick={onAnswered}>{t("no")}</Button>
       </div>
     </Card>
   );
