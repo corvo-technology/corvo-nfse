@@ -112,6 +112,20 @@ const DELIVERY_PARAMS: Schema[] = [
 ];
 
 /**
+ * Operations added in 0.5.0: the office mode (certificates shared by an accountant's office, the
+ * workspace settings and the company batch). Used by the route table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_5_0: ReadonlySet<string> = new Set([
+  'GET /certificates',
+  'POST /certificates',
+  'POST /certificates/{id}/replace',
+  'DELETE /certificates/{id}',
+  'GET /settings',
+  'PATCH /settings',
+  'POST /companies/batch',
+]);
+
+/**
  * Operations added in 0.4.0: NF-e and NFC-e on /invoices, the NF-e settings of the company and
  * the search by externalId. Used by the route table of docs/openapi/README.md.
  */
@@ -203,7 +217,10 @@ export const TAGS: Record<string, string> = {
     'Issue, list, cancel and substitute NFS-e, and download their PDF, XML and monthly package.',
   Companies:
     'The companies (CNPJs) that issue invoices: registration, fiscal profile, service tax profiles, DPS numbering and the accountant package.',
-  Certificates: 'The A1 digital certificate (PKCS#12) of each company.',
+  Certificates:
+    'The A1 digital certificate (PKCS#12) of each company, and the office certificates shared by many companies (office mode).',
+  Settings:
+    'The workspace settings of the office mode: the switch and the default DPS series.',
   Customers: 'Customers saved from accepted invoices, and CNPJ lookup.',
   'Service favorites':
     'Services (to fill the NFS-e) and products (to fill the NF-e and NFC-e items) a company uses often, saved to reuse.',
@@ -324,7 +341,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'invoices_get',
     tag: 'Invoices',
     description:
-      'Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.\n\n**For an NF-e:** The NF-e with its state, number, key and protocol. While it is `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a `hint`.\n\n**For a NFC-e:** Same as the NF-e, with `type: "nfce"`, `model: 65`, `recipient` `null` when the consumer was not identified, and the `qrCode` and `urlChave` of the current attempt.',
+      'Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.\n\n**For an NF-e:** The NF-e with its state, number, key and protocol. While it is `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a `hint`.\n\n**For a NFC-e:** Same as the NF-e, with `type: "nfce"`, `model: 65`, `recipient` `null` when the consumer was not identified, and the `qrCode` and `urlChave` of the current attempt.\n\n**Office mode (NFS-e):** `certificate.id` is the certificate that signed the last attempt and `authorizedBy` says who asked for the note (`type` and a `label`, never an id). A note refused because the company did not grant the power of attorney to the office is `rejected` with `lastErrorCode` `NFSE_PROXY_NOT_AUTHORIZED` and a message saying what to do. An NF-e or NFC-e cannot use an office certificate: 422 `PROXY_CERTIFICATE_NOT_ALLOWED` (the company needs its own certificate).',
     ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
   },
   'GET /invoices/{id}/xml': {
@@ -434,11 +451,19 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 201: data(ref('Company')) },
     errors: [409, 422],
   },
+  'POST /companies/batch': {
+    id: 'companies_createBatch',
+    tag: 'Companies',
+    description:
+      'Registers up to 100 companies from their CNPJ in one call (office mode or not). The public data (name, address, municipality) comes from the CNPJ registry, like `GET /cnpj/{cnpj}`. `regime` and `aliquota` are optional per row: without `regime` it is taken from the registry (MEI or Simples Nacional); a Simples Nacional row needs `aliquota`. The DPS series is the workspace default (`GET /settings`).\n\nEach row is handled on its own and answered as `created`, `exists` (the workspace already had it) or `error` with a `code`; a bad row never stops the others. When the plan limit of companies is reached, that row and the next ones answer `QUOTA_EXCEEDED` and are not tried.\n\n`certificateId` points every company of the call to one office certificate: it needs the office mode on (`PROXY_MODE_UNAVAILABLE`, `PROXY_MODE_DISABLED`), a certificate of this workspace and environment (`CERTIFICATE_NOT_IN_TENANT`) that is valid (`CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates (`nfse.certificates.view`). A refused certificate refuses the whole call before any company is created, with 422. More than 100 rows answers 422 `BATCH_TOO_LARGE`. 5 calls per minute.',
+    ok: { 200: data(ref('CompanyBatchResult')) },
+    errors: [422, 429],
+  },
   'GET /companies': {
     id: 'companies_list',
     tag: 'Companies',
     description:
-      'The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`.',
+      'The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`. In the office mode, `?proxyStatus=problem` lists the companies whose power of attorney the government refused.',
     ok: { 200: page(ref('Company')) },
   },
   'GET /companies/{id}': {
@@ -454,9 +479,9 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     // The CNPJ is immutable: the same value is a no-op and any other is a 422.
     dropBodyProps: ['taxId'],
     description:
-      'Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.',
+      'Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.\n\n`certificateId` points the company to the certificate it issues with: an office certificate (needs the office mode on) or its own; `null` detaches it. Sending `certificateId` also needs the permission to view certificates (`nfse.certificates.view`), otherwise 403. Errors: 422 `CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment), `CERTIFICATE_NOT_ACTIVE` (expired or revoked), `PROXY_MODE_UNAVAILABLE` and `PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that stopped for a certificate problem resume.',
     ok: { 200: data(ref('Company')) },
-    errors: [409, 422],
+    errors: [403, 409, 422],
   },
   'DELETE /companies/{id}': {
     id: 'companies_delete',
@@ -660,7 +685,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'dpsSequence_set',
     tag: 'Companies',
     description:
-      'Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.',
+      'Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.\n\n`series` (a number from 1 to 99999, invalid: 422 `DPS_SERIES_INVALID`) changes the series of the company, and only before it reserves its first DPS number in this environment: after that it answers 422 `DPS_SERIES_LOCKED`. The numbering of the new series starts from scratch.',
     ok: { 200: data(ref('DpsSequence')) },
     errors: [422],
   },
@@ -787,7 +812,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'certificates_list',
     tag: 'Certificates',
     description:
-      'The certificates of the company. Only metadata is returned, never the file or the password.',
+      'The certificates of the company. Only metadata is returned, never the file or the password. When the company issues with an office certificate (`purpose` `proxy`), that one is listed and its `subject` is only the name of the holder.',
     ok: { 200: page(ref('Certificate')) },
   },
   'POST /companies/{companyId}/certificates': {
@@ -818,7 +843,86 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'certificates_revoke',
     tag: 'Certificates',
     description:
-      'Revokes and deletes a certificate. The company cannot issue until another one is uploaded.',
+      'Revokes and deletes a certificate. The company cannot issue until another one is uploaded. For an office certificate it only unlinks this company: the certificate stays for the others.',
+  },
+  'GET /certificates': {
+    id: 'certificates_listOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: the office (proxy) certificates of the workspace in the environment of the key, each with the holder name and how many companies issue with it. Never the file, the password, the subject or the holder CPF/CNPJ. Needs `nfse.certificates.view`.',
+    ok: { 200: page(ref('ProxyCertificate')) },
+  },
+  'POST /certificates': {
+    id: 'certificates_uploadOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: uploads the A1 certificate of the accountant (e-CPF or e-CNPJ) as a multipart form: `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. It is not tied to one company: point companies to it with `PATCH /companies/{id}` or `POST /companies/batch`. The file and password are never returned. Errors, all 422 unless noted: `PROXY_MODE_UNAVAILABLE` (the installation does not offer it), `PROXY_MODE_DISABLED` (turn it on in `PATCH /settings`), `CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10 calls per minute. Needs `nfse.certificates.manage`.',
+    ok: { 201: data(ref('ProxyCertificate')) },
+    errors: [409, 413, 422],
+    multipart: {
+      type: 'object',
+      required: ['file', 'password'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.',
+        },
+        password: {
+          type: 'string',
+          format: 'password',
+          description: 'Password of the certificate.',
+        },
+      },
+    },
+  },
+  'POST /certificates/{id}/replace': {
+    id: 'certificates_replaceOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: replaces an office certificate (for example at renewal). Every company that issues with the old one moves to the new one in a single step, and paused schedules resume. `holderChanged` is true when the new certificate belongs to another holder: check that the power of attorney also covers it. Same upload form and errors as `POST /certificates`. 10 calls per minute. Needs `nfse.certificates.manage`.',
+    ok: { 200: data(ref('ReplacedProxyCertificate')) },
+    errors: [409, 413, 422],
+    multipart: {
+      type: 'object',
+      required: ['file', 'password'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.',
+        },
+        password: {
+          type: 'string',
+          format: 'password',
+          description: 'Password of the new certificate.',
+        },
+      },
+    },
+  },
+  'DELETE /certificates/{id}': {
+    id: 'certificates_removeOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: removes an office certificate. Refused with 422 `CERTIFICATE_IN_USE` while any company still issues with it: move or detach them first. Needs `nfse.certificates.manage`.',
+    errors: [422],
+  },
+
+  // --- Settings ------------------------------------------------------------
+  'GET /settings': {
+    id: 'settings_get',
+    tag: 'Settings',
+    description:
+      'The workspace settings of the office mode: whether it is on, the default DPS series for new companies and whether this installation offers it. Needs `nfse.companies.view`.',
+    ok: { 200: data(ref('Settings')) },
+  },
+  'PATCH /settings': {
+    id: 'settings_update',
+    tag: 'Settings',
+    description:
+      'Turns the office mode on or off and sets the default DPS series of new companies; omitted fields stay. Turning it on answers 422 `PROXY_MODE_UNAVAILABLE` when the installation does not offer it. Turning it off answers 422 `PROXY_MODE_IN_USE` while companies still issue with an office certificate. `defaultDpsSeries` `null` goes back to the default of the mode (2 in the office mode, 1 otherwise). Needs `settings.manage`.',
+    ok: { 200: data(ref('Settings')) },
+    errors: [422],
   },
 
   // --- Customers -----------------------------------------------------------

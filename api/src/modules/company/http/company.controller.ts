@@ -63,6 +63,8 @@ import type { CompanyFiscalProfile } from '../domain/fiscal-profile';
 import type { NewFiscalProfile } from '../domain/fiscal-profile.repository';
 import type { CompanyServiceTaxProfile } from '../domain/service-tax-profile';
 
+import { maskTaxIdsInText } from '@/shared/http/sensitive-presenters';
+
 const routePermissions = new RoutePermissionService();
 
 function toView(
@@ -74,6 +76,8 @@ function toView(
   const snapshot = company.toSnapshot();
   return {
     ...snapshot,
+    // The refusal text may name people: never let a tax id out.
+    proxyLastError: maskTaxIdsInText(snapshot.proxyLastError ?? null),
     setupGaps: company.getSetupGapsWithCert(hasActiveCert),
     taxRegime: regime?.taxRegime ?? null,
     simpleNational: regime?.simpleNational ?? false,

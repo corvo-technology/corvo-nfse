@@ -162,3 +162,29 @@ describe('CompanyController POST /companies/batch', () => {
     );
   });
 });
+
+describe('CompanyController public view', () => {
+  it('never lets a tax id out through the proxy refusal text', async () => {
+    const { controller, companyService } = build();
+    const refused = {
+      id: companyId,
+      toSnapshot: () => ({
+        id: companyId,
+        proxyStatus: 'problem',
+        proxyLastError:
+          'O certificado de Fulano (123.456.789-09) nao tem procuracao de 11222333000181.',
+      }),
+      getSetupGapsWithCert: () => [],
+    };
+    companyService.syncSetupStatus.mockResolvedValue(refused);
+    const response = await controller.update(
+      companyId,
+      {},
+      request(['nfse.companies.manage']),
+    );
+    const text = JSON.stringify(response);
+    expect(text).not.toContain('11222333000181');
+    expect(text).not.toContain('123.456');
+    expect(text).toContain('procuracao');
+  });
+});
