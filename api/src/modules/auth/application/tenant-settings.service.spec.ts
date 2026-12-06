@@ -1,5 +1,4 @@
 import { TenantSettingsService } from './tenant-settings.service';
-import type { ITenantSettingsRepository } from '../domain/tenant-settings.repository';
 import {
   effectiveDefaultDpsSeries,
   type TenantSettings,
@@ -25,9 +24,7 @@ describe('TenantSettingsService', () => {
       save: jest.fn((s: TenantSettings) => Promise.resolve(s)),
       update: jest.fn(),
     };
-    const settings = await new TenantSettingsService(
-      repo as unknown as ITenantSettingsRepository,
-    ).getSettings('t1');
+    const settings = await new TenantSettingsService(repo).getSettings('t1');
     expect(settings.proxyMode).toBe(false);
     expect(settings.defaultDpsSeries).toBeNull();
   });
@@ -38,9 +35,10 @@ describe('TenantSettingsService', () => {
       save: jest.fn(),
       update: jest.fn().mockResolvedValue(undefined),
     };
-    await new TenantSettingsService(
-      repo as unknown as ITenantSettingsRepository,
-    ).updateSettings('t1', { proxyMode: true, defaultDpsSeries: '7' });
+    await new TenantSettingsService(repo).updateSettings('t1', {
+      proxyMode: true,
+      defaultDpsSeries: '7',
+    });
     expect(repo.update).toHaveBeenCalledWith(
       'id',
       't1',
