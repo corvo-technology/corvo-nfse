@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -10,8 +11,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsInt, Max, Min } from 'class-validator';
+import {
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
+import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import {
   ExecutionEnvironmentGuard,
   executionEnvironment,
@@ -21,12 +27,25 @@ import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import { data } from '@/shared/http/response';
 import {
+  DpsSeriesLockedError,
+  parseDpsSeries,
+} from '@/modules/company/domain/dps-series';
+import {
   DPS_SEQUENCE_REPOSITORY,
   type IDpsSequenceRepository,
 } from '../domain/dps-sequence';
 
 export class SetDpsSequenceDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
+    example: '2',
+    description:
+      'The DPS series, a number from 1 to 99999 without leading zeros. It only changes before the company reserves its first DPS number in this environment (otherwise DPS_SERIES_LOCKED). The numbering of the new series starts from scratch.',
+  })
+  @IsOptional()
+  @IsString()
+  series?: string;
+
+  @ApiPropertyOptional({
     type: 'integer',
     format: 'int64',
     minimum: 0,
@@ -35,10 +54,11 @@ export class SetDpsSequenceDto {
     description:
       'The number of the last DPS the company already issued in this series (see the DPS number in the last note, PDF or XML). The next note uses the following number.',
   })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(999_999_999_999_999)
-  lastNumber!: number;
+  lastNumber?: number;
 }
 
 /** The DPS numbering of a company: where it stands and, when the company issued elsewhere before, where to continue from. */
@@ -83,6 +103,24 @@ export class DpsSequenceController {
   ) {
     const tenantId = req.authContext!.activeTenantId;
     const environment = executionEnvironment(req.authContext!);
+    if (dto.series === undefined && dto.lastNumber === undefined)
+      throw new BadRequestException({
+        code: 'DPS_SEQUENCE_EMPTY',
+        message: 'Send series, lastNumber or both',
+      });
+    // The series first: the number below is checked against the series the company ends up with.
+    if (dto.series !== undefined) {
+      const series = parseDpsSeries(dto.series);
+      const change = await this.sequences.changeSeriesIfUnused(
+        id,
+        tenantId,
+        environment,
+        series,
+      );
+      if (change === 'locked') throw new DpsSeriesLockedError();
+    }
+    if (dto.lastNumber === undefined)
+      return data(await this.sequences.current(id, tenantId, environment));
     const now = await this.sequences.current(id, tenantId, environment);
     if (dto.lastNumber < now.lastNumber)
       throw new UnprocessableEntityException({

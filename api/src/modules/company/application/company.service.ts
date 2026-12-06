@@ -36,6 +36,9 @@ import {
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { recordSafely } from '@/shared/audit/record-safely';
+import { TenantSettingsService } from '@/modules/auth/application/tenant-settings.service';
+import { effectiveDefaultDpsSeries } from '@/modules/auth/domain/tenant-settings';
+import { parseDpsSeries } from '../domain/dps-series';
 import { formatTaxId } from '@/modules/invoice/infra/danfse/danfse-format';
 
 export interface CurrentCompanyRegime {
@@ -67,6 +70,7 @@ export class CompanyService {
     private readonly companyDomain: CompanyDomainService,
     private readonly profiles: CompanyFiscalProfileService,
     private readonly audit: AccountAuditRecorder,
+    private readonly tenantSettings: TenantSettingsService,
     @Optional() private readonly registry?: SimplesRegistryPort,
   ) {}
 
@@ -130,8 +134,16 @@ export class CompanyService {
     const openingDate =
       normalized.openingDate ??
       (await this.registryOpeningDate(normalized.taxId));
+    // The series the DPS numbering starts with: the one asked for, else the workspace default
+    // ('1' unless the office mode or an explicit default says otherwise).
+    const dpsSeries =
+      input.dpsSeries !== undefined
+        ? parseDpsSeries(input.dpsSeries)
+        : effectiveDefaultDpsSeries(
+            await this.tenantSettings.getSettings(tenantId),
+          );
     const company = Company.create(
-      { ...normalized, openingDate, environment },
+      { ...normalized, openingDate, environment, dpsSeries },
       tenantId,
     );
     if (environment === 'live') {
