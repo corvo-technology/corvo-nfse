@@ -1,6 +1,7 @@
 import { VALID_CNPJ } from '@/shared/fiscal/fixtures';
 import { Invoice } from '../domain/invoice';
 import { cancellationReason } from '../domain/cancellation-reason';
+import { ForbiddenError } from 'open-nfse';
 import { NfseCancellationService } from './nfse-cancellation.service';
 
 const tenantId = '11111111-1111-4111-8111-111111111111';
@@ -33,7 +34,12 @@ function cancelling(environment: 'test' | 'live' = 'test'): Invoice {
   return invoice;
 }
 
-function build(invoice: Invoice | null, result: unknown, simulated = false) {
+function build(
+  invoice: Invoice | null,
+  result: unknown,
+  simulated = false,
+  companyRepo?: { recordProxyStatus: jest.Mock },
+) {
   const provider = { cancel: jest.fn().mockResolvedValue(result) };
   const lifecycle = { transition: jest.fn() };
   const webhooks = { publish: jest.fn() };
@@ -47,9 +53,11 @@ function build(invoice: Invoice | null, result: unknown, simulated = false) {
   const service = new NfseCancellationService(
     { findByIdAndTenantId: jest.fn().mockResolvedValue(invoice) } as never,
     {
-      findById: jest
-        .fn()
-        .mockResolvedValue({ id: 'company-1', taxId: '11222333000181' }),
+      findById: jest.fn().mockResolvedValue({
+        id: 'company-1',
+        taxId: '11222333000181',
+        legalName: 'Empresa Teste',
+      }),
     } as never,
     certificates as never,
     {
@@ -58,6 +66,7 @@ function build(invoice: Invoice | null, result: unknown, simulated = false) {
     } as never,
     lifecycle as never,
     webhooks as never,
+    companyRepo as never,
   );
   return { service, provider, lifecycle, webhooks, certificates };
 }
@@ -180,5 +189,102 @@ describe('NfseCancellationService', () => {
     const ctx = build(invoice, { status: 'cancelled' });
     await ctx.service.process(job(invoice));
     expect(ctx.provider.cancel).not.toHaveBeenCalled();
+  });
+
+  describe('with a procurador certificate', () => {
+    const proxyCertificate = {
+      pfxBuffer: Buffer.from('pfx'),
+      password: 'pw',
+      source: 'proxy',
+      holder: { taxId: '52998224725', kind: 'cpf', name: 'Maria Procuradora' },
+      eventAuthor: { cpf: '52998224725' },
+    };
+    const sefinBody = JSON.stringify({
+      erro: [{ codigo: 'E9999', descricao: 'Acesso negado' }],
+    });
+    const setup = (result: unknown = { status: 'cancelled' }) => {
+      const invoice = cancelling('live');
+      const repo = {
+        recordProxyStatus: jest.fn().mockResolvedValue(undefined),
+      };
+      const ctx = build(invoice, result, false, repo);
+      ctx.certificates.forCompany.mockResolvedValue(proxyCertificate);
+      return { invoice, repo, ...ctx };
+    };
+
+    it('marks the company ok when the Sefin accepts the cancellation', async () => {
+      const { invoice, repo, service } = setup();
+      await service.process(job(invoice));
+      expect(repo.recordProxyStatus).toHaveBeenCalledWith(
+        'company-1',
+        tenantId,
+        'live',
+        'ok',
+        undefined,
+      );
+    });
+
+    it('refuses the cancellation with the hint when the Sefin says there is no procuração', async () => {
+      const { invoice, repo, service, provider, webhooks } = setup();
+      provider.cancel.mockRejectedValue(new ForbiddenError(sefinBody));
+      await service.process(job(invoice));
+      expect(invoice.status).toBe('authorized');
+      expect(invoice.toSnapshot().lastErrorCode).toBe(
+        'NFSE_PROXY_NOT_AUTHORIZED',
+      );
+      expect(repo.recordProxyStatus).toHaveBeenCalledWith(
+        'company-1',
+        tenantId,
+        'live',
+        'problem',
+        expect.stringContaining('Maria Procuradora'),
+      );
+      expect(webhooks.publish).toHaveBeenCalledWith(
+        invoice,
+        'nfse.invoice.cancellation_rejected',
+        expect.objectContaining({ errorCode: 'NFSE_PROXY_NOT_AUTHORIZED' }),
+      );
+    });
+
+    it('records which certificate signed the cancellation', async () => {
+      const { invoice, service, certificates } = setup();
+      const invoices = { saveSigningTrace: jest.fn() };
+      certificates.forCompany.mockResolvedValue({
+        ...proxyCertificate,
+        certificateId: 'cert-9',
+      });
+      (service as unknown as { invoices: unknown }).invoices = {
+        findByIdAndTenantId: jest.fn().mockResolvedValue(invoice),
+        ...invoices,
+      };
+      await service.process(job(invoice));
+      expect(invoice.toSnapshot().cancellationCertificateId).toBe('cert-9');
+      expect(invoices.saveSigningTrace).toHaveBeenCalledTimes(1);
+    });
+
+    it('a WAF 403 is not a missing procuração: the job fails and retries', async () => {
+      const { invoice, repo, service, provider } = setup();
+      provider.cancel.mockRejectedValue(
+        new ForbiddenError('<html>blocked</html>'),
+      );
+      await expect(service.process(job(invoice))).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+      expect(repo.recordProxyStatus).not.toHaveBeenCalled();
+      expect(invoice.status).toBe('cancelling');
+    });
+
+    it('the same 403 with the company own certificate keeps failing the job', async () => {
+      const { invoice, repo, service, provider, certificates } = setup();
+      certificates.forCompany.mockResolvedValue({
+        ...proxyCertificate,
+        source: 'own',
+      });
+      provider.cancel.mockRejectedValue(new ForbiddenError(sefinBody));
+      await expect(service.process(job(invoice))).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+      expect(repo.recordProxyStatus).not.toHaveBeenCalled();
+    });
   });
 });

@@ -32,6 +32,8 @@ export class IntegrationInvoiceIssuer extends InvoiceIssuancePort {
       command.tenantId,
       command.environment,
       command.idempotencyKey,
+      undefined,
+      { type: 'system', id: command.connectionId ?? null },
     );
     return { invoiceId: invoice.id, replay: existing !== null };
   }

@@ -123,6 +123,7 @@ export class OperationEmitter {
         environment: operation.environment,
         request: frozen.emissionRequest as unknown as CreateInvoiceDto,
         idempotencyKey: frozen.idempotencyKey!,
+        connectionId: operation.connectionId,
       });
       await this.operations.setFiscal(
         id,

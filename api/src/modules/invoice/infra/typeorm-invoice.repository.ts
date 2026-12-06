@@ -381,6 +381,33 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
     });
   }
 
+  async saveSigningTrace(invoice: Invoice): Promise<void> {
+    const snapshot = invoice.toSnapshot();
+    return runWithTenant(snapshot.tenantId, async () => {
+      requireTenantId(snapshot.tenantId);
+      const set: Partial<
+        Pick<
+          InvoiceOrmEntity,
+          'signingCertificateId' | 'cancellationCertificateId'
+        >
+      > = {};
+      if (snapshot.signingCertificateId != null)
+        set.signingCertificateId = snapshot.signingCertificateId;
+      if (snapshot.cancellationCertificateId != null)
+        set.cancellationCertificateId = snapshot.cancellationCertificateId;
+      if (Object.keys(set).length === 0) return;
+      await this.repo
+        .createQueryBuilder()
+        .update()
+        .set(set)
+        .where('id = :id AND tenant_id = :tenantId', {
+          id: snapshot.id,
+          tenantId: snapshot.tenantId,
+        })
+        .execute();
+    });
+  }
+
   async saveDpsInfo(invoice: Invoice): Promise<void> {
     const snapshot = invoice.toSnapshot();
     return runWithTenant(snapshot.tenantId, async () => {
