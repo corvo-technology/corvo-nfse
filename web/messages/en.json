@@ -5115,5 +5115,137 @@
       "start": "Start free",
       "other": "Meet the NF-e"
     }
+  },
+  "Office": {
+    "question": {
+      "title": "Are you an accounting firm that issues NFS-e for clients under a power of attorney?",
+      "hint": "If so, we turn on the office mode: one proxy certificate serves many companies. You can change it later in Settings.",
+      "yes": "Yes, I am an accounting firm",
+      "no": "No",
+      "failed": "Could not turn it on now. Try again in Settings."
+    },
+    "settings": {
+      "title": "Office mode",
+      "subtitle": "For those who issue NFS-e for many client companies with a proxy certificate.",
+      "switch": "Office mode",
+      "switchHint": "Turns on \"My power of attorney\" in Companies, batch registration and the certificate choice per company.",
+      "failed": "Could not change the office mode. Try again.",
+      "series": "Default DPS series",
+      "seriesHint": "Used by new companies. Empty means series {series}.",
+      "seriesSave": "Save series",
+      "seriesSaved": "Default series saved.",
+      "seriesInvalid": "Invalid series. Enter a number from 1 to 99999."
+    },
+    "certificates": {
+      "title": "My power of attorney",
+      "subtitle": "The proxy certificate (accountant or firm), used by several companies that granted a power of attorney for NFS-e.",
+      "upload": "Upload proxy certificate",
+      "empty": "No proxy certificate yet. Upload the A1 file (.pfx or .p12) and pick it when you register companies.",
+      "validUntil": "Valid until {date}",
+      "companies": "{count, plural, =0 {no company uses it} one {used by # company} other {used by # companies}}",
+      "expired": "Expired",
+      "expiresIn": "{count, plural, one {Expires in # day} other {Expires in # days}}",
+      "active": "Active",
+      "replace": "Replace",
+      "remove": "Remove",
+      "note": "The proxy certificate is for NFS-e only. NF-e and NFC-e still need each company's own certificate.",
+      "noMatch": "We do not check the company CNPJ here. The certificate belongs to the proxy; the government checks the power of attorney when the note is issued.",
+      "uploaded": "Proxy certificate uploaded.",
+      "removed": "Certificate removed.",
+      "replaced": "Certificate replaced. {count, plural, =0 {No company had to change.} one {1 company now uses the new one.} other {# companies now use the new one.}}",
+      "holderChanged": "The new certificate belongs to someone else: check that the power of attorney in the Receita portal covers them too.",
+      "replaceTitle": "Replace the certificate of {name}",
+      "replaceHint": "Upload the new A1 file. Every company that uses this certificate ({count}) switches to the new one right away.",
+      "replaceSubmit": "Replace for {count, plural, one {# company} other {# companies}}",
+      "removeTitle": "Remove proxy certificate",
+      "removeHint": "Remove the certificate of {name}? Only possible when no company uses it.",
+      "failed": "Could not remove the certificate."
+    },
+    "batch": {
+      "title": "Add companies in batch",
+      "intro": "Corvo looks up the legal name, address and municipality of each CNPJ in the public registry. It cannot import from the certificate: the list of powers of attorney lives only in the Receita portal.",
+      "list": "CNPJs, one per line",
+      "listHint": "Up to {limit} at a time. For a Simples Nacional company, add the rate after a semicolon (e.g. 11.444.777/0001-61;6.54).",
+      "certificate": "Certificate to issue NFS-e",
+      "certificateOption": "{name} (proxy)",
+      "ownLater": "Each company uploads its own later",
+      "series": "DPS series of the new companies: {series}.",
+      "seriesChange": "Change in Settings",
+      "preview": "Preview: {count, plural, =0 {no CNPJ ready} one {1 CNPJ ready} other {# CNPJs ready}}",
+      "ready": "Ready",
+      "problem": {
+        "invalid": "Invalid CNPJ",
+        "duplicate": "Repeated in the list"
+      },
+      "tooMany": "Too many CNPJs at once. Send at most {limit}.",
+      "submit": "{count, plural, =0 {Register} one {Register 1 company} other {Register # companies}}",
+      "failed": "Could not register the batch. Try again.",
+      "summary": "{created, plural, =0 {No company created} one {1 company created} other {# companies created}}, {exists} already existed, {errors, plural, =0 {no errors} one {1 error} other {# errors}}.",
+      "status": {
+        "created": "Created",
+        "exists": "Already existed",
+        "error": "Error"
+      },
+      "open": "Open",
+      "close": "Done",
+      "codes": {
+        "CNPJ_INVALID": "Invalid CNPJ.",
+        "CNPJ_NOT_FOUND": "CNPJ not found in the public registry.",
+        "CNPJ_LOOKUP_UNAVAILABLE": "The public registry is down. Try this line again in a moment.",
+        "CNPJ_INACTIVE": "The CNPJ is not active.",
+        "REGIME_REQUIRED": "Could not tell the tax regime. Register this company with the New company button.",
+        "SIMPLES_RATE_REQUIRED": "Simples Nacional company: add the rate after a semicolon (e.g. 6.54).",
+        "MUNICIPALITY_UNKNOWN": "Company municipality not recognized. Register it with the New company button.",
+        "TAX_REGIME_NOT_SUPPORTED": "Tax regime not supported yet.",
+        "INVALID_DATA": "Incomplete data from the public registry. Register it with the New company button.",
+        "QUOTA_EXCEEDED": "The company limit of the plan was reached.",
+        "CERTIFICATE_LINK_FAILED": "Company created, but the certificate could not be linked. Pick the certificate on the company page.",
+        "COMPANY_CREATE_FAILED": "Could not create this company."
+      }
+    },
+    "company": {
+      "title": "Certificate to issue",
+      "subtitle": "Which certificate does Corvo use for this company?",
+      "own": "The company's own certificate",
+      "ownHint": "The company's e-CNPJ, valid until {date}. Works for NFS-e, NF-e and NFC-e.",
+      "ownNone": "No own certificate uploaded yet.",
+      "proxy": "Proxy certificate",
+      "proxyNone": "No active proxy certificate. Upload one in Companies, under \"My power of attorney\".",
+      "proxyOption": "{name} · expires {date}",
+      "proxyHint": "The company must have granted the holder a power of attorney for the NFS-e service in the Receita portal. Corvo cannot check it beforehand: the government checks on the first note.",
+      "save": "Save",
+      "saved": "Certificate updated.",
+      "failed": "Could not change the certificate.",
+      "status": {
+        "title": "Power of attorney",
+        "ok": "Working",
+        "problem": "Has a problem",
+        "unknown": "Not confirmed yet",
+        "checked": "Last authorized note on {date}.",
+        "problemHint": "The last note was refused for lack of a power of attorney. The mark goes away when the next note of the company is authorized.",
+        "unknownHint": "The government checks the power of attorney on the first note."
+      },
+      "series": "DPS series",
+      "seriesHint": "Only changes before the company's first note. Use a series different from the one it uses in another system.",
+      "seriesSave": "Save series",
+      "seriesSaved": "Series saved.",
+      "seriesInvalid": "Invalid series. Enter a number from 1 to 99999.",
+      "nfeNotice": "NF-e and NFC-e need the company's own certificate: the power of attorney covers NFS-e only."
+    },
+    "list": {
+      "batch": "Add in batch",
+      "problemFilter": "Power of attorney with a problem",
+      "noProblems": "No company with a power of attorney problem.",
+      "proxyStatus": {
+        "ok": "Power of attorney ok",
+        "problem": "Power of attorney problem"
+      }
+    },
+    "rejection": {
+      "title": "Note refused for lack of a power of attorney",
+      "body": "The government refused because the certificate used is not authorized to issue for this company. In the Receita service portal, the company must register a power of attorney for the certificate holder with the NFS-e service. Or upload the company's own certificate.",
+      "retry": "Then issue the note again (use Duplicate).",
+      "link": "See the company certificate"
+    }
   }
 }

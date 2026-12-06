@@ -210,12 +210,33 @@ export const companies = {
   dpsSequence: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, { signal })),
   checkDpsNumbering: async (id: string) => unwrap(await request<Envelope<DpsNumberingCheck>>(`/companies/${idPath(id)}/dps-sequence/check`, json({}))),
   confirmDpsNumbering: async (id: string, lastNumber?: number) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence/confirm`, json(lastNumber === undefined ? {} : { lastNumber }))),
+  /** Changes the DPS series; only allowed before the company reserved its first number (DPS_SERIES_LOCKED otherwise). */
+  setDpsSeries: async (id: string, series: string) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, json({ series }, "PUT"))),
+  /** Office mode: registers up to 100 companies by CNPJ; every row answers on its own. */
+  createBatch: async (input: CompanyBatchInput) => unwrap(await request<Envelope<CompanyBatchResult>>("/companies/batch", json(input))),
   setDpsSequence: async (id: string, lastNumber: number) => unwrap(await request<Envelope<DpsSequence>>(`/companies/${idPath(id)}/dps-sequence`, json({ lastNumber }, "PUT"))),
-  list: async (params: PageParams = {}, signal?: AbortSignal): Promise<Page<Company>> => { const page = toPage(await request<ListBody<CompanyWire>>(`/companies${query(params)}`, { signal })); return { ...page, items: page.items.map(adaptCompany) }; },
+  list: async (params: PageParams & { proxyStatus?: "problem" } = {}, signal?: AbortSignal): Promise<Page<Company>> => { const page = toPage(await request<ListBody<CompanyWire>>(`/companies${query(params)}`, { signal })); return { ...page, items: page.items.map(adaptCompany) }; },
   get: async (id: string, signal?: AbortSignal) => adaptCompany(unwrap(await request<Envelope<CompanyWire>>(`/companies/${idPath(id)}`, { signal }))),
   create: async (data: CompanyFormInput & Pick<CreateCompanyInput, "taxId" | "taxRegime">) => adaptCompany(unwrap(await request<Envelope<CompanyWire>>("/companies", json(data)))),
   update: async (id: string, data: UpdateCompanyInput) => adaptCompany(unwrap(await request<Envelope<CompanyWire>>(`/companies/${idPath(id)}`, json(data, "PATCH")))),
   delete: async (id: string) => (await request<Envelope<null>>(`/companies/${idPath(id)}`, { method: "DELETE" })).data,
+};
+export interface TenantSettings { proxyMode: boolean; defaultDpsSeries: string | null; effectiveDefaultDpsSeries: string; proxyModeAvailable: boolean }
+export const tenantSettings = {
+  get: async (signal?: AbortSignal) => unwrap(await request<Envelope<TenantSettings>>("/settings", { signal })),
+  update: async (patch: { proxyMode?: boolean; defaultDpsSeries?: string | null }) => unwrap(await request<Envelope<TenantSettings>>("/settings", json(patch, "PATCH"))),
+};
+/** An office (proxy) certificate: shared by several companies. Only the holder name, never the CPF or CNPJ. */
+export interface OfficeCertificate { id: string; status: "active" | "expired" | "revoked"; holderName: string; holderKind: "cpf" | "cnpj" | "unknown"; validFrom: string; validUntil: string; companiesCount: number; createdAt: string }
+export interface ReplacedOfficeCertificate extends OfficeCertificate { movedCompanies: number; holderChanged: boolean }
+export interface CompanyBatchInput { items: { cnpj: string; regime?: string; aliquota?: string }[]; certificateId?: string }
+export interface CompanyBatchRow { cnpj: string; status: "created" | "exists" | "error"; code?: string; message?: string; companyId?: string }
+export interface CompanyBatchResult { created: number; exists: number; errors: number; results: CompanyBatchRow[] }
+export const officeCertificates = {
+  list: async (signal?: AbortSignal) => collectAll(async (cursor) => toPage(await request<ListBody<OfficeCertificate>>(`/certificates${query({ limit: 100, cursor })}`, { signal }))),
+  create: async (formData: FormData) => unwrap(await request<Envelope<OfficeCertificate>>("/certificates", { method: "POST", body: formData })),
+  replace: async (id: string, formData: FormData) => unwrap(await request<Envelope<ReplacedOfficeCertificate>>(`/certificates/${idPath(id)}/replace`, { method: "POST", body: formData })),
+  remove: (id: string) => request<null>(`/certificates/${idPath(id)}`, { method: "DELETE" }),
 };
 export const certificates = {
   list: async (companyId: string, params: PageParams = {}, signal?: AbortSignal) => toPage(await request<ListBody<Certificate>>(`/companies/${idPath(companyId)}/certificates${query(params)}`, { signal })),

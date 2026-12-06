@@ -428,8 +428,15 @@ export interface Company {
   status: CompanyStatus; /** What is still missing before the company is ready, from the API. */ setupGaps?: SetupGap[];
   /** What the Sefin said about the company's municipality; only on the single-company read. */
   municipalityAgreement?: MunicipalityAgreement;
+  /** The certificate the company issues with: its own or an office one. Null when none. */
+  certificateId?: string | null;
+  /** DPS series of the company (1 to 99999). */
+  dpsSeries?: string;
+  /** Office mode: whether the power of attorney was last seen working. */
+  proxyStatus?: ProxyStatus; proxyCheckedAt?: string | null; proxyLastError?: string | null;
   createdAt: string; updatedAt: string;
 }
+export type ProxyStatus = "unknown" | "ok" | "problem";
 export interface CreateCompanyInput {
   legalName: string; taxId: string; taxRegime: TaxRegime;
   tradeName?: string; municipalReg?: string; sendMunicipalReg?: boolean; municipalityCode: string; defaultServiceCode?: string;
@@ -443,6 +450,8 @@ export interface CreateCompanyInput {
 export type UpdateCompanyInput = Partial<Omit<CreateCompanyInput, "taxId" | "municipalReg" | "defaultServiceCode" | "simplesIssRate" | "address" | "openingDate">> & {
   /** `null` clears the date. */
   openingDate?: string | null;
+  /** The certificate the company issues with (own or office). `null` only detaches an office certificate. */
+  certificateId?: string | null;
   /** `null` clears the value; omit to keep it. */
   municipalReg?: string | null; defaultServiceCode?: string | null; simplesIssRate?: string | null; address?: CompanyAddress | null;
 };
