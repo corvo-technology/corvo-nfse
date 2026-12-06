@@ -20,7 +20,7 @@ function errorsOf(body: unknown): SefinRefusalFacts['errors'] | null {
       Array.isArray(value) ? (value as unknown[]) : value ? [value] : [],
   );
   if (list.length === 0) return null;
-  return list.flatMap((item) => {
+  const items = list.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
     const e = item as { codigo?: unknown; descricao?: unknown };
     return [
@@ -30,6 +30,12 @@ function errorsOf(body: unknown): SefinRefusalFacts['errors'] | null {
       },
     ];
   });
+  // Only items in the Sefin shape count: `{"erro":"Acesso negado"}` (a string) or `{"erros":[]}`
+  // is what a WAF or gateway can answer in JSON, and it must not read as a Sefin verdict.
+  const sefinShaped = items.filter(
+    (e) => e.codigo !== undefined || e.descricao !== undefined,
+  );
+  return sefinShaped.length > 0 ? sefinShaped : null;
 }
 
 export function sefinRefusalFacts(error: unknown): SefinRefusalFacts {
