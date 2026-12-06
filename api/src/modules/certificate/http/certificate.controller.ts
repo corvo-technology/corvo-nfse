@@ -133,6 +133,7 @@ export class CertificateController {
     return {
       id: m.id,
       companyId: m.companyId,
+      purpose: m.purpose,
       serialNumber: m.serialNumber,
       issuer: m.issuer,
       subject: m.subject,

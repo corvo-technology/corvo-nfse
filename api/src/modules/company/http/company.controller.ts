@@ -29,6 +29,8 @@ import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { CompanyService } from '../application/company.service';
+import { CertificateService } from '@/modules/certificate/application/certificate.service';
+import { RoutePermissionService } from '@/modules/auth/application/route-permission.service';
 import type { CurrentCompanyRegime } from '../application/company.service';
 import { CompanyFiscalProfileService } from '../application/company-fiscal-profile.service';
 import {
@@ -56,6 +58,8 @@ import type {
 import type { CompanyFiscalProfile } from '../domain/fiscal-profile';
 import type { NewFiscalProfile } from '../domain/fiscal-profile.repository';
 import type { CompanyServiceTaxProfile } from '../domain/service-tax-profile';
+
+const routePermissions = new RoutePermissionService();
 
 function toView(
   company: Company,
@@ -97,6 +101,7 @@ function dtoToCreateInput(dto: CreateCompanyDto): CreateCompanyInput {
   if (dto.simplesIssRate !== undefined)
     result.simplesIssRate = dto.simplesIssRate;
   if (dto.openingDate != null) result.openingDate = dto.openingDate;
+  if (dto.dpsSeries !== undefined) result.dpsSeries = dto.dpsSeries;
   if (dto.address != null) {
     const a = dto.address;
     result.address = {
@@ -182,6 +187,7 @@ export class CompanyController {
     private readonly fiscalProfiles: CompanyFiscalProfileService,
     private readonly serviceTaxProfiles: CompanyServiceTaxProfileService,
     private readonly municipalityAgreements: MunicipalityAgreementService,
+    private readonly certificates: CertificateService,
   ) {}
 
   private requireAuthContext(req: RequestWithAuthContext): AuthContext {
@@ -289,6 +295,13 @@ export class CompanyController {
   ) {
     const tenantId = req.authContext!.activeTenantId;
     const env = executionEnvironment(req.authContext!);
+    // Pointing to a certificate also needs the right to see certificates (the route only checks
+    // that the caller manages companies). Checked first: nothing is saved for a refused caller.
+    if (dto.certificateId !== undefined)
+      routePermissions.assertPermission(
+        req.authContext!,
+        'nfse.certificates.view',
+      );
     await this.companyService.update(
       id,
       dtoToUpdateInput(dto),
@@ -296,6 +309,13 @@ export class CompanyController {
       env,
       req.authContext!.authUserId,
     );
+    if (dto.certificateId !== undefined)
+      await this.certificates.assignToCompany(
+        id,
+        dto.certificateId,
+        tenantId,
+        env,
+      );
     const hasCert = await this.certReader.hasActiveCertificate(
       id,
       env,

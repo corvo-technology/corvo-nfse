@@ -10,6 +10,9 @@ import { CertificateResolver } from './application/certificate-resolver';
 import { OwnCertificateStrategy } from './application/own-certificate.strategy';
 import { ProxyCertificateStrategy } from './application/proxy-certificate.strategy';
 import { CertificateController } from './http/certificate.controller';
+import { TenantCertificateController } from './http/tenant-certificate.controller';
+import { TenantSettingsController } from '@/modules/auth/http/tenant-settings.controller';
+import { AuthModule } from '@/modules/auth/auth.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler';
 
@@ -17,8 +20,14 @@ import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler'
   imports: [
     TypeOrmModule.forFeature([CertificateOrmEntity]),
     forwardRef(() => CompanyModule),
+    AuthModule,
   ],
-  controllers: [CertificateController],
+  controllers: [
+    CertificateController,
+    TenantCertificateController,
+    // The office-mode switch needs the certificate repository; AuthModule cannot import this module.
+    TenantSettingsController,
+  ],
   providers: [
     { provide: ICertificateRepository, useClass: TypeOrmCertificateRepository },
     CertificateParserService,

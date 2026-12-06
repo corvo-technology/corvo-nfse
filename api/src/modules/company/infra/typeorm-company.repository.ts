@@ -174,7 +174,12 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
       requireTenantId(tenantId);
       await this.repo.update(
         { id: companyId, tenantId, environment },
-        { certificateId },
+        {
+          certificateId,
+          proxyStatus: 'unknown',
+          proxyCheckedAt: null,
+          proxyLastError: null,
+        },
       );
     });
   }
@@ -189,7 +194,12 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
       requireTenantId(tenantId);
       await this.repo.update(
         { id: companyId, tenantId, environment, certificateId },
-        { certificateId: null },
+        {
+          certificateId: null,
+          proxyStatus: 'unknown',
+          proxyCheckedAt: null,
+          proxyLastError: null,
+        },
       );
     });
   }

@@ -8,6 +8,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
@@ -123,6 +124,15 @@ export class CreateCompanyDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   openingDate?: string;
   @IsOptional() @ValidateNested() @Type(() => AddressDto) address?: AddressDto;
+  @ApiPropertyOptional({
+    type: String,
+    example: '2',
+    description:
+      'DPS series the company starts with, a number from 1 to 99999. Omitted: the workspace default (2 in office mode, 1 otherwise).',
+  })
+  @IsOptional()
+  @IsString()
+  dpsSeries?: string;
 }
 
 export class UpdateCompanyDto {
@@ -203,6 +213,16 @@ export class UpdateCompanyDto {
   @ValidateNested()
   @Type(() => AddressDto)
   address?: AddressDto | null; // null = clear address
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The certificate the company issues with, from the workspace (an office certificate or its own). Null detaches the company. Needs the permission to view certificates as well.',
+  })
+  @IsOptional()
+  @IsUUID()
+  certificateId?: string | null;
 }
 
 export class ListCompaniesQuery extends CursorQuery {}

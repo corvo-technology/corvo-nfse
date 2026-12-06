@@ -343,7 +343,7 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       const company =
         this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
       const [rows] = await this.repo.query<[Array<{ id: string }>, number]>(
-        `UPDATE ${company} SET certificate_id = $2 WHERE certificate_id = $1 AND tenant_id = $3 AND environment = $4 AND deleted_at IS NULL RETURNING id`,
+        `UPDATE ${company} SET certificate_id = $2, proxy_status = 'unknown', proxy_checked_at = NULL, proxy_last_error = NULL WHERE certificate_id = $1 AND tenant_id = $3 AND environment = $4 AND deleted_at IS NULL RETURNING id`,
         [fromCertificateId, toCertificateId, tenantId, environment],
       );
       return rows.map((row) => row.id);

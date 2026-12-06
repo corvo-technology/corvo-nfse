@@ -31,6 +31,7 @@ import { MunicipalityAgreementService } from './application/municipality-agreeme
 import { MunicipalityAgreementPort } from './domain/municipality-agreement';
 import { OpenNfseProvider } from '@/infra/external/nfse/open-nfse.provider';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
+import { AuthModule } from '@/modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
       CompanyNfeSettingsOrmEntity,
     ]),
     forwardRef(() => CertificateModule),
+    AuthModule,
   ],
   controllers: [
     CompanyController,
