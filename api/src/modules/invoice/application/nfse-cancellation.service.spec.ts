@@ -51,7 +51,10 @@ function build(
     }),
   };
   const service = new NfseCancellationService(
-    { findByIdAndTenantId: jest.fn().mockResolvedValue(invoice) } as never,
+    {
+      findByIdAndTenantId: jest.fn().mockResolvedValue(invoice),
+      saveSigningTrace: jest.fn(),
+    } as never,
     {
       findById: jest.fn().mockResolvedValue({
         id: 'company-1',
@@ -196,6 +199,7 @@ describe('NfseCancellationService', () => {
       pfxBuffer: Buffer.from('pfx'),
       password: 'pw',
       source: 'proxy',
+      certificateId: 'cert-1',
       holder: { taxId: '52998224725', kind: 'cpf', name: 'Maria Procuradora' },
       eventAuthor: { cpf: '52998224725' },
     };
@@ -219,6 +223,7 @@ describe('NfseCancellationService', () => {
         'company-1',
         tenantId,
         'live',
+        'cert-1',
         'ok',
         undefined,
       );
@@ -236,6 +241,7 @@ describe('NfseCancellationService', () => {
         'company-1',
         tenantId,
         'live',
+        'cert-1',
         'problem',
         expect.stringContaining('Maria Procuradora'),
       );

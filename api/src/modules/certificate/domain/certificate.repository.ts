@@ -40,6 +40,16 @@ export abstract class ICertificateRepository {
     filter: { purpose?: CertificatePurpose },
     options: CursorQuery,
   ): Promise<CursorPage<CertificateWithUsage>>;
+  /**
+   * Locks the certificate row (FOR UPDATE) until the transaction ends, so a company cannot be
+   * pointed to it while it is being counted, repointed or revoked. Call it first, inside the
+   * unit of work. Returns false when there is no such certificate in the tenant and environment.
+   */
+  abstract lockForUpdate(
+    certificateId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+  ): Promise<boolean>;
   abstract countCompaniesUsing(
     certificateId: string,
     tenantId: string,

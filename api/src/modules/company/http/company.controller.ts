@@ -343,6 +343,15 @@ export class CompanyController {
         req.authContext!,
         'nfse.certificates.view',
       );
+    // The certificate is checked before anything is saved: a refused one must not leave the other
+    // fields of the request half-applied.
+    if (dto.certificateId !== undefined)
+      await this.certificates.assertAssignable(
+        id,
+        dto.certificateId,
+        tenantId,
+        env,
+      );
     await this.companyService.update(
       id,
       dtoToUpdateInput(dto),

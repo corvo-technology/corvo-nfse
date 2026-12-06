@@ -14,6 +14,7 @@ import {
   CertificateTaxIdMismatchError,
 } from '../domain/errors';
 import {
+  CertificateDetachNotAllowedError,
   CertificateInUseError,
   CertificateNotInTenantError,
   CertificateNotUsableError,
@@ -205,12 +206,14 @@ export class CertificateService {
           await this.certRepo.save(previous, tenantId, environment);
         }
         await this.certRepo.save(certificate, tenantId, environment);
-        await this.companyRepo.pointToCertificate(
+        const pointed = await this.companyRepo.pointToCertificate(
           companyId,
           tenantId,
           environment,
           certificate.id,
         );
+        // Rolls the whole upload back: a company never ends with no pointer after a revoked one.
+        if (!pointed) throw new CertificateNotUsableError();
         return previous;
       }),
     );
@@ -392,40 +395,36 @@ export class CertificateService {
       // Recompute company status — expired cert
       company.recomputeStatus(false);
       await this.companyRepo.save(company, tenantId);
-      // An office certificate that expired stops every company that points to it.
-      if (cert.purpose === 'proxy') {
-        const users = await this.certRepo.listCompaniesUsing(
-          cert.id,
-          tenantId,
-          environment,
-        );
+      // Who uses the certificate, read once: an office certificate that expired stops every company
+      // that points to it, and a live one is announced with the same list.
+      const companies =
+        cert.purpose === 'proxy' || environment === 'live'
+          ? await this.certRepo.listCompaniesUsing(
+              cert.id,
+              tenantId,
+              environment,
+            )
+          : [];
+      if (cert.purpose === 'proxy')
         await this.companyRepo.batchRecomputeStatus(
-          users.map((c) => c.id),
+          companies.map((c) => c.id),
           tenantId,
         );
-      }
       // The midnight job only warns about certificates it flips itself; one flipped here is
       // announced here, in the same per-certificate format. The listener sends it once.
-      if (environment === 'live') {
-        const companies = await this.certRepo.listCompaniesUsing(
-          cert.id,
+      if (environment === 'live' && companies.length > 0)
+        publishCertificateNotice(
+          this.eventBus,
           tenantId,
-          environment,
+          {
+            certificateId: cert.id,
+            purpose: cert.purpose,
+            holderName: cert.holder.name,
+            companies,
+            validUntil: cert.validUntil,
+          },
+          0,
         );
-        if (companies.length > 0)
-          publishCertificateNotice(
-            this.eventBus,
-            tenantId,
-            {
-              certificateId: cert.id,
-              purpose: cert.purpose,
-              holderName: cert.holder.name,
-              companies,
-              validUntil: cert.validUntil,
-            },
-            0,
-          );
-      }
       throw new CertificateExpiredError(cert.validUntil);
     }
 
@@ -560,6 +559,8 @@ export class CertificateService {
     // New certificate, repointed companies and the old one revoked: all or nothing.
     const movedIds = await runWithTenant(tenantId, () =>
       this.unitOfWork.execute(async () => {
+        // First lock the old certificate: no company can be pointed to it while it is repointed.
+        await this.certRepo.lockForUpdate(previous.id, tenantId, environment);
         await this.certRepo.save(next, tenantId, environment);
         const moved = await this.certRepo.repointCompanies(
           previous.id,
@@ -620,7 +621,9 @@ export class CertificateService {
     );
     await runWithTenant(tenantId, () =>
       this.unitOfWork.execute(async () => {
-        // Counted inside the transaction that revokes: no company can be left on a revoked certificate.
+        // Locked before counting: a company being pointed to it right now either commits before
+        // this count (and is counted) or waits and is refused. None is left on a revoked certificate.
+        await this.certRepo.lockForUpdate(cert.id, tenantId, environment);
         const using = await this.certRepo.countCompaniesUsing(
           cert.id,
           tenantId,
@@ -705,21 +708,74 @@ export class CertificateService {
     if (!cert.isValid()) throw new CertificateNotUsableError();
   }
 
-  async assignToCompany(
+  /**
+   * Everything `assignToCompany` would refuse, checked without writing. The HTTP route calls it
+   * before it saves the other fields of the company, so a refused certificate leaves nothing
+   * half-changed. Rules:
+   * - a certificate must be of this tenant and environment, not deleted, valid, and a company
+   *   certificate must be this company's own; an office one also needs the mode on;
+   * - `null` only detaches an office certificate (the own one has its removal route).
+   */
+  async assertAssignable(
     companyId: string,
     certificateId: string | null,
     tenantId: string,
     environment: ExecutionEnvironment,
-  ): Promise<Company> {
+  ): Promise<{ company: Company; certificate: Certificate | null }> {
     const company = await this.companyRepo.findByIdAndTenantId(
       companyId,
       tenantId,
       environment,
     );
     if (!company) throw new CompanyNotFoundError(companyId);
-    const from = company.certificateId;
 
     if (certificateId === null) {
+      const current = company.certificateId
+        ? await this.certRepo.findById(
+            company.certificateId,
+            tenantId,
+            environment,
+          )
+        : null;
+      if (!current || current.purpose !== 'proxy')
+        throw new CertificateDetachNotAllowedError();
+      return { company, certificate: null };
+    }
+    // The repository only sees this tenant and environment: another one reads as "not found".
+    const cert = await this.certRepo.findById(
+      certificateId,
+      tenantId,
+      environment,
+    );
+    if (
+      !cert ||
+      cert.isDeleted ||
+      (cert.purpose === 'company' && cert.companyId !== company.id)
+    )
+      throw new CertificateNotInTenantError();
+    if (cert.purpose === 'proxy') {
+      this.proxyPolicy.assertCanEnter();
+      await this.proxyPolicy.assertTenantEnabled(tenantId);
+    }
+    if (!cert.isValid()) throw new CertificateNotUsableError();
+    return { company, certificate: cert };
+  }
+
+  async assignToCompany(
+    companyId: string,
+    certificateId: string | null,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<Company> {
+    const { company, certificate: cert } = await this.assertAssignable(
+      companyId,
+      certificateId,
+      tenantId,
+      environment,
+    );
+    const from = company.certificateId;
+
+    if (!cert) {
       if (from)
         await runWithTenant(tenantId, () =>
           this.companyRepo.clearCertificate(
@@ -732,24 +788,9 @@ export class CertificateService {
       company.pointToCertificate(null);
       company.recomputeStatus(false);
     } else {
-      // The repository only sees this tenant and environment: another one reads as "not found".
-      const cert = await this.certRepo.findById(
-        certificateId,
-        tenantId,
-        environment,
-      );
-      if (
-        !cert ||
-        cert.isDeleted ||
-        (cert.purpose === 'company' && cert.companyId !== company.id)
-      )
-        throw new CertificateNotInTenantError();
-      if (cert.purpose === 'proxy') {
-        this.proxyPolicy.assertCanEnter();
-        await this.proxyPolicy.assertTenantEnabled(tenantId);
-      }
-      if (!cert.isValid()) throw new CertificateNotUsableError();
-      await runWithTenant(tenantId, () =>
+      // The write itself re-checks (and locks) the certificate: it may have been revoked since the
+      // checks above. Not written means it is no longer active.
+      const written = await runWithTenant(tenantId, () =>
         this.companyRepo.pointToCertificate(
           company.id,
           tenantId,
@@ -757,6 +798,7 @@ export class CertificateService {
           cert.id,
         ),
       );
+      if (!written) throw new CertificateNotUsableError();
       company.pointToCertificate(cert.id);
       company.recomputeStatus(true);
     }

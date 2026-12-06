@@ -7,6 +7,7 @@ import type { CompanyServiceTaxProfileService } from '../application/company-ser
 import type { MunicipalityAgreementService } from '../application/municipality-agreement.service';
 import type { ICompanyCertificateReader } from '../domain/i-company-certificate-reader';
 import type { CompanyBatchService } from '../application/company-batch.service';
+import { CertificateNotUsableError } from '@/modules/certificate/domain/proxy-errors';
 import { CompanyController } from './company.controller';
 
 const companyId = '11111111-1111-4111-8111-111111111111';
@@ -41,6 +42,7 @@ function build() {
     currentRegime: jest.fn().mockResolvedValue(null),
   };
   const certificates = {
+    assertAssignable: jest.fn().mockResolvedValue({ company, certificate: null }),
     assignToCompany: jest.fn().mockResolvedValue(company),
   };
   const batch = {
@@ -79,6 +81,40 @@ describe('CompanyController PATCH certificateId', () => {
       't1',
       'live',
     );
+  });
+
+  it('a refused certificate leaves the other fields of the request unsaved', async () => {
+    const { controller, companyService, certificates } = build();
+    certificates.assertAssignable.mockRejectedValue(
+      new CertificateNotUsableError(),
+    );
+    await expect(
+      controller.update(
+        companyId,
+        { certificateId, legalName: 'Novo Nome' },
+        request(['nfse.companies.manage', 'nfse.certificates.view']),
+      ),
+    ).rejects.toBeInstanceOf(CertificateNotUsableError);
+    expect(companyService.update).not.toHaveBeenCalled();
+    expect(certificates.assignToCompany).not.toHaveBeenCalled();
+  });
+
+  it('checks the certificate (null included) before saving the company', async () => {
+    const { controller, companyService, certificates } = build();
+    await controller.update(
+      companyId,
+      { certificateId: null },
+      request(['nfse.companies.manage', 'nfse.certificates.view']),
+    );
+    expect(certificates.assertAssignable).toHaveBeenCalledWith(
+      companyId,
+      null,
+      't1',
+      'live',
+    );
+    expect(
+      certificates.assertAssignable.mock.invocationCallOrder[0],
+    ).toBeLessThan(companyService.update.mock.invocationCallOrder[0]);
   });
 
   it('answers 403 when the caller only manages companies, saving nothing', async () => {

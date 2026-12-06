@@ -1,5 +1,6 @@
 import type { ArgumentsHost } from '@nestjs/common';
 import {
+  CertificateDetachNotAllowedError,
   CertificateInUseError,
   CertificateNotInTenantError,
   CertificateNotUsableError,
@@ -40,6 +41,11 @@ describe('DomainExceptionFilter: office mode (proxy) errors', () => {
       'ERROR_PROXY_CERTIFICATE_NOT_ALLOWED',
     ],
     [new CertificateNotUsableError(), 422, 'ERROR_CERTIFICATE_NOT_ACTIVE'],
+    [
+      new CertificateDetachNotAllowedError(),
+      422,
+      'ERROR_CERTIFICATE_DETACH_NOT_ALLOWED',
+    ],
   ])('%#: answers %i with its own code %s', (error, httpStatus, code) => {
     const { status, json } = run(error);
     expect(status).toHaveBeenCalledWith(httpStatus);

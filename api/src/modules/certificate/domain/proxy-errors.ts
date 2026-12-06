@@ -82,3 +82,17 @@ export class CertificateNotUsableError extends UnprocessableEntityException {
     });
   }
 }
+
+/**
+ * `certificateId: null` only turns a company away from an office certificate. The own certificate
+ * of the company is removed by its own route, and a company with no certificate has nothing to detach.
+ */
+export class CertificateDetachNotAllowedError extends UnprocessableEntityException {
+  constructor() {
+    super({
+      code: 'CERTIFICATE_DETACH_NOT_ALLOWED',
+      message:
+        'Só é possível desvincular a empresa de um certificado do escritório. Para tirar o certificado próprio da empresa, use a remoção de certificado.',
+    });
+  }
+}

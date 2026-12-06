@@ -37,13 +37,15 @@ export abstract class ICompanyRepository {
   /**
    * The pointer to the certificate the company issues with. `save` never writes it (a company
    * loaded earlier would put an old value back); these two are the only writers after creation.
+   * `pointToCertificate` writes only if the certificate is active, not deleted and of the same
+   * tenant and environment right now (locked while it checks); it answers false when it did not write.
    */
   abstract pointToCertificate(
     companyId: string,
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
     certificateId: string,
-  ): Promise<void>;
+  ): Promise<boolean>;
   /** Clears the pointer only if it still points to `certificateId`. */
   abstract clearCertificate(
     companyId: string,
@@ -53,13 +55,15 @@ export abstract class ICompanyRepository {
   ): Promise<void>;
   /**
    * What the Sefin said about the company's procuração: the only writer of the proxy status (`save`
-   * never writes it). Skips the write when nothing changed and the last check is under an hour old,
+   * never writes it). Only writes while the company still points to `certificateId` (the one that
+   * signed the note). Skips the write when nothing changed and the last check is under an hour old,
    * so a busy company does not write on every note.
    */
   abstract recordProxyStatus(
     companyId: string,
     tenantId: string,
     environment: ExecutionEnvironment,
+    certificateId: string,
     status: Exclude<ProxyStatus, 'unknown'>,
     error?: string | null,
   ): Promise<void>;

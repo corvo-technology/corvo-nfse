@@ -47,7 +47,7 @@ function createMockCompanyRepo() {
     findByTenantId: jest.fn(),
     saveWithLimit: jest.fn(),
     save: jest.fn(),
-    pointToCertificate: jest.fn(),
+    pointToCertificate: jest.fn().mockResolvedValue(true),
     clearCertificate: jest.fn(),
     recordProxyStatus: jest.fn(),
     existsWithTaxId: jest.fn(),

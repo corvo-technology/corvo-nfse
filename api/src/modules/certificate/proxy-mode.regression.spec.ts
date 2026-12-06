@@ -82,7 +82,7 @@ function build(policy: unknown) {
   };
   const companyRepo = {
     findByIdAndTenantId: jest.fn().mockResolvedValue(company),
-    pointToCertificate: jest.fn().mockResolvedValue(undefined),
+    pointToCertificate: jest.fn().mockResolvedValue(true),
     clearCertificate: jest.fn().mockResolvedValue(undefined),
     save: jest.fn().mockResolvedValue(company),
   };
@@ -139,7 +139,12 @@ describe('office mode regression: a workspace in mode 1 behaves as before', () =
       'own-1',
     );
     expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
-    await service.assignToCompany(companyId, null, tenantId, 'live');
+    // Detaching is only for an office certificate: the own one has its removal route (422).
+    await expect(
+      service.assignToCompany(companyId, null, tenantId, 'live'),
+    ).rejects.toMatchObject({
+      response: { code: 'CERTIFICATE_DETACH_NOT_ALLOWED' },
+    });
     expect(policy.assertCanEnter).not.toHaveBeenCalled();
   });
 

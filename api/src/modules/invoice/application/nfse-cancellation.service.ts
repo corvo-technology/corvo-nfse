@@ -100,7 +100,8 @@ export class NfseCancellationService {
     if (result.status === 'pending')
       throw new Error(`Cancellation pending at Sefin: ${result.errorMessage}`);
     if (result.status === 'cancelled') {
-      if (proxy) await this.noteProxyStatus(invoice, 'ok');
+      if (proxy)
+        await this.noteProxyStatus(invoice, credentials.certificateId, 'ok');
       await this.lifecycle.transition(invoice, invoice.confirmCancellation());
       await this.webhooks.publish(invoice, 'nfse.invoice.cancelled', {
         reason: reason.code,
@@ -131,10 +132,15 @@ export class NfseCancellationService {
   private async rejectForMissingProxy(
     invoice: Invoice,
     company: Company,
-    credentials: Pick<ResolvedCertificate, 'holder'>,
+    credentials: Pick<ResolvedCertificate, 'holder'> & { certificateId?: string },
   ): Promise<void> {
     const message = `O certificado de ${credentials.holder.name} não tem procuração de ${company.legalName} para NFS-e. ${PROXY_NOT_AUTHORIZED_HINT}`;
-    await this.noteProxyStatus(invoice, 'problem', message);
+    await this.noteProxyStatus(
+      invoice,
+      credentials.certificateId,
+      'problem',
+      message,
+    );
     await this.lifecycle.transition(
       invoice,
       invoice.rejectCancellation(PROXY_NOT_AUTHORIZED_CODE, message),
@@ -145,16 +151,20 @@ export class NfseCancellationService {
     });
   }
 
+  /** Writes only for the certificate that signed this cancellation (see `recordProxyStatus`). */
   private async noteProxyStatus(
     invoice: Invoice,
+    certificateId: string | undefined,
     status: 'ok' | 'problem',
     error?: string,
   ): Promise<void> {
+    if (!certificateId) return;
     try {
       await this.companyRepo?.recordProxyStatus(
         invoice.companyId,
         invoice.tenantId,
         invoice.environment,
+        certificateId,
         status,
         error,
       );

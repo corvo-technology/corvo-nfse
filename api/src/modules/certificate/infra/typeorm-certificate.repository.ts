@@ -299,6 +299,20 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
       .andWhere('company.environment = :environment', { environment })
       .andWhere('company.deleted_at IS NULL');
   }
+  async lockForUpdate(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<boolean> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const rows = await this.repo.query<Array<{ id: string }>>(
+        `SELECT id FROM ${this.repo.metadata.tablePath} WHERE id = $1 AND tenant_id = $2 AND environment = $3 FOR UPDATE`,
+        [certificateId, tenantId, environment],
+      );
+      return rows.length > 0;
+    });
+  }
   async countCompaniesUsing(
     certificateId: string,
     tenantId: string,

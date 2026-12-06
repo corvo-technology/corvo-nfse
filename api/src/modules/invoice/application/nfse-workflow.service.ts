@@ -749,12 +749,16 @@ export class NfseWorkflowService {
     status: 'ok' | 'problem',
     error?: string,
   ): Promise<void> {
-    if (this.signing.get(invoice)?.source !== 'proxy') return;
+    const signed = this.signing.get(invoice);
+    if (signed?.source !== 'proxy') return;
     try {
+      // Only for the certificate that signed this attempt: a note in flight with a replaced
+      // certificate must not mark the company that already moved to the new one.
       await this.companyRepo?.recordProxyStatus(
         invoice.companyId,
         invoice.tenantId,
         invoice.environment,
+        signed.certificateId,
         status,
         error,
       );

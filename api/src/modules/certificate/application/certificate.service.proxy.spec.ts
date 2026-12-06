@@ -11,6 +11,7 @@ import {
   ProxyCertificateAlreadyExistsError,
 } from '../domain/errors';
 import {
+  CertificateDetachNotAllowedError,
   CertificateInUseError,
   CertificateNotInTenantError,
   CertificateNotUsableError,
@@ -70,6 +71,7 @@ function build() {
     findById: jest.fn(),
     save: jest.fn(async (c: Certificate) => c),
     listForTenant: jest.fn(),
+    lockForUpdate: jest.fn().mockResolvedValue(true),
     countCompaniesUsing: jest.fn(),
     listCompaniesUsing: jest.fn(),
     repointCompanies: jest.fn(),
@@ -78,7 +80,7 @@ function build() {
   const companyRepo = {
     findByIdAndTenantId: jest.fn(),
     save: jest.fn(async (c: unknown) => c),
-    pointToCertificate: jest.fn(),
+    pointToCertificate: jest.fn().mockResolvedValue(true),
     clearCertificate: jest.fn(),
     batchRecomputeStatus: jest.fn(),
   };
@@ -253,6 +255,21 @@ describe('CertificateService office certificates', () => {
       expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(3);
     });
 
+    it('locks the old certificate row before repointing the companies', async () => {
+      const { service, certRepo } = build();
+      certRepo.findById.mockResolvedValue(makeCert());
+      certRepo.repointCompanies.mockResolvedValue([]);
+      await service.replaceProxy('cert-1', tenantId, 'live', Buffer.from('p'), 'pw');
+      expect(certRepo.lockForUpdate).toHaveBeenCalledWith(
+        'cert-1',
+        tenantId,
+        'live',
+      );
+      expect(certRepo.lockForUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+        certRepo.repointCompanies.mock.invocationCallOrder[0],
+      );
+    });
+
     it('leaves the old certificate untouched and announces nothing when the move fails', async () => {
       const { service, certRepo, audit, eventBus } = build();
       const old = makeCert();
@@ -345,6 +362,21 @@ describe('CertificateService office certificates', () => {
       expect(certRepo.save).not.toHaveBeenCalled();
     });
 
+    it('locks the certificate row before counting who uses it', async () => {
+      const { service, certRepo } = build();
+      certRepo.findById.mockResolvedValue(makeCert());
+      certRepo.countCompaniesUsing.mockResolvedValue(0);
+      await service.removeProxy('cert-1', tenantId, 'live');
+      expect(certRepo.lockForUpdate).toHaveBeenCalledWith(
+        'cert-1',
+        tenantId,
+        'live',
+      );
+      expect(certRepo.lockForUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+        certRepo.countCompaniesUsing.mock.invocationCallOrder[0],
+      );
+    });
+
     it('revokes and removes an unused certificate', async () => {
       const { service, certRepo, audit } = build();
       const cert = makeCert();
@@ -394,7 +426,8 @@ describe('CertificateService office certificates', () => {
     });
 
     it('announces nothing when the company is unlinked from its certificate', async () => {
-      const { service, companyRepo, eventBus } = build();
+      const { service, certRepo, companyRepo, eventBus } = build();
+      certRepo.findById.mockResolvedValue(makeCert());
       companyRepo.findByIdAndTenantId.mockResolvedValue({
         ...company(),
         certificateId: 'cert-1',
@@ -489,7 +522,8 @@ describe('CertificateService office certificates', () => {
     });
 
     it('detaches with null, back to pending setup', async () => {
-      const { service, companyRepo } = build();
+      const { service, certRepo, companyRepo } = build();
+      certRepo.findById.mockResolvedValue(makeCert());
       const c = company();
       c.certificateId = 'cert-1';
       companyRepo.findByIdAndTenantId.mockResolvedValue(c);
@@ -501,6 +535,63 @@ describe('CertificateService office certificates', () => {
         'cert-1',
       );
       expect(c.recomputeStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('null is refused when the company issues with its own certificate (mode 1)', async () => {
+      const { service, certRepo, companyRepo } = build();
+      const c = company();
+      c.certificateId = 'cert-own';
+      companyRepo.findByIdAndTenantId.mockResolvedValue(c);
+      certRepo.findById.mockResolvedValue(
+        makeCert({ id: 'cert-own', purpose: 'company', companyId }),
+      );
+      await expect(
+        service.assignToCompany(companyId, null, tenantId, 'live'),
+      ).rejects.toBeInstanceOf(CertificateDetachNotAllowedError);
+      expect(companyRepo.clearCertificate).not.toHaveBeenCalled();
+    });
+
+    it('null is refused when the company has no certificate at all', async () => {
+      const { service, companyRepo } = build();
+      companyRepo.findByIdAndTenantId.mockResolvedValue(company());
+      await expect(
+        service.assignToCompany(companyId, null, tenantId, 'live'),
+      ).rejects.toMatchObject({
+        response: { code: 'CERTIFICATE_DETACH_NOT_ALLOWED' },
+      });
+    });
+
+    it('answers "not active" when the pointer is not written (the certificate was revoked meanwhile)', async () => {
+      const { service, certRepo, companyRepo, audit, eventBus } = build();
+      const c = company();
+      companyRepo.findByIdAndTenantId.mockResolvedValue(c);
+      certRepo.findById.mockResolvedValue(makeCert());
+      companyRepo.pointToCertificate.mockResolvedValue(false);
+      await expect(
+        service.assignToCompany(companyId, 'cert-1', tenantId, 'live'),
+      ).rejects.toBeInstanceOf(CertificateNotUsableError);
+      expect(c.pointToCertificate).not.toHaveBeenCalled();
+      expect(companyRepo.save).not.toHaveBeenCalled();
+      expect(audit.events).toHaveLength(0);
+      expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+    });
+
+    it('assertAssignable checks everything and writes nothing', async () => {
+      const { service, certRepo, companyRepo } = build();
+      companyRepo.findByIdAndTenantId.mockResolvedValue(company());
+      certRepo.findById.mockResolvedValue(
+        makeCert({ validUntil: new Date(Date.now() - 1000) }),
+      );
+      await expect(
+        service.assertAssignable(companyId, 'cert-1', tenantId, 'live'),
+      ).rejects.toBeInstanceOf(CertificateNotUsableError);
+      certRepo.findById.mockResolvedValue(null);
+      await expect(
+        service.assertAssignable(companyId, 'cert-1', tenantId, 'live'),
+      ).rejects.toBeInstanceOf(CertificateNotInTenantError);
+      expect(companyRepo.pointToCertificate).not.toHaveBeenCalled();
+      expect(companyRepo.clearCertificate).not.toHaveBeenCalled();
+      expect(companyRepo.save).not.toHaveBeenCalled();
     });
   });
 

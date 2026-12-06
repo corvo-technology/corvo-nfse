@@ -173,18 +173,24 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
     tenantId: string,
     environment: ExecutionEnvironment,
     certificateId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
-      await this.repo.update(
-        { id: companyId, tenantId, environment },
-        {
-          certificateId,
-          proxyStatus: 'unknown',
-          proxyCheckedAt: null,
-          proxyLastError: null,
-        },
+      const company = this.repo.metadata.tablePath;
+      const certificates = this.repo.manager.getRepository(CertificateOrmEntity)
+        .metadata.tablePath;
+      // The certificate must be active, not deleted and of the same tenant and environment at the
+      // moment of the write. FOR SHARE keeps `removeProxy`/`replaceProxy` (FOR UPDATE on the same
+      // row) from revoking it between the check and the update: whoever comes second waits, then
+      // re-reads the row.
+      const [rows] = await this.repo.query<[Array<{ id: string }>, number]>(
+        `UPDATE ${company} SET certificate_id = $4, proxy_status = 'unknown', proxy_checked_at = NULL, proxy_last_error = NULL
+         WHERE id = $1 AND tenant_id = $2 AND environment = $3
+           AND EXISTS (SELECT 1 FROM ${certificates} c WHERE c.id = $4 AND c.tenant_id = $2 AND c.environment = $3 AND c.status = 'active' AND c.deleted_at IS NULL FOR SHARE)
+         RETURNING id`,
+        [companyId, tenantId, environment, certificateId],
       );
+      return rows.length > 0;
     });
   }
 
@@ -212,6 +218,7 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
     companyId: string,
     tenantId: string,
     environment: ExecutionEnvironment,
+    certificateId: string,
     status: 'ok' | 'problem',
     error?: string | null,
   ): Promise<void> {
@@ -231,6 +238,9 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
           tenantId,
         })
         .andWhere('environment = :environment', { environment })
+        // Only the certificate that signed the note speaks for the company: a note still in flight
+        // with a replaced certificate must not mark the company that already moved to the new one.
+        .andWhere('certificate_id = :certificateId', { certificateId })
         .andWhere(
           `(proxy_status <> :status
             OR proxy_last_error IS DISTINCT FROM :lastError

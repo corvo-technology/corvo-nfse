@@ -170,6 +170,7 @@ describe('NfseWorkflowService with a procurador certificate', () => {
       company.id,
       tenantId,
       'live',
+      'cert-1',
       'problem',
       snapshot.lastErrorMessage,
     );
@@ -202,6 +203,7 @@ describe('NfseWorkflowService with a procurador certificate', () => {
       company.id,
       tenantId,
       'live',
+      'cert-1',
       'problem',
       expect.any(String),
     );
@@ -297,6 +299,7 @@ describe('NfseWorkflowService with a procurador certificate', () => {
       company.id,
       tenantId,
       'live',
+      'cert-1',
       'problem',
       expect.any(String),
     );
@@ -319,6 +322,7 @@ describe('NfseWorkflowService with a procurador certificate', () => {
       company.id,
       tenantId,
       'live',
+      'cert-1',
       'ok',
       undefined,
     );
