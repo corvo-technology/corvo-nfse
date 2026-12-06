@@ -2089,9 +2089,11 @@
     "expired": "Expirado",
     "revoked": "Revogado",
     "revoke": "Revogar",
+    "detach": "Desvincular",
     "confirmTitle": "Confirmar exclusão",
     "confirmCompany": "A empresa será excluída. Confirme para continuar.",
     "confirmCertificate": "O certificado será revogado. Novas emissões exigirão um certificado válido.",
+    "confirmDetach": "O certificado do procurador continua no escritório; só deixa de ser usado por esta empresa. Novas emissões exigirão outro certificado.",
     "confirm": "Confirmar",
     "dropTitle": "Arraste o certificado aqui",
     "chooseFile": "Escolher arquivo",
@@ -5114,6 +5116,143 @@
       },
       "start": "Começar grátis",
       "other": "Conhecer a NF-e"
+    }
+  },
+  "Office": {
+    "question": {
+      "title": "Você é escritório de contabilidade e emite NFS-e por clientes com procuração?",
+      "hint": "Se sim, ligamos o modo escritório: um certificado do procurador serve para várias empresas. Dá para mudar depois em Configurações.",
+      "yes": "Sim, sou escritório",
+      "no": "Não",
+      "failed": "Não deu para ligar agora. Tente de novo em Configurações."
+    },
+    "settings": {
+      "title": "Modo escritório",
+      "subtitle": "Para quem emite NFS-e por várias empresas clientes usando um certificado de procurador.",
+      "switch": "Modo escritório",
+      "switchHint": "Liga a área \"Minha procuração\" em Empresas, o cadastro em lote e a escolha do certificado por empresa.",
+      "failed": "Não foi possível mudar o modo escritório. Tente de novo.",
+      "series": "Série padrão da DPS",
+      "seriesHint": "Usada nas empresas novas. Em branco, vale a série {series}.",
+      "seriesSave": "Salvar série",
+      "seriesSaved": "Série padrão salva.",
+      "seriesInvalid": "Série inválida. Informe um número de 1 a 99999.",
+      "seriesFailed": "Não foi possível salvar a série. Tente de novo."
+    },
+    "certificates": {
+      "title": "Minha procuração",
+      "subtitle": "O certificado do procurador (contador ou escritório), usado por várias empresas que deram procuração para NFS-e.",
+      "upload": "Subir certificado do procurador",
+      "empty": "Nenhum certificado do procurador ainda. Suba o arquivo A1 (.pfx ou .p12) e escolha esse certificado ao cadastrar as empresas.",
+      "validUntil": "Válido até {date}",
+      "companies": "{count, plural, =0 {nenhuma empresa usa} one {usado por # empresa} other {usado por # empresas}}",
+      "expired": "Vencido",
+      "revoked": "Revogado",
+      "expiresIn": "{count, plural, one {Vence em # dia} other {Vence em # dias}}",
+      "active": "Ativo",
+      "replace": "Trocar",
+      "remove": "Remover",
+      "note": "O certificado do procurador vale só para NFS-e. NF-e e NFC-e continuam pedindo o certificado próprio de cada empresa.",
+      "noMatch": "Aqui não conferimos o CNPJ da empresa. O certificado é do procurador; quem confere a procuração é o governo, na hora de emitir.",
+      "uploaded": "Certificado do procurador enviado.",
+      "removed": "Certificado removido.",
+      "replaced": "Certificado trocado. {count, plural, =0 {Nenhuma empresa precisou mudar.} one {1 empresa passou a usar o novo.} other {# empresas passaram a usar o novo.}}",
+      "holderChanged": "O novo certificado é de outra pessoa: confira se a procuração no Portal da Receita também vale para ela.",
+      "replaceTitle": "Trocar o certificado de {name}",
+      "replaceHint": "Suba o novo arquivo A1. Todas as empresas que usam este certificado ({count}) passam a usar o novo na hora.",
+      "replaceSubmit": "Trocar para {count, plural, one {# empresa} other {# empresas}}",
+      "removeTitle": "Remover certificado do procurador",
+      "removeHint": "Remover o certificado de {name}? Só é possível se nenhuma empresa estiver usando.",
+      "failed": "Não foi possível remover o certificado."
+    },
+    "batch": {
+      "title": "Adicionar empresas em lote",
+      "intro": "A Corvo busca razão social, endereço e município de cada CNPJ na consulta pública. Não dá para importar a partir do certificado: a lista de procurações fica só no Portal da Receita.",
+      "list": "CNPJs, um por linha",
+      "listHint": "Até {limit} por vez. Para empresa do Simples Nacional, informe a alíquota depois de ponto e vírgula (ex.: 11.444.777/0001-61;6,54).",
+      "certificate": "Certificado para emitir NFS-e",
+      "certificateOption": "{name} (procurador)",
+      "ownLater": "Cada empresa sobe o próprio depois",
+      "series": "Série da DPS das empresas novas: {series}.",
+      "seriesChange": "Mudar em Configurações",
+      "preview": "Prévia: {count, plural, =0 {nenhum CNPJ pronto} one {1 CNPJ pronto} other {# CNPJs prontos}}",
+      "ready": "Pronto",
+      "problem": {
+        "invalid": "CNPJ inválido",
+        "rate": "Alíquota inválida",
+        "duplicate": "Repetido na lista"
+      },
+      "tooMany": "Muitos CNPJs de uma vez. Envie no máximo {limit}.",
+      "submit": "{count, plural, =0 {Cadastrar} one {Cadastrar 1 empresa} other {Cadastrar # empresas}}",
+      "failed": "Não foi possível cadastrar o lote. Confira a lista de empresas antes de enviar de novo: as que já foram criadas aparecem como \"Já existia\".",
+      "summary": "{created, plural, =0 {Nenhuma empresa criada} one {1 empresa criada} other {# empresas criadas}}, {exists} já existiam, {errors, plural, =0 {nenhum erro} one {1 erro} other {# erros}}.",
+      "status": {
+        "created": "Criada",
+        "exists": "Já existia",
+        "error": "Erro"
+      },
+      "open": "Abrir",
+      "close": "Concluir",
+      "codes": {
+        "CNPJ_INVALID": "CNPJ inválido.",
+        "CNPJ_NOT_FOUND": "CNPJ não encontrado na consulta pública.",
+        "CNPJ_LOOKUP_UNAVAILABLE": "A consulta pública está fora do ar. Tente esta linha de novo daqui a pouco.",
+        "CNPJ_INACTIVE": "O CNPJ não está ativo.",
+        "REGIME_REQUIRED": "Não deu para saber o regime tributário. Cadastre esta empresa pelo botão Nova empresa.",
+        "SIMPLES_RATE_REQUIRED": "Empresa do Simples Nacional: informe a alíquota depois de ponto e vírgula (ex.: 6,54).",
+        "MUNICIPALITY_UNKNOWN": "Município da empresa não reconhecido. Cadastre pelo botão Nova empresa.",
+        "TAX_REGIME_NOT_SUPPORTED": "Regime tributário ainda não aceito.",
+        "INVALID_DATA": "Dados da consulta pública incompletos. Cadastre pelo botão Nova empresa.",
+        "QUOTA_EXCEEDED": "Limite de empresas do plano atingido.",
+        "CERTIFICATE_LINK_FAILED": "Empresa criada, mas não foi possível ligar o certificado. Escolha o certificado na página da empresa.",
+        "COMPANY_CREATE_FAILED": "Não foi possível criar esta empresa."
+      }
+    },
+    "company": {
+      "title": "Certificado para emitir",
+      "subtitle": "Qual certificado a Corvo usa para esta empresa?",
+      "own": "Certificado próprio da empresa",
+      "ownHint": "e-CNPJ da empresa, válido até {date}. Serve para NFS-e, NF-e e NFC-e.",
+      "ownNone": "Nenhum certificado próprio enviado ainda.",
+      "proxy": "Certificado do procurador",
+      "proxyNone": "Nenhum certificado do procurador ativo. Suba um em Empresas, em \"Minha procuração\".",
+      "proxyOption": "{name} · vence em {date}",
+      "proxyHint": "A empresa precisa ter dado procuração para o serviço NFS-e ao titular, no Portal da Receita. A Corvo não consegue conferir antes: o governo confere na primeira nota.",
+      "save": "Salvar",
+      "saved": "Certificado atualizado.",
+      "failed": "Não foi possível trocar o certificado.",
+      "officeFailed": "Não foi possível carregar os certificados do procurador. Recarregue a página antes de mudar o certificado desta empresa.",
+      "status": {
+        "title": "Procuração",
+        "ok": "Funcionando",
+        "problem": "Com problema",
+        "unknown": "Ainda não confirmada",
+        "checked": "Última nota autorizada em {date}.",
+        "problemHint": "A última nota foi recusada por falta de procuração. A marca some quando a próxima nota da empresa for autorizada.",
+        "unknownHint": "A procuração será conferida pelo governo na primeira nota."
+      },
+      "series": "Série da DPS",
+      "seriesHint": "Só muda antes da primeira nota da empresa. Use uma série diferente da que ela usa em outro sistema.",
+      "seriesSave": "Salvar série",
+      "seriesSaved": "Série salva.",
+      "seriesInvalid": "Série inválida. Informe um número de 1 a 99999.",
+      "seriesFailed": "Não foi possível salvar a série. Tente de novo.",
+      "nfeNotice": "NF-e e NFC-e precisam do certificado próprio da empresa: a procuração vale só para NFS-e."
+    },
+    "list": {
+      "batch": "Adicionar em lote",
+      "problemFilter": "Procuração com problema",
+      "noProblems": "Nenhuma empresa com problema de procuração.",
+      "proxyStatus": {
+        "ok": "Procuração ok",
+        "problem": "Procuração com problema"
+      }
+    },
+    "rejection": {
+      "title": "Nota recusada por falta de procuração",
+      "body": "O governo recusou porque o certificado usado não está autorizado a emitir por esta empresa. No Portal de Serviços da Receita, a empresa precisa cadastrar uma procuração para o titular do certificado com o serviço NFS-e. Ou suba o certificado próprio da empresa.",
+      "retry": "Depois, emita a nota de novo (use Duplicar).",
+      "link": "Ver o certificado da empresa"
     }
   }
 }
