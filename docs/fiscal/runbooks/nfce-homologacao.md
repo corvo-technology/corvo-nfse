@@ -8,7 +8,7 @@ valem igual. Aqui está só o que é da NFC-e. Tudo em **homologação** (`tpAmb
 
 - **Nada para liberar em teste.** Toda conta emite NFC-e em homologação, sem variável, coluna por cliente ou
   tabela de estados. O código só atende os estados que têm endereço de NFC-e (`ENDPOINTS_65` e `NFCE_URLS`,
-  hoje **SP**); outro estado responde `422 UF_NOT_ENABLED` até ganhar a linha nessas tabelas.
+  hoje **SP e GO**); outro estado responde `422 UF_NOT_ENABLED` até ganhar a linha nessas tabelas.
 - **Produção fechada.** `NFE_PRODUCTION_ENABLED=false` também trava o modelo 65 (`NFE_PRODUCTION_DISABLED`);
   é o mesmo interruptor da NF-e.
 - **Sem CSC.** A Corvo só usa o QR Code v3 (online): não pede CSC nem id do CSC, e as colunas
@@ -34,14 +34,14 @@ passo da empresa (ou do contador), feito uma vez, no site da SEFAZ. Sem ele a SE
 
 ## Quem pode emitir
 
-Toda conta, em homologação, para empresas de SP. Não há tela, rota de admin nem SQL de liberação.
+Toda conta, em homologação, para empresas de SP e GO. Goiás tem um [roteiro próprio de aceite](nfce-goias.md).
+Não há tela, rota de admin nem SQL de liberação. Tabelas e testes não substituem uma autorização real em homologação.
 
 A empresa `test` precisa de endereço completo, IE (credenciada), CRT e certificado A1, como na NF-e, e da
 série da NFC-e se não for a 1.
 
-A **segunda UF** (as que a SVRS atende no modelo 65) **fica sem endereço** até haver fonte oficial da tabela de
-UFs e das URLs do QR Code dela: a lista de quem tem ambiente próprio em NFC-e (SP, PR, MG, GO, MT, MS e AM)
-veio de fonte secundária. Não invente.
+As demais UFs **ficam sem endereço** até haver fonte oficial da tabela de autorizadores e das URLs do QR Code
+delas. GO usa a própria SEFAZ, e não a SVRS; as fontes estão no roteiro de Goiás. Não derive outras UFs desse caso.
 
 ## Roteiro de homologação (SP)
 

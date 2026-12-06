@@ -18,6 +18,17 @@ const ufsOf65 = (): Array<{ uf: Uf; tpAmb: 1 | 2 }> => {
 };
 
 describe('NFC-e URLs per UF', () => {
+  it('keeps GO QR codes in the correct environment and uses the public key consultation', () => {
+    expect(nfceUrlsFor('GO', 2)).toEqual({
+      qrCode: 'https://homolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+    });
+    expect(nfceUrlsFor('GO', 1)).toEqual({
+      qrCode: 'https://nfe.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+    });
+  });
+
   it('SP has its two URLs in both environments', () => {
     expect(nfceUrlsFor('SP', 2).qrCode).toBe(
       'https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode',
