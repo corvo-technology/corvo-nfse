@@ -6,6 +6,7 @@ import type { RequestWithAuthContext } from '../auth-context';
 import { REQUIRED_TENANT_PERMISSION } from '../require-permission.decorator';
 import type { ProxyModePolicy } from '../application/proxy-mode.policy';
 import type { TenantSettingsService } from '../application/tenant-settings.service';
+import { WorkspaceSettingsService } from '@/modules/certificate/application/workspace-settings.service';
 import type { TenantSettings } from '../domain/tenant-settings';
 import { TenantSettingsController } from './tenant-settings.controller';
 
@@ -52,10 +53,12 @@ function build(initial: TenantSettings = settings(), featureOn = true) {
   };
   const audit = new FakeAccountAudit();
   const controller = new TenantSettingsController(
-    service as unknown as TenantSettingsService,
-    policy as unknown as ProxyModePolicy,
-    certificates as unknown as ICertificateRepository,
-    audit,
+    new WorkspaceSettingsService(
+      service as unknown as TenantSettingsService,
+      policy as unknown as ProxyModePolicy,
+      certificates as unknown as ICertificateRepository,
+      audit,
+    ),
   );
   return { controller, service, policy, certificates, audit };
 }

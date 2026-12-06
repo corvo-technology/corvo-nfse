@@ -45,6 +45,23 @@ export interface CompanyBatchResult {
   errors: number;
 }
 
+export interface CompanyBatchPreviewRow {
+  cnpj: string;
+  /** What `create` would do with the row, judged by the same checks and the same registry lookup. */
+  status: 'will_create' | 'exists' | 'error';
+  legalName?: string;
+  regime?: TaxRegime;
+  code?: string;
+  message?: string;
+}
+
+export interface CompanyBatchPreview {
+  rows: CompanyBatchPreviewRow[];
+  willCreate: number;
+  exists: number;
+  errors: number;
+}
+
 export class BatchTooLargeError extends UnprocessableEntityException {
   constructor(max: number) {
     super({
@@ -63,13 +80,13 @@ export class CompanyBatchService {
     private readonly certificates: CertificateService,
   ) {}
 
-  async create(
+  /** The checks that refuse the whole call, before any row is looked at. */
+  private async assertBatchAllowed(
     items: CompanyBatchItem[],
     certificateId: string | undefined,
     tenantId: string,
     environment: ExecutionEnvironment,
-    declaredBy: string | null,
-  ): Promise<CompanyBatchResult> {
+  ): Promise<void> {
     // The batch is an office feature: it needs the mode on, with or without a certificate.
     await this.certificates.assertOfficeModeEnabled(tenantId);
     if (items.length > COMPANY_BATCH_MAX_ITEMS)
@@ -81,6 +98,59 @@ export class CompanyBatchService {
         tenantId,
         environment,
       );
+  }
+
+  /**
+   * What `create` would do with each row, creating nothing: the same refusals of the whole call,
+   * the same checks per row and the same public registry lookup. The plan limit is not simulated.
+   */
+  async preview(
+    items: CompanyBatchItem[],
+    certificateId: string | undefined,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<CompanyBatchPreview> {
+    await this.assertBatchAllowed(items, certificateId, tenantId, environment);
+    const prepared = await mapWithConcurrency(
+      items,
+      COMPANY_BATCH_LOOKUP_CONCURRENCY,
+      (item) => this.prepare(item, tenantId, environment),
+    );
+    const rows = items.map((item, index): CompanyBatchPreviewRow => {
+      const cnpj = normalizeCnpj(item.cnpj);
+      const step = prepared[index];
+      if ('result' in step) {
+        const { status, code, message } = step.result;
+        return {
+          cnpj,
+          status: status === 'created' ? 'will_create' : status,
+          ...(code ? { code } : {}),
+          ...(message ? { message } : {}),
+        };
+      }
+      return {
+        cnpj,
+        status: 'will_create',
+        legalName: step.profile.legalName,
+        regime: step.regime,
+      };
+    });
+    return {
+      rows,
+      willCreate: rows.filter((r) => r.status === 'will_create').length,
+      exists: rows.filter((r) => r.status === 'exists').length,
+      errors: rows.filter((r) => r.status === 'error').length,
+    };
+  }
+
+  async create(
+    items: CompanyBatchItem[],
+    certificateId: string | undefined,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    declaredBy: string | null,
+  ): Promise<CompanyBatchResult> {
+    await this.assertBatchAllowed(items, certificateId, tenantId, environment);
 
     // Phase 1, a few at a time: the checks and the registry lookups (the slow part).
     const prepared = await mapWithConcurrency(

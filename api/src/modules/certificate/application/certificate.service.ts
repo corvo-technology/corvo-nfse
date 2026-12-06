@@ -530,6 +530,26 @@ export class CertificateService {
     );
   }
 
+  /** One office certificate with how many companies issue with it (for a preview before replacing it). */
+  async getProxy(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<ProxyCertificateView> {
+    await this.proxyPolicy.assertTenantEnabled(tenantId);
+    const cert = await this.findProxyOrFail(
+      certificateId,
+      tenantId,
+      environment,
+    );
+    const using = await this.certRepo.countCompaniesUsing(
+      cert.id,
+      tenantId,
+      environment,
+    );
+    return toProxyView(cert, using);
+  }
+
   async replaceProxy(
     certificateId: string,
     tenantId: string,

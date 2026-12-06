@@ -88,6 +88,7 @@ import { AuthModule } from '@/modules/auth/auth.module';
     CompanyNfeSettingsService,
   ],
   exports: [
+    CompanyBatchService,
     MunicipalityAgreementService,
     CompanyService,
     CompanyDomainService,

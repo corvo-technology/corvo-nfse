@@ -296,3 +296,58 @@ describe('CompanyBatchService', () => {
     expect(JSON.stringify(out)).not.toContain('secret');
   });
 });
+
+describe('CompanyBatchService.preview', () => {
+  const preview = (items: Array<{ cnpj: string }>, certificateId?: string) => {
+    const ctx = build();
+    const service = new CompanyBatchService(
+      ctx.companies as never,
+      ctx.registry as never,
+      ctx.certificates as never,
+    );
+    return {
+      ...ctx,
+      preview: () => service.preview(items, certificateId, TENANT, 'live'),
+    };
+  };
+
+  it('judges each row without creating anything', async () => {
+    const ctx = preview([{ cnpj: A }, { cnpj: '123' }, { cnpj: B }]);
+    ctx.companies.existsByTaxId.mockImplementation((cnpj: string) =>
+      Promise.resolve(cnpj === B),
+    );
+    const out = await ctx.preview();
+    expect(out.rows.map((r) => r.status)).toEqual([
+      'will_create',
+      'error',
+      'exists',
+    ]);
+    expect(out.rows[0]).toMatchObject({ legalName: 'Empresa Exemplo Ltda' });
+    expect(out).toMatchObject({ willCreate: 1, exists: 1, errors: 1 });
+    expect(ctx.companies.create).not.toHaveBeenCalled();
+    expect(ctx.certificates.assignToCompany).not.toHaveBeenCalled();
+  });
+
+  it('refuses the whole call when the office mode is off or the batch is too large', async () => {
+    const off = preview([{ cnpj: A }]);
+    off.certificates.assertOfficeModeEnabled.mockRejectedValue(
+      new ProxyModeDisabledError(),
+    );
+    await expect(off.preview()).rejects.toBeInstanceOf(ProxyModeDisabledError);
+
+    const big = preview(
+      Array.from({ length: COMPANY_BATCH_MAX_ITEMS + 1 }, () => ({ cnpj: A })),
+    );
+    await expect(big.preview()).rejects.toBeInstanceOf(BatchTooLargeError);
+  });
+
+  it('checks the certificate once, before looking at the rows', async () => {
+    const ctx = preview([{ cnpj: A }], CERT);
+    await ctx.preview();
+    expect(ctx.certificates.assertSharedCertificateUsable).toHaveBeenCalledWith(
+      CERT,
+      TENANT,
+      'live',
+    );
+  });
+});
