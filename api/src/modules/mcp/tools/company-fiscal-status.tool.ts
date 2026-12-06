@@ -80,7 +80,8 @@ export function createCompanyFiscalStatusHandler(
       // Metadata only: the certificate file and password never leave the vault.
       certificates: certs.map((cert) => ({
         id: cert.id,
-        subject: cert.subject,
+        // An office certificate's subject carries the holder's CPF or CNPJ: only the name leaves.
+        subject: cert.purpose === 'proxy' ? cert.holder.name : cert.subject,
         valid_from: cert.validFrom,
         valid_until: cert.validUntil,
         status: cert.status,

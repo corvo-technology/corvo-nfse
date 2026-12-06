@@ -91,6 +91,33 @@ describe('company_fiscal_status tool', () => {
     expect(result.certificates[0]).toMatchObject({ expired: true });
   });
 
+  it('shows only the holder name for an office certificate, never its CPF or CNPJ', async () => {
+    const { handler } = build({
+      certs: [
+        {
+          id: 'c1',
+          purpose: 'proxy',
+          subject: 'CN=ESCRITORIO CONTABIL:11222333000181, OU=RFB',
+          holder: {
+            taxId: '11222333000181',
+            kind: 'cnpj',
+            name: 'ESCRITORIO CONTABIL',
+          },
+          validFrom: new Date('2024-01-01'),
+          validUntil: new Date('2099-01-01'),
+          status: 'active',
+        },
+      ],
+    });
+    const result = await handler({ company_id: ID }, ctx);
+    expect(result.certificates[0]).toMatchObject({
+      subject: 'ESCRITORIO CONTABIL',
+    });
+    const text = JSON.stringify(result.certificates);
+    expect(text).not.toContain('11222333000181');
+    expect(text).not.toContain('taxId');
+  });
+
   it('propagates not-found when the company is not in the workspace', async () => {
     const { handler } = build({
       findById: jest.fn().mockRejectedValue(new CompanyNotFoundError(ID)),
