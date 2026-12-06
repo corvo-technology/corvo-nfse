@@ -34,6 +34,8 @@ function createMockRepo() {
     existsActiveForCompany: jest.fn(),
     expireExpiredCertificates: jest.fn(),
     findExpiringSoon: jest.fn(),
+    expireAndListAffected: jest.fn(),
+    findAffectedByCompany: jest.fn(),
   } as jest.Mocked<ICertificateRepository>;
 }
 
@@ -47,6 +49,7 @@ function createMockCompanyRepo() {
     save: jest.fn(),
     pointToCertificate: jest.fn(),
     clearCertificate: jest.fn(),
+    recordProxyStatus: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
     batchRecomputeStatus: jest.fn(),

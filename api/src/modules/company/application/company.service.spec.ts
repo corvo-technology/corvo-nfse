@@ -24,6 +24,7 @@ function createMockRepo() {
     countActiveByTenantId: jest.fn(),
     pointToCertificate: jest.fn(),
     clearCertificate: jest.fn(),
+    recordProxyStatus: jest.fn(),
     batchRecomputeStatus: jest.fn(),
     findMunicipalityAgreement: jest.fn(),
     saveMunicipalityAgreement: jest.fn(),

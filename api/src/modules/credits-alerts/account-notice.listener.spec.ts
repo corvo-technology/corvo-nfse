@@ -3,7 +3,10 @@ import {
   runAsPlatformAdminOnTenant,
   getDatabaseScope,
 } from '@/infra/persistence/typeorm/tenant-context.storage';
-import { accountNotice } from '@/shared/events/account-notice.events';
+import {
+  accountNotice,
+  type AccountNotice,
+} from '@/shared/events/account-notice.events';
 
 function build(
   opts: {
@@ -380,7 +383,7 @@ describe('AccountNoticeListener', () => {
   });
 
   it('sends the new billing and certificate notices to the workspace recipients', async () => {
-    const kinds = [
+    const kinds: AccountNotice[] = [
       { kind: 'credits-exhausted' },
       { kind: 'payment-failed' },
       { kind: 'subscription-canceled' },
@@ -393,7 +396,7 @@ describe('AccountNoticeListener', () => {
         stage: 7,
         validUntil: new Date('2026-12-01T12:00:00Z'),
       },
-    ] as const;
+    ];
     for (const notice of kinds) {
       const { listener, email } = build();
       await listener.handle(accountNotice('t1', notice));

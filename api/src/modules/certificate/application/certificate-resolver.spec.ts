@@ -22,6 +22,10 @@ function company(certificateId: string | null, environment = 'live'): Company {
     taxId: COMPANY_TAX_ID,
     certificateId,
     fiscalSchemaVersion: 'v2_02',
+    dpsSeries: '1',
+    proxyStatus: 'unknown' as const,
+    proxyCheckedAt: null,
+    proxyLastError: null,
     environment: environment as 'live',
     status: 'ready',
     createdAt: new Date(),
@@ -225,6 +229,8 @@ describe('CertificateResolver', () => {
     certificates.findById.mockResolvedValue(certificate({ purpose: 'proxy' }));
     await expect(
       resolver.forCompany('company-1', TENANT, 'live', 'nfe'),
-    ).rejects.toMatchObject({ code: 'PROXY_CERTIFICATE_NOT_ALLOWED' });
+    ).rejects.toMatchObject({
+      response: { code: 'PROXY_CERTIFICATE_NOT_ALLOWED' },
+    });
   });
 });

@@ -90,7 +90,7 @@ describe('TenantCertificateController', () => {
   it('never shows the holder tax id or the raw subject', async () => {
     const { controller } = build();
     const uploaded = await controller.upload(req, file, { password: 'pw' });
-    const listed = await controller.list(req, {} as never);
+    const listed = await controller.list(req, {});
     const replaced = await controller.replace('c1', req, file, {
       password: 'pw',
     });
@@ -102,7 +102,7 @@ describe('TenantCertificateController', () => {
 
   it('lists, replaces and removes through the service', async () => {
     const { controller, service } = build();
-    const page = await controller.list(req, {} as never);
+    const page = await controller.list(req, {});
     expect(page.data).toHaveLength(1);
     const replaced = await controller.replace('c1', req, file, {
       password: 'pw',
@@ -128,9 +128,7 @@ describe('TenantCertificateController', () => {
     await expect(
       controller.upload(req, file, { password: 'pw' }),
     ).rejects.toMatchObject(expected);
-    await expect(controller.list(req, {} as never)).rejects.toMatchObject(
-      expected,
-    );
+    await expect(controller.list(req, {})).rejects.toMatchObject(expected);
     await expect(
       controller.replace('c1', req, file, { password: 'pw' }),
     ).rejects.toMatchObject(expected);
@@ -140,7 +138,7 @@ describe('TenantCertificateController', () => {
   it('asks for manage on writes and view on reads', () => {
     const reflector = new Reflector();
     const perm = (name: 'upload' | 'list' | 'replace' | 'remove') =>
-      reflector.get(
+      reflector.get<string>(
         REQUIRED_TENANT_PERMISSION,
         TenantCertificateController.prototype[name],
       );

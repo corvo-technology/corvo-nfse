@@ -152,7 +152,7 @@ describe('TenantSettingsController', () => {
   it('asks for the right permissions', () => {
     const reflector = new Reflector();
     const perm = (name: 'get' | 'update') =>
-      reflector.get(
+      reflector.get<string>(
         REQUIRED_TENANT_PERMISSION,
         TenantSettingsController.prototype[name],
       );

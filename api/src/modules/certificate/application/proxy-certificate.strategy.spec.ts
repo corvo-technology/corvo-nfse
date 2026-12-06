@@ -22,6 +22,10 @@ const company = () =>
     taxId: COMPANY_TAX_ID,
     certificateId: 'cert-1',
     fiscalSchemaVersion: 'v2_02',
+    dpsSeries: '1',
+    proxyStatus: 'unknown' as const,
+    proxyCheckedAt: null,
+    proxyLastError: null,
     environment: 'live',
     status: 'ready',
     createdAt: new Date(),
@@ -90,7 +94,11 @@ describe('ProxyCertificateStrategy', () => {
         ProxyCertificateNotAllowedError,
       );
       expect(() => resolve(ecnpj, use)).toThrow(
-        expect.objectContaining({ code: 'PROXY_CERTIFICATE_NOT_ALLOWED' }),
+        expect.objectContaining({
+          response: expect.objectContaining({
+            code: 'PROXY_CERTIFICATE_NOT_ALLOWED',
+          }),
+        }),
       );
     },
   );

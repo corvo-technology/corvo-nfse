@@ -248,6 +248,8 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       '11111111-1111-4111-8111-111111111111',
       'live',
       key(s, '2026-11-09'),
+      undefined,
+      { type: 'system', id: null },
     );
     expect(repo.runs).toEqual([
       expect.objectContaining({
@@ -290,6 +292,8 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       '11111111-1111-4111-8111-111111111111',
       'live',
       key(s, '2026-11-14'),
+      undefined,
+      { type: 'system', id: null },
     );
     expect(repo.runs[0]).toMatchObject({
       occurrenceOn: '2026-11-14',

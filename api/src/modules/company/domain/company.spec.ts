@@ -428,6 +428,10 @@ describe('Company', () => {
         environment: 'live' as const,
         status: 'ready' as const,
         fiscalSchemaVersion: 'v2_02',
+        dpsSeries: '1',
+        proxyStatus: 'unknown' as const,
+        proxyCheckedAt: null,
+        proxyLastError: null,
         createdAt: new Date('2024-01-01'),
         updatedAt: new Date('2024-01-02'),
       };

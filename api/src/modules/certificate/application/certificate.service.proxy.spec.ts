@@ -104,7 +104,7 @@ function build() {
     companyRepo as unknown as ICompanyRepository,
     encryptor as unknown as CertificateEncryptor,
     parser as unknown as CertificateParserService,
-    { refresh: jest.fn() } as never,
+    { refresh: jest.fn().mockResolvedValue(undefined) } as never,
     audit,
     eventBus as never,
     new ImmediateUnitOfWork(),
@@ -198,7 +198,7 @@ describe('CertificateService office certificates', () => {
           nextCursor: null,
         }),
       );
-      const page = await service.listProxy(tenantId, 'live', {} as never);
+      const page = await service.listProxy(tenantId, 'live', {});
       expect(policy.assertTenantEnabled).toHaveBeenCalledWith(tenantId);
       expect(certRepo.listForTenant).toHaveBeenCalledWith(
         tenantId,
@@ -369,6 +369,7 @@ describe('CertificateService office certificates', () => {
     const company = () => ({
       id: companyId,
       tenantId,
+      environment: 'live' as const,
       taxId: '12345678000190',
       certificateId: null as string | null,
       pointToCertificate: jest.fn(),
@@ -478,6 +479,7 @@ describe('CertificateService office certificates', () => {
     const company = (certificateId: string | null) => ({
       id: companyId,
       tenantId,
+      environment: 'live' as const,
       taxId: '12345678000190',
       certificateId,
       pointToCertificate: jest.fn(),

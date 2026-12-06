@@ -46,7 +46,15 @@ describe('CertificateExpiryScheduler', () => {
   const notices = () =>
     (
       eventBus.publishBestEffort.mock.calls as unknown as Array<
-        [{ notice: Record<string, any> }]
+        [
+          {
+            notice: {
+              certificateId: string;
+              stage: number;
+              companies: Array<{ name: string }>;
+            };
+          },
+        ]
       >
     ).map(([event]) => event.notice);
 
@@ -101,9 +109,7 @@ describe('CertificateExpiryScheduler', () => {
 
     expect(notices()).toHaveLength(1);
     expect(notices()[0]).toMatchObject({ certificateId: 'k1', stage: 0 });
-    expect(notices()[0].companies.map((c: { name: string }) => c.name)).toEqual(
-      ['A', 'B', 'C'],
-    );
+    expect(notices()[0].companies.map((c) => c.name)).toEqual(['A', 'B', 'C']);
   });
 
   it('does not announce an expired certificate used only by test companies, but still recomputes them', async () => {

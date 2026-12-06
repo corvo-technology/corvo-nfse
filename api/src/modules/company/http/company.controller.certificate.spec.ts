@@ -7,7 +7,6 @@ import type { CompanyServiceTaxProfileService } from '../application/company-ser
 import type { MunicipalityAgreementService } from '../application/municipality-agreement.service';
 import type { ICompanyCertificateReader } from '../domain/i-company-certificate-reader';
 import { CompanyController } from './company.controller';
-import type { UpdateCompanyDto } from './company.dto';
 
 const companyId = '11111111-1111-4111-8111-111111111111';
 const certificateId = '22222222-2222-4222-8222-222222222222';
@@ -61,7 +60,7 @@ describe('CompanyController PATCH certificateId', () => {
     const { controller, certificates } = build();
     await controller.update(
       companyId,
-      { certificateId } as UpdateCompanyDto,
+      { certificateId },
       request(['nfse.companies.manage', 'nfse.certificates.view']),
     );
     expect(certificates.assignToCompany).toHaveBeenCalledWith(
@@ -77,7 +76,7 @@ describe('CompanyController PATCH certificateId', () => {
     await expect(
       controller.update(
         companyId,
-        { certificateId } as UpdateCompanyDto,
+        { certificateId },
         request(['nfse.companies.manage']),
       ),
     ).rejects.toMatchObject({ name: 'TenantPermissionDeniedError' });
@@ -89,7 +88,7 @@ describe('CompanyController PATCH certificateId', () => {
     const { controller, certificates } = build();
     await controller.update(
       companyId,
-      { certificateId: null } as UpdateCompanyDto,
+      { certificateId: null },
       request(['nfse.certificates.view']),
     );
     expect(certificates.assignToCompany).toHaveBeenCalledWith(
@@ -104,7 +103,7 @@ describe('CompanyController PATCH certificateId', () => {
     const { controller, certificates, companyService } = build();
     await controller.update(
       companyId,
-      { legalName: 'Nova' } as UpdateCompanyDto,
+      { legalName: 'Nova' },
       request(['nfse.companies.manage']),
     );
     expect(companyService.update).toHaveBeenCalled();
