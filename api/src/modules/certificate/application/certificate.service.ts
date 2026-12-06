@@ -433,13 +433,8 @@ export class CertificateService {
 
   // ─── Office (proxy) certificates ─────────────────────────────────────────────
 
-  /** Parses, checks and encrypts a PKCS#12 file. No company is involved: there is no CNPJ to compare. */
-  private async prepareProxyFile(
-    p12File: Buffer,
-    password: string,
-    tenantId: string,
-    environment: ExecutionEnvironment,
-  ): Promise<Certificate> {
+  /** Parses and checks a PKCS#12 file (password, validity, ICP-Brasil chain). Saves and encrypts nothing. */
+  private parseProxyFile(p12File: Buffer, password: string) {
     const parsed = this.parser.parseP12(p12File, password);
     if (parsed.validUntil < new Date()) {
       throw new CertificateExpiredError(parsed.validUntil);
@@ -447,6 +442,17 @@ export class CertificateService {
     // Same rule as the company upload: only ICP-Brasil works with the government.
     if (process.env.NODE_ENV !== 'test')
       assertIcpBrasilChain(parsed.p12Buffer, password);
+    return parsed;
+  }
+
+  /** Parses, checks and encrypts a PKCS#12 file. No company is involved: there is no CNPJ to compare. */
+  private async prepareProxyFile(
+    p12File: Buffer,
+    password: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<Certificate> {
+    const parsed = this.parseProxyFile(p12File, password);
     const { encryptedBlob, encryptedDek, dekIv } = await this.encryptor.encrypt(
       Buffer.from(
         JSON.stringify({
@@ -528,6 +534,57 @@ export class CertificateService {
     return page.map((item) =>
       toProxyView(item.certificate, item.companiesCount),
     );
+  }
+
+  /** One office certificate with how many companies issue with it (for a preview before replacing it). */
+  async getProxy(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<ProxyCertificateView> {
+    await this.proxyPolicy.assertTenantEnabled(tenantId);
+    const cert = await this.findProxyOrFail(
+      certificateId,
+      tenantId,
+      environment,
+    );
+    const using = await this.certRepo.countCompaniesUsing(
+      cert.id,
+      tenantId,
+      environment,
+    );
+    return toProxyView(cert, using);
+  }
+
+  /**
+   * What replacing this office certificate with this file would do, saving nothing: the same
+   * refusals as `replaceProxy` (wrong password, expired, not ICP-Brasil) and who the new holder is.
+   */
+  async checkProxyReplacement(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    p12File: Buffer,
+    password: string,
+  ): Promise<{
+    holderName: string;
+    holderKind: string;
+    validUntil: Date;
+    holderChanged: boolean;
+  }> {
+    await this.proxyPolicy.assertTenantEnabled(tenantId);
+    const previous = await this.findProxyOrFail(
+      certificateId,
+      tenantId,
+      environment,
+    );
+    const parsed = this.parseProxyFile(p12File, password);
+    return {
+      holderName: parsed.holder.name,
+      holderKind: parsed.holder.kind,
+      validUntil: parsed.validUntil,
+      holderChanged: previous.holder.taxId !== parsed.holder.taxId,
+    };
   }
 
   async replaceProxy(

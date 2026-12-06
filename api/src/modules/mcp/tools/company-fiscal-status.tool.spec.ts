@@ -5,7 +5,13 @@ import { createCompanyFiscalStatusHandler } from './company-fiscal-status.tool';
 const ID = '4f6e2b0a-8a52-4d0e-9a3e-1c2b3d4e5f60';
 const ctx = { activeTenantId: 'tenant-1', tenantId: 'tenant-1' } as never;
 
-function build(overrides: { findById?: jest.Mock; certs?: unknown[] } = {}) {
+function build(
+  overrides: {
+    findById?: jest.Mock;
+    certs?: unknown[];
+    snapshot?: Record<string, unknown>;
+  } = {},
+) {
   const company = {
     id: ID,
     toSnapshot: () => ({
@@ -14,6 +20,7 @@ function build(overrides: { findById?: jest.Mock; certs?: unknown[] } = {}) {
       taxId: '11222333000181',
       municipalityCode: '3550308',
       status: 'ready',
+      ...overrides.snapshot,
     }),
   };
   const deps = {
@@ -118,6 +125,25 @@ describe('company_fiscal_status tool', () => {
     expect(text).not.toContain('taxId');
   });
 
+  it('hides a CPF written inside the holder name of an office certificate', async () => {
+    const CPF = '12345678909';
+    const { handler } = build({
+      certs: [
+        {
+          id: 'c1',
+          purpose: 'proxy',
+          subject: `CN=JOAO ${CPF}`,
+          holder: { taxId: CPF, kind: 'cpf', name: `JOAO ${CPF}` },
+          validFrom: new Date('2024-01-01'),
+          validUntil: new Date('2099-01-01'),
+          status: 'active',
+        },
+      ],
+    });
+    const result = await handler({ company_id: ID }, ctx);
+    expect(JSON.stringify(result)).not.toContain(CPF);
+  });
+
   it('propagates not-found when the company is not in the workspace', async () => {
     const { handler } = build({
       findById: jest.fn().mockRejectedValue(new CompanyNotFoundError(ID)),
@@ -132,5 +158,62 @@ describe('company_fiscal_status tool', () => {
     await expect(handler({}, ctx)).rejects.toThrow(
       /company_id or tax_id is required/,
     );
+  });
+
+  it('shows which certificate the company issues with, the holder name and the proxy status, without tax ids', async () => {
+    const CPF = '12345678909';
+    const { handler } = build({
+      certs: [
+        {
+          id: 'c-proxy',
+          purpose: 'proxy',
+          subject: `CN=JOAO SILVA:${CPF}`,
+          holder: { taxId: CPF, kind: 'cpf', name: 'JOAO SILVA' },
+          validFrom: new Date('2024-01-01'),
+          validUntil: new Date('2099-01-01'),
+          status: 'active',
+        },
+      ],
+      snapshot: {
+        certificateId: 'c-proxy',
+        dpsSeries: '2',
+        proxyStatus: 'problem',
+        proxyLastError: `Sem procuração do CPF ${CPF}`,
+      },
+    });
+    const result = await handler({ company_id: ID }, ctx);
+    expect(result.company).toMatchObject({
+      dps_series: '2',
+      certificate: {
+        id: 'c-proxy',
+        source: 'proxy',
+        holder_name: 'JOAO SILVA',
+      },
+      proxy_status: 'problem',
+    });
+    expect(result.certificates[0]).toMatchObject({ source: 'proxy' });
+    expect(JSON.stringify(result)).not.toContain(CPF);
+  });
+
+  it('a company with its own certificate shows source own and no proxy status', async () => {
+    const { handler } = build({
+      certs: [
+        {
+          id: 'c1',
+          purpose: 'company',
+          subject: 'CN=Corvo',
+          holder: { taxId: null, kind: 'unknown', name: 'Corvo' },
+          validFrom: new Date('2024-01-01'),
+          validUntil: new Date('2099-01-01'),
+          status: 'active',
+        },
+      ],
+      snapshot: { certificateId: 'c1' },
+    });
+    const result = await handler({ company_id: ID }, ctx);
+    expect(result.company).toMatchObject({
+      certificate: { source: 'own' },
+      proxy_status: null,
+    });
   });
 });

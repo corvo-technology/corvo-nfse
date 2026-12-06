@@ -179,6 +179,8 @@ export class NfseIssueInput {
 
 export class CompanyListInput {
   @IsOptional() @IsString() tax_id?: string;
+  @IsOptional() @IsIn(['unknown', 'ok', 'problem']) proxy_status?:
+    'unknown' | 'ok' | 'problem';
   @IsOptional() @IsNumber() @Min(1) @Max(100) limit?: number;
   @IsOptional() @IsString() cursor?: string;
 }
@@ -212,6 +214,7 @@ export class CompanyCreateInput {
   @ValidateNested()
   @Type(() => CompanyCreateAddressInput)
   address?: CompanyCreateAddressInput;
+  @IsOptional() @IsUUID() certificate_id?: string;
 }
 
 export class NfseQueryInput {

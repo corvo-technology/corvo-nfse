@@ -60,6 +60,7 @@ const profile = (over: Partial<CnpjProfile> = {}): CnpjProfile =>
 function build() {
   const companies = {
     existsByTaxId: jest.fn().mockResolvedValue(false),
+    assertCreatable: jest.fn(),
     create: jest.fn((input: { taxId: string; taxRegime?: string }) =>
       Promise.resolve({ id: `id-${input.taxId}` }),
     ),
@@ -294,5 +295,79 @@ describe('CompanyBatchService', () => {
     companies.create.mockRejectedValue(new Error('password=secret db host'));
     const out = await run([{ cnpj: A }]);
     expect(JSON.stringify(out)).not.toContain('secret');
+  });
+});
+
+describe('CompanyBatchService.preview', () => {
+  const preview = (items: Array<{ cnpj: string }>, certificateId?: string) => {
+    const ctx = build();
+    const service = new CompanyBatchService(
+      ctx.companies as never,
+      ctx.registry as never,
+      ctx.certificates as never,
+    );
+    return {
+      ...ctx,
+      preview: () => service.preview(items, certificateId, TENANT, 'live'),
+    };
+  };
+
+  it('judges each row without creating anything', async () => {
+    const ctx = preview([{ cnpj: A }, { cnpj: '123' }, { cnpj: B }]);
+    ctx.companies.existsByTaxId.mockImplementation((cnpj: string) =>
+      Promise.resolve(cnpj === B),
+    );
+    const out = await ctx.preview();
+    expect(out.rows.map((r) => r.status)).toEqual([
+      'will_create',
+      'error',
+      'exists',
+    ]);
+    expect(out.rows[0]).toMatchObject({ legalName: 'Empresa Exemplo Ltda' });
+    expect(out).toMatchObject({ willCreate: 1, exists: 1, errors: 1 });
+    expect(ctx.companies.create).not.toHaveBeenCalled();
+    expect(ctx.certificates.assignToCompany).not.toHaveBeenCalled();
+  });
+
+  it('does not promise a row that create would refuse (Simples without rate)', async () => {
+    const ctx = preview([{ cnpj: A }]);
+    ctx.companies.assertCreatable.mockImplementation(() => {
+      throw new FiscalValidationError([
+        { field: 'simplesRate', code: 'required', message: 'x' },
+      ]);
+    });
+    const out = await ctx.preview();
+    expect(out.rows[0]).toMatchObject({
+      status: 'error',
+      code: 'SIMPLES_RATE_REQUIRED',
+    });
+    expect(out).toMatchObject({ willCreate: 0, errors: 1 });
+    expect(ctx.companies.assertCreatable).toHaveBeenCalledWith(
+      expect.objectContaining({ taxId: A, taxRegime: 'Simples Nacional' }),
+      'live',
+    );
+  });
+
+  it('refuses the whole call when the office mode is off or the batch is too large', async () => {
+    const off = preview([{ cnpj: A }]);
+    off.certificates.assertOfficeModeEnabled.mockRejectedValue(
+      new ProxyModeDisabledError(),
+    );
+    await expect(off.preview()).rejects.toBeInstanceOf(ProxyModeDisabledError);
+
+    const big = preview(
+      Array.from({ length: COMPANY_BATCH_MAX_ITEMS + 1 }, () => ({ cnpj: A })),
+    );
+    await expect(big.preview()).rejects.toBeInstanceOf(BatchTooLargeError);
+  });
+
+  it('checks the certificate once, before looking at the rows', async () => {
+    const ctx = preview([{ cnpj: A }], CERT);
+    await ctx.preview();
+    expect(ctx.certificates.assertSharedCertificateUsable).toHaveBeenCalledWith(
+      CERT,
+      TENANT,
+      'live',
+    );
   });
 });

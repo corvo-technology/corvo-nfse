@@ -106,6 +106,17 @@ export class CompanyService {
     }
   }
 
+  /**
+   * Throws what `create` would throw for this input (a FiscalValidationError listing every problem),
+   * saving nothing. For a preview that must not promise what `create` would refuse.
+   */
+  assertCreatable(
+    input: CreateCompanyInput,
+    environment: ExecutionEnvironment = 'test',
+  ): void {
+    this.companyDomain.validateAndNormalizeCreate({ ...input, environment });
+  }
+
   async create(
     input: CreateCompanyInput,
     tenantId: string,
