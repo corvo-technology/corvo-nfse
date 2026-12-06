@@ -208,13 +208,16 @@ describePostgres('TypeOrmCertificateRepository (tenant scope)', () => {
   it('repointCompanies moves only companies of the tenant and environment and returns their ids', async () => {
     const from = proxy(tenantA, 'live');
     const to = proxy(tenantA, 'live');
+    // The database refuses a pointer across environments, so the other environment has its own.
+    const testCertificate = proxy(tenantA, 'test');
     await runWithTenant(tenantA, async () => {
       await repo.save(from, tenantA, 'live');
       await repo.save(to, tenantA, 'live');
+      await repo.save(testCertificate, tenantA, 'test');
     });
     await point(companyA1, from.id);
     await point(companyA2, from.id);
-    await point(companyATest, from.id); // other environment: must stay
+    await point(companyATest, testCertificate.id); // other environment: must stay
     const moved = await runWithTenant(tenantA, () =>
       repo.repointCompanies(from.id, to.id, tenantA, 'live'),
     );
@@ -225,7 +228,7 @@ describePostgres('TypeOrmCertificateRepository (tenant scope)', () => {
       `SELECT certificate_id FROM ${db.table('nfse_companies')} WHERE id = $1`,
       [companyATest],
     );
-    expect(certificate_id).toBe(from.id);
+    expect(certificate_id).toBe(testCertificate.id);
     await point(companyATest, null);
     await point(companyA1, null);
     await point(companyA2, null);
