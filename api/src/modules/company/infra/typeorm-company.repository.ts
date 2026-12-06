@@ -47,12 +47,17 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
             proxyStatus: options.proxyStatus,
           })
           .andWhere(
-            `EXISTS (SELECT 1 FROM nfse_certificates cert
-              WHERE cert.id = company.certificate_id
-                AND cert.tenant_id = company.tenant_id
-                AND cert.purpose = 'proxy'
-                AND cert.status = 'active'
-                AND cert.deleted_at IS NULL)`,
+            (qb) =>
+              `EXISTS ${qb
+                .subQuery()
+                .select('1')
+                .from('CertificateOrmEntity', 'cert')
+                .where('cert.id = company.certificate_id')
+                .andWhere('cert.tenant_id = company.tenant_id')
+                .andWhere("cert.purpose = 'proxy'")
+                .andWhere("cert.status = 'active'")
+                .andWhere('cert.deleted_at IS NULL')
+                .getQuery()}`,
           );
       return queryCursorPage(
         query,
