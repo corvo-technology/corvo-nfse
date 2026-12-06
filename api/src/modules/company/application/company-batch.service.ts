@@ -16,6 +16,12 @@ import { CompanyService } from './company.service';
 /** How many CNPJs one call may carry: each one costs a public registry lookup. */
 export const COMPANY_BATCH_MAX_ITEMS = 100;
 
+/**
+ * Registry lookups in flight at once. Done one by one, 100 CNPJs would pass the ~100 s the proxy
+ * in front of the API waits for an answer; 5 at a time keeps the call well under it.
+ */
+export const COMPANY_BATCH_LOOKUP_CONCURRENCY = 5;
+
 export interface CompanyBatchItem {
   cnpj: string;
   regime?: TaxRegime;
@@ -64,6 +70,8 @@ export class CompanyBatchService {
     environment: ExecutionEnvironment,
     declaredBy: string | null,
   ): Promise<CompanyBatchResult> {
+    // The batch is an office feature: it needs the mode on, with or without a certificate.
+    await this.certificates.assertOfficeModeEnabled(tenantId);
     if (items.length > COMPANY_BATCH_MAX_ITEMS)
       throw new BatchTooLargeError(COMPANY_BATCH_MAX_ITEMS);
     // Before anything is created: a refused certificate refuses the whole call.
@@ -74,17 +82,31 @@ export class CompanyBatchService {
         environment,
       );
 
+    // Phase 1, a few at a time: the checks and the registry lookups (the slow part).
+    const prepared = await mapWithConcurrency(
+      items,
+      COMPANY_BATCH_LOOKUP_CONCURRENCY,
+      (item) => this.prepare(item, tenantId, environment),
+    );
+
+    // Phase 2, one by one and in order: creating, so the plan limit stops exactly at the right row.
     const results: CompanyBatchItemResult[] = [];
     let quotaStopped = false;
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       const cnpj = normalizeCnpj(item.cnpj);
       if (quotaStopped) {
         results.push(quotaResult(cnpj));
         continue;
       }
+      const step = prepared[index]!;
+      if ('result' in step) {
+        results.push(step.result);
+        continue;
+      }
       const result = await this.createOne(
         item,
         cnpj,
+        step,
         certificateId,
         tenantId,
         environment,
@@ -101,54 +123,79 @@ export class CompanyBatchService {
     };
   }
 
+  /** Everything before creating: validity, existing company and the registry lookup. */
+  private async prepare(
+    item: CompanyBatchItem,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<PreparedRow | { result: CompanyBatchItemResult }> {
+    const cnpj = normalizeCnpj(item.cnpj);
+    if (!isValidCnpj(cnpj))
+      return { result: fail(cnpj, 'CNPJ_INVALID', 'O CNPJ não é válido.') };
+    try {
+      if (await this.companies.existsByTaxId(cnpj, tenantId, environment))
+        return { result: { cnpj, status: 'exists' } };
+
+      const lookup = await this.registry.lookupProfile(cnpj);
+      if (lookup.status === 'not_found')
+        return {
+          result: fail(
+            cnpj,
+            'CNPJ_NOT_FOUND',
+            'A consulta pública não conhece este CNPJ.',
+          ),
+        };
+      if (lookup.status === 'unavailable')
+        return {
+          result: fail(
+            cnpj,
+            'CNPJ_LOOKUP_UNAVAILABLE',
+            'A consulta pública de CNPJ não respondeu. Tente de novo.',
+          ),
+        };
+      const profile = lookup.profile;
+      if (!profile.active)
+        return {
+          result: fail(
+            cnpj,
+            'CNPJ_INACTIVE',
+            'O CNPJ não está ativo na Receita Federal.',
+          ),
+        };
+      const regime = item.regime ?? regimeFromProfile(profile);
+      if (!regime)
+        return {
+          result: fail(
+            cnpj,
+            'REGIME_REQUIRED',
+            'Não foi possível descobrir o regime tributário. Informe o regime deste CNPJ.',
+          ),
+        };
+      if (profile.municipalityCode === null)
+        return {
+          result: fail(
+            cnpj,
+            'MUNICIPALITY_UNKNOWN',
+            'A consulta pública não trouxe o município. Cadastre a empresa pela tela.',
+          ),
+        };
+      return { profile, regime };
+    } catch (error) {
+      return { result: failFrom(cnpj, error) };
+    }
+  }
+
   private async createOne(
     item: CompanyBatchItem,
     cnpj: string,
+    prepared: PreparedRow,
     certificateId: string | undefined,
     tenantId: string,
     environment: ExecutionEnvironment,
     declaredBy: string | null,
   ): Promise<CompanyBatchItemResult> {
-    if (!isValidCnpj(cnpj))
-      return fail(cnpj, 'CNPJ_INVALID', 'O CNPJ não é válido.');
+    const { profile, regime } = prepared;
     try {
-      if (await this.companies.existsByTaxId(cnpj, tenantId, environment))
-        return { cnpj, status: 'exists' };
-
-      const lookup = await this.registry.lookupProfile(cnpj);
-      if (lookup.status === 'not_found')
-        return fail(
-          cnpj,
-          'CNPJ_NOT_FOUND',
-          'A consulta pública não conhece este CNPJ.',
-        );
-      if (lookup.status === 'unavailable')
-        return fail(
-          cnpj,
-          'CNPJ_LOOKUP_UNAVAILABLE',
-          'A consulta pública de CNPJ não respondeu. Tente de novo.',
-        );
-      const profile = lookup.profile;
-      if (!profile.active)
-        return fail(
-          cnpj,
-          'CNPJ_INACTIVE',
-          'O CNPJ não está ativo na Receita Federal.',
-        );
-      const regime = item.regime ?? regimeFromProfile(profile);
-      if (!regime)
-        return fail(
-          cnpj,
-          'REGIME_REQUIRED',
-          'Não foi possível descobrir o regime tributário. Informe o regime deste CNPJ.',
-        );
-      if (profile.municipalityCode === null)
-        return fail(
-          cnpj,
-          'MUNICIPALITY_UNKNOWN',
-          'A consulta pública não trouxe o município. Cadastre a empresa pela tela.',
-        );
-
       const company = await this.companies.create(
         toCreateInput(profile, cnpj, regime, item.aliquota),
         tenantId,
@@ -179,6 +226,31 @@ export class CompanyBatchService {
       return failFrom(cnpj, error);
     }
   }
+}
+
+interface PreparedRow {
+  profile: CnpjProfile;
+  regime: TaxRegime;
+}
+
+/** `fn` over every item, at most `limit` at a time; the answers keep the order of the items. */
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = new Array<R>(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next++;
+      out[index] = await fn(items[index]!);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
+  return out;
 }
 
 function regimeFromProfile(profile: CnpjProfile): TaxRegime | null {

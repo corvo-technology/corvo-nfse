@@ -4,6 +4,7 @@ import { ProxyModeDisabledError } from '@/modules/certificate/domain/proxy-error
 import type { CnpjProfile } from '../domain/registry-check';
 import {
   BatchTooLargeError,
+  COMPANY_BATCH_LOOKUP_CONCURRENCY,
   COMPANY_BATCH_MAX_ITEMS,
   CompanyBatchService,
 } from './company-batch.service';
@@ -14,6 +15,23 @@ const CERT = '33333333-3333-4333-8333-333333333333';
 const A = '11222333000181';
 const B = '11444777000161';
 const C = '45723174000110';
+
+/** A valid CNPJ from an 8-digit base (branch 0001). */
+function validCnpj(base: string): string {
+  const digits = `${base}0001`.split('').map(Number);
+  const check = (list: number[]): number => {
+    const weights =
+      list.length === 12
+        ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+        : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const sum = list.reduce((acc, d, i) => acc + d * weights[i]!, 0);
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+  const first = check(digits);
+  const second = check([...digits, first]);
+  return [...digits, first, second].join('');
+}
 
 const profile = (over: Partial<CnpjProfile> = {}): CnpjProfile =>
   ({
@@ -52,6 +70,7 @@ function build() {
       .mockResolvedValue({ status: 'found', profile: profile() }),
   };
   const certificates = {
+    assertOfficeModeEnabled: jest.fn().mockResolvedValue(undefined),
     assertSharedCertificateUsable: jest.fn().mockResolvedValue(undefined),
     assignToCompany: jest.fn().mockResolvedValue(undefined),
   };
@@ -168,6 +187,40 @@ describe('CompanyBatchService', () => {
     });
     const out = await run([{ cnpj: A }]);
     expect(out.results[0].code).toBe('REGIME_REQUIRED');
+  });
+
+  it('is an office feature: refused with the mode off, even without a certificate, touching nothing', async () => {
+    const { run, certificates, companies, registry } = build();
+    certificates.assertOfficeModeEnabled.mockRejectedValue(
+      new ProxyModeDisabledError(),
+    );
+    await expect(run([{ cnpj: A }])).rejects.toBeInstanceOf(
+      ProxyModeDisabledError,
+    );
+    expect(certificates.assertOfficeModeEnabled).toHaveBeenCalledWith(TENANT);
+    expect(registry.lookupProfile).not.toHaveBeenCalled();
+    expect(companies.create).not.toHaveBeenCalled();
+  });
+
+  it('looks the CNPJs up a few at a time, never more than the limit, and keeps the order', async () => {
+    const { run, registry } = build();
+    let inFlight = 0;
+    let peak = 0;
+    registry.lookupProfile.mockImplementation(async () => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight--;
+      return { status: 'found', profile: profile() };
+    });
+    // 20 distinct valid CNPJs: base of 8 digits + 0001 + check digits.
+    const cnpjs = Array.from({ length: 20 }, (_, i) =>
+      validCnpj(String(10000000 + i)),
+    );
+    const out = await run(cnpjs.map((cnpj) => ({ cnpj })));
+    expect(peak).toBe(COMPANY_BATCH_LOOKUP_CONCURRENCY);
+    expect(out.results.map((r) => r.cnpj)).toEqual(cnpjs);
+    expect(out.created).toBe(20);
   });
 
   it('refuses more than the limit before touching anything', async () => {

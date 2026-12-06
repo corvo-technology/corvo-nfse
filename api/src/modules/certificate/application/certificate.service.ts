@@ -691,6 +691,12 @@ export class CertificateService {
    * the mode is on, the certificate belongs to this workspace and environment and is still valid.
    * A company's own certificate cannot be shared, so it is refused too.
    */
+  /** The office mode is released on this installation and turned on for the workspace; otherwise 422. */
+  async assertOfficeModeEnabled(tenantId: string): Promise<void> {
+    this.proxyPolicy.assertCanEnter();
+    await this.proxyPolicy.assertTenantEnabled(tenantId);
+  }
+
   async assertSharedCertificateUsable(
     certificateId: string,
     tenantId: string,
