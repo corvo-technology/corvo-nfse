@@ -6,6 +6,7 @@ import {
   InvoiceScheduleRepository,
   type NewScheduleRun,
 } from '../domain/invoice-schedule.repository';
+import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { ScheduleRunner } from './schedule-runner.service';
 import { captureRuntimeException } from '@/infra/observability/sentry-reporter';
 
@@ -24,6 +25,7 @@ function schedule(
     endsOn: string | null;
     companyId: string;
     documentType: 'nfse' | 'nfe';
+    invoiceInput: Record<string, unknown>;
   }> = {},
 ): InvoiceSchedule {
   const kind = over.kind ?? 'recurring';
@@ -37,7 +39,10 @@ function schedule(
       frequency: kind === 'recurring' ? 'WEEKLY' : null,
       firstOn: over.firstOn ?? '2026-11-09',
       endsOn: over.endsOn ?? null,
-      invoiceInput: { companyId: over.companyId ?? 'c1', amount: 100 },
+      invoiceInput: over.invoiceInput ?? {
+        companyId: over.companyId ?? 'c1',
+        amount: 100,
+      },
       createdBy: null,
     },
     NOW,
@@ -200,6 +205,7 @@ function build(
     options.nfeIssue ??
       ((_t, _e, _b, k) => Promise.resolve({ id: `nfe:${k}` })),
   );
+  const audit = new FakeAccountAudit();
   const runner = new ScheduleRunner(
     repo,
     { prepareEmissionInEnvironment: prepare } as never,
@@ -207,10 +213,12 @@ function build(
     { findByIdempotencyKey } as never,
     unitOfWork,
     notifier,
+    audit,
     { validate: jest.fn(), issue: nfeIssue },
     options.pageSize ?? 500,
   );
   return {
+    audit,
     nfeIssue,
     runner,
     repo,
@@ -240,6 +248,8 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       '11111111-1111-4111-8111-111111111111',
       'live',
       key(s, '2026-11-09'),
+      undefined,
+      { type: 'system', id: null },
     );
     expect(repo.runs).toEqual([
       expect.objectContaining({
@@ -282,6 +292,8 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       '11111111-1111-4111-8111-111111111111',
       'live',
       key(s, '2026-11-14'),
+      undefined,
+      { type: 'system', id: null },
     );
     expect(repo.runs[0]).toMatchObject({
       occurrenceOn: '2026-11-14',
@@ -307,6 +319,95 @@ describe('ScheduleRunner.runDue: the happy path', () => {
       failed: 0,
     });
     expect(prepare).not.toHaveBeenCalled();
+  });
+});
+
+describe('ScheduleRunner.runDue: the account history', () => {
+  const run = '2026-11-09';
+
+  it('records each scheduled note as invoice.issued, with the schedule as the actor', async () => {
+    const { runner, repo, audit } = build();
+    const s = schedule();
+    await repo.insert(s);
+    await runner.runDue(run);
+    expect(audit.events).toEqual([
+      expect.objectContaining({
+        tenantId: s.props.tenantId,
+        environment: 'live',
+        action: 'invoice.issued',
+        actor: { type: 'schedule', id: s.props.id },
+        target: expect.objectContaining({
+          type: 'invoice',
+          id: `inv:${key(s, run)}`,
+        }),
+        metadata: expect.objectContaining({ occurrence_on: run }),
+      }),
+    ]);
+  });
+
+  it('records a scheduled NF-e too', async () => {
+    const { runner, repo, audit } = build();
+    const s = schedule({ documentType: 'nfe' });
+    await repo.insert(s);
+    await runner.runDue(run);
+    expect(audit.events).toHaveLength(1);
+    expect(audit.events[0]).toMatchObject({
+      action: 'invoice.issued',
+      actor: { type: 'schedule', id: s.props.id },
+      target: { type: 'invoice', id: `nfe:${key(s, run)}` },
+    });
+  });
+
+  it('records a scheduled NF-e with its recipient and total, not as a nameless consumer', async () => {
+    const { runner, repo, audit } = build();
+    const s = schedule({
+      documentType: 'nfe',
+      invoiceInput: {
+        companyId: 'c1',
+        recipient: { taxId: '12345678909', name: 'Maria da Silva' },
+        items: [
+          { quantity: 2, unitPrice: 10.5, discount: 1 },
+          { quantity: 1, unitPrice: 30, freight: 4.25 },
+        ],
+      },
+    });
+    await repo.insert(s);
+    await runner.runDue(run);
+    expect(audit.events[0]).toMatchObject({
+      target: { label: 'Maria da Silva' },
+      metadata: { amount: 54.25 },
+    });
+  });
+
+  it('keeps "Consumidor" and no amount for an NF-e without recipient or items', async () => {
+    const { runner, repo, audit } = build();
+    await repo.insert(schedule({ documentType: 'nfe' }));
+    await runner.runDue(run);
+    expect(audit.events[0]).toMatchObject({ target: { label: 'Consumidor' } });
+    expect(audit.events[0].metadata).not.toHaveProperty('amount');
+  });
+
+  it('records nothing for a failed run or for a note an earlier attempt already created', async () => {
+    const failing = build({ submit: () => noCredit });
+    await failing.repo.insert(schedule());
+    await failing.runner.runDue(run);
+    expect(failing.audit.events).toEqual([]);
+
+    const replay = build({ existingByKey: { id: 'old-note' } });
+    await replay.repo.insert(schedule());
+    replay.submitBatch.mockResolvedValueOnce([
+      { ok: false, code: 'ERROR_IDEMPOTENCY_CONFLICT', message: 'x' },
+    ]);
+    await replay.runner.runDue(run);
+    expect(replay.audit.events).toEqual([]);
+  });
+
+  it('a failing history never undoes the run', async () => {
+    const { runner, repo, audit } = build();
+    audit.record = () => Promise.reject(new Error('db down'));
+    const s = schedule();
+    await repo.insert(s);
+    await expect(runner.runDue(run)).resolves.toMatchObject({ issued: 1 });
   });
 });
 

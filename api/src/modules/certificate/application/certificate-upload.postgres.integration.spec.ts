@@ -101,7 +101,12 @@ describePostgres('certificate upload with real transactions', () => {
         refresh: () => Promise.resolve(null),
       } as unknown as MunicipalityAgreementService,
       { record: () => Promise.resolve() },
+      { publishBestEffort: () => undefined } as never,
       h.unitOfWork,
+      {
+        assertCanEnter: () => undefined,
+        assertTenantEnabled: () => Promise.resolve(),
+      } as never,
     );
     // The fixture company has this tax id.
   }, 180000);

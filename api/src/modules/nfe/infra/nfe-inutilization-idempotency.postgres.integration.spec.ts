@@ -48,7 +48,7 @@ describePostgres('AddNfeInutilizationIdempotency (up and down)', () => {
   it('down removes them and up puts them back', async () => {
     // Newer migrations (send_email, NFC-e) sit on top of this one: undo until the columns are gone,
     // so a new migration never breaks the count.
-    for (let undone = 0; undone < 20; undone += 1) {
+    for (let undone = 0; undone < 60; undone += 1) {
       if (!(await columns()).includes('idempotency_key')) break;
       await h.admin.undoLastMigration({ transaction: 'each' });
     }

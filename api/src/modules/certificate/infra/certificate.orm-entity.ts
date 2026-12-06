@@ -38,6 +38,10 @@ import {
   `"status" IN ('active', 'expired', 'revoked')`,
 )
 @Check('ck_nfse_certificates_environment', `"environment" IN ('test', 'live')`)
+@Check(
+  'ck_nfse_certificates_scope',
+  `"purpose" = 'proxy' OR "company_id" IS NOT NULL`,
+)
 @Check('ck_nfse_certificates_purpose', `"purpose" IN ('company', 'proxy')`)
 @Check(
   'ck_nfse_certificates_holder_kind',
@@ -48,8 +52,9 @@ export class CertificateOrmEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ name: 'company_id', type: 'uuid' })
-  companyId!: string;
+  /** Null for a proxy certificate (the CHECK ck_nfse_certificates_scope requires it otherwise). */
+  @Column({ name: 'company_id', type: 'uuid', nullable: true })
+  companyId!: string | null;
 
   @Column({ name: 'tenant_id', type: 'uuid' })
   tenantId!: string;

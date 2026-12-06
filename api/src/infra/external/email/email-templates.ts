@@ -151,13 +151,22 @@ export function scheduleRetryEmail(input: {
   reason: string;
   billingUrl: string;
   schedulesUrl: string;
+  /** Set when the cause is the certificate: the button then leads there instead of to billing. */
+  certificateUrl?: string;
+  /** Button text for `certificateUrl`; "Enviar novo certificado" when absent. */
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Notas agendadas não foram emitidas', [
     paragraph(
       `${input.count} ${input.count === 1 ? 'nota agendada não foi emitida' : 'notas agendadas não foram emitidas'}: ${input.reason}`,
     ),
     paragraph(input.schedules),
-    button(input.billingUrl, 'Ver plano e créditos'),
+    input.certificateUrl
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
+      : button(input.billingUrl, 'Ver plano e créditos'),
   ]);
 }
 
@@ -166,12 +175,19 @@ export function schedulePausedEmail(input: {
   amount: string;
   reason: string;
   schedulesUrl: string;
+  certificateUrl?: string;
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Uma nota recorrente foi pausada', [
     paragraph(
       `A nota recorrente de ${input.amount} da empresa ${input.companyName} foi pausada: ${input.reason}`,
     ),
-    button(input.schedulesUrl, 'Ver notas agendadas'),
+    input.certificateUrl
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
+      : button(input.schedulesUrl, 'Ver notas agendadas'),
   ]);
 }
 
@@ -715,22 +731,48 @@ export function memberJoinedEmail(input: {
   ]);
 }
 
+const EXPIRING_COMPANIES_SHOWN = 20;
+
 export function certificateExpiringEmail(input: {
-  companyName: string;
+  /** Names only, never the tax id. */
+  companyNames: string[];
   stage: 30 | 7 | 0;
   validUntil: string;
   certificateUrl: string;
+  /** 'proxy': the certificate belongs to an accountant who acts for several companies. */
+  purpose?: 'company' | 'proxy';
+  holderName?: string | null;
 }): RenderedEmail {
-  if (input.stage === 0)
-    return emailLayout('Certificado digital vencido', [
+  const shared = input.purpose === 'proxy' || input.companyNames.length > 1;
+  const names = input.companyNames;
+  const subject =
+    input.stage === 0
+      ? 'Certificado digital vencido'
+      : `Certificado digital vence em ${input.stage} dias`;
+  if (!shared) {
+    return emailLayout(subject, [
       paragraph(
-        `O certificado digital da empresa ${input.companyName} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas.`,
+        input.stage === 0
+          ? `O certificado digital da empresa ${names[0]} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas.`
+          : `O certificado digital da empresa ${names[0]} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas.`,
       ),
       button(input.certificateUrl, 'Enviar novo certificado'),
     ]);
-  return emailLayout(`Certificado digital vence em ${input.stage} dias`, [
+  }
+  const certificate =
+    input.purpose === 'proxy'
+      ? `O certificado do procurador${input.holderName ? ` ${input.holderName}` : ''}`
+      : 'O certificado digital';
+  const listed = names.slice(0, EXPIRING_COMPANIES_SHOWN);
+  const rest = names.length - listed.length;
+  return emailLayout(subject, [
     paragraph(
-      `O certificado digital da empresa ${input.companyName} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas.`,
+      input.stage === 0
+        ? `${certificate} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas das empresas abaixo.`
+        : `${certificate} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas das empresas abaixo.`,
+    ),
+    paragraph(
+      listed.join(', ') + (rest > 0 ? ` e mais ${rest} empresa(s).` : '.'),
     ),
     button(input.certificateUrl, 'Enviar novo certificado'),
   ]);

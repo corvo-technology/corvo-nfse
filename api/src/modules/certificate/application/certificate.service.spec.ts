@@ -24,10 +24,19 @@ function createMockRepo() {
     findByIdAndCompanyId: jest.fn(),
     findActiveByCompanyId: jest.fn(),
     findActivePointedByCompanyIds: jest.fn(),
+    listForTenant: jest.fn(),
+    lockForUpdate: jest.fn(),
+    countCompaniesUsing: jest.fn(),
+    listCompaniesUsing: jest.fn(),
+    repointCompanies: jest.fn(),
+    countCompaniesOnProxyCertificates: jest.fn(),
+    findByFingerprint: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
     expireExpiredCertificates: jest.fn(),
     findExpiringSoon: jest.fn(),
+    expireAndListAffected: jest.fn(),
+    findAffectedByCompany: jest.fn(),
   } as jest.Mocked<ICertificateRepository>;
 }
 
@@ -39,8 +48,9 @@ function createMockCompanyRepo() {
     findByTenantId: jest.fn(),
     saveWithLimit: jest.fn(),
     save: jest.fn(),
-    pointToCertificate: jest.fn(),
+    pointToCertificate: jest.fn().mockResolvedValue(true),
     clearCertificate: jest.fn(),
+    recordProxyStatus: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
     batchRecomputeStatus: jest.fn(),
@@ -71,6 +81,8 @@ describe('CertificateService', () => {
   let mockEncryptor: jest.Mocked<CertificateEncryptor>;
   let mockParser: jest.Mocked<CertificateParserService>;
   let fakeAudit: FakeAccountAudit;
+  let eventBus: { publishBestEffort: jest.Mock };
+  let policy: { assertCanEnter: jest.Mock; assertTenantEnabled: jest.Mock };
 
   const tenantId = '00000000-0000-4000-8000-000000000001';
   const companyId = 'company-456';
@@ -99,6 +111,11 @@ describe('CertificateService', () => {
     mockEncryptor = createMockEncryptor();
     mockParser = createMockParser();
     fakeAudit = new FakeAccountAudit();
+    eventBus = { publishBestEffort: jest.fn() };
+    policy = {
+      assertCanEnter: jest.fn(),
+      assertTenantEnabled: jest.fn().mockResolvedValue(undefined),
+    };
     service = new CertificateService(
       mockRepo,
       mockCompanyRepo,
@@ -106,7 +123,9 @@ describe('CertificateService', () => {
       mockParser,
       { refresh: jest.fn().mockResolvedValue(null) } as any,
       fakeAudit,
+      eventBus as never,
       new ImmediateUnitOfWork(),
+      policy as never,
     );
   });
 
@@ -129,6 +148,101 @@ describe('CertificateService', () => {
     beforeEach(() => {
       mockParser.parseP12.mockReturnValue(validParsedP12);
       mockParser.extractCNPJFromSubject.mockReturnValue('12345678000190');
+    });
+
+    it('announces the new certificate so paused schedules can resume', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.save.mockImplementation(async (c) => c);
+
+      await service.upload(
+        companyId,
+        tenantId,
+        Buffer.from('p12'),
+        'pw',
+        'test',
+      );
+
+      expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'certificate.uploaded',
+          tenantId,
+          companyId,
+          environment: 'test',
+        }),
+      );
+    });
+
+    it('publishes the announcement only after the transaction commits', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.save.mockImplementation(async (c) => c);
+      let insideTransaction = false;
+      let publishedInside = false;
+      eventBus.publishBestEffort.mockImplementation(() => {
+        if (insideTransaction) publishedInside = true;
+      });
+      const transactional = new CertificateService(
+        mockRepo,
+        mockCompanyRepo,
+        mockEncryptor,
+        mockParser,
+        { refresh: jest.fn().mockResolvedValue(null) } as any,
+        fakeAudit,
+        eventBus as never,
+        {
+          execute: async <T>(work: () => Promise<T>) => {
+            insideTransaction = true;
+            try {
+              return await work();
+            } finally {
+              insideTransaction = false;
+            }
+          },
+        },
+        policy as never,
+      );
+
+      await transactional.upload(
+        companyId,
+        tenantId,
+        Buffer.from('p12'),
+        'pw',
+        'test',
+      );
+
+      expect(publishedInside).toBe(false);
+      expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+    });
+
+    it('publishes nothing when the transaction fails and rolls back', async () => {
+      mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(mockCompany as any);
+      mockRepo.findActiveByCompanyId.mockResolvedValue(null);
+      mockEncryptor.encrypt.mockResolvedValue({
+        encryptedBlob: Buffer.from('b'),
+        encryptedDek: Buffer.from('d'),
+        dekIv: Buffer.from('i'),
+      });
+      mockRepo.save.mockImplementation(async (cert) => cert);
+      mockCompanyRepo.pointToCertificate.mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.upload(companyId, tenantId, Buffer.from('p12'), 'pw', 'test'),
+      ).rejects.toThrow('boom');
+
+      expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
     });
 
     it('parses P12 and uploads valid certificate', async () => {
@@ -448,7 +562,9 @@ describe('CertificateService', () => {
           mockParser,
           { refresh: jest.fn().mockResolvedValue(null) } as any,
           failing,
+          eventBus as never,
           new ImmediateUnitOfWork(),
+          policy as never,
         );
         await expect(
           failingService.upload(
@@ -689,6 +805,68 @@ describe('CertificateService', () => {
 
       expect(cert.markExpired).toHaveBeenCalled();
       expect(mockRepo.save).toHaveBeenCalledWith(cert, tenantId, 'test');
+    });
+
+    describe('the "certificate expired" notice', () => {
+      const expired = () => ({
+        id: 'cert-1',
+        companyId,
+        validUntil: new Date(Date.now() - 86400000),
+        status: 'active' as const,
+        purpose: 'company' as const,
+        holder: { name: 'Acme Ltda', taxId: null, kind: 'cnpj' as const },
+        markExpired: jest.fn(),
+      });
+
+      it('goes out when an emission attempt is the one that marks a live certificate expired', async () => {
+        mockCompany.certificateId = 'cert-1';
+        mockCompanyRepo.findByIdAndTenantId.mockResolvedValue({
+          ...mockCompany,
+          environment: 'live',
+          tradeName: 'Acme',
+        } as any);
+        mockRepo.findById.mockResolvedValue(expired() as any);
+        mockRepo.listCompaniesUsing.mockResolvedValue([
+          { id: companyId, name: 'Acme' },
+          { id: 'c2', name: 'Beta' },
+        ]);
+
+        await expect(
+          service.getActive(companyId, tenantId, 'live'),
+        ).rejects.toBeInstanceOf(CertificateExpiredError);
+
+        expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+        expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tenantId,
+            notice: expect.objectContaining({
+              kind: 'certificate-expiring',
+              stage: 0,
+              certificateId: 'cert-1',
+              purpose: 'company',
+              holderName: 'Acme Ltda',
+              companies: [
+                { id: companyId, name: 'Acme' },
+                { id: 'c2', name: 'Beta' },
+              ],
+            }),
+          }),
+        );
+      });
+
+      it('is not sent for the test environment', async () => {
+        mockCompany.certificateId = 'cert-1';
+        mockCompanyRepo.findByIdAndTenantId.mockResolvedValue(
+          mockCompany as any,
+        );
+        mockRepo.findById.mockResolvedValue(expired() as any);
+
+        await expect(
+          service.getActive(companyId, tenantId, 'test'),
+        ).rejects.toBeInstanceOf(CertificateExpiredError);
+
+        expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+      });
     });
   });
 });

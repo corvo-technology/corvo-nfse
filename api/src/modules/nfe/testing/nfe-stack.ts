@@ -1,3 +1,4 @@
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import {
   GetObjectCommand,
   HeadObjectCommand,
@@ -233,11 +234,16 @@ export function createNfeStack(
     find: () => Promise.resolve(settings),
   } as unknown as ICompanyNfeSettingsRepository;
   const preconditions = new NfeEmissionPreconditions(config);
+  // The fixture companies point to no certificate (procuração is not exercised here).
+  const certificates = {
+    findById: () => Promise.resolve(null),
+  } as unknown as ICertificateRepository;
   const preparation = new NfePreparation(
     companies,
     settingsRepository,
     preconditions,
     productFiscal,
+    certificates,
   );
 
   const fake = new FakeNfeGateway(() => new Date());
@@ -507,6 +513,7 @@ export function createNfeStack(
     settingsRepository,
     preconditions,
     productFiscal,
+    certificates,
   );
   const nfceIntake = new NfceIntakeService(nfcePreparation, intake);
   const resubmit = new NfeResubmitService(

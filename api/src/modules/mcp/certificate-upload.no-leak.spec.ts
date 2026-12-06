@@ -115,7 +115,12 @@ function build(fakeAudit: FakeAccountAudit) {
     parser as never,
     { refresh: jest.fn().mockResolvedValue(null) } as never,
     fakeAudit,
+    { publishBestEffort: jest.fn() } as never,
     new ImmediateUnitOfWork(),
+    {
+      assertCanEnter: jest.fn(),
+      assertTenantEnabled: jest.fn(),
+    } as never,
   );
   const deps: unknown[] = Array.from({ length: McpService.length }, () => ({}));
   deps[10] = { findByTaxId: jest.fn().mockResolvedValue(company) };

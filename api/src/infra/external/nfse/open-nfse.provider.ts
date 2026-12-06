@@ -53,6 +53,7 @@ import type {
 import { issueParams, type SefinEnvironment } from './issue-params';
 import { explainRejection, rejectionCode } from './rejection-guidance';
 import { failureMessage } from './connection-failure';
+import { sefinRefusalFacts } from './sefin-refusal';
 import { GovRateLimiter } from './gov-rate-limiter';
 import { ParsedCertificateCache } from './parsed-certificate.cache';
 
@@ -398,6 +399,7 @@ export class OpenNfseProvider
           ? error.codigo
           : 'INVALID_FISCAL_INPUT',
       errorMessage: error.message,
+      refusal: sefinRefusalFacts(error),
     };
   }
 
@@ -511,6 +513,7 @@ export class OpenNfseProvider
           requiresReconciliation: false,
           errorCode: 'FISCAL_REJECTED',
           errorMessage: explainRejection(replayed.error.message),
+          refusal: sefinRefusalFacts(replayed.error),
         };
       return {
         success: false,
@@ -533,6 +536,7 @@ export class OpenNfseProvider
               ? rejectionCode(error.codigo)
               : 'INVALID_FISCAL_INPUT',
           errorMessage: explainRejection(error.message),
+          refusal: sefinRefusalFacts(error),
         };
       throw error;
     } finally {

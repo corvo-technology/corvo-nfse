@@ -16,6 +16,7 @@ import type {
 } from '../domain/resolved-certificate';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { OwnCertificateStrategy } from './own-certificate.strategy';
+import { ProxyCertificateStrategy } from './proxy-certificate.strategy';
 
 /**
  * The one place that turns "this company wants to act" into a decrypted certificate. The company
@@ -28,6 +29,7 @@ export class CertificateResolver {
     private readonly certificates: ICertificateRepository,
     private readonly encryptor: CertificateEncryptor,
     private readonly own: OwnCertificateStrategy,
+    private readonly proxy: ProxyCertificateStrategy,
   ) {}
 
   async forCompany(
@@ -53,12 +55,15 @@ export class CertificateResolver {
       // company certificate must belong to this very company.
       if (
         !cert ||
-        cert.status !== 'active' ||
         (cert.purpose === 'company' && cert.companyId !== company.id) ||
         cert.tenantId !== tenantId ||
         cert.environment !== environment
       )
         throw new ActiveCertificateMissingError();
+      // Already marked expired (by the daily routine or a read): say so, instead of "missing".
+      if (cert.status === 'expired')
+        throw new CertificateExpiredError(cert.validUntil);
+      if (cert.status !== 'active') throw new ActiveCertificateMissingError();
       if (cert.validUntil < new Date())
         throw new CertificateExpiredError(cert.validUntil);
       const secret = await this.open(cert);
@@ -67,8 +72,7 @@ export class CertificateResolver {
   }
 
   private strategyFor(cert: Certificate): CertificateStrategy {
-    if (cert.purpose === 'company') return this.own;
-    throw new Error('Proxy certificates are not supported yet');
+    return cert.purpose === 'proxy' ? this.proxy : this.own;
   }
 
   private async open(

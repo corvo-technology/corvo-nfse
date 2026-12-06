@@ -40,6 +40,7 @@ function build(invoice: Invoice, transition: jest.Mock) {
       raiseTo: jest.fn(),
       numberingCheckedAt: jest.fn(),
       markNumberingChecked: jest.fn(),
+      changeSeriesIfUnused: jest.fn(),
     },
     {
       findById: jest.fn().mockResolvedValue({

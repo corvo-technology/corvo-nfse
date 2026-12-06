@@ -78,7 +78,7 @@ describePostgres('NF-e emit/consult migrations', () => {
   it('down then up again: both changes undo and redo without leftovers', async () => {
     // Newer migrations (inutilization idempotency, send_email, NFC-e) sit on top of the two of this PR:
     // undo until both are gone, so a new migration never breaks the count.
-    for (let undone = 0; undone < 20; undone += 1) {
+    for (let undone = 0; undone < 30; undone += 1) {
       if (
         !(await columns('credit_transactions')).includes(
           'reserved_nfe_document_id',
