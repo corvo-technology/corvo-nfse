@@ -223,6 +223,18 @@ describe('certificate_upload', () => {
       await expect(call({ tax_id: undefined })).rejects.toThrow(
         /PROXY_MODE_DISABLED.*workspace_settings_update/,
       );
+      // The company's own certificate comes first: that is what most callers meant.
+      await expect(call({ tax_id: undefined })).rejects.toThrow(
+        /PROXY_MODE_DISABLED: Para o certificado da própria empresa, envie tax_id.*modo escritório/,
+      );
+    });
+
+    it('says the success is the workspace certificate, not a company one', async () => {
+      const { call } = setup();
+      const result = await call({ tax_id: undefined });
+      expect(result.message).toMatch(
+        /certificado de procurador do workspace \(não é de nenhuma empresa/i,
+      );
     });
 
     it('with the operator switch off explains PROXY_MODE_UNAVAILABLE', async () => {

@@ -125,6 +125,25 @@ describe('company_fiscal_status tool', () => {
     expect(text).not.toContain('taxId');
   });
 
+  it('hides a CPF written inside the holder name of an office certificate', async () => {
+    const CPF = '12345678909';
+    const { handler } = build({
+      certs: [
+        {
+          id: 'c1',
+          purpose: 'proxy',
+          subject: `CN=JOAO ${CPF}`,
+          holder: { taxId: CPF, kind: 'cpf', name: `JOAO ${CPF}` },
+          validFrom: new Date('2024-01-01'),
+          validUntil: new Date('2099-01-01'),
+          status: 'active',
+        },
+      ],
+    });
+    const result = await handler({ company_id: ID }, ctx);
+    expect(JSON.stringify(result)).not.toContain(CPF);
+  });
+
   it('propagates not-found when the company is not in the workspace', async () => {
     const { handler } = build({
       findById: jest.fn().mockRejectedValue(new CompanyNotFoundError(ID)),

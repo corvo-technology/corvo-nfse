@@ -128,6 +128,16 @@ export class CompanyBatchService {
           ...(message ? { message } : {}),
         };
       }
+      // The registry data is fine; would `create` accept the row (the Simples rate, for one)?
+      try {
+        this.companies.assertCreatable(
+          toCreateInput(step.profile, cnpj, step.regime, item.aliquota),
+          environment,
+        );
+      } catch (error) {
+        const { code, message } = failFrom(cnpj, error);
+        return { cnpj, status: 'error', code, message };
+      }
       return {
         cnpj,
         status: 'will_create',

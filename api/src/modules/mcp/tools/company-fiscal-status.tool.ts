@@ -8,8 +8,7 @@ import type { CompanyServiceTaxProfileService } from '@/modules/company/applicat
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { IDpsSequenceRepository } from '@/modules/invoice/domain/dps-sequence';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
-import { maskTaxIdsInText } from '@/shared/http/sensitive-presenters';
-import { safeHolderName } from './company-certificate-view';
+import { certificateFields, safeHolderName } from './company-certificate-view';
 import { invalidInput } from './tool-input-errors';
 
 export const COMPANY_FISCAL_STATUS_TOOL = {
@@ -79,19 +78,15 @@ export function createCompanyFiscalStatusHandler(
         municipality_code: snapshot.municipalityCode ?? null,
         status: snapshot.status,
         dps_series: snapshot.dpsSeries ?? null,
-        certificate: pointed
-          ? {
-              id: pointed.id,
-              source: proxy ? 'proxy' : 'own',
-              holder_name: safeHolderName(pointed.holder.name),
-              valid_until: pointed.validUntil,
-            }
-          : null,
-        // Only an office certificate has a procuration to check.
-        proxy_status: proxy ? (snapshot.proxyStatus ?? 'unknown') : null,
-        ...(proxy && snapshot.proxyLastError
-          ? { proxy_error: maskTaxIdsInText(snapshot.proxyLastError) }
-          : {}),
+        ...certificateFields(
+          snapshot,
+          pointed && {
+            id: pointed.id,
+            source: proxy ? 'proxy' : 'own',
+            holderName: pointed.holder.name,
+            validUntil: pointed.validUntil,
+          },
+        ),
       },
       fiscal_profile: fiscalProfile,
       service_tax_profiles: taxProfiles,
@@ -100,7 +95,10 @@ export function createCompanyFiscalStatusHandler(
         id: cert.id,
         source: cert.purpose === 'proxy' ? 'proxy' : 'own',
         // An office certificate's subject carries the holder's CPF or CNPJ: only the name leaves.
-        subject: cert.purpose === 'proxy' ? cert.holder.name : cert.subject,
+        subject:
+          cert.purpose === 'proxy'
+            ? safeHolderName(cert.holder.name)
+            : cert.subject,
         valid_from: cert.validFrom,
         valid_until: cert.validUntil,
         status: cert.status,

@@ -60,6 +60,7 @@ const profile = (over: Partial<CnpjProfile> = {}): CnpjProfile =>
 function build() {
   const companies = {
     existsByTaxId: jest.fn().mockResolvedValue(false),
+    assertCreatable: jest.fn(),
     create: jest.fn((input: { taxId: string; taxRegime?: string }) =>
       Promise.resolve({ id: `id-${input.taxId}` }),
     ),
@@ -326,6 +327,25 @@ describe('CompanyBatchService.preview', () => {
     expect(out).toMatchObject({ willCreate: 1, exists: 1, errors: 1 });
     expect(ctx.companies.create).not.toHaveBeenCalled();
     expect(ctx.certificates.assignToCompany).not.toHaveBeenCalled();
+  });
+
+  it('does not promise a row that create would refuse (Simples without rate)', async () => {
+    const ctx = preview([{ cnpj: A }]);
+    ctx.companies.assertCreatable.mockImplementation(() => {
+      throw new FiscalValidationError([
+        { field: 'simplesRate', code: 'required', message: 'x' },
+      ]);
+    });
+    const out = await ctx.preview();
+    expect(out.rows[0]).toMatchObject({
+      status: 'error',
+      code: 'SIMPLES_RATE_REQUIRED',
+    });
+    expect(out).toMatchObject({ willCreate: 0, errors: 1 });
+    expect(ctx.companies.assertCreatable).toHaveBeenCalledWith(
+      expect.objectContaining({ taxId: A, taxRegime: 'Simples Nacional' }),
+      'live',
+    );
   });
 
   it('refuses the whole call when the office mode is off or the batch is too large', async () => {

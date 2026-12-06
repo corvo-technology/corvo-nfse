@@ -32,7 +32,7 @@ describe('company_update tool', () => {
 
   it('updates only the safe fields sent', async () => {
     await expect(
-      createCompanyUpdateHandler({ update })(
+      createCompanyUpdateHandler({ update } as never, {} as never)(
         {
           company_id: companyId,
           trade_name: 'Novo',
@@ -62,7 +62,10 @@ describe('company_update tool', () => {
   });
 
   it('refuses an empty update and bad codes', async () => {
-    const handler = createCompanyUpdateHandler({ update });
+    const handler = createCompanyUpdateHandler(
+      { update } as never,
+      {} as never,
+    );
     await expect(
       handler({ company_id: companyId, tax_id: '1' }, ctx),
     ).rejects.toThrow(/at least one/);
@@ -75,7 +78,7 @@ describe('company_update tool', () => {
   it('propagates company not found', async () => {
     update.mockRejectedValue(new Error('Company not found'));
     await expect(
-      createCompanyUpdateHandler({ update })(
+      createCompanyUpdateHandler({ update } as never, {} as never)(
         { company_id: companyId, trade_name: 'x' },
         ctx,
       ),
@@ -205,7 +208,27 @@ describe('company_update tool', () => {
       expect(dpsSequences.changeSeriesIfUnused).not.toHaveBeenCalled();
     });
 
-    it('explains DPS_SERIES_LOCKED and saves no other field', async () => {
+    it('changes the series last, after the other fields and the certificate', async () => {
+      const { handler, dpsSequences, certificates } = setup();
+      await handler(
+        {
+          company_id: companyId,
+          trade_name: 'x',
+          certificate_id: CERT,
+          dps_series: '9',
+        },
+        ctx,
+      );
+      const order = (m: jest.Mock) => m.mock.invocationCallOrder[0];
+      expect(order(dpsSequences.changeSeriesIfUnused)).toBeGreaterThan(
+        order(update),
+      );
+      expect(order(dpsSequences.changeSeriesIfUnused)).toBeGreaterThan(
+        order(certificates.assignToCompany),
+      );
+    });
+
+    it('explains DPS_SERIES_LOCKED and says the other fields were already saved', async () => {
       const { handler, dpsSequences } = setup();
       dpsSequences.changeSeriesIfUnused.mockResolvedValue('locked');
       await expect(
@@ -213,8 +236,18 @@ describe('company_update tool', () => {
           { company_id: companyId, trade_name: 'x', dps_series: '9' },
           ctx,
         ),
-      ).rejects.toThrow(/DPS_SERIES_LOCKED/);
-      expect(update).not.toHaveBeenCalled();
+      ).rejects.toThrow(/DPS_SERIES_LOCKED.*já foram salvas/);
+    });
+
+    it('accepts the series as a number too', async () => {
+      const { handler, dpsSequences } = setup();
+      await handler({ company_id: companyId, dps_series: 7 }, ctx);
+      expect(dpsSequences.changeSeriesIfUnused).toHaveBeenCalledWith(
+        companyId,
+        'tenant-1',
+        'test',
+        '7',
+      );
     });
 
     it('refuses an invalid series', async () => {

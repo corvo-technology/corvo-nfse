@@ -258,6 +258,8 @@ describe('McpServer', () => {
         const text = mcpInstructions(selfHosted);
         expect(text).toMatch(/Office mode/);
         expect(text).toMatch(/PROXY_MODE_UNAVAILABLE/);
+        expect(text).toMatch(/NFSE_PROXY_NOT_AUTHORIZED/);
+        expect(text).toMatch(/proxy_error/);
         expect(text).toMatch(
           /NF-e and NFC-e need the own certificate of each company/,
         );

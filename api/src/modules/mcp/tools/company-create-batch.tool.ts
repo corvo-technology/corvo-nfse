@@ -94,6 +94,8 @@ export interface CompanyCreateBatchDeps {
   batch: Pick<CompanyBatchService, 'preview' | 'create'>;
   /** Throws unless the member may see certificates (pointing companies to one needs it). */
   requireCertificateView: (ctx: AuthContext) => Promise<void>;
+  /** false when the workspace already used its calls of the minute (preview and confirm both count). */
+  rateLimit: (tenantId: string) => Promise<boolean>;
 }
 
 export function createCompanyCreateBatchHandler(deps: CompanyCreateBatchDeps) {
@@ -117,6 +119,12 @@ export function createCompanyCreateBatchHandler(deps: CompanyCreateBatchDeps) {
     const environment = executionEnvironment(ctx);
     try {
       if (params.certificate_id) await deps.requireCertificateView(ctx);
+      // Each call looks up every CNPJ in the public registry: same limit as POST /companies/batch,
+      // so a preview-confirm loop cannot be used to hammer it.
+      if (!(await deps.rateLimit(tenantId)))
+        throw new Error(
+          'RATE_LIMITED: muitas chamadas de company_create_batch neste minuto (limite de 5 por minuto). Espere um minuto e tente de novo.',
+        );
 
       if (params.confirm !== true) {
         const preview = await deps.batch.preview(

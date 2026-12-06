@@ -11,6 +11,7 @@ import {
 } from '@/modules/certificate/domain/errors';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import { CompanyNotFoundError } from '@/modules/company/domain/errors';
+import { ProxyModeDisabledError } from '@/modules/certificate/domain/proxy-errors';
 import { safeHolderName } from './company-certificate-view';
 import { explainProxyError } from './proxy-tool-errors';
 
@@ -92,7 +93,9 @@ export function decodePfx(raw: string): Buffer {
 
 export function toSafeError(error: unknown): Error {
   if (error instanceof HttpException) {
-    // The office-mode refusals carry a code and a fixed message; anything else stays generic.
+    // An HTTP refusal with a code (status below 500) goes out as the code, its message and a fixed
+    // hint. Any other HTTP error, with no code or a server error, is not forwarded: it ends in the
+    // generic message below.
     const explained = explainProxyError(error);
     if (explained !== error) return explained;
   }
@@ -168,12 +171,16 @@ export function createCertificateUploadHandler(
       const environment = executionEnvironment(ctx);
       if (!params.tax_id) {
         // No company: an office (procurator) certificate of the workspace.
-        const proxy = await certificates.uploadProxy(
-          ctx.activeTenantId,
-          environment,
-          file,
-          params.password,
-        );
+        const proxy = await certificates
+          .uploadProxy(ctx.activeTenantId, environment, file, params.password)
+          .catch((error: unknown) => {
+            // Most callers who left tax_id out meant the company's own certificate: say that first.
+            if (error instanceof ProxyModeDisabledError)
+              throw new CertificateToolError(
+                'PROXY_MODE_DISABLED: Para o certificado da própria empresa, envie tax_id. Sem tax_id este envio é de um certificado de procurador, que só existe com o modo escritório ligado: para isso, ligue o modo com workspace_settings_update (proxy_mode: true), mostrando a prévia à pessoa antes do confirm.',
+              );
+            throw error;
+          });
         return {
           scope: 'workspace',
           certificate_id: proxy.id,
@@ -182,7 +189,7 @@ export function createCertificateUploadHandler(
           valid_until: proxy.validUntil.toISOString(),
           environment,
           message:
-            'Certificado de procurador salvo. Aponte as empresas para ele com certificate_id (company_create, company_update ou company_create_batch). Ele só emite NFS-e.',
+            'Salvo como certificado de procurador do workspace (não é de nenhuma empresa específica; para o certificado da própria empresa, envie com tax_id). Aponte as empresas para ele com certificate_id (company_create, company_update ou company_create_batch). Ele só emite NFS-e.',
         };
       }
       const company = await companies.findByTaxId(

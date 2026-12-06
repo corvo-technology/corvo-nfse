@@ -40,9 +40,20 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
         .andWhere('company.environment = :environment', { environment })
         .andWhere('company.deleted_at IS NULL');
       if (options.proxyStatus)
-        query.andWhere('company.proxy_status = :proxyStatus', {
-          proxyStatus: options.proxyStatus,
-        });
+        // Only a company that points to an active office (proxy) certificate has a procuration
+        // status; the column defaults to 'unknown' for every company, so it alone is not enough.
+        query
+          .andWhere('company.proxy_status = :proxyStatus', {
+            proxyStatus: options.proxyStatus,
+          })
+          .andWhere(
+            `EXISTS (SELECT 1 FROM nfse_certificates cert
+              WHERE cert.id = company.certificate_id
+                AND cert.tenant_id = company.tenant_id
+                AND cert.purpose = 'proxy'
+                AND cert.status = 'active'
+                AND cert.deleted_at IS NULL)`,
+          );
       return queryCursorPage(
         query,
         options,

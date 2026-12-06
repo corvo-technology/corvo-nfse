@@ -15,7 +15,10 @@ describe('company_create', () => {
         status: 'pending_setup',
       }),
     });
-    const handler = createCompanyCreateHandler({ create } as never);
+    const handler = createCompanyCreateHandler(
+      { create } as never,
+      {} as never,
+    );
     await expect(
       handler(
         {

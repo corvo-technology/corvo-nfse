@@ -249,6 +249,31 @@ describe('CompanyService', () => {
       expect(mockRepo.save).toHaveBeenCalled();
     });
 
+    describe('assertCreatable', () => {
+      const base = {
+        legalName: 'New Company',
+        taxId: '22.334.455/0001-86',
+        municipalityCode: '3550308',
+      };
+
+      it('applies the same rules as create, saving nothing (Simples needs its rate)', () => {
+        expect(() =>
+          service.assertCreatable({
+            ...base,
+            taxRegime: 'Simples Nacional' as const,
+          }),
+        ).toThrow(FiscalValidationError);
+        expect(() =>
+          service.assertCreatable({
+            ...base,
+            taxRegime: 'Simples Nacional' as const,
+            simplesRate: '6',
+          }),
+        ).not.toThrow();
+        expect(mockRepo.save).not.toHaveBeenCalled();
+      });
+    });
+
     describe('DPS series', () => {
       const input = {
         legalName: 'New Company',

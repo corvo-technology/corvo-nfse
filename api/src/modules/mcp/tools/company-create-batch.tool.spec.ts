@@ -44,10 +44,16 @@ function setup() {
     }),
   };
   const requireCertificateView = jest.fn().mockResolvedValue(undefined);
+  const rateLimit = jest.fn().mockResolvedValue(true);
   return {
     batch,
     requireCertificateView,
-    handler: createCompanyCreateBatchHandler({ batch, requireCertificateView }),
+    rateLimit,
+    handler: createCompanyCreateBatchHandler({
+      batch,
+      requireCertificateView,
+      rateLimit,
+    }),
   };
 }
 
@@ -153,5 +159,19 @@ describe('company_create_batch', () => {
     await expect(
       handler({ items: [{ cnpj: A, tax_regime: 'lucro' }] }, ctx),
     ).rejects.toThrow(/tax_regime/);
+  });
+
+  it('answers RATE_LIMITED, on preview and on confirm, and looks nothing up', async () => {
+    const { batch, rateLimit, handler } = setup();
+    rateLimit.mockResolvedValue(false);
+    await expect(handler({ items: [{ cnpj: A }] }, ctx)).rejects.toThrow(
+      /RATE_LIMITED/,
+    );
+    await expect(
+      handler({ items: [{ cnpj: A }], confirm: true }, ctx),
+    ).rejects.toThrow(/RATE_LIMITED/);
+    expect(rateLimit).toHaveBeenCalledWith('tenant-1');
+    expect(batch.preview).not.toHaveBeenCalled();
+    expect(batch.create).not.toHaveBeenCalled();
   });
 });

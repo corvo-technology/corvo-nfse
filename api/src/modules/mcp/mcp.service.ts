@@ -4,7 +4,8 @@ import {
 } from '@/modules/invoice/domain/invoice.repository';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { ICompanyCertificateReader } from '@/modules/company/domain/i-company-certificate-reader';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import type { AuthContext } from '../auth/auth-context';
 import { InvoiceService } from '../invoice/application/invoice.service';
 import { InvoiceReviewService } from '../invoice/application/invoice-review.service';
@@ -336,6 +337,7 @@ export class McpService {
     private readonly meiLimit: MeiLimitService,
     private readonly companyBatch: CompanyBatchService,
     private readonly workspaceSettings: WorkspaceSettingsService,
+    @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {
     this.server = new McpServer({
       instructions: mcpInstructions(IS_SELF_HOSTED),
@@ -345,9 +347,24 @@ export class McpService {
     this.registerBillingTools();
   }
 
-  /** Pointing a company to a certificate also needs the right to see certificates (as on the HTTP routes). */
-  private readonly requireCertificateView = (ctx: AuthContext) =>
-    this.nfe.requirePermission(ctx, 'nfse.certificates.view');
+  /**
+   * Pointing a company to a certificate needs the certificates scope (an opt-in when connecting)
+   * and the right to see certificates (as on the HTTP routes).
+   */
+  private readonly requireCertificateView = async (ctx: AuthContext) => {
+    if (!(ctx.scope?.split(' ') ?? []).includes('nfse:certificates'))
+      throw new Error(missingScopeMessage('nfse:certificates'));
+    await this.nfe.requirePermission(ctx, 'nfse.certificates.view');
+  };
+
+  /** The office batch: at most 5 calls (preview or confirm) a minute per workspace, as its HTTP route. */
+  private readonly batchRateLimit = async (tenantId: string) =>
+    (
+      await this.rateLimiter?.check(`mcp:company_create_batch:${tenantId}`, {
+        windowMs: 60_000,
+        max: 5,
+      })
+    )?.allowed ?? true;
 
   /** The notes (any type the member may read) that carry this externalId, for `nfse_get`. */
   private async findByExternalId(
@@ -555,6 +572,7 @@ export class McpService {
         createCompanyCreateBatchHandler({
           batch: this.companyBatch,
           requireCertificateView: this.requireCertificateView,
+          rateLimit: this.batchRateLimit,
         }),
         'nfse:write',
         toolPermission(COMPANY_CREATE_BATCH_TOOL),
@@ -564,7 +582,7 @@ export class McpService {
       WORKSPACE_SETTINGS_UPDATE_TOOL,
       this.wrapWithScopeCheck(
         createWorkspaceSettingsUpdateHandler(this.workspaceSettings),
-        'nfse:write',
+        'nfse:certificates',
         toolPermission(WORKSPACE_SETTINGS_UPDATE_TOOL),
       ),
     );

@@ -76,11 +76,19 @@ describe('McpService office mode tools', () => {
     }
   });
 
-  it('workspace_settings_update is for administrators only (settings.manage), checked live', async () => {
+  it('workspace_settings_update needs the nfse:certificates scope and settings.manage, checked live', async () => {
+    const noScope = await call(
+      service('admin'),
+      'workspace_settings_update',
+      'nfse:read nfse:write',
+      { proxy_mode: true },
+    );
+    expect(text(noScope)).toBe(missingScopeMessage('nfse:certificates'));
+
     const refused = await call(
       service('developer'),
       'workspace_settings_update',
-      'nfse:read nfse:write',
+      'nfse:read nfse:certificates',
       { proxy_mode: true },
     );
     expect(text(refused)).toBe(
@@ -91,10 +99,44 @@ describe('McpService office mode tools', () => {
     const admin = await call(
       service('admin'),
       'workspace_settings_update',
-      'nfse:read nfse:write',
+      'nfse:read nfse:certificates',
       {},
     );
-    expect(text(admin)).toMatch(/Invalid input: proxy_mode/);
+    expect(text(admin)).toMatch(
+      /at least one of proxy_mode, default_dps_series/,
+    );
+  });
+
+  it('certificate_id on company_create, company_update and company_create_batch needs the nfse:certificates scope', async () => {
+    const CERT = '33333333-3333-4333-8333-333333333333';
+    const COMPANY = '09947127-2702-4f6d-9da8-cb463608d812';
+    const cases: Array<[string, Record<string, unknown>]> = [
+      [
+        'company_create',
+        {
+          legal_name: 'X Ltda',
+          tax_id: '11222333000181',
+          tax_regime: 'mei',
+          municipality_code: '3550308',
+          certificate_id: CERT,
+        },
+      ],
+      ['company_update', { company_id: COMPANY, certificate_id: CERT }],
+      [
+        'company_create_batch',
+        { items: [{ cnpj: '11222333000181' }], certificate_id: CERT },
+      ],
+    ];
+    const rateLimited = service('admin');
+    for (const [name, args] of cases) {
+      const response = await call(
+        rateLimited,
+        name,
+        'nfse:read nfse:write',
+        args,
+      );
+      expect(text(response)).toBe(missingScopeMessage('nfse:certificates'));
+    }
   });
 
   it('company_create_batch needs nfse:write and the permission to manage companies', async () => {

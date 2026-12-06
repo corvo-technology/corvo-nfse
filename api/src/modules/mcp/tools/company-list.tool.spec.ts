@@ -220,6 +220,15 @@ describe('company_list', () => {
       expect(result.companies).toEqual([]);
     });
 
+    it('proxy_status unknown does not match a company with its own certificate (CNPJ lookup)', async () => {
+      const { handler } = setup();
+      const result = await handler(
+        { tax_id: '11222333000181', proxy_status: 'unknown' },
+        context,
+      );
+      expect(result.companies).toEqual([]);
+    });
+
     it('refuses an unknown proxy_status', async () => {
       const { handler } = setup();
       await expect(handler({ proxy_status: 'bad' }, context)).rejects.toThrow(

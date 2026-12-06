@@ -5,7 +5,10 @@ import {
   CertificateNotInTenantError,
   ProxyModeDisabledError,
 } from '@/modules/certificate/domain/proxy-errors';
-import { CertificateExpiredError } from '@/modules/certificate/domain/errors';
+import {
+  CertificateExpiredError,
+  CertificateNotFoundError,
+} from '@/modules/certificate/domain/errors';
 import { CursorPage } from '@/shared/http/pagination';
 import {
   createCertificateListHandler,
@@ -105,6 +108,12 @@ describe('certificate_replace', () => {
   function setup() {
     const certificates = {
       getProxy: jest.fn().mockResolvedValue(view()),
+      checkProxyReplacement: jest.fn().mockResolvedValue({
+        holderName: `Novo Titular 12345678909`,
+        holderKind: 'cnpj',
+        validUntil: new Date('2028-01-01T00:00:00.000Z'),
+        holderChanged: true,
+      }),
       replaceProxy: jest.fn().mockResolvedValue({
         certificate: view({ id: 'new-id', companiesCount: 7 }),
         movedCompanies: 7,
@@ -139,6 +148,43 @@ describe('certificate_replace', () => {
     const json = JSON.stringify(result);
     expect(json).not.toContain(PASSWORD);
     expect(json).not.toContain(FILE_B64);
+  });
+
+  it('the preview opens the new file with the password and shows the new holder name and validity, never the tax id', async () => {
+    const { certificates, handler } = setup();
+    const result = await handler(args(), ctx);
+    expect(certificates.checkProxyReplacement).toHaveBeenCalledWith(
+      ID,
+      'tenant-1',
+      'live',
+      Buffer.from('pfx-bytes-marker'),
+      PASSWORD,
+    );
+    expect(result).toMatchObject({
+      preview: {
+        new_certificate: {
+          valid_until: '2028-01-01T00:00:00.000Z',
+          holder_changed: true,
+        },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('12345678909');
+  });
+
+  it('refuses a wrong file in the preview, before confirm', async () => {
+    const { certificates, handler } = setup();
+    certificates.checkProxyReplacement.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-01-01T12:00:00Z')),
+    );
+    await expect(handler(args(), ctx)).rejects.toThrow(/vencido/);
+  });
+
+  it('a certificate that is not in this workspace says where to look', async () => {
+    const { certificates, handler } = setup();
+    certificates.getProxy.mockRejectedValue(new CertificateNotFoundError('x'));
+    await expect(handler(args(), ctx)).rejects.toThrow(
+      /Certificado de procurador não encontrado neste workspace\/ambiente\. Veja certificate_list\./,
+    );
   });
 
   it('with confirm: true replaces and reports the moved companies', async () => {

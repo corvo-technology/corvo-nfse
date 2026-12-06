@@ -16,6 +16,7 @@ import type {
   CertificateService,
   ProxyCertificateView,
 } from '@/modules/certificate/application/certificate.service';
+import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
 import { decodePfx, toSafeError } from './certificate-upload.tool';
 import { safeHolderName } from './company-certificate-view';
 import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
@@ -126,7 +127,10 @@ class CertificateReplaceInput {
 }
 
 export function createCertificateReplaceHandler(
-  certificates: Pick<CertificateService, 'getProxy' | 'replaceProxy'>,
+  certificates: Pick<
+    CertificateService,
+    'getProxy' | 'replaceProxy' | 'checkProxyReplacement'
+  >,
 ) {
   return async function certificateReplaceHandler(
     rawParams: unknown,
@@ -151,17 +155,32 @@ export function createCertificateReplaceHandler(
       const environment = executionEnvironment(ctx);
       // Decoded first: a bad file is refused in the preview too.
       const file = decodePfx(params.pfx_base64);
-      const current = await certificates.getProxy(
-        params.certificate_id,
-        ctx.activeTenantId,
-        environment,
-      );
       if (params.confirm !== true) {
+        const current = await certificates.getProxy(
+          params.certificate_id,
+          ctx.activeTenantId,
+          environment,
+        );
+        // Opens the file with the password (nothing is saved): a wrong password or an expired file
+        // shows up here, not only at the confirm.
+        const next = await certificates.checkProxyReplacement(
+          params.certificate_id,
+          ctx.activeTenantId,
+          environment,
+          file,
+          params.password,
+        );
         return previewResult({
           action: 'certificate_replace',
           certificate: toPublicProxyCertificate(current),
+          new_certificate: {
+            holder_name: safeHolderName(next.holderName),
+            holder_kind: next.holderKind,
+            valid_until: next.validUntil.toISOString(),
+            holder_changed: next.holderChanged,
+          },
           companies_that_change: current.companiesCount,
-          effect: `The ${current.companiesCount} company(ies) that issue with this certificate move to the new file and the old certificate is revoked. The new file and its password are only checked when you confirm.`,
+          effect: `The ${current.companiesCount} company(ies) that issue with this certificate move to the new file and the old certificate is revoked.${next.holderChanged ? ' The holder is another one: the procurations must exist for the new holder.' : ''}`,
         });
       }
       const result = await certificates.replaceProxy(
@@ -182,7 +201,16 @@ export function createCertificateReplaceHandler(
           : 'Certificado trocado.',
       };
     } catch (error) {
-      throw toSafeError(error);
+      throw replaceError(error);
     }
   };
+}
+
+/** A certificate that is not in this workspace and environment gets a message that says where to look. */
+function replaceError(error: unknown): Error {
+  if (error instanceof CertificateNotFoundError)
+    return new Error(
+      'Certificado de procurador não encontrado neste workspace/ambiente. Veja certificate_list.',
+    );
+  return toSafeError(error);
 }

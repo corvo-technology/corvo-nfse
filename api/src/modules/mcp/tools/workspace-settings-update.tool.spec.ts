@@ -113,11 +113,28 @@ describe('workspace_settings_update', () => {
     ).rejects.toThrow(/DPS_SERIES_INVALID/);
   });
 
-  it('requires proxy_mode as a boolean', async () => {
+  it('proxy_mode must be a boolean when sent, and one of the two fields is required', async () => {
     const { handler } = setup();
-    await expect(handler({}, ctx)).rejects.toThrow(/proxy_mode/);
     await expect(handler({ proxy_mode: 'yes' }, ctx)).rejects.toThrow(
       /proxy_mode/,
     );
+    await expect(handler({}, ctx)).rejects.toThrow(
+      /at least one of proxy_mode, default_dps_series/,
+    );
+  });
+
+  it('changes only the default series, as a number too, without touching the mode', async () => {
+    const { settings, handler } = setup();
+    settings.check.mockResolvedValue({ patch: { defaultDpsSeries: '4' } });
+    const preview = await handler({ default_dps_series: 4 }, ctx);
+    expect(preview).toMatchObject({
+      preview: {
+        changes: { proxy_mode: 'unchanged', default_dps_series: '4' },
+      },
+    });
+    await handler({ default_dps_series: 4, confirm: true }, ctx);
+    expect(settings.update).toHaveBeenCalledWith('tenant-1', {
+      defaultDpsSeries: '4',
+    });
   });
 });

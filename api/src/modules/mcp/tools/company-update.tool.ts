@@ -91,7 +91,7 @@ export const COMPANY_UPDATE_TOOL = {
           'UUID of the certificate the company issues with (see certificate_list for office certificates). null detaches the company from an office certificate.',
       },
       dps_series: {
-        type: 'string',
+        type: ['string', 'number'],
         description:
           'DPS series, a number from 1 to 99999. Only before the first note of the company in this environment.',
       },
@@ -114,17 +114,26 @@ export interface CompanyUpdateOfficeDeps {
   requireCertificateView: (ctx: AuthContext) => Promise<void>;
 }
 
+/** A whole number is accepted where the series is text ("7" or 7). */
+export function seriesAsText(value: unknown): unknown {
+  return typeof value === 'number' && Number.isInteger(value)
+    ? String(value)
+    : value;
+}
+
 export function createCompanyUpdateHandler(
-  companyService: Pick<CompanyService, 'update'> &
-    Partial<Pick<CompanyService, 'findById'>>,
-  office?: CompanyUpdateOfficeDeps,
+  companyService: Pick<CompanyService, 'update' | 'findById'>,
+  office: CompanyUpdateOfficeDeps,
 ) {
   return async function companyUpdateHandler(
     rawParams: unknown,
     ctx: AuthContext,
   ) {
     const raw = (rawParams ?? {}) as Record<string, unknown>;
-    const params = plainToInstance(CompanyUpdateInput, raw);
+    const params = plainToInstance(CompanyUpdateInput, {
+      ...raw,
+      dps_series: seriesAsText(raw.dps_series),
+    });
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
 
@@ -145,18 +154,17 @@ export function createCompanyUpdateHandler(
       throw new Error(
         'Invalid input: send at least one of trade_name, municipality_code, default_service_code, address, certificate_id, dps_series',
       );
-    if ((touchesCertificate || touchesSeries) && !office)
-      throw new Error('certificate_id and dps_series are not available here');
 
     const tenantId = ctx.activeTenantId;
     const environment = executionEnvironment(ctx);
 
-    // Everything that can be refused is checked before anything is saved.
+    // Everything that can be refused is checked before anything is saved, except the series: it
+    // is changed LAST (below), because the change is applied at once and cannot be rolled back.
     let series: string | undefined;
     try {
       if (touchesCertificate) {
-        await office!.requireCertificateView(ctx);
-        await office!.certificates.assertAssignable(
+        await office.requireCertificateView(ctx);
+        await office.certificates.assertAssignable(
           params.company_id,
           params.certificate_id!,
           tenantId,
@@ -164,22 +172,6 @@ export function createCompanyUpdateHandler(
         );
       }
       if (touchesSeries) series = parseDpsSeries(params.dps_series);
-      if (series !== undefined) {
-        const current = await office!.dpsSequences.current(
-          params.company_id,
-          tenantId,
-          environment,
-        );
-        if (current.series !== series) {
-          const change = await office!.dpsSequences.changeSeriesIfUnused(
-            params.company_id,
-            tenantId,
-            environment,
-            series,
-          );
-          if (change === 'locked') throw new DpsSeriesLockedError();
-        }
-      }
     } catch (error) {
       throw explainProxyError(error);
     }
@@ -196,7 +188,7 @@ export function createCompanyUpdateHandler(
         : undefined;
     if (touchesCertificate) {
       try {
-        company = await office!.certificates.assignToCompany(
+        company = await office.certificates.assignToCompany(
           params.company_id,
           params.certificate_id!,
           tenantId,
@@ -206,7 +198,32 @@ export function createCompanyUpdateHandler(
         throw explainProxyError(error);
       }
     }
-    company ??= await companyService.findById!(
+    if (series !== undefined) {
+      try {
+        const current = await office.dpsSequences.current(
+          params.company_id,
+          tenantId,
+          environment,
+        );
+        if (current.series !== series) {
+          const change = await office.dpsSequences.changeSeriesIfUnused(
+            params.company_id,
+            tenantId,
+            environment,
+            series,
+          );
+          if (change === 'locked') throw new DpsSeriesLockedError();
+        }
+      } catch (error) {
+        const refusal = explainProxyError(error);
+        throw company
+          ? new Error(
+              `${refusal.message} As outras alterações pedidas já foram salvas.`,
+            )
+          : refusal;
+      }
+    }
+    company ??= await companyService.findById(
       params.company_id,
       tenantId,
       environment,
@@ -228,12 +245,8 @@ export function createCompanyUpdateHandler(
         state: snapshot.addressState ?? null,
         zip: snapshot.addressZip ?? null,
       },
-      ...(office
-        ? {
-            certificate_id: snapshot.certificateId ?? null,
-            dps_series: series ?? snapshot.dpsSeries ?? null,
-          }
-        : {}),
+      certificate_id: snapshot.certificateId ?? null,
+      dps_series: series ?? snapshot.dpsSeries ?? null,
     };
   };
 }

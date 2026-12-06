@@ -212,6 +212,55 @@ describe('CertificateService office certificates', () => {
     });
   });
 
+  describe('checkProxyReplacement', () => {
+    it('validates file and password and says who the new holder is, saving nothing', async () => {
+      const { service, certRepo, parser } = build();
+      certRepo.findById.mockResolvedValue(makeCert());
+      parser.parseP12.mockReturnValue(parsedFile('99888777000166'));
+      const result = await service.checkProxyReplacement(
+        'cert-1',
+        tenantId,
+        'live',
+        Buffer.from('p'),
+        'pw',
+      );
+      expect(result).toMatchObject({
+        holderName: 'Escritorio Teste',
+        holderChanged: true,
+      });
+      expect(certRepo.save).not.toHaveBeenCalled();
+      expect(certRepo.repointCompanies).not.toHaveBeenCalled();
+    });
+
+    it('refuses a certificate that is not in the workspace and an expired file', async () => {
+      const { service, certRepo, parser } = build();
+      certRepo.findById.mockResolvedValue(null);
+      await expect(
+        service.checkProxyReplacement(
+          'x',
+          tenantId,
+          'live',
+          Buffer.from('p'),
+          'pw',
+        ),
+      ).rejects.toBeInstanceOf(CertificateNotFoundError);
+      certRepo.findById.mockResolvedValue(makeCert());
+      parser.parseP12.mockReturnValue({
+        ...parsedFile(),
+        validUntil: new Date(Date.now() - 1000),
+      });
+      await expect(
+        service.checkProxyReplacement(
+          'cert-1',
+          tenantId,
+          'live',
+          Buffer.from('p'),
+          'pw',
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('replaceProxy', () => {
     it('moves every company to the new certificate and revokes the old one', async () => {
       const { service, certRepo, companyRepo, audit, eventBus } = build();

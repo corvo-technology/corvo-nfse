@@ -80,7 +80,7 @@ export interface CompanyCreateOfficeDeps {
 
 export function createCompanyCreateHandler(
   companyService: CompanyService,
-  office?: CompanyCreateOfficeDeps,
+  office: CompanyCreateOfficeDeps,
 ) {
   return async function companyCreateHandler(
     rawParams: unknown,
@@ -107,14 +107,12 @@ export function createCompanyCreateHandler(
       simplesIssRate: params.simples_iss_rate,
       address: params.address,
     };
-    if (params.certificate_id && !office)
-      throw new Error('certificate_id is not available here');
     const environment = executionEnvironment(ctx);
     // Before the company exists: a refused certificate must not leave a company behind.
     if (params.certificate_id) {
       try {
-        await office!.requireCertificateView(ctx);
-        await office!.certificates.assertSharedCertificateUsable(
+        await office.requireCertificateView(ctx);
+        await office.certificates.assertSharedCertificateUsable(
           params.certificate_id,
           ctx.tenantId,
           environment,
@@ -133,7 +131,7 @@ export function createCompanyCreateHandler(
     if (params.certificate_id) {
       let linked: Awaited<ReturnType<CertificateService['assignToCompany']>>;
       try {
-        linked = await office!.certificates.assignToCompany(
+        linked = await office.certificates.assignToCompany(
           company.id,
           params.certificate_id,
           ctx.tenantId,
