@@ -6,6 +6,7 @@ import type { CompanyFiscalProfileService } from '../application/company-fiscal-
 import type { CompanyServiceTaxProfileService } from '../application/company-service-tax-profile.service';
 import type { MunicipalityAgreementService } from '../application/municipality-agreement.service';
 import type { ICompanyCertificateReader } from '../domain/i-company-certificate-reader';
+import type { CompanyBatchService } from '../application/company-batch.service';
 import { CompanyController } from './company.controller';
 
 const companyId = '11111111-1111-4111-8111-111111111111';
@@ -42,6 +43,14 @@ function build() {
   const certificates = {
     assignToCompany: jest.fn().mockResolvedValue(company),
   };
+  const batch = {
+    create: jest.fn().mockResolvedValue({
+      results: [],
+      created: 0,
+      exists: 0,
+      errors: 0,
+    }),
+  };
   const controller = new CompanyController(
     companyService as unknown as CompanyService,
     {
@@ -51,8 +60,9 @@ function build() {
     {} as CompanyServiceTaxProfileService,
     {} as MunicipalityAgreementService,
     certificates as unknown as CertificateService,
+    batch as unknown as CompanyBatchService,
   );
-  return { controller, companyService, certificates };
+  return { controller, companyService, certificates, batch };
 }
 
 describe('CompanyController PATCH certificateId', () => {
@@ -108,5 +118,47 @@ describe('CompanyController PATCH certificateId', () => {
     );
     expect(companyService.update).toHaveBeenCalled();
     expect(certificates.assignToCompany).not.toHaveBeenCalled();
+  });
+});
+
+describe('CompanyController POST /companies/batch', () => {
+  const items = [{ cnpj: '11222333000181' }];
+
+  it('hands the rows to the batch service for the caller workspace', async () => {
+    const { controller, batch } = build();
+    await controller.createBatch({ items }, request(['nfse.companies.manage']));
+    expect(batch.create).toHaveBeenCalledWith(
+      items,
+      undefined,
+      't1',
+      'live',
+      expect.anything(),
+    );
+  });
+
+  it('answers 403 when a certificate is sent and the caller cannot view certificates', async () => {
+    const { controller, batch } = build();
+    await expect(
+      controller.createBatch(
+        { items, certificateId },
+        request(['nfse.companies.manage']),
+      ),
+    ).rejects.toThrow();
+    expect(batch.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts the certificate when the caller can view certificates', async () => {
+    const { controller, batch } = build();
+    await controller.createBatch(
+      { items, certificateId },
+      request(['nfse.companies.manage', 'nfse.certificates.view']),
+    );
+    expect(batch.create).toHaveBeenCalledWith(
+      items,
+      certificateId,
+      't1',
+      'live',
+      expect.anything(),
+    );
   });
 });

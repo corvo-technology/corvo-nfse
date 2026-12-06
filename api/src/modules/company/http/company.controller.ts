@@ -16,6 +16,7 @@ import {
   Body,
   Param,
   ParseUUIDPipe,
+  HttpCode,
   Query,
   Req,
   Inject,
@@ -23,12 +24,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { CompanyService } from '../application/company.service';
+import { CompanyBatchService } from '../application/company-batch.service';
 import { CertificateService } from '@/modules/certificate/application/certificate.service';
 import { RoutePermissionService } from '@/modules/auth/application/route-permission.service';
 import type { CurrentCompanyRegime } from '../application/company.service';
@@ -43,6 +46,7 @@ import type { MunicipalityAgreementView } from '../domain/municipality-agreement
 import { ICompanyCertificateReader } from '../domain/i-company-certificate-reader';
 import {
   CreateCompanyDto,
+  CreateCompaniesBatchDto,
   UpdateCompanyDto,
   ListCompaniesQuery,
   UpsertFiscalProfileDto,
@@ -188,6 +192,7 @@ export class CompanyController {
     private readonly serviceTaxProfiles: CompanyServiceTaxProfileService,
     private readonly municipalityAgreements: MunicipalityAgreementService,
     private readonly certificates: CertificateService,
+    private readonly batch: CompanyBatchService,
   ) {}
 
   private requireAuthContext(req: RequestWithAuthContext): AuthContext {
@@ -227,6 +232,38 @@ export class CompanyController {
       ...toView(company, false, regime),
       ...(warnings.length > 0 ? { warnings } : {}),
     });
+  }
+
+  // Declared before the ":id" routes. Tighter than the CNPJ lookup: each row costs one lookup.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('batch')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission('nfse.companies.manage')
+  @ApiOperation({
+    summary: 'Register many companies from their CNPJ',
+    description:
+      'Each row is handled on its own and answered as created, exists or error; a bad row never stops the others.',
+  })
+  async createBatch(
+    @Body() dto: CreateCompaniesBatchDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    // Pointing to a certificate also needs the right to see certificates.
+    if (dto.certificateId !== undefined)
+      routePermissions.assertPermission(
+        req.authContext!,
+        'nfse.certificates.view',
+      );
+    return data(
+      await this.batch.create(
+        dto.items,
+        dto.certificateId,
+        req.authContext!.activeTenantId,
+        executionEnvironment(req.authContext!),
+        req.authContext!.authUserId,
+      ),
+    );
   }
 
   @Get()

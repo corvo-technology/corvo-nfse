@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { MunicipalityAgreementService } from '../application/municipality-agreement.service';
+import type { CompanyBatchService } from '../application/company-batch.service';
 import { CompanyController } from './company.controller';
 import type { CertificateService } from '@/modules/certificate/application/certificate.service';
 import type { CompanyService } from '../application/company.service';
@@ -155,6 +156,7 @@ const makeController = (
     serviceTaxProfiles as unknown as CompanyServiceTaxProfileService,
     {} as MunicipalityAgreementService,
     {} as CertificateService,
+    {} as CompanyBatchService,
   );
   return { controller, companyService, fiscalProfiles, serviceTaxProfiles };
 };

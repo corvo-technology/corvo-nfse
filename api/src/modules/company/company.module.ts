@@ -15,6 +15,7 @@ import { IServiceTaxProfileRepository } from './domain/service-tax-profile.repos
 import { ICompanyCertificateReader } from './domain/i-company-certificate-reader';
 import { CompanyCertificateReader } from './infra/company-certificate-reader';
 import { CompanyDomainService } from './domain/company-domain.service';
+import { CompanyBatchService } from './application/company-batch.service';
 import { CompanyService } from './application/company.service';
 import { CompanyFiscalProfileService } from './application/company-fiscal-profile.service';
 import { CompanyServiceTaxProfileService } from './application/company-service-tax-profile.service';
@@ -80,6 +81,7 @@ import { AuthModule } from '@/modules/auth/auth.module';
     { provide: MunicipalityAgreementPort, useExisting: OpenNfseProvider },
     MunicipalityAgreementService,
     CompanyService,
+    CompanyBatchService,
     CompanyDomainService,
     CompanyFiscalProfileService,
     CompanyServiceTaxProfileService,

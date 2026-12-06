@@ -14,7 +14,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull } from 'typeorm';
 import { ICompanyRepository } from '../domain/company.repository';
-import { Company } from '../domain/company';
+import { Company, type ProxyStatus } from '../domain/company';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { CompanyMapper } from './company.mapper';
 import { CompanyOrmEntity } from './company.orm-entity';
@@ -29,7 +29,7 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
 
   async listPage(
     tenantId: string,
-    options: CursorQuery,
+    options: CursorQuery & { proxyStatus?: ProxyStatus },
     environment: ExecutionEnvironment,
   ): Promise<CursorPage<Company>> {
     return runWithTenant(tenantId, async () => {
@@ -39,10 +39,14 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
         .where('company.tenant_id = :tenantId', { tenantId })
         .andWhere('company.environment = :environment', { environment })
         .andWhere('company.deleted_at IS NULL');
+      if (options.proxyStatus)
+        query.andWhere('company.proxy_status = :proxyStatus', {
+          proxyStatus: options.proxyStatus,
+        });
       return queryCursorPage(
         query,
         options,
-        ['companies', tenantId, environment],
+        ['companies', tenantId, environment, options.proxyStatus ?? null],
         (entity) => this.mapper.toDomain(entity),
       );
     });

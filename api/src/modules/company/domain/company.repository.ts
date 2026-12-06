@@ -9,7 +9,7 @@ import type {
 export abstract class ICompanyRepository {
   abstract listPage(
     tenantId: string,
-    options: CursorQuery,
+    options: CursorQuery & { proxyStatus?: ProxyStatus },
     environment: ExecutionEnvironment,
   ): Promise<CursorPage<Company>>;
   abstract findByIdAndTenantId(

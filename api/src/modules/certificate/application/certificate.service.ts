@@ -683,6 +683,28 @@ export class CertificateService {
    * Points a company to a certificate of its tenant and environment (an office certificate or its
    * own), or detaches it with `null`. The pointer is written only by the repository's own methods.
    */
+  /**
+   * Checks, before any company is created, that an office certificate can be used by a whole batch:
+   * the mode is on, the certificate belongs to this workspace and environment and is still valid.
+   * A company's own certificate cannot be shared, so it is refused too.
+   */
+  async assertSharedCertificateUsable(
+    certificateId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<void> {
+    this.proxyPolicy.assertCanEnter();
+    await this.proxyPolicy.assertTenantEnabled(tenantId);
+    const cert = await this.certRepo.findById(
+      certificateId,
+      tenantId,
+      environment,
+    );
+    if (!cert || cert.isDeleted || cert.purpose !== 'proxy')
+      throw new CertificateNotInTenantError();
+    if (!cert.isValid()) throw new CertificateNotUsableError();
+  }
+
   async assignToCompany(
     companyId: string,
     certificateId: string | null,

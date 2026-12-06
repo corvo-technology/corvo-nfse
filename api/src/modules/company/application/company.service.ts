@@ -18,6 +18,7 @@ import {
   Company,
   CreateCompanyInput,
   UpdateCompanyInput,
+  ProxyStatus,
 } from '../domain/company';
 import {
   CompanyNotFoundError,
@@ -58,7 +59,7 @@ function declarationReview(declaredBy: string | null) {
 export class CompanyService {
   listPage(
     tenantId: string,
-    options: CursorQuery,
+    options: CursorQuery & { proxyStatus?: ProxyStatus },
     environment: ExecutionEnvironment,
   ) {
     return this.companyRepo.listPage(tenantId, options, environment);
@@ -212,6 +213,20 @@ export class CompanyService {
       throw new CompanyNotFoundError(id);
     }
     return company;
+  }
+
+  /** Whether the workspace already has a company with this CNPJ in the environment. */
+  async existsByTaxId(
+    taxId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment = 'test',
+  ): Promise<boolean> {
+    return this.companyRepo.existsWithTaxId(
+      taxId,
+      tenantId,
+      undefined,
+      environment,
+    );
   }
 
   async findByTaxId(

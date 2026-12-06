@@ -1,0 +1,243 @@
+import { QuotaExceededError } from '@/modules/plans/application/quota.service';
+import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
+import { ProxyModeDisabledError } from '@/modules/certificate/domain/proxy-errors';
+import type { CnpjProfile } from '../domain/registry-check';
+import {
+  BatchTooLargeError,
+  COMPANY_BATCH_MAX_ITEMS,
+  CompanyBatchService,
+} from './company-batch.service';
+
+const TENANT = 't1';
+const CERT = '33333333-3333-4333-8333-333333333333';
+// Valid, synthetic CNPJs.
+const A = '11222333000181';
+const B = '11444777000161';
+const C = '45723174000110';
+
+const profile = (over: Partial<CnpjProfile> = {}): CnpjProfile =>
+  ({
+    legalName: 'Empresa Exemplo Ltda',
+    tradeName: '',
+    address: {
+      zip: '01001000',
+      street: 'Rua A',
+      number: '10',
+      complement: '',
+      district: 'Centro',
+      city: 'Sao Paulo',
+      state: 'SP',
+    },
+    municipalityCode: '3550308',
+    openingDate: '2020-01-01',
+    simples: true,
+    mei: false,
+    active: true,
+    situation: 'ATIVA',
+    cnae: null,
+    secondaryCnaes: [],
+    ...over,
+  }) as CnpjProfile;
+
+function build() {
+  const companies = {
+    existsByTaxId: jest.fn().mockResolvedValue(false),
+    create: jest.fn((input: { taxId: string }) =>
+      Promise.resolve({ id: `id-${input.taxId}` }),
+    ),
+  };
+  const registry = {
+    lookupProfile: jest
+      .fn()
+      .mockResolvedValue({ status: 'found', profile: profile() }),
+  };
+  const certificates = {
+    assertSharedCertificateUsable: jest.fn().mockResolvedValue(undefined),
+    assignToCompany: jest.fn().mockResolvedValue(undefined),
+  };
+  const service = new CompanyBatchService(
+    companies as never,
+    registry as never,
+    certificates as never,
+  );
+  const run = (
+    items: Array<{ cnpj: string; regime?: never; aliquota?: string }>,
+    certificateId?: string,
+  ) => service.create(items, certificateId, TENANT, 'live', 'user-1');
+  return { companies, registry, certificates, run };
+}
+
+describe('CompanyBatchService', () => {
+  it('answers created, exists and error per row without stopping the batch', async () => {
+    const { run, companies } = build();
+    companies.existsByTaxId.mockImplementation((cnpj: string) =>
+      Promise.resolve(cnpj === B),
+    );
+    const out = await run([
+      { cnpj: A, aliquota: '6.54' },
+      { cnpj: B },
+      { cnpj: '123' },
+    ]);
+    expect(out.results.map((r) => r.status)).toEqual([
+      'created',
+      'exists',
+      'error',
+    ]);
+    expect(out.results[2].code).toBe('CNPJ_INVALID');
+    expect(out).toMatchObject({ created: 1, exists: 1, errors: 1 });
+    expect(out.results[0].companyId).toBe(`id-${A}`);
+  });
+
+  it('takes the public data from the CNPJ lookup and the rate from the item', async () => {
+    const { run, companies } = build();
+    await run([{ cnpj: '11.222.333/0001-81', aliquota: '6.54' }]);
+    expect(companies.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxId: A,
+        legalName: 'Empresa Exemplo Ltda',
+        taxRegime: 'Simples Nacional',
+        simplesRate: '6.54',
+        municipalityCode: '3550308',
+      }),
+      TENANT,
+      'live',
+      'user-1',
+    );
+    // The workspace default series is left to the company service.
+    expect(companies.create.mock.calls[0][0]).not.toHaveProperty('dpsSeries');
+  });
+
+  it('uses the regime of the item over the one of the registry, and MEI from the registry', async () => {
+    const { run, companies, registry } = build();
+    registry.lookupProfile.mockResolvedValue({
+      status: 'found',
+      profile: profile({ mei: true, simples: true }),
+    });
+    await run([{ cnpj: A }]);
+    expect(companies.create.mock.calls[0][0].taxRegime).toBe('MEI');
+  });
+
+  it('a row of Simples Nacional without a rate is a row error', async () => {
+    const { run, companies } = build();
+    companies.create.mockRejectedValue(
+      new FiscalValidationError([
+        { field: 'simplesRate', code: 'required', message: 'x' },
+      ]),
+    );
+    const out = await run([{ cnpj: A }]);
+    expect(out.results[0]).toMatchObject({
+      status: 'error',
+      code: 'SIMPLES_RATE_REQUIRED',
+    });
+  });
+
+  it('reports registry failures per row', async () => {
+    const { run, registry } = build();
+    registry.lookupProfile
+      .mockResolvedValueOnce({ status: 'not_found' })
+      .mockResolvedValueOnce({ status: 'unavailable' })
+      .mockResolvedValueOnce({
+        status: 'found',
+        profile: profile({ active: false }),
+      })
+      .mockResolvedValueOnce({
+        status: 'found',
+        profile: profile({ mei: false, simples: false }),
+      });
+    const out = await run([
+      { cnpj: A },
+      { cnpj: B },
+      { cnpj: C },
+      { cnpj: '11111111000191' },
+    ]);
+    expect(out.results.map((r) => r.code)).toEqual([
+      'CNPJ_NOT_FOUND',
+      'CNPJ_LOOKUP_UNAVAILABLE',
+      'CNPJ_INACTIVE',
+      'REGIME_REQUIRED',
+    ]);
+  });
+
+  it('asks for the regime when the registry does not say', async () => {
+    const { run, registry } = build();
+    registry.lookupProfile.mockResolvedValue({
+      status: 'found',
+      profile: profile({ mei: null, simples: null }),
+    });
+    const out = await run([{ cnpj: A }]);
+    expect(out.results[0].code).toBe('REGIME_REQUIRED');
+  });
+
+  it('refuses more than the limit before touching anything', async () => {
+    const { run, companies, certificates } = build();
+    const items = Array.from({ length: COMPANY_BATCH_MAX_ITEMS + 1 }, () => ({
+      cnpj: A,
+    }));
+    await expect(run(items, CERT)).rejects.toBeInstanceOf(BatchTooLargeError);
+    expect(companies.create).not.toHaveBeenCalled();
+    expect(certificates.assertSharedCertificateUsable).not.toHaveBeenCalled();
+  });
+
+  it('refuses the whole call when the certificate cannot be used, creating nothing', async () => {
+    const { run, companies, certificates } = build();
+    certificates.assertSharedCertificateUsable.mockRejectedValue(
+      new ProxyModeDisabledError(),
+    );
+    await expect(run([{ cnpj: A }], CERT)).rejects.toBeInstanceOf(
+      ProxyModeDisabledError,
+    );
+    expect(companies.create).not.toHaveBeenCalled();
+  });
+
+  it('points every created company to the certificate', async () => {
+    const { run, certificates } = build();
+    await run(
+      [
+        { cnpj: A, aliquota: '6' },
+        { cnpj: B, aliquota: '6' },
+      ],
+      CERT,
+    );
+    expect(certificates.assignToCompany).toHaveBeenCalledTimes(2);
+    expect(certificates.assignToCompany).toHaveBeenCalledWith(
+      `id-${A}`,
+      CERT,
+      TENANT,
+      'live',
+    );
+  });
+
+  it('a certificate that fails to link leaves the company created and the row in error', async () => {
+    const { run, certificates } = build();
+    certificates.assignToCompany.mockRejectedValue(new Error('boom'));
+    const out = await run([{ cnpj: A, aliquota: '6' }], CERT);
+    expect(out.results[0]).toMatchObject({
+      status: 'error',
+      code: 'CERTIFICATE_LINK_FAILED',
+      companyId: `id-${A}`,
+    });
+  });
+
+  it('when the plan runs out, the remaining rows become QUOTA_EXCEEDED and none is tried', async () => {
+    const { run, companies } = build();
+    companies.create
+      .mockResolvedValueOnce({ id: 'x1' })
+      .mockRejectedValueOnce(
+        new QuotaExceededError('PLAN_BLOCKED' as never, {}),
+      );
+    const out = await run([{ cnpj: A }, { cnpj: B }, { cnpj: C }]);
+    expect(out.results.map((r) => r.code ?? r.status)).toEqual([
+      'created',
+      'QUOTA_EXCEEDED',
+      'QUOTA_EXCEEDED',
+    ]);
+    expect(companies.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not leak internal error text for unexpected failures', async () => {
+    const { run, companies } = build();
+    companies.create.mockRejectedValue(new Error('password=secret db host'));
+    const out = await run([{ cnpj: A }]);
+    expect(JSON.stringify(out)).not.toContain('secret');
+  });
+});
