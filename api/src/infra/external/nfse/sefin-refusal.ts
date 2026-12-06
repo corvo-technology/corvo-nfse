@@ -15,8 +15,9 @@ export interface SefinRefusalFacts {
 function errorsOf(body: unknown): SefinRefusalFacts['errors'] | null {
   if (!body || typeof body !== 'object') return null;
   const raw = body as { erro?: unknown; erros?: unknown; mensagens?: unknown };
-  const list = [raw.erro, raw.erros, raw.mensagens].flatMap((value) =>
-    Array.isArray(value) ? value : value ? [value] : [],
+  const list = [raw.erro, raw.erros, raw.mensagens].flatMap(
+    (value): unknown[] =>
+      Array.isArray(value) ? (value as unknown[]) : value ? [value] : [],
   );
   if (list.length === 0) return null;
   return list.flatMap((item) => {
