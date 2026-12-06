@@ -153,6 +153,8 @@ export function scheduleRetryEmail(input: {
   schedulesUrl: string;
   /** Set when the cause is the certificate: the button then leads there instead of to billing. */
   certificateUrl?: string;
+  /** Button text for `certificateUrl`; "Enviar novo certificado" when absent. */
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Notas agendadas não foram emitidas', [
     paragraph(
@@ -160,7 +162,10 @@ export function scheduleRetryEmail(input: {
     ),
     paragraph(input.schedules),
     input.certificateUrl
-      ? button(input.certificateUrl, 'Enviar novo certificado')
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
       : button(input.billingUrl, 'Ver plano e créditos'),
   ]);
 }
@@ -171,13 +176,17 @@ export function schedulePausedEmail(input: {
   reason: string;
   schedulesUrl: string;
   certificateUrl?: string;
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Uma nota recorrente foi pausada', [
     paragraph(
       `A nota recorrente de ${input.amount} da empresa ${input.companyName} foi pausada: ${input.reason}`,
     ),
     input.certificateUrl
-      ? button(input.certificateUrl, 'Enviar novo certificado')
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
       : button(input.schedulesUrl, 'Ver notas agendadas'),
   ]);
 }

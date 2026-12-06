@@ -51,6 +51,8 @@ export type EnqueueScheduleRetryInput = {
    * list of companies when `null` (several companies).
    */
   certificateCompanyId?: string | null;
+  /** Button text for the certificate link, when it is not about sending a certificate. */
+  certificateLabel?: string;
 };
 
 export type EnqueueSchedulePausedInput = {
@@ -60,6 +62,8 @@ export type EnqueueSchedulePausedInput = {
   reason: string;
   /** Set when the cause is the certificate: the button leads to that company's page. */
   certificateCompanyId?: string | null;
+  /** Button text for the certificate link, when it is not about sending a certificate. */
+  certificateLabel?: string;
 };
 
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
@@ -175,6 +179,7 @@ export class EmailService {
           input.certificateCompanyId === undefined
             ? undefined
             : certificateUrl(appUrl, input.certificateCompanyId),
+        certificateLabel: input.certificateLabel,
       }),
       kind: 'schedule-retry',
     };
@@ -209,6 +214,7 @@ export class EmailService {
           input.certificateCompanyId === undefined
             ? undefined
             : certificateUrl(appUrl, input.certificateCompanyId),
+        certificateLabel: input.certificateLabel,
       }),
       kind: 'schedule-paused',
     };

@@ -7,7 +7,7 @@ import {
   type ExpiringCertificateGroup,
 } from '../domain/certificate.repository';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
-import { accountNotice } from '@/shared/events/account-notice.events';
+import { publishCertificateNotice } from '../application/certificate-expiry-notice';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 
 /**
@@ -71,16 +71,6 @@ export class CertificateExpiryScheduler {
     cert: ExpiringCertificateGroup,
     stage: 30 | 7 | 0,
   ): void {
-    this.eventBus.publishBestEffort(
-      accountNotice(tenantId, {
-        kind: 'certificate-expiring',
-        certificateId: cert.certificateId,
-        purpose: cert.purpose,
-        holderName: cert.holderName,
-        companies: cert.companies,
-        stage,
-        validUntil: stage === 0 ? new Date() : cert.validUntil,
-      }),
-    );
+    publishCertificateNotice(this.eventBus, tenantId, cert, stage);
   }
 }

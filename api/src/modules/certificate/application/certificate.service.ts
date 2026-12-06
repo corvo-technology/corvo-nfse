@@ -28,7 +28,7 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
-import { accountNotice } from '@/shared/events/account-notice.events';
+import { publishCertificateNotice } from './certificate-expiry-notice';
 import { certificateUploaded } from '@/shared/events/certificate-uploaded.events';
 
 function formatCnpj(taxId: string): string {
@@ -405,17 +405,27 @@ export class CertificateService {
         );
       }
       // The midnight job only warns about certificates it flips itself; one flipped here is
-      // announced here. The listener sends each company's notice once, whoever publishes it.
-      if (environment === 'live')
-        this.eventBus.publishBestEffort(
-          accountNotice(tenantId, {
-            kind: 'certificate-expiring',
-            companyId,
-            companyName: company.tradeName ?? company.legalName,
-            stage: 0,
-            validUntil: cert.validUntil,
-          }),
+      // announced here, in the same per-certificate format. The listener sends it once.
+      if (environment === 'live') {
+        const companies = await this.certRepo.listCompaniesUsing(
+          cert.id,
+          tenantId,
+          environment,
         );
+        if (companies.length > 0)
+          publishCertificateNotice(
+            this.eventBus,
+            tenantId,
+            {
+              certificateId: cert.id,
+              purpose: cert.purpose,
+              holderName: cert.holder.name,
+              companies,
+              validUntil: cert.validUntil,
+            },
+            0,
+          );
+      }
       throw new CertificateExpiredError(cert.validUntil);
     }
 
@@ -741,6 +751,11 @@ export class CertificateService {
       },
       metadata: { from, to: certificateId },
     });
+    // The company now issues with a valid certificate: its paused schedules pick it up.
+    if (certificateId !== null)
+      this.eventBus.publishBestEffort(
+        certificateUploaded(tenantId, company.id, environment),
+      );
     return company;
   }
 }

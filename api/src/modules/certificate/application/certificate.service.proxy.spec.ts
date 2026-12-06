@@ -376,6 +376,35 @@ describe('CertificateService office certificates', () => {
       recomputeStatus: jest.fn(),
     });
 
+    it('puts the paused schedules of the company back to work once it points to a valid certificate', async () => {
+      const { service, certRepo, companyRepo, eventBus } = build();
+      companyRepo.findByIdAndTenantId.mockResolvedValue(company());
+      certRepo.findById.mockResolvedValue(makeCert());
+
+      await service.assignToCompany(companyId, 'cert-1', tenantId, 'live');
+
+      expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'certificate.uploaded',
+          tenantId,
+          companyId,
+          environment: 'live',
+        }),
+      );
+    });
+
+    it('announces nothing when the company is unlinked from its certificate', async () => {
+      const { service, companyRepo, eventBus } = build();
+      companyRepo.findByIdAndTenantId.mockResolvedValue({
+        ...company(),
+        certificateId: 'cert-1',
+      });
+
+      await service.assignToCompany(companyId, null, tenantId, 'live');
+
+      expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+    });
+
     it('points the company to an office certificate of the same tenant and environment', async () => {
       const { service, certRepo, companyRepo, audit } = build();
       const c = company();

@@ -812,6 +812,8 @@ describe('CertificateService', () => {
         companyId,
         validUntil: new Date(Date.now() - 86400000),
         status: 'active' as const,
+        purpose: 'company' as const,
+        holder: { name: 'Acme Ltda', taxId: null, kind: 'cnpj' as const },
         markExpired: jest.fn(),
       });
 
@@ -823,6 +825,10 @@ describe('CertificateService', () => {
           tradeName: 'Acme',
         } as any);
         mockRepo.findById.mockResolvedValue(expired() as any);
+        mockRepo.listCompaniesUsing.mockResolvedValue([
+          { id: companyId, name: 'Acme' },
+          { id: 'c2', name: 'Beta' },
+        ]);
 
         await expect(
           service.getActive(companyId, tenantId, 'live'),
@@ -835,8 +841,13 @@ describe('CertificateService', () => {
             notice: expect.objectContaining({
               kind: 'certificate-expiring',
               stage: 0,
-              companyId,
-              companyName: 'Acme',
+              certificateId: 'cert-1',
+              purpose: 'company',
+              holderName: 'Acme Ltda',
+              companies: [
+                { id: companyId, name: 'Acme' },
+                { id: 'c2', name: 'Beta' },
+              ],
             }),
           }),
         );
