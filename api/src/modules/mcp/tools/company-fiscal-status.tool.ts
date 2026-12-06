@@ -8,12 +8,13 @@ import type { CompanyServiceTaxProfileService } from '@/modules/company/applicat
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { IDpsSequenceRepository } from '@/modules/invoice/domain/dps-sequence';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
+import { certificateFields, safeHolderName } from './company-certificate-view';
 import { invalidInput } from './tool-input-errors';
 
 export const COMPANY_FISCAL_STATUS_TOOL = {
   name: 'company_fiscal_status',
   description:
-    'Read-only fiscal situation of one company: the current fiscal profile (tax regime, Simples Nacional, review status), the service tax profiles in effect today, the digital certificate status (active or expired and its expiry date; never the certificate file or password) and the DPS numbering (series and last number used). Use it to answer "meu certificado está válido?", "qual meu regime?" or "em que número de DPS estou?". Pass company_id or tax_id (CNPJ). When the company is ready to issue, the next step is nfse_issue; if the certificate is missing, call certificate_upload.',
+    'Read-only fiscal situation of one company: the current fiscal profile (tax regime, Simples Nacional, review status), the service tax profiles in effect today, the digital certificate status (active or expired and its expiry date; never the certificate file or password) and the DPS numbering (series and last number used). Use it to answer "meu certificado está válido?", "qual meu regime?" or "em que número de DPS estou?". Pass company_id or tax_id (CNPJ). It also shows which certificate the company issues with (certificate.source own or proxy, the holder name, validity) and, for an office (procurator) certificate, proxy_status: ok, problem (the government refused the procuration; proxy_error says why) or unknown (not tried yet). When the company is ready to issue, the next step is nfse_issue; if the certificate is missing, call certificate_upload (or, in office mode, point the company to an office certificate with company_update certificate_id).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -67,6 +68,8 @@ export function createCompanyFiscalStatusHandler(
     ]);
 
     const now = Date.now();
+    const pointed = certs.find((cert) => cert.id === snapshot.certificateId);
+    const proxy = pointed?.purpose === 'proxy';
     return {
       company: {
         id: snapshot.id,
@@ -74,13 +77,28 @@ export function createCompanyFiscalStatusHandler(
         tax_id: snapshot.taxId,
         municipality_code: snapshot.municipalityCode ?? null,
         status: snapshot.status,
+        dps_series: snapshot.dpsSeries ?? null,
+        ...certificateFields(
+          snapshot,
+          pointed && {
+            id: pointed.id,
+            source: proxy ? 'proxy' : 'own',
+            holderName: pointed.holder.name,
+            validUntil: pointed.validUntil,
+          },
+        ),
       },
       fiscal_profile: fiscalProfile,
       service_tax_profiles: taxProfiles,
       // Metadata only: the certificate file and password never leave the vault.
       certificates: certs.map((cert) => ({
         id: cert.id,
-        subject: cert.subject,
+        source: cert.purpose === 'proxy' ? 'proxy' : 'own',
+        // An office certificate's subject carries the holder's CPF or CNPJ: only the name leaves.
+        subject:
+          cert.purpose === 'proxy'
+            ? safeHolderName(cert.holder.name)
+            : cert.subject,
         valid_from: cert.validFrom,
         valid_until: cert.validUntil,
         status: cert.status,

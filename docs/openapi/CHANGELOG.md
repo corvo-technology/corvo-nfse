@@ -4,6 +4,17 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## 0.5.0 (2026-12-06)
+
+Contract `0.5.0` adds the **office mode** (an accountant's office issues for many companies with one certificate and the power of attorney each company grants). It is **off by default**: the operator turns it on with `NFSE_PROXY_MODE_ENABLED` and each workspace with `PATCH /settings`. Nothing from 0.4.0 was removed or renamed, and a workspace that does not use the mode sees no change except the new fields below. Treat `code` and enum values as open strings.
+
+- **New operations:** `settings_get` and `settings_update` (`/settings`), `certificates_listOffice`, `certificates_uploadOffice`, `certificates_replaceOffice`, `certificates_removeOffice` (`/certificates`, `/certificates/{id}/replace`, `/certificates/{id}`) and `companies_createBatch` (`POST /companies/batch`, up to 100 CNPJs, one answer per row).
+- **`Company`** gains `certificateId`, `dpsSeries`, `proxyStatus` (`unknown`, `ok`, `problem`), `proxyCheckedAt` and `proxyLastError` (a readable text; any CPF or CNPJ in it is hidden). `companies_list` takes `?proxyStatus=`. `companies_update` takes `certificateId` (also needs `nfse.certificates.view`).
+- **`Certificate`** gains `purpose` (`company` or `proxy`); `companyId` can be null. For an office certificate `subject` is only the holder name, never the CPF or CNPJ.
+- **`dpsSequence_set`** takes `series` (1 to 99999), only before the company reserves its first DPS number.
+- **`Invoice`** gains `certificate` (`{ id }` of the certificate that signed) and `authorizedBy` (`{ type, label }`, never the id of a user or key).
+- **New error codes** (HTTP errors carry the `ERROR_` prefix; `NFSE_PROXY_NOT_AUTHORIZED` is the `lastErrorCode` of a rejected note and has none): `ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`, `ERROR_PROXY_MODE_IN_USE`, `ERROR_CERTIFICATE_IN_USE`, `ERROR_CERTIFICATE_NOT_IN_TENANT`, `ERROR_CERTIFICATE_NOT_ACTIVE`, `ERROR_CERTIFICATE_ALREADY_EXISTS`, `ERROR_PROXY_CERTIFICATE_NOT_ALLOWED` (NF-e and NFC-e need the own certificate of the company), `NFSE_PROXY_NOT_AUTHORIZED` (the note was refused for lack of power of attorney), `ERROR_CERTIFICATE_DETACH_NOT_ALLOWED` (`certificateId: null` only detaches an office certificate), `ERROR_DPS_SERIES_LOCKED`, `ERROR_DPS_SERIES_INVALID` and `ERROR_BATCH_TOO_LARGE`. `companies_createBatch` needs the office mode on.
+
 ## 0.4.0 (2026-11-28)
 
 Contract `0.4.0` has **113 operations** (0.3.0 had 94 in the published file; the 13 new `operationId`s are listed below, and the `Since` column of [README.md](./README.md) marks them `0.4.0`). Nothing from 0.3.0 was removed or renamed, and nothing about NFS-e changed: every change is additive. Treat `code` and enum values as open strings.

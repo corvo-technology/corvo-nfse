@@ -428,6 +428,10 @@ describe('Company', () => {
         environment: 'live' as const,
         status: 'ready' as const,
         fiscalSchemaVersion: 'v2_02',
+        dpsSeries: '1',
+        proxyStatus: 'unknown' as const,
+        proxyCheckedAt: null,
+        proxyLastError: null,
         createdAt: new Date('2024-01-01'),
         updatedAt: new Date('2024-01-02'),
       };
@@ -716,6 +720,58 @@ describe('Company', () => {
         't',
       );
       expect(company.taxId).toBe(VALID_CNPJ);
+    });
+  });
+
+  describe('DPS series and proxy status', () => {
+    const make = (dpsSeries?: string) =>
+      Company.create(
+        {
+          legalName: 'Acme',
+          taxId: VALID_CNPJ,
+          taxRegime: 'Simples Nacional',
+          dpsSeries,
+        },
+        'tenant-123',
+      );
+
+    it('a new company numbers in series 1 and has an unknown proxy status', () => {
+      const company = make();
+      expect(company.dpsSeries).toBe('1');
+      expect(company.proxyStatus).toBe('unknown');
+      expect(company.proxyCheckedAt).toBeNull();
+      expect(company.proxyLastError).toBeNull();
+    });
+
+    it('takes the series given on create', () => {
+      expect(make('7').dpsSeries).toBe('7');
+    });
+
+    it('pointing to a different certificate clears the proxy verdict', () => {
+      const company = Company.reconstitute({
+        ...make().toSnapshot(),
+        certificateId: 'cert-1',
+        proxyStatus: 'problem',
+        proxyCheckedAt: new Date(),
+        proxyLastError: 'sem procuracao',
+      });
+      company.pointToCertificate('cert-2');
+      expect(company.proxyStatus).toBe('unknown');
+      expect(company.proxyCheckedAt).toBeNull();
+      expect(company.proxyLastError).toBeNull();
+    });
+
+    it('pointing to the same certificate keeps the proxy verdict', () => {
+      const checked = new Date();
+      const company = Company.reconstitute({
+        ...make().toSnapshot(),
+        certificateId: 'cert-1',
+        proxyStatus: 'ok',
+        proxyCheckedAt: checked,
+      });
+      company.pointToCertificate('cert-1');
+      expect(company.proxyStatus).toBe('ok');
+      expect(company.proxyCheckedAt).toBe(checked);
     });
   });
 });

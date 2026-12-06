@@ -1,4 +1,9 @@
-import { Company, CompanyEnvironment, CompanyStatus } from '../domain/company';
+import {
+  Company,
+  CompanyEnvironment,
+  CompanyStatus,
+  ProxyStatus,
+} from '../domain/company';
 import { CompanyOrmEntity } from './company.orm-entity';
 
 export class CompanyMapper {
@@ -24,6 +29,10 @@ export class CompanyMapper {
       simplesIssRate: orm.simplesIssRate ?? undefined,
       openingDate: orm.openingDate ?? undefined,
       certificateId: orm.certificateId ?? null,
+      dpsSeries: orm.dpsSeries ?? '1',
+      proxyStatus: (orm.proxyStatus ?? 'unknown') as ProxyStatus,
+      proxyCheckedAt: orm.proxyCheckedAt ?? null,
+      proxyLastError: orm.proxyLastError ?? null,
       fiscalSchemaVersion: orm.fiscalSchemaVersion,
       environment: orm.environment as CompanyEnvironment,
       status: orm.status as CompanyStatus,
@@ -56,6 +65,10 @@ export class CompanyMapper {
       simplesIssRate: snap.simplesIssRate ?? null,
       openingDate: snap.openingDate ?? null,
       certificateId: snap.certificateId,
+      dpsSeries: snap.dpsSeries,
+      proxyStatus: snap.proxyStatus,
+      proxyCheckedAt: snap.proxyCheckedAt,
+      proxyLastError: snap.proxyLastError,
       fiscalSchemaVersion: snap.fiscalSchemaVersion,
       environment: snap.environment,
       status: snap.status,

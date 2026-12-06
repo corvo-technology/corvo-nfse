@@ -293,6 +293,11 @@ export class ScheduleRunner {
         tenantId,
         schedule.props.environment,
         key,
+        undefined,
+        // Who created the schedule authorized every note it issues (decision P5).
+        schedule.props.createdBy
+          ? { type: 'user', id: schedule.props.createdBy }
+          : { type: 'system', id: null },
       );
       if (prepared.kind === 'replay')
         return {

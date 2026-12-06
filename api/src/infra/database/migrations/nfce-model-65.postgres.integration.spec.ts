@@ -93,7 +93,12 @@ describePostgres('NFC-e model 65 migrations', () => {
   });
 
   it('down fails while an NFC-e row exists, and works once it is gone; then up again', async () => {
-    // Newest first: the schedule audit actor, the certificate tenant scope, the weekly summary, the MEI limit, the manual review warnings, the externalId indexes, the download links, the IE check columns, the release gates (dropped), the SVC state table, the off-line option and the contingency columns, QR columns, recipient, series, model 65 (this one refuses to go with a model 65 row), tenant release.
+    // Newest first: the company certificate composite foreign key, the invoice signing trace, the DPS series and proxy status, the certificate tenant scope for the office mode, the tenant proxy mode, the schedule audit actor, the certificate tenant scope, the weekly summary, the MEI limit, the manual review warnings, the externalId indexes, the download links, the IE check columns, the release gates (dropped), the SVC state table, the off-line option and the contingency columns, QR columns, recipient, series, model 65 (this one refuses to go with a model 65 row), tenant release.
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();

@@ -4,7 +4,7 @@
 
 - Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
 - Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
-- Version of the contract: `0.4.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
+- Version of the contract: `0.5.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
 
 ## How to use it
 
@@ -106,6 +106,7 @@ Where each part lives:
 | `accountantPackage_listSends` | GET | `/companies/{companyId}/accountant-package/sends` | 0.3.0 | Last 12 attempts to send the package to the accountant |
 | `accountantPackage_send` | POST | `/companies/{companyId}/accountant-package/send` | 0.3.0 | Send the package of a month to the accountant now |
 | `accountantPackage_update` | PUT | `/companies/{companyId}/accountant-package` | 0.3.0 | Set the accountant e-mail (null turns the monthly send off) |
+| `companies_createBatch` | POST | `/companies/batch` | 0.5.0 | Register many companies from their CNPJ |
 | `companies_create` | POST | `/companies` | 0.2.0 | Create a new NFS-e company |
 | `companies_delete` | DELETE | `/companies/{id}` | 0.2.0 | Delete a company (soft delete) |
 | `companies_get` | GET | `/companies/{id}` | 0.2.0 | Get a company by ID |
@@ -126,9 +127,16 @@ Where each part lives:
 | `serviceTaxProfiles_list` | GET | `/companies/{id}/service-tax-profiles` | 0.2.0 | List service tax profiles effective on the informed date |
 | `serviceTaxProfiles_update` | PATCH | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Update a service tax profile of the company catalog |
 | **Certificates** | | | | |
+| `certificates_listOffice` | GET | `/certificates` | 0.5.0 | List the office (proxy) certificates |
 | `certificates_list` | GET | `/companies/{companyId}/certificates` | 0.2.0 | List certificates for a company |
+| `certificates_removeOffice` | DELETE | `/certificates/{id}` | 0.5.0 | Remove an office certificate |
+| `certificates_replaceOffice` | POST | `/certificates/{id}/replace` | 0.5.0 | Replace an office certificate |
 | `certificates_revoke` | DELETE | `/companies/{companyId}/certificates/{certId}` | 0.2.0 | Revoke and delete a certificate |
+| `certificates_uploadOffice` | POST | `/certificates` | 0.5.0 | Upload an office (proxy) certificate |
 | `certificates_upload` | POST | `/companies/{companyId}/certificates` | 0.2.0 | Upload a PKCS#12 certificate for NFS-e |
+| **Settings** | | | | |
+| `settings_get` | GET | `/settings` | 0.5.0 | Get the workspace settings of the office mode |
+| `settings_update` | PATCH | `/settings` | 0.5.0 | Update the workspace settings of the office mode |
 | **Customers** | | | | |
 | `cnpj_lookup` | GET | `/cnpj/{cnpj}` | 0.3.0 | Look up the registration data of a CNPJ |
 | `customers_delete` | DELETE | `/customers/{taxId}` | 0.3.0 | Forget a saved customer (issued invoices are not changed) |

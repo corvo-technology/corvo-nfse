@@ -19,7 +19,8 @@ export type CertificateHolder = {
 
 export interface CertificateProps {
   id: string;
-  companyId: string;
+  /** Null for a proxy certificate, which belongs to the tenant and serves many companies. */
+  companyId: string | null;
   tenantId: string;
   environment: ExecutionEnvironment;
   purpose: CertificatePurpose;
@@ -42,7 +43,9 @@ export interface CertificateProps {
 
 export interface CertificateMetadata {
   id: string;
-  companyId: string;
+  companyId: string | null;
+  purpose: CertificatePurpose;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
@@ -109,6 +112,36 @@ export class Certificate {
     });
   }
 
+  /** An office certificate: tenant-wide, with no company of its own. */
+  static createProxy(
+    parsedP12: ParsedP12,
+    encryptedBlob: Buffer,
+    encryptedDek: Buffer,
+    dekIv: Buffer,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Certificate {
+    return new Certificate({
+      id: randomUUID(),
+      companyId: null,
+      tenantId,
+      environment,
+      purpose: 'proxy',
+      holder: parsedP12.holder,
+      serialNumber: parsedP12.serialNumber,
+      issuer: parsedP12.issuer,
+      subject: parsedP12.subject,
+      fingerprint: parsedP12.fingerprint,
+      validFrom: parsedP12.validFrom,
+      validUntil: parsedP12.validUntil,
+      status: 'active',
+      encryptedBlob,
+      encryptedDek,
+      dekIv,
+      createdAt: new Date(),
+    });
+  }
+
   static reconstitute(props: CertificateProps): Certificate {
     return new Certificate(props);
   }
@@ -117,7 +150,7 @@ export class Certificate {
     return this.props.id;
   }
 
-  get companyId(): string {
+  get companyId(): string | null {
     return this.props.companyId;
   }
 
@@ -217,6 +250,8 @@ export class Certificate {
     return {
       id: this.props.id,
       companyId: this.props.companyId,
+      purpose: this.props.purpose,
+      holder: this.props.holder,
       serialNumber: this.props.serialNumber,
       issuer: this.props.issuer,
       subject: this.props.subject,

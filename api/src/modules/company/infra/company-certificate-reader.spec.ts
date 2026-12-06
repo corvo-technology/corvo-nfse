@@ -52,4 +52,56 @@ describe('CompanyCertificateReader', () => {
       reader.hasActiveCertificate('a', 'live', 'tenant-1'),
     ).resolves.toBe(true);
   });
+
+  it('summarizes the certificate of each company: source and holder name, never the tax id', async () => {
+    const certRepo = {
+      findActivePointedByCompanyIds: jest.fn().mockResolvedValue([
+        {
+          companyId: 'a',
+          certificate: {
+            id: 'c1',
+            purpose: 'proxy',
+            holder: { name: 'Joao Silva', taxId: '12345678909', kind: 'cpf' },
+            subject: 'CN=JOAO SILVA:12345678909',
+            validUntil: future,
+          },
+        },
+        {
+          companyId: 'b',
+          certificate: {
+            id: 'c2',
+            purpose: 'company',
+            holder: { name: 'Empresa Ltda', taxId: null, kind: 'unknown' },
+            validUntil: future,
+          },
+        },
+        {
+          companyId: 'd',
+          certificate: {
+            id: 'c3',
+            purpose: 'company',
+            holder: { name: 'x' },
+            validUntil: past,
+          },
+        },
+      ]),
+    };
+    const reader = new CompanyCertificateReader(certRepo as never);
+    const result = await reader.activeCertificateSummaries(
+      ['a', 'b', 'c', 'd'],
+      'live',
+      'tenant-1',
+    );
+    expect(certRepo.findActivePointedByCompanyIds).toHaveBeenCalledTimes(1);
+    expect(result.get('a')).toEqual({
+      id: 'c1',
+      source: 'proxy',
+      holderName: 'Joao Silva',
+      validUntil: future,
+    });
+    expect(result.get('b')?.source).toBe('own');
+    expect(result.has('c')).toBe(false);
+    expect(result.has('d')).toBe(false);
+    expect(JSON.stringify([...result])).not.toContain('12345678909');
+  });
 });

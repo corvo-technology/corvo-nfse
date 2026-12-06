@@ -237,3 +237,68 @@ describe('ScheduleEmailNotifier: certificate failures point to the certificate',
     expect(sent.reason).toMatch(/certificado digital venceu/);
   });
 });
+
+describe('ScheduleEmailNotifier: power of attorney and office certificate causes', () => {
+  it('a company without the power of attorney is not told to send a new certificate', async () => {
+    const { notifier, email } = build();
+    await notifier.retryNotice(TENANT, [
+      item(
+        schedule({ companyId: 'c1' }),
+        'ERROR_NFSE_PROXY_NOT_AUTHORIZED',
+        'E0000 x',
+      ),
+    ]);
+    const [sent] = email.enqueueScheduleRetry.mock.calls[0] as [
+      {
+        reason: string;
+        certificateCompanyId?: string;
+        certificateLabel?: string;
+      },
+    ];
+    expect(sent.reason).toMatch(/procuração/);
+    expect(sent.reason).toMatch(/Portal da Receita/);
+    expect(sent.reason).not.toMatch(/Envie um novo certificado/);
+    expect(sent.certificateCompanyId).toBe('c1');
+    expect(sent.certificateLabel).toBe('Ver a procuração da empresa');
+  });
+
+  it('the pause notice for a missing power of attorney has its own wording and button', async () => {
+    const { notifier, email } = build();
+    await notifier.paused(
+      item(schedule({ companyId: 'c1' }), 'NFSE_PROXY_NOT_AUTHORIZED', 'x'),
+    );
+    const [sent] = email.enqueueSchedulePaused.mock.calls[0] as [
+      { reason: string; certificateLabel?: string },
+    ];
+    expect(sent.reason).toMatch(/procuração/);
+    expect(sent.certificateLabel).toBe('Ver a procuração da empresa');
+  });
+
+  it('NF-e with an office certificate asks for the own certificate of the company', async () => {
+    const { notifier, email } = build();
+    await notifier.retryNotice(TENANT, [
+      item(schedule(), 'PROXY_CERTIFICATE_NOT_ALLOWED', 'x'),
+    ]);
+    const [sent] = email.enqueueScheduleRetry.mock.calls[0] as [
+      { reason: string; certificateLabel?: string },
+    ];
+    expect(sent.reason).toMatch(
+      /NF-e e NFC-e precisam do certificado digital próprio/,
+    );
+    expect(sent.reason).not.toMatch(/não é válido para esta empresa/);
+    expect(sent.certificateLabel).toBeUndefined();
+  });
+
+  it('keeps procuration and certificate causes in separate e-mails', async () => {
+    const { notifier, email } = build(['a@example.com']);
+    await notifier.retryNotice(TENANT, [
+      item(schedule({ companyId: 'c1' }), 'ERROR_CERTIFICATE_EXPIRED', 'x'),
+      item(
+        schedule({ companyId: 'c2' }),
+        'ERROR_NFSE_PROXY_NOT_AUTHORIZED',
+        'x',
+      ),
+    ]);
+    expect(email.enqueueScheduleRetry).toHaveBeenCalledTimes(2);
+  });
+});

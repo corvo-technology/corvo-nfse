@@ -61,6 +61,37 @@ describe('NfeEmissionPreconditions', () => {
       ).toBeNull();
   });
 
+  it.each([55, 65] as const)(
+    'refuses model %s before anything else when the certificate is a procuração one',
+    (model) => {
+      expect(
+        build({ production: true }).check({
+          environment: 'live',
+          company: company(),
+          settings,
+          model,
+          certificatePurpose: 'proxy',
+        }),
+      ).toMatchObject({
+        code: 'PROXY_CERTIFICATE_NOT_ALLOWED',
+        category: 'CONFIGURATION',
+        retryable: false,
+      });
+    },
+  );
+
+  it('an own certificate is not affected by the proxy rule', () => {
+    expect(
+      build().check({
+        environment: 'test',
+        company: company(),
+        settings,
+        model: 55,
+        certificatePurpose: 'company',
+      }),
+    ).toBeNull();
+  });
+
   it('blocks a live company while production is disabled', () => {
     expect(
       build().check({

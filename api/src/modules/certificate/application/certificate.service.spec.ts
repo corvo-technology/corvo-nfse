@@ -24,10 +24,19 @@ function createMockRepo() {
     findByIdAndCompanyId: jest.fn(),
     findActiveByCompanyId: jest.fn(),
     findActivePointedByCompanyIds: jest.fn(),
+    listForTenant: jest.fn(),
+    lockForUpdate: jest.fn(),
+    countCompaniesUsing: jest.fn(),
+    listCompaniesUsing: jest.fn(),
+    repointCompanies: jest.fn(),
+    countCompaniesOnProxyCertificates: jest.fn(),
+    findByFingerprint: jest.fn(),
     save: jest.fn(),
     existsActiveForCompany: jest.fn(),
     expireExpiredCertificates: jest.fn(),
     findExpiringSoon: jest.fn(),
+    expireAndListAffected: jest.fn(),
+    findAffectedByCompany: jest.fn(),
   } as jest.Mocked<ICertificateRepository>;
 }
 
@@ -39,8 +48,9 @@ function createMockCompanyRepo() {
     findByTenantId: jest.fn(),
     saveWithLimit: jest.fn(),
     save: jest.fn(),
-    pointToCertificate: jest.fn(),
+    pointToCertificate: jest.fn().mockResolvedValue(true),
     clearCertificate: jest.fn(),
+    recordProxyStatus: jest.fn(),
     existsWithTaxId: jest.fn(),
     countActiveByTenantId: jest.fn(),
     batchRecomputeStatus: jest.fn(),
@@ -72,6 +82,7 @@ describe('CertificateService', () => {
   let mockParser: jest.Mocked<CertificateParserService>;
   let fakeAudit: FakeAccountAudit;
   let eventBus: { publishBestEffort: jest.Mock };
+  let policy: { assertCanEnter: jest.Mock; assertTenantEnabled: jest.Mock };
 
   const tenantId = '00000000-0000-4000-8000-000000000001';
   const companyId = 'company-456';
@@ -101,6 +112,10 @@ describe('CertificateService', () => {
     mockParser = createMockParser();
     fakeAudit = new FakeAccountAudit();
     eventBus = { publishBestEffort: jest.fn() };
+    policy = {
+      assertCanEnter: jest.fn(),
+      assertTenantEnabled: jest.fn().mockResolvedValue(undefined),
+    };
     service = new CertificateService(
       mockRepo,
       mockCompanyRepo,
@@ -110,6 +125,7 @@ describe('CertificateService', () => {
       fakeAudit,
       eventBus as never,
       new ImmediateUnitOfWork(),
+      policy as never,
     );
   });
 
@@ -196,6 +212,7 @@ describe('CertificateService', () => {
             }
           },
         },
+        policy as never,
       );
 
       await transactional.upload(
@@ -547,6 +564,7 @@ describe('CertificateService', () => {
           failing,
           eventBus as never,
           new ImmediateUnitOfWork(),
+          policy as never,
         );
         await expect(
           failingService.upload(
@@ -795,6 +813,8 @@ describe('CertificateService', () => {
         companyId,
         validUntil: new Date(Date.now() - 86400000),
         status: 'active' as const,
+        purpose: 'company' as const,
+        holder: { name: 'Acme Ltda', taxId: null, kind: 'cnpj' as const },
         markExpired: jest.fn(),
       });
 
@@ -806,6 +826,10 @@ describe('CertificateService', () => {
           tradeName: 'Acme',
         } as any);
         mockRepo.findById.mockResolvedValue(expired() as any);
+        mockRepo.listCompaniesUsing.mockResolvedValue([
+          { id: companyId, name: 'Acme' },
+          { id: 'c2', name: 'Beta' },
+        ]);
 
         await expect(
           service.getActive(companyId, tenantId, 'live'),
@@ -818,8 +842,13 @@ describe('CertificateService', () => {
             notice: expect.objectContaining({
               kind: 'certificate-expiring',
               stage: 0,
-              companyId,
-              companyName: 'Acme',
+              certificateId: 'cert-1',
+              purpose: 'company',
+              holderName: 'Acme Ltda',
+              companies: [
+                { id: companyId, name: 'Acme' },
+                { id: 'c2', name: 'Beta' },
+              ],
             }),
           }),
         );

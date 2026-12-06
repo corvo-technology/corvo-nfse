@@ -50,6 +50,17 @@ import {
 } from './reconciliation-job';
 import { failureMessage } from '@/infra/external/nfse/connection-failure';
 import {
+  sefinRefusalFacts,
+  type SefinRefusalFacts,
+} from '@/infra/external/nfse/sefin-refusal';
+import { isProxyAuthorizationRefusal } from '@/modules/certificate/domain/proxy-assumptions';
+import { ICompanyRepository } from '@/modules/company/domain/company.repository';
+import {
+  PROXY_NOT_AUTHORIZED_CODE,
+  PROXY_NOT_AUTHORIZED_HINT,
+  isKnownRejectionCode,
+} from '../domain/rejection-reason-text';
+import {
   DpsNumberingService,
   NumberingCheckUnavailableError,
   NumberingNeedsConfirmationError,
@@ -190,6 +201,11 @@ export class NfseWorkflowService {
   /** DPS numbers the government confirmed as used while this invoice was emitted, and the note for its timeline. */
   private readonly burned = new WeakMap<Invoice, number[]>();
   private readonly renumberNotes = new WeakMap<Invoice, string>();
+  /** The certificate that signed the last attempt of each invoice, to tell a procuração problem from the rest. */
+  private readonly signing = new WeakMap<
+    Invoice,
+    NonNullable<IIssuePayload['signedWith']>
+  >();
   constructor(
     @Inject(INVOICE_REPOSITORY) private readonly invoices: IInvoiceRepository,
     @Inject(DPS_SEQUENCE_REPOSITORY)
@@ -210,6 +226,7 @@ export class NfseWorkflowService {
     // Optional so the workflow keeps today's DPS where they are not provided.
     @Optional() private readonly breaker?: FiscalPortalBreaker,
     @Optional() private readonly numbering?: DpsNumberingService,
+    @Optional() private readonly companyRepo?: ICompanyRepository,
   ) {}
 
   async process(data: FiscalJobData): Promise<void> {
@@ -295,6 +312,8 @@ export class NfseWorkflowService {
       );
       return;
     }
+    // Only a note never sent can be rejected on the spot; one that may be at the portal keeps reconciling.
+    const wasQueued = invoice.status === 'queued';
     // A DPS never sent to the portal cannot be ours: a duplicate answer to it is proof it is used.
     const neverSent = renumbers > 0 || invoice.status === 'queued';
     // While the portal is paused the job waits (PortalUnavailableError) without spending attempts.
@@ -362,6 +381,16 @@ export class NfseWorkflowService {
     try {
       result = await this.providers.resolve(invoice.environment).issue(payload);
     } catch (error: unknown) {
+      // A confirmed missing procuração is a definitive answer: never the retry and reconciliation path.
+      if (
+        await this.refusedForMissingProxy(
+          invoice,
+          payload,
+          sefinRefusalFacts(error),
+          wasQueued,
+        )
+      )
+        return;
       if (isPortalLookupRejected(error))
         return this.stopOnRejectedLookup(invoice, error, 'reconciliation');
       if (isPortalOutage(error))
@@ -433,9 +462,20 @@ export class NfseWorkflowService {
         );
       else await this.schedule(invoice, attempts + 1, uncertainSince);
     } else if (
+      // Known codes first: a repeated DPS number is never read as a missing procuração.
       neverSent &&
       result.errorCode === 'DPS_NUMBER_ALREADY_USED' &&
       (await this.renumberAndRetry(invoice, data, renumbers))
+    ) {
+      return;
+    } else if (
+      result.refusal &&
+      (await this.refusedForMissingProxy(
+        invoice,
+        payload,
+        result.refusal,
+        wasQueued,
+      ))
     ) {
       return;
     } else {
@@ -652,7 +692,82 @@ export class NfseWorkflowService {
       if (foreign && renumber && (await renumber())) return;
       return this.refusePortalNote(invoice, check);
     }
+    await this.noteProxyStatus(invoice, 'ok');
     return this.markAuthorized(invoice, result);
+  }
+
+  /**
+   * The Sefin refused a procurador's certificate for lack of procuração (confirmed by its own answer,
+   * never by a WAF or gateway block). The company is marked with the problem; a note never sent is
+   * rejected with the fix and its credit comes back. Returns true when the note was rejected.
+   */
+  private async refusedForMissingProxy(
+    invoice: Invoice,
+    payload: IIssuePayload,
+    facts: SefinRefusalFacts,
+    wasQueued: boolean,
+  ): Promise<boolean> {
+    const signed = payload.signedWith;
+    if (
+      !signed ||
+      facts.errors.some((e) => isKnownRejectionCode(e.codigo)) ||
+      !isProxyAuthorizationRefusal({
+        certificateSource: signed.source,
+        httpStatus: facts.httpStatus,
+        sefinResponse: facts.sefinResponse,
+        errors: facts.errors,
+      })
+    )
+      return false;
+    const company = await this.companies.findById(
+      invoice.companyId,
+      invoice.tenantId,
+      invoice.environment,
+    );
+    const message = `O certificado de ${signed.holderName} não tem procuração de ${company.legalName} para NFS-e. ${PROXY_NOT_AUTHORIZED_HINT}`;
+    await this.noteProxyStatus(invoice, 'problem', message);
+    if (!wasQueued) return false;
+    this.logReconciliation('log', invoice, 'rejected', {
+      reason: PROXY_NOT_AUTHORIZED_CODE,
+    });
+    recordAuthorizationFailure(PROXY_NOT_AUTHORIZED_CODE);
+    invoice.setRejected(PROXY_NOT_AUTHORIZED_CODE, message);
+    await this.lifecycle.transition(
+      invoice,
+      invoice.transitionTo('rejected', message),
+    );
+    await this.webhooks.publish(invoice, 'nfse.invoice.rejected', {
+      errorCode: PROXY_NOT_AUTHORIZED_CODE,
+      errorMessage: message,
+    });
+    return true;
+  }
+
+  /** Records the procuração verdict on the company; only a note signed by a procurador says anything. */
+  private async noteProxyStatus(
+    invoice: Invoice,
+    status: 'ok' | 'problem',
+    error?: string,
+  ): Promise<void> {
+    const signed = this.signing.get(invoice);
+    if (signed?.source !== 'proxy') return;
+    try {
+      // Only for the certificate that signed this attempt: a note in flight with a replaced
+      // certificate must not mark the company that already moved to the new one.
+      await this.companyRepo?.recordProxyStatus(
+        invoice.companyId,
+        invoice.tenantId,
+        invoice.environment,
+        signed.certificateId,
+        status,
+        error,
+      );
+    } catch (cause: unknown) {
+      this.logger.warn(
+        { err: cause, invoiceId: invoice.id },
+        'Could not record the procuração status of the company',
+      );
+    }
   }
 
   /** What our invoice says, compared with the NFS-e the portal returned for its DPS. */
@@ -1229,6 +1344,20 @@ export class NfseWorkflowService {
           invoice.environment,
           use,
         );
+    const signedWith =
+      'certificateId' in credentials
+        ? {
+            certificateId: credentials.certificateId,
+            source: credentials.source,
+            holderName: credentials.holder.name,
+          }
+        : undefined;
+    if (signedWith) {
+      this.signing.set(invoice, signedWith);
+      // The last attempt that reaches the government names the certificate; a retry with the same one writes nothing.
+      if (invoice.recordSigningCertificate(signedWith.certificateId))
+        await this.invoices.saveSigningTrace(invoice);
+    }
     if (!invoice.dpsNumber) {
       await this.skipUsedNumbers(invoice);
       const sequence = await this.sequences.reserveNext(
@@ -1282,6 +1411,7 @@ export class NfseWorkflowService {
       pfxBuffer: credentials.pfxBuffer,
       p12Password: credentials.password,
       environment: invoice.environment,
+      signedWith,
       emitente: {
         cnpj: company.taxId,
         legalName: company.legalName,

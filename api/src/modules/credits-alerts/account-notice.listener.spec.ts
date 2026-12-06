@@ -3,11 +3,18 @@ import {
   runAsPlatformAdminOnTenant,
   getDatabaseScope,
 } from '@/infra/persistence/typeorm/tenant-context.storage';
-import { accountNotice } from '@/shared/events/account-notice.events';
+import {
+  accountNotice,
+  type AccountNotice,
+} from '@/shared/events/account-notice.events';
 
 function build(
   opts: {
     first?: boolean;
+    /** Keys already taken, whatever `first` says. */
+    taken?: string[];
+    enqueueFails?: boolean;
+    pointed?: unknown;
     admins?: string[];
     all?: string[];
     rejectionHelp?: boolean;
@@ -18,10 +25,21 @@ function build(
     adminEmailsFor: jest.fn().mockResolvedValue(opts.admins ?? ['a@x.com']),
     ownerEmailsFor: jest.fn().mockResolvedValue(['owner@x.com']),
   };
-  const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
+  const email = {
+    enqueueNotice: opts.enqueueFails
+      ? jest.fn().mockRejectedValue(new Error('queue down'))
+      : jest.fn().mockResolvedValue(undefined),
+  };
   const config = { get: jest.fn().mockReturnValue('https://corvo.tech/app') };
   const locks = {
-    acquire: jest.fn().mockResolvedValue(opts.first === false ? null : {}),
+    acquire: jest.fn().mockImplementation(async (key: string) => {
+      if (opts.first === false) return null;
+      return opts.taken?.includes(key) ? null : { key };
+    }),
+    release: jest.fn().mockResolvedValue(true),
+  };
+  const certificates = {
+    findAffectedByCompany: jest.fn().mockResolvedValue(opts.pointed ?? null),
   };
   const listener = new AccountNoticeListener(
     recipients as never,
@@ -29,8 +47,9 @@ function build(
     config as never,
     locks as never,
     { isOn: jest.fn().mockReturnValue(opts.rejectionHelp ?? true) } as never,
+    { get: jest.fn().mockReturnValue(certificates) } as never,
   );
-  return { listener, recipients, email };
+  return { listener, recipients, email, locks, certificates };
 }
 
 describe('AccountNoticeListener', () => {
@@ -68,8 +87,10 @@ describe('AccountNoticeListener', () => {
   it('sends the "certificate expired" notice once, even when two places announce it', async () => {
     const notice = accountNotice('t1', {
       kind: 'certificate-expiring',
-      companyId: 'c1',
-      companyName: 'Acme',
+      certificateId: 'k1',
+      purpose: 'company',
+      holderName: null,
+      companies: [{ id: 'c1', name: 'Acme' }],
       stage: 0,
       validUntil: new Date('2026-12-01T12:00:00Z'),
     });
@@ -79,6 +100,130 @@ describe('AccountNoticeListener', () => {
     const repeated = build({ first: false });
     await repeated.listener.handle(notice);
     expect(repeated.email.enqueueNotice).not.toHaveBeenCalled();
+  });
+
+  const proxyNotice = (stage: 30 | 7 | 0 = 30, certificateId = 'k1') =>
+    accountNotice('t1', {
+      kind: 'certificate-expiring',
+      certificateId,
+      purpose: 'proxy',
+      holderName: 'Escritorio Exemplo',
+      companies: [
+        { id: 'c1', name: 'Alfa' },
+        { id: 'c2', name: 'Beta' },
+      ],
+      stage,
+      validUntil: new Date('2026-12-20T12:00:00Z'),
+    });
+
+  it('sends one e-mail per recipient for a certificate shared by many companies, listing their names', async () => {
+    const { listener, email, locks } = build();
+    await listener.handle(proxyNotice());
+    expect(email.enqueueNotice).toHaveBeenCalledTimes(2);
+    const html = (
+      email.enqueueNotice.mock.calls as unknown as Array<
+        [unknown, { html: string }]
+      >
+    )[0][1].html;
+    expect(html).toContain('Alfa');
+    expect(html).toContain('Beta');
+    expect(html).toContain('Escritorio Exemplo');
+    expect(html).toContain('/app/companies"');
+    expect(locks.acquire).toHaveBeenCalledWith(
+      'notice:cert:k1:30',
+      expect.anything(),
+    );
+  });
+
+  it('does not repeat the notice of the same certificate and stage, but a new certificate or stage goes out', async () => {
+    const repeated = build({ taken: ['notice:cert:k1:30'] });
+    await repeated.listener.handle(proxyNotice(30, 'k1'));
+    expect(repeated.email.enqueueNotice).not.toHaveBeenCalled();
+
+    const other = build({ taken: ['notice:cert:k1:30'] });
+    await other.listener.handle(proxyNotice(7, 'k1'));
+    await other.listener.handle(proxyNotice(30, 'k2'));
+    expect(other.email.enqueueNotice).toHaveBeenCalledTimes(4);
+  });
+
+  const ownNotice = () =>
+    accountNotice('t1', {
+      kind: 'certificate-expiring',
+      certificateId: 'k9',
+      purpose: 'company',
+      holderName: null,
+      companies: [{ id: 'c1', name: 'Acme' }],
+      stage: 30,
+      validUntil: new Date('2026-12-20T12:00:00Z'),
+    });
+
+  it('keeps the e-mail of a company with its own certificate as it was', async () => {
+    const { listener, email } = build();
+    await listener.handle(ownNotice());
+    const html = (
+      email.enqueueNotice.mock.calls as unknown as Array<
+        [unknown, { html: string }]
+      >
+    )[0][1].html;
+    expect(html).toContain('O certificado digital da empresa Acme vence em');
+    expect(html).toContain('/app/companies/c1');
+  });
+
+  it('does not send again right after the deploy what the old per-company key already sent', async () => {
+    const { listener, email, locks } = build({
+      taken: ['notice:cert:c1:30'],
+    });
+    await listener.handle(ownNotice());
+    expect(email.enqueueNotice).not.toHaveBeenCalled();
+    // the new key is recorded so the next day does not ask the old one again
+    expect(locks.acquire).toHaveBeenCalledWith(
+      'notice:cert:k9:30',
+      expect.anything(),
+    );
+  });
+
+  it('a new certificate of a company that was warned by the old key at another stage still warns', async () => {
+    const { listener, email } = build({ taken: ['notice:cert:c1:7'] });
+    await listener.handle(ownNotice());
+    expect(email.enqueueNotice).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the lock back when the e-mail could not be queued, so the next run warns again', async () => {
+    const { listener, locks } = build({ enqueueFails: true });
+    await expect(listener.handle(proxyNotice())).rejects.toThrow('queue down');
+    expect(locks.release).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'notice:cert:k1:30' }),
+    );
+  });
+
+  it('resolves the certificate of a notice that names only the company, through the pointer', async () => {
+    const { listener, email, locks, certificates } = build({
+      pointed: {
+        certificateId: 'k1',
+        purpose: 'proxy',
+        holderName: 'Escritorio Exemplo',
+        validUntil: new Date(),
+        companies: [
+          { id: 'c1', name: 'Alfa' },
+          { id: 'c2', name: 'Beta' },
+        ],
+      },
+    });
+    await listener.handle(
+      accountNotice('t1', {
+        kind: 'certificate-expiring',
+        companyId: 'c1',
+        companyName: 'Alfa',
+        stage: 0,
+        validUntil: new Date('2026-12-01T12:00:00Z'),
+      }),
+    );
+    expect(certificates.findAffectedByCompany).toHaveBeenCalledWith('t1', 'c1');
+    expect(locks.acquire).toHaveBeenCalledWith(
+      'notice:cert:k1:0',
+      expect.anything(),
+    );
+    expect(email.enqueueNotice).toHaveBeenCalledTimes(2);
   });
 
   it('warns about a rejected invoice once per hour', async () => {
@@ -238,18 +383,20 @@ describe('AccountNoticeListener', () => {
   });
 
   it('sends the new billing and certificate notices to the workspace recipients', async () => {
-    const kinds = [
+    const kinds: AccountNotice[] = [
       { kind: 'credits-exhausted' },
       { kind: 'payment-failed' },
       { kind: 'subscription-canceled' },
       {
         kind: 'certificate-expiring',
-        companyId: 'c1',
-        companyName: 'Acme',
+        certificateId: 'k1',
+        purpose: 'company',
+        holderName: null,
+        companies: [{ id: 'c1', name: 'Acme' }],
         stage: 7,
         validUntil: new Date('2026-12-01T12:00:00Z'),
       },
-    ] as const;
+    ];
     for (const notice of kinds) {
       const { listener, email } = build();
       await listener.handle(accountNotice('t1', notice));

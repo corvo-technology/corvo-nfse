@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Building2, Eye, Plus } from "lucide-react";
+import { AlertTriangle, Building2, Eye, ListPlus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,10 @@ import { Modal } from "@/components/ui/modal";
 import { CompanyForm } from "@/components/dashboard/company-form";
 import { useAuth } from "@/lib/auth";
 import { companies as companiesApi } from "@/lib/api";
+import { useOfficeCertificates } from "@/lib/use-office-certificates";
+import { useOfficeMode } from "@/lib/use-office-mode";
+import { OfficeCertificatesCard } from "@/components/office/office-certificates-card";
+import { BatchCompaniesDialog } from "@/components/office/batch-companies-dialog";
 import { useCursorPagination } from "@/lib/use-cursor-pagination";
 import type { Company, CompanyStatus } from "@/lib/types";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -46,10 +50,17 @@ export default function CompaniesPage() {
   const t = useTranslations("Companies");
   const { can } = useAuth();
   const tCommon = useTranslations("Common");
+  const to = useTranslations("Office.list");
   const locale = useLocale();
   const [showForm, setShowForm] = useState(false);
-  const { items: companies, setItems: setCompanies, loading, loadingMore: moreLoading, hasMore, error, loadMore } = useCursorPagination((cursor, signal) => companiesApi.list({ limit: 50, cursor }, signal), []);
+  const { proxyMode, settings } = useOfficeMode();
+  const [problemOnly, setProblemOnly] = useState(false);
+  const [showBatch, setShowBatch] = useState(false);
+  const filterProblem = proxyMode && problemOnly;
+  const { items: companies, setItems: setCompanies, loading, loadingMore: moreLoading, hasMore, error, loadMore, reload } = useCursorPagination((cursor, signal) => companiesApi.list({ limit: 50, cursor, ...(filterProblem ? { proxyStatus: "problem" as const } : {}) }, signal), [filterProblem]);
   const canManage = can("nfse.companies.manage");
+  const canViewCertificates = can("nfse.certificates.view");
+  const { certificates: office, reload: reloadOffice } = useOfficeCertificates(proxyMode && canViewCertificates);
   useOpenOnNewParam(canManage, () => setShowForm(true));
   const failed = error !== null;
   const moreFailed = false;
@@ -86,6 +97,7 @@ export default function CompaniesPage() {
       cell: (c) => (
         <div className="flex min-w-0 flex-col items-start gap-1">
           <Badge variant={STATUS_VARIANT[c.status]}>{t(`status.${c.status}`)}</Badge>
+          {proxyMode && c.proxyStatus && c.proxyStatus !== "unknown" && <Badge variant={c.proxyStatus === "ok" ? "gray" : "danger"}>{to(`proxyStatus.${c.proxyStatus}`)}</Badge>}
           {c.status === "pending_setup" && c.setupGaps && c.setupGaps.length > 0 && (
             <span className="text-[12px] font-normal text-text-4">{t("missing", { items: c.setupGaps.map((gap) => t(`gaps.${gap}`)).join(", ") })}</span>
           )}
@@ -122,12 +134,18 @@ export default function CompaniesPage() {
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          can("nfse.companies.manage") && <Button variant="accent" onClick={() => setShowForm(true)} aria-expanded={showForm} aria-controls="company-form">
-            <Plus size={15} aria-hidden />
-            {t("add")}
-          </Button>
+          can("nfse.companies.manage") && <>
+            {proxyMode && <Button onClick={() => setShowBatch(true)}><ListPlus size={15} aria-hidden />{to("batch")}</Button>}
+            <Button variant="accent" onClick={() => setShowForm(true)} aria-expanded={showForm} aria-controls="company-form">
+              <Plus size={15} aria-hidden />
+              {t("add")}
+            </Button>
+          </>
         }
       />
+
+      {proxyMode && canViewCertificates && <OfficeCertificatesCard certificates={office} canManage={can("nfse.certificates.manage")} onChanged={() => { reloadOffice(); reload(); }} />}
+      {proxyMode && <BatchCompaniesDialog open={showBatch} onClose={() => setShowBatch(false)} certificates={office} defaultSeries={settings?.effectiveDefaultDpsSeries ?? "2"} onDone={() => { reloadOffice(); reload(); }} />}
 
       <Modal open={showForm} onClose={() => setShowForm(false)} title={t("add")} wide>
         <CompanyForm
@@ -141,13 +159,19 @@ export default function CompaniesPage() {
         <div className="flex items-center gap-2 border-b border-border px-4 py-3.5 sm:px-5">
           <h2 className="text-[14px] font-medium text-text">{t("listTitle")}</h2>
           {companies && <span className="font-mono text-[12px] text-text-4">{companies.length}</span>}
+          {proxyMode && (
+            <label className="ml-auto flex cursor-pointer items-center gap-2 text-[12.5px] text-text-3">
+              <input type="checkbox" checked={problemOnly} onChange={(event) => setProblemOnly(event.target.checked)} />
+              {to("problemFilter")}
+            </label>
+          )}
         </div>
         {loading ? (
           <DataTableSkeleton label={tCommon("loading")} />
         ) : failed ? (
           <EmptyState tone="danger" icon={AlertTriangle} title={t("loadFailed")} />
         ) : companies && companies.length === 0 ? (
-          <EmptyState icon={Building2} title={t("empty")} />
+          <EmptyState icon={Building2} title={filterProblem ? to("noProblems") : t("empty")} />
         ) : (
           <DataTable columns={columns} rows={companies ?? []} rowKey={(c) => c.id} caption={t("title")} />
         )}

@@ -44,6 +44,12 @@ export const envSchema = z
      * false. NF-e and NFC-e in test are open to every workspace and need no flag.
      */
     NFE_PRODUCTION_ENABLED: booleanFromEnv.default(false),
+    /**
+     * Release switch of the office mode (a proxy holder's certificate issuing for many companies).
+     * While false no tenant can turn the mode on or attach a proxy certificate; tenants already in
+     * the mode keep issuing (the switch only blocks entering).
+     */
+    NFSE_PROXY_MODE_ENABLED: booleanFromEnv.default(false),
     /** Where `test` NF-e go: `sefaz` (homologation) or `fake` (in-process simulator, automated tests). */
     NFE_TEST_PROVIDER: z.enum(['sefaz', 'fake']).default('sefaz'),
     /** Most numbers one inutilization request may void. */

@@ -9,6 +9,7 @@ import { Company } from '@/modules/company/domain/company';
 import { CertificateEncryptor } from '../infra/aes-encryptor';
 import { CertificateResolver } from './certificate-resolver';
 import { OwnCertificateStrategy } from './own-certificate.strategy';
+import { ProxyCertificateStrategy } from './proxy-certificate.strategy';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const COMPANY_TAX_ID = '11222333000181';
@@ -21,6 +22,10 @@ function company(certificateId: string | null, environment = 'live'): Company {
     taxId: COMPANY_TAX_ID,
     certificateId,
     fiscalSchemaVersion: 'v2_02',
+    dpsSeries: '1',
+    proxyStatus: 'unknown' as const,
+    proxyCheckedAt: null,
+    proxyLastError: null,
     environment: environment as 'live',
     status: 'ready',
     createdAt: new Date(),
@@ -75,6 +80,7 @@ describe('CertificateResolver', () => {
       certificates as unknown as ICertificateRepository,
       encryptor as unknown as CertificateEncryptor,
       new OwnCertificateStrategy(),
+      new ProxyCertificateStrategy(),
     );
   });
 
@@ -204,11 +210,27 @@ describe('CertificateResolver', () => {
     expect(resolved.eventAuthor).toEqual({ cnpj: COMPANY_TAX_ID });
   });
 
-  it('refuses a proxy certificate until proxy support exists', async () => {
+  it('a proxy certificate goes to the proxy strategy: signs as its holder, queries the portal for the company', async () => {
+    companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
+    certificates.findById.mockResolvedValue(
+      certificate({
+        purpose: 'proxy',
+        holder: { taxId: '99888777000155', kind: 'cnpj', name: 'ESCRITORIO' },
+      }),
+    );
+    const resolved = await resolve();
+    expect(resolved.source).toBe('proxy');
+    expect(resolved.eventAuthor).toEqual({ cnpj: '99888777000155' });
+    expect(resolved.portalQueryCnpj).toBe(COMPANY_TAX_ID);
+  });
+
+  it('a proxy certificate is refused for NF-e before any credential is built', async () => {
     companies.findByIdAndTenantId.mockResolvedValue(company('cert-1'));
     certificates.findById.mockResolvedValue(certificate({ purpose: 'proxy' }));
-    await expect(resolve()).rejects.toThrow(
-      'Proxy certificates are not supported yet',
-    );
+    await expect(
+      resolver.forCompany('company-1', TENANT, 'live', 'nfe'),
+    ).rejects.toMatchObject({
+      response: { code: 'PROXY_CERTIFICATE_NOT_ALLOWED' },
+    });
   });
 });

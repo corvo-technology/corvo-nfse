@@ -115,6 +115,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'E0840',
       errorMessage: 'Prazo expirado',
+      refusal: expect.anything(),
     });
   });
 
@@ -151,6 +152,7 @@ describe('OpenNfseProvider.cancel', () => {
         status: 'rejected',
         errorCode: 'E0840',
         errorMessage: 'Prazo expirado',
+        refusal: expect.anything(),
       });
     });
 
@@ -192,6 +194,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'INVALID_FISCAL_INPUT',
       errorMessage: 'xMotivo is required',
+      refusal: { sefinResponse: false, errors: [] },
     });
   });
 

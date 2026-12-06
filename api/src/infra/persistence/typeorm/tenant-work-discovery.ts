@@ -97,15 +97,10 @@ export class TenantWorkDiscovery {
           .createQueryBuilder('work')
           .where("work.status = 'emitting'");
       } else if (kind === 'certificate-expiry') {
-        owner = 'company.tenant_id';
+        // The certificate carries its own tenant: an office certificate has no company.
         query = this.database
           .getRepository(CertificateOrmEntity)
           .createQueryBuilder('work')
-          .innerJoin(
-            CompanyOrmEntity,
-            'company',
-            'company.id = work.company_id',
-          )
           .where(
             "work.status = 'active' AND work.deleted_at IS NULL AND work.valid_until <= :now",
             { now },
@@ -165,7 +160,7 @@ export class TenantWorkDiscovery {
           .innerJoin(
             CompanyOrmEntity,
             'company',
-            'company.id = work.company_id',
+            'company.certificate_id = work.id',
           )
           .where(
             "work.status = 'active' AND work.deleted_at IS NULL AND work.valid_until > :now AND company.deleted_at IS NULL",

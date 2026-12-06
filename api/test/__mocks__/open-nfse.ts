@@ -22,6 +22,9 @@ export class ReceitaRejectionError extends Error {
   get codigo(): string {
     return this.code ?? '';
   }
+  get mensagens(): Array<{ codigo: string; descricao: string }> {
+    return [{ codigo: this.codigo, descricao: this.message }];
+  }
 }
 
 export function createInMemoryDpsCounter() {
@@ -128,3 +131,4 @@ export const NetworkError = sdk.NetworkError;
 export const ServerError = sdk.ServerError;
 export const TimeoutError = sdk.TimeoutError;
 export const TooManyRequestsError = sdk.TooManyRequestsError;
+export const ForbiddenError = sdk.ForbiddenError;
