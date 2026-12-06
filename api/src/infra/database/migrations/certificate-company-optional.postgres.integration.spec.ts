@@ -97,7 +97,7 @@ describePostgres('certificate without a company and tenant RLS', () => {
     ).rejects.toMatchObject({ driverError: { code: '42501' } });
     await expect(
       runWithTenant(tenantA, async () => {
-        const updated = await db.runtime.query(
+        const updated = await db.runtime.query<[unknown, number]>(
           `UPDATE ${db.table('nfse_certificates')} SET status = 'revoked' WHERE id = $1`,
           [proxyB],
         );

@@ -76,9 +76,10 @@ export async function createRestrictedRuntimeDatabase(
     ssl: false,
     logging: false,
   });
+  const extra = options.extra as Record<string, unknown> | undefined;
   const runtime = new DataSource({
     ...options,
-    extra: { ...options.extra, max: 1 },
+    extra: { ...extra, max: 1 },
   });
   await runtime.initialize();
   installRlsConnectionScope(runtime);
