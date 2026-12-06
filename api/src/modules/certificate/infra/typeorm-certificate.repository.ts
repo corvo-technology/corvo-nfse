@@ -11,7 +11,8 @@ import { ProxyCertificateAlreadyExistsError } from '../domain/errors';
 import {
   ICertificateRepository,
   type CertificateWithUsage,
-  type ExpiringCertificate,
+  type AffectedCertificate,
+  type ExpiringCertificateGroup,
 } from '../domain/certificate.repository';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { CertificateMapper } from './certificate.mapper';
@@ -405,45 +406,130 @@ export class TypeOrmCertificateRepository implements ICertificateRepository {
     });
   }
   async expireExpiredCertificates(tenantId: string): Promise<string[]> {
+    const affected = await this.expireAndListAffected(tenantId);
+    return affected.flatMap((cert) => cert.allCompanyIds);
+  }
+
+  async expireAndListAffected(
+    tenantId: string,
+  ): Promise<AffectedCertificate[]> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const cert = this.repo.metadata.tablePath;
       const company =
         this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
-      // Expire the certificates of the tenant, then name the live companies pointing to them.
-      const rows = await this.repo.query<Array<{ company_id: string }>>(
+      // Expire the certificates of the tenant, then name the companies pointing to them.
+      const rows = await this.repo.query<AffectedRow[]>(
         `WITH expired AS (
            UPDATE ${cert} k SET status = 'expired'
             WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until <= now() AND k.tenant_id = $1
-            RETURNING k.id)
-         SELECT c.id AS company_id FROM ${company} c JOIN expired e ON e.id = c.certificate_id
-          WHERE c.tenant_id = $1 AND c.deleted_at IS NULL`,
+            RETURNING k.id, k.purpose, k.holder_name, k.valid_until)
+         SELECT e.id AS certificate_id, e.purpose, e.holder_name, e.valid_until, c.id AS company_id,
+                COALESCE(c.trade_name, c.legal_name) AS company_name, c.environment
+           FROM ${company} c JOIN expired e ON e.id = c.certificate_id
+          WHERE c.tenant_id = $1 AND c.deleted_at IS NULL
+          ORDER BY e.id, company_name`,
         [tenantId],
       );
-      return rows.map((row) => row.company_id);
+      const groups = groupRows(rows);
+      return groups.map((group) => ({
+        ...group.certificate,
+        companies: group.rows
+          .filter((row) => row.environment === 'live')
+          .map((row) => ({ id: row.company_id, name: row.company_name })),
+        allCompanyIds: group.rows.map((row) => row.company_id),
+      }));
     });
   }
 
   async findExpiringSoon(
     tenantId: string,
     days: number,
-  ): Promise<ExpiringCertificate[]> {
+  ): Promise<ExpiringCertificateGroup[]> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const cert = this.repo.metadata.tablePath;
       const company =
         this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
-      const rows = await this.repo.query<
-        Array<{ company_id: string; company_name: string; valid_until: Date }>
-      >(
-        `SELECT c.id AS company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, k.valid_until FROM ${cert} k JOIN ${company} c ON c.certificate_id = k.id WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until > now() AND k.valid_until <= now() + make_interval(days => $2) AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = 'live'`,
+      const rows = await this.repo.query<AffectedRow[]>(
+        `SELECT k.id AS certificate_id, k.purpose, k.holder_name, k.valid_until, c.id AS company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, c.environment FROM ${cert} k JOIN ${company} c ON c.certificate_id = k.id WHERE k.status = 'active' AND k.deleted_at IS NULL AND k.valid_until > now() AND k.valid_until <= now() + make_interval(days => $2) AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = 'live' ORDER BY k.id, company_name`,
         [tenantId, days],
       );
-      return rows.map((row) => ({
-        companyId: row.company_id,
-        companyName: row.company_name,
-        validUntil: new Date(row.valid_until),
+      return groupRows(rows).map((group) => ({
+        ...group.certificate,
+        companies: group.rows.map((row) => ({
+          id: row.company_id,
+          name: row.company_name,
+        })),
       }));
     });
   }
+
+  async findAffectedByCompany(
+    tenantId: string,
+    companyId: string,
+  ): Promise<ExpiringCertificateGroup | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const cert = this.repo.metadata.tablePath;
+      const company =
+        this.repo.manager.getRepository(CompanyOrmEntity).metadata.tablePath;
+      const rows = await this.repo.query<AffectedRow[]>(
+        `SELECT k.id AS certificate_id, k.purpose, k.holder_name, k.valid_until, c.id AS company_id, COALESCE(c.trade_name, c.legal_name) AS company_name, c.environment
+           FROM ${company} p JOIN ${cert} k ON k.id = p.certificate_id
+           JOIN ${company} c ON c.certificate_id = k.id
+          WHERE p.id = $2 AND p.tenant_id = $1 AND p.deleted_at IS NULL
+            AND c.tenant_id = $1 AND c.deleted_at IS NULL AND c.environment = 'live'
+          ORDER BY company_name`,
+        [tenantId, companyId],
+      );
+      const [group] = groupRows(rows);
+      if (!group) return null;
+      return {
+        ...group.certificate,
+        companies: group.rows.map((row) => ({
+          id: row.company_id,
+          name: row.company_name,
+        })),
+      };
+    });
+  }
+}
+
+type AffectedRow = {
+  certificate_id: string;
+  purpose: CertificatePurpose;
+  holder_name: string | null;
+  valid_until: Date;
+  company_id: string;
+  company_name: string;
+  environment: string;
+};
+
+/** One entry per certificate, keeping the order of the rows. */
+function groupRows(rows: AffectedRow[]): Array<{
+  certificate: Omit<ExpiringCertificateGroup, 'companies'>;
+  rows: AffectedRow[];
+}> {
+  const groups = new Map<
+    string,
+    {
+      certificate: Omit<ExpiringCertificateGroup, 'companies'>;
+      rows: AffectedRow[];
+    }
+  >();
+  for (const row of rows) {
+    const group = groups.get(row.certificate_id) ?? {
+      certificate: {
+        certificateId: row.certificate_id,
+        purpose: row.purpose,
+        holderName: row.holder_name,
+        validUntil: new Date(row.valid_until),
+      },
+      rows: [],
+    };
+    group.rows.push(row);
+    groups.set(row.certificate_id, group);
+  }
+  return [...groups.values()];
 }
