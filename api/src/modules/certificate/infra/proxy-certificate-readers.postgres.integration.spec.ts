@@ -168,17 +168,61 @@ describePostgres('readers of a company on an office certificate', () => {
     expect(status).toBe('expired');
   });
 
-  it('findExpiringSoon lists a company on a proxy certificate', async () => {
+  it('findExpiringSoon gives one item per certificate, with the live companies that point to it', async () => {
     await certificate(proxy, null, '10 days');
     await point(company, proxy);
+    await point(ownCompany, proxy);
     const rows = await runWithTenant(tenant, () =>
       certificates().findExpiringSoon(tenant, 30),
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      companyId: company,
-      companyName: 'Por procuracao',
-    });
+    expect(rows[0]).toMatchObject({ certificateId: proxy, purpose: 'proxy' });
+    expect(rows[0].companies.map((c) => c.id).sort()).toEqual(
+      [company, ownCompany].sort(),
+    );
+    expect(rows[0].companies.map((c) => c.name).sort()).toEqual([
+      'Com certificado proprio',
+      'Por procuracao',
+    ]);
+  });
+
+  it('findExpiringSoon leaves out a certificate no company points to', async () => {
+    await certificate(proxy, null, '10 days');
+    expect(
+      await runWithTenant(tenant, () =>
+        certificates().findExpiringSoon(tenant, 30),
+      ),
+    ).toEqual([]);
+  });
+
+  it('expireAndListAffected groups the companies by expired certificate', async () => {
+    await certificate(proxy, null, '-1 day');
+    await point(company, proxy);
+    await point(ownCompany, proxy);
+    const rows = await runWithTenant(tenant, () =>
+      certificates().expireAndListAffected(tenant),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].certificateId).toBe(proxy);
+    expect(rows[0].companies).toHaveLength(2);
+    expect(rows[0].allCompanyIds.sort()).toEqual([company, ownCompany].sort());
+  });
+
+  it('findAffectedByCompany finds the certificate a company points to, expired or not', async () => {
+    await certificate(proxy, null, '-1 day');
+    await point(company, proxy);
+    await point(ownCompany, proxy);
+    const found = await runWithTenant(tenant, () =>
+      certificates().findAffectedByCompany(tenant, company),
+    );
+    expect(found?.certificateId).toBe(proxy);
+    expect(found?.companies).toHaveLength(2);
+    await point(company, null);
+    expect(
+      await runWithTenant(tenant, () =>
+        certificates().findAffectedByCompany(tenant, company),
+      ),
+    ).toBeNull();
   });
 
   it('weekly stats lists a company on an expiring proxy certificate', async () => {

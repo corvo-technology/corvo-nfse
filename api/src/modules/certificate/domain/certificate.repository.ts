@@ -85,13 +85,28 @@ export abstract class ICertificateRepository {
    */
   abstract expireExpiredCertificates(tenantId: string): Promise<string[]>;
   /**
-   * Active certificates of live companies that expire within `days` days
-   * (and have not expired yet), with the company's display name.
+   * Same UPDATE, but the answer is grouped by certificate: each expired certificate with every
+   * company (live or test) pointing to it. A certificate nobody points to is absent.
+   */
+  abstract expireAndListAffected(
+    tenantId: string,
+  ): Promise<AffectedCertificate[]>;
+  /**
+   * Active certificates that expire within `days` days (and have not expired yet), one item per
+   * certificate, with the live companies pointing to it. A certificate no live company uses is absent.
    */
   abstract findExpiringSoon(
     tenantId: string,
     days: number,
-  ): Promise<ExpiringCertificate[]>;
+  ): Promise<ExpiringCertificateGroup[]>;
+  /**
+   * The certificate a company points to (whatever its status) with the live companies using it,
+   * or null when the company points to none.
+   */
+  abstract findAffectedByCompany(
+    tenantId: string,
+    companyId: string,
+  ): Promise<ExpiringCertificateGroup | null>;
 }
 
 export type CertificateWithUsage = {
@@ -99,8 +114,16 @@ export type CertificateWithUsage = {
   companiesCount: number;
 };
 
-export type ExpiringCertificate = {
-  companyId: string;
-  companyName: string;
+export type ExpiringCertificateGroup = {
+  certificateId: string;
+  purpose: CertificatePurpose;
+  holderName: string | null;
   validUntil: Date;
+  /** Live companies pointing to the certificate. */
+  companies: Array<{ id: string; name: string }>;
+};
+
+export type AffectedCertificate = ExpiringCertificateGroup & {
+  /** Every company pointing to it, test ones too: all of them must recompute their status. */
+  allCompanyIds: string[];
 };
