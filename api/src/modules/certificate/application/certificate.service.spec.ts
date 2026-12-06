@@ -25,6 +25,7 @@ function createMockRepo() {
     findActiveByCompanyId: jest.fn(),
     findActivePointedByCompanyIds: jest.fn(),
     listForTenant: jest.fn(),
+    lockForUpdate: jest.fn(),
     countCompaniesUsing: jest.fn(),
     listCompaniesUsing: jest.fn(),
     repointCompanies: jest.fn(),

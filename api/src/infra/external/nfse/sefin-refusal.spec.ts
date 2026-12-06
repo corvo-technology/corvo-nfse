@@ -1,8 +1,14 @@
 import { HttpStatusError, ReceitaRejectionError } from 'open-nfse';
 import { sefinRefusalFacts } from './sefin-refusal';
 
+// The jest mock of open-nfse (test/__mocks__) builds this error from (message, code).
+const MockedReceitaRejectionError = ReceitaRejectionError as unknown as new (
+  message: string,
+  code: string,
+) => ReceitaRejectionError;
+
 const http = (status: number, body?: string) =>
-  new HttpStatusError(status, body as string);
+  new HttpStatusError(status, body);
 
 describe('sefinRefusalFacts', () => {
   it.each([
@@ -31,8 +37,7 @@ describe('sefinRefusalFacts', () => {
 
   it('a ReceitaRejectionError is a Sefin answer', () => {
     const facts = sefinRefusalFacts(
-      // The jest mock of open-nfse takes (message, code).
-      new ReceitaRejectionError('Duplicada', 'E0014'),
+      new MockedReceitaRejectionError('Duplicada', 'E0014'),
     );
     expect(facts.sefinResponse).toBe(true);
     expect(facts.errors).toEqual([{ codigo: 'E0014', descricao: 'Duplicada' }]);

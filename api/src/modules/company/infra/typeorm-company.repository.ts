@@ -177,8 +177,9 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const company = this.repo.metadata.tablePath;
-      const certificates = this.repo.manager.getRepository(CertificateOrmEntity)
-        .metadata.tablePath;
+      const certificates =
+        this.repo.manager.getRepository(CertificateOrmEntity).metadata
+          .tablePath;
       // The certificate must be active, not deleted and of the same tenant and environment at the
       // moment of the write. FOR SHARE keeps `removeProxy`/`replaceProxy` (FOR UPDATE on the same
       // row) from revoking it between the check and the update: whoever comes second waits, then

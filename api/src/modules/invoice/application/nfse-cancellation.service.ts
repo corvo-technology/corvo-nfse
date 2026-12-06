@@ -132,7 +132,9 @@ export class NfseCancellationService {
   private async rejectForMissingProxy(
     invoice: Invoice,
     company: Company,
-    credentials: Pick<ResolvedCertificate, 'holder'> & { certificateId?: string },
+    credentials: Pick<ResolvedCertificate, 'holder'> & {
+      certificateId?: string;
+    },
   ): Promise<void> {
     const message = `O certificado de ${credentials.holder.name} não tem procuração de ${company.legalName} para NFS-e. ${PROXY_NOT_AUTHORIZED_HINT}`;
     await this.noteProxyStatus(

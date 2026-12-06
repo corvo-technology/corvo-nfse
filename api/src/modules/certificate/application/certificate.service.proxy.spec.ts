@@ -259,7 +259,13 @@ describe('CertificateService office certificates', () => {
       const { service, certRepo } = build();
       certRepo.findById.mockResolvedValue(makeCert());
       certRepo.repointCompanies.mockResolvedValue([]);
-      await service.replaceProxy('cert-1', tenantId, 'live', Buffer.from('p'), 'pw');
+      await service.replaceProxy(
+        'cert-1',
+        tenantId,
+        'live',
+        Buffer.from('p'),
+        'pw',
+      );
       expect(certRepo.lockForUpdate).toHaveBeenCalledWith(
         'cert-1',
         tenantId,

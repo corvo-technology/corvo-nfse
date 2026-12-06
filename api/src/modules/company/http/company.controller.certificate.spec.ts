@@ -42,7 +42,9 @@ function build() {
     currentRegime: jest.fn().mockResolvedValue(null),
   };
   const certificates = {
-    assertAssignable: jest.fn().mockResolvedValue({ company, certificate: null }),
+    assertAssignable: jest
+      .fn()
+      .mockResolvedValue({ company, certificate: null }),
     assignToCompany: jest.fn().mockResolvedValue(company),
   };
   const batch = {

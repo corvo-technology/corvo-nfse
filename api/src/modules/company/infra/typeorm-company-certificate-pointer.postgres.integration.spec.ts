@@ -27,8 +27,8 @@ describePostgres('company pointer to a certificate (real PostgreSQL)', () => {
       status?: string;
       deleted?: boolean;
     } = {},
-  ) =>
-    h.admin.query(
+  ): Promise<void> => {
+    await h.admin.query(
       `INSERT INTO ${q('nfse_certificates')} (id, company_id, tenant_id, environment, purpose, holder_kind, serial_number, issuer, subject, fingerprint, valid_from, valid_until, status, deleted_at, encrypted_blob, encrypted_dek, dek_iv)
        VALUES ($1::uuid, NULL, $2::uuid, $3, 'proxy', 'unknown', '01', 'CN=AC', 'CN=X', $1::uuid::text, now() - interval '400 days', now() + interval '300 days', $4, ${options.deleted ? 'now()' : 'NULL'}, '\\x00', '\\x00', '\\x00')`,
       [
@@ -38,6 +38,7 @@ describePostgres('company pointer to a certificate (real PostgreSQL)', () => {
         options.status ?? 'active',
       ],
     );
+  };
   const pointerOf = async () =>
     (
       await h.admin.query<Array<{ certificate_id: string | null }>>(

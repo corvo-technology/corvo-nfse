@@ -98,7 +98,7 @@ export class CompanyBatchService {
         results.push(quotaResult(cnpj));
         continue;
       }
-      const step = prepared[index]!;
+      const step = prepared[index];
       if ('result' in step) {
         results.push(step.result);
         continue;
@@ -244,7 +244,7 @@ async function mapWithConcurrency<T, R>(
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       const index = next++;
-      out[index] = await fn(items[index]!);
+      out[index] = await fn(items[index]);
     }
   };
   await Promise.all(

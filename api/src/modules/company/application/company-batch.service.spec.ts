@@ -24,7 +24,7 @@ function validCnpj(base: string): string {
       list.length === 12
         ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
         : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const sum = list.reduce((acc, d, i) => acc + d * weights[i]!, 0);
+    const sum = list.reduce((acc, d, i) => acc + d * weights[i], 0);
     const rest = sum % 11;
     return rest < 2 ? 0 : 11 - rest;
   };
