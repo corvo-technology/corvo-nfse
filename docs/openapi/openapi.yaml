@@ -1559,12 +1559,16 @@ paths:
 
 
         `certificateId` points the company to the certificate it issues with: an office certificate
-        (needs the office mode on) or its own; `null` detaches it. Sending `certificateId` also
-        needs the permission to view certificates (`nfse.certificates.view`), otherwise 403. Errors:
-        422 `ERROR_CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment),
-        `ERROR_CERTIFICATE_NOT_ACTIVE` (expired or revoked), `ERROR_PROXY_MODE_UNAVAILABLE` and
-        `ERROR_PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that
-        stopped for a certificate problem resume.
+        (needs the office mode on) or its own; `null` detaches it, but only from an office
+        certificate (422 `ERROR_CERTIFICATE_DETACH_NOT_ALLOWED` when the company issues with its own
+        certificate or has none: the own certificate is removed by `DELETE
+        /companies/{companyId}/certificates/{certId}`). The certificate is checked before any other
+        field of the request is saved: a refused certificate changes nothing. Sending
+        `certificateId` also needs the permission to view certificates (`nfse.certificates.view`),
+        otherwise 403. Errors: 422 `ERROR_CERTIFICATE_NOT_IN_TENANT` (not a certificate of this
+        workspace and environment), `ERROR_CERTIFICATE_NOT_ACTIVE` (expired or revoked),
+        `ERROR_PROXY_MODE_UNAVAILABLE` and `ERROR_PROXY_MODE_DISABLED` (office certificate with the
+        mode off). Paused schedules that stopped for a certificate problem resume.
 
 
         Permission: `nfse.companies.manage`.
@@ -2673,11 +2677,13 @@ paths:
   /companies/batch:
     post:
       description: >-
-        Registers up to 100 companies from their CNPJ in one call (office mode or not). The public
-        data (name, address, municipality) comes from the CNPJ registry, like `GET /cnpj/{cnpj}`.
-        `regime` and `aliquota` are optional per row: without `regime` it is taken from the registry
-        (MEI or Simples Nacional); a Simples Nacional row needs `aliquota`. The DPS series is the
-        workspace default (`GET /settings`).
+        Registers up to 100 companies from their CNPJ in one call. An office feature: it needs the
+        office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), with or
+        without `certificateId`. The CNPJ lookups run a few at a time, so 100 rows fit in the time
+        the call may take. The public data (name, address, municipality) comes from the CNPJ
+        registry, like `GET /cnpj/{cnpj}`. `regime` and `aliquota` are optional per row: without
+        `regime` it is taken from the registry (MEI or Simples Nacional); a Simples Nacional row
+        needs `aliquota`. The DPS series is the workspace default (`GET /settings`).
 
 
         Each row is handled on its own and answered as `created`, `exists` (the workspace already
@@ -8370,6 +8376,7 @@ components:
             - ERROR_CERTIFICATE_NOT_ACTIVE
             - ERROR_CERTIFICATE_ALREADY_EXISTS
             - ERROR_PROXY_CERTIFICATE_NOT_ALLOWED
+            - ERROR_CERTIFICATE_DETACH_NOT_ALLOWED
             - ERROR_DPS_SERIES_LOCKED
             - ERROR_DPS_SERIES_INVALID
             - ERROR_BATCH_TOO_LARGE
