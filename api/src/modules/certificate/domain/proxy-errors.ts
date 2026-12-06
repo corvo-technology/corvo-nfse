@@ -62,11 +62,12 @@ export class CertificateNotInTenantError extends UnprocessableEntityException {
 
 /** A proxy certificate cannot be used for this operation (for example NF-e and NFC-e). */
 export class ProxyCertificateNotAllowedError extends UnprocessableEntityException {
-  constructor() {
+  constructor(readonly use?: string) {
     super({
       code: 'PROXY_CERTIFICATE_NOT_ALLOWED',
       message:
         'Um certificado de procuração só emite e consulta NFS-e. Para esta operação a empresa precisa do próprio certificado.',
+      ...(use ? { details: { use } } : {}),
     });
   }
 }

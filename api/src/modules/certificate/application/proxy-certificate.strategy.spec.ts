@@ -5,7 +5,7 @@ import type { CertificateHolder } from '../domain/certificate';
 import { Company } from '@/modules/company/domain/company';
 import { CertificateInvalidError } from '../domain/errors';
 import type { CertificateUse } from '../domain/resolved-certificate';
-import { ProxyCertificateNotAllowedError } from '../domain/proxy-certificate-not-allowed.error';
+import { ProxyCertificateNotAllowedError } from '../domain/proxy-errors';
 import { OwnCertificateStrategy } from './own-certificate.strategy';
 import { ProxyCertificateStrategy } from './proxy-certificate.strategy';
 
