@@ -97,6 +97,16 @@ describePostgres('certificate tenant scope migration', () => {
     await db.initialize();
     await db.query(`CREATE SCHEMA "${schema}"`);
     await db.runMigrations();
+    // Newer migrations sit on top of this one (RLS policies depend on the tenant column): undo them
+    // by name first, so a new migration never breaks the test.
+    for (;;) {
+      const last = await db.query<Array<{ name: string }>>(
+        `SELECT name FROM "${schema}".migrations ORDER BY id DESC LIMIT 1`,
+      );
+      if (last[0].name.startsWith('CertificateTenantScopeAndCompanyPointer'))
+        break;
+      await db.undoLastMigration();
+    }
     // Go back to the shape before this migration, then seed data the way it was stored.
     const down = db.createQueryRunner();
     try {
