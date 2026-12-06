@@ -815,7 +815,8 @@
     },
     "credits": "{count, plural, one {# crédito} other {# créditos}}",
     "actions": {
-      "company": { "created": "Criou empresa", "updated": "Atualizou empresa", "deleted": "Excluiu empresa" },
+      "company": { "certificate_changed": "Trocou o certificado de uma empresa", "created": "Criou empresa", "updated": "Atualizou empresa", "deleted": "Excluiu empresa" },
+      "settings": { "proxy_mode_changed": "Ligou ou desligou o modo escritório" },
       "certificate": { "uploaded": "Enviou certificado", "replaced": "Substituiu certificado", "revoked": "Removeu certificado" },
       "invoice": { "issued": "Emitiu nota", "cancelled": "Cancelou nota", "substituted": "Substituiu nota", "email_resent": "Reenviou e-mail da nota", "batch_issued": "Emitiu notas em lote", "review_retried": "Tentou de novo a nota em revisão", "review_discarded": "Descartou a nota em revisão" },
       "import": { "emitted": "Emitiu notas de uma importação" },
@@ -2314,6 +2315,18 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "certificate_already_exists": "Esse certificado já foi enviado para o escritório.",
+    "proxy_mode_unavailable": "O modo escritório ainda não está disponível nesta instalação.",
+    "proxy_mode_disabled": "O modo escritório está desligado. Ligue-o nas configurações para continuar.",
+    "proxy_mode_in_use": "Ainda há empresas emitindo com certificado de escritório. Mude ou desligue essas empresas antes de desligar o modo.",
+    "certificate_in_use": "Esse certificado ainda é usado por empresas. Mude as empresas para outro certificado antes de removê-lo.",
+    "certificate_not_in_tenant": "Certificado não encontrado neste workspace e ambiente.",
+    "proxy_certificate_not_allowed": "NF-e e NFC-e precisam do certificado próprio da empresa, não do certificado do escritório.",
+    "certificate_not_active": "O certificado não está ativo ou está vencido.",
+    "batch_too_large": "Muitos CNPJs de uma vez. Envie no máximo 100 por vez.",
+    "dps_series_invalid": "Série inválida. Informe um número de 1 a 99999.",
+    "dps_series_locked": "A série não pode mais mudar: a empresa já usou números nesta série.",
+    "dps_sequence_empty": "Informe a série ou o último número usado.",
     "unsubscribe_link_invalid": "Este link não é válido. Você pode desligar o resumo semanal em Configurações.",
     "proxy_route_unavailable": "Esta ação não está disponível agora. Avise o suporte da Corvo.",
     "invoice_note_environment_mismatch": "Não é possível cancelar ou substituir esta nota: o arquivo guardado é de outro ambiente (teste ou produção) do que o da nota. Fale com o suporte.",

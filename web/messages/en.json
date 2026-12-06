@@ -815,7 +815,8 @@
     },
     "credits": "{count, plural, one {# credit} other {# credits}}",
     "actions": {
-      "company": { "created": "Created a company", "updated": "Updated a company", "deleted": "Deleted a company" },
+      "company": { "certificate_changed": "Changed the certificate of a company", "created": "Created a company", "updated": "Updated a company", "deleted": "Deleted a company" },
+      "settings": { "proxy_mode_changed": "Turned the office mode on or off" },
       "certificate": { "uploaded": "Uploaded a certificate", "replaced": "Replaced a certificate", "revoked": "Removed a certificate" },
       "invoice": { "issued": "Issued an invoice", "cancelled": "Cancelled an invoice", "substituted": "Replaced an invoice", "email_resent": "Resent an invoice email", "batch_issued": "Issued invoices in a batch", "review_retried": "Retried an invoice in review", "review_discarded": "Discarded an invoice in review" },
       "import": { "emitted": "Issued invoices from an import" },
@@ -2314,6 +2315,18 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "certificate_already_exists": "This certificate was already uploaded for the office.",
+    "proxy_mode_unavailable": "The office mode is not available on this installation yet.",
+    "proxy_mode_disabled": "The office mode is off. Turn it on in the settings to continue.",
+    "proxy_mode_in_use": "Companies still issue with an office certificate. Move or detach them before turning the mode off.",
+    "certificate_in_use": "Companies still use this certificate. Move them to another certificate before removing it.",
+    "certificate_not_in_tenant": "Certificate not found in this workspace and environment.",
+    "proxy_certificate_not_allowed": "NF-e and NFC-e need the company's own certificate, not the office certificate.",
+    "certificate_not_active": "The certificate is not active or has expired.",
+    "batch_too_large": "Too many CNPJs at once. Send at most 100 at a time.",
+    "dps_series_invalid": "Invalid series. Enter a number from 1 to 99999.",
+    "dps_series_locked": "The series can no longer change: the company already used numbers in it.",
+    "dps_sequence_empty": "Enter the series or the last number used.",
     "unsubscribe_link_invalid": "This link is not valid. You can turn the weekly summary off in Settings.",
     "proxy_route_unavailable": "This action is not available right now. Please tell Corvo support.",
     "invoice_note_environment_mismatch": "This note cannot be cancelled or replaced: the stored file is from a different environment (test or production) than the note. Contact support.",

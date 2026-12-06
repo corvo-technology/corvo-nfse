@@ -127,13 +127,24 @@ export const API_ERROR_CODES = [
   'ERROR_TAX_CALCULATION_UNAVAILABLE',
   'ERROR_TAX_REGIME_NOT_SUPPORTED',
   'ERROR_SERVER_BUSY',
+  'ERROR_PROXY_MODE_UNAVAILABLE',
+  'ERROR_PROXY_MODE_DISABLED',
+  'ERROR_PROXY_MODE_IN_USE',
+  'ERROR_CERTIFICATE_IN_USE',
+  'ERROR_CERTIFICATE_NOT_IN_TENANT',
+  'ERROR_CERTIFICATE_NOT_ACTIVE',
+  'ERROR_CERTIFICATE_ALREADY_EXISTS',
+  'ERROR_PROXY_CERTIFICATE_NOT_ALLOWED',
+  'ERROR_DPS_SERIES_LOCKED',
+  'ERROR_DPS_SERIES_INVALID',
+  'ERROR_BATCH_TOO_LARGE',
 ] as const;
 
 export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   ApiErrorCode: str({
     enum: [...API_ERROR_CODES],
     description:
-      'Error codes that start with `ERROR_`. The list can grow: treat an unknown code as its HTTP status. Some routes also answer with a feature code without the prefix (for example `CNPJ_INVALID`, `CHECKOUT_INVALID`, `PACKAGE_TOO_LARGE`, `DPS_NUMBER_BELOW_CURRENT`, `NO_PLAN_ASSIGNED`, and in the office mode `PROXY_MODE_DISABLED`, `CERTIFICATE_IN_USE`, `NFSE_PROXY_NOT_AUTHORIZED`, `DPS_SERIES_LOCKED`, `BATCH_TOO_LARGE`); those are described on the operation.',
+      'Error codes that start with `ERROR_`. The list can grow: treat an unknown code as its HTTP status. Some routes also answer with a feature code without the prefix (for example `CNPJ_INVALID`, `CHECKOUT_INVALID`, `PACKAGE_TOO_LARGE`, `DPS_NUMBER_BELOW_CURRENT`, `NO_PLAN_ASSIGNED`); those are described on the operation.',
   }),
   DataNull: obj({ data: nullable({ type: 'object' }) }),
   Deleted: obj({ deleted: bool({ enum: [true] }) }),

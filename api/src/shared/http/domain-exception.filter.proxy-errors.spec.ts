@@ -29,17 +29,17 @@ function run(exception: unknown) {
 
 describe('DomainExceptionFilter: office mode (proxy) errors', () => {
   it.each([
-    [new ProxyModeUnavailableError(), 422, 'PROXY_MODE_UNAVAILABLE'],
-    [new ProxyModeDisabledError(), 422, 'PROXY_MODE_DISABLED'],
-    [new ProxyModeInUseError(), 409, 'PROXY_MODE_IN_USE'],
-    [new CertificateInUseError(3), 409, 'CERTIFICATE_IN_USE'],
-    [new CertificateNotInTenantError(), 422, 'CERTIFICATE_NOT_IN_TENANT'],
+    [new ProxyModeUnavailableError(), 422, 'ERROR_PROXY_MODE_UNAVAILABLE'],
+    [new ProxyModeDisabledError(), 422, 'ERROR_PROXY_MODE_DISABLED'],
+    [new ProxyModeInUseError(), 409, 'ERROR_PROXY_MODE_IN_USE'],
+    [new CertificateInUseError(3), 409, 'ERROR_CERTIFICATE_IN_USE'],
+    [new CertificateNotInTenantError(), 422, 'ERROR_CERTIFICATE_NOT_IN_TENANT'],
     [
       new ProxyCertificateNotAllowedError('nfe'),
       422,
-      'PROXY_CERTIFICATE_NOT_ALLOWED',
+      'ERROR_PROXY_CERTIFICATE_NOT_ALLOWED',
     ],
-    [new CertificateNotUsableError(), 422, 'CERTIFICATE_NOT_ACTIVE'],
+    [new CertificateNotUsableError(), 422, 'ERROR_CERTIFICATE_NOT_ACTIVE'],
   ])('%#: answers %i with its own code %s', (error, httpStatus, code) => {
     const { status, json } = run(error);
     expect(status).toHaveBeenCalledWith(httpStatus);

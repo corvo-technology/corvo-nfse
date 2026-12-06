@@ -265,10 +265,10 @@ paths:
         Office mode: uploads the A1 certificate of the accountant (e-CPF or e-CNPJ) as a multipart
         form: `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. It is not tied to one company:
         point companies to it with `PATCH /companies/{id}` or `POST /companies/batch`. The file and
-        password are never returned. Errors, all 422 unless noted: `PROXY_MODE_UNAVAILABLE` (the
-        installation does not offer it), `PROXY_MODE_DISABLED` (turn it on in `PATCH /settings`),
-        `CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10 calls per minute.
-        Needs `nfse.certificates.manage`.
+        password are never returned. Errors, all 422 unless noted: `ERROR_PROXY_MODE_UNAVAILABLE`
+        (the installation does not offer it), `ERROR_PROXY_MODE_DISABLED` (turn it on in `PATCH
+        /settings`), `ERROR_CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10
+        calls per minute. Needs `nfse.certificates.manage`.
 
 
         Permission: `nfse.certificates.manage`.
@@ -338,8 +338,9 @@ paths:
   /certificates/{id}:
     delete:
       description: >-
-        Office mode: removes an office certificate. Refused with 422 `CERTIFICATE_IN_USE` while any
-        company still issues with it: move or detach them first. Needs `nfse.certificates.manage`.
+        Office mode: removes an office certificate. Refused with 409 `ERROR_CERTIFICATE_IN_USE`
+        while any company still issues with it: move or detach them first. Needs
+        `nfse.certificates.manage`.
 
 
         Permission: `nfse.certificates.manage`.
@@ -370,8 +371,8 @@ paths:
           $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
-        '422':
-          $ref: '#/components/responses/Error422'
+        '409':
+          $ref: '#/components/responses/Error409'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -1560,10 +1561,10 @@ paths:
         `certificateId` points the company to the certificate it issues with: an office certificate
         (needs the office mode on) or its own; `null` detaches it. Sending `certificateId` also
         needs the permission to view certificates (`nfse.certificates.view`), otherwise 403. Errors:
-        422 `CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment),
-        `CERTIFICATE_NOT_ACTIVE` (expired or revoked), `PROXY_MODE_UNAVAILABLE` and
-        `PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that stopped
-        for a certificate problem resume.
+        422 `ERROR_CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment),
+        `ERROR_CERTIFICATE_NOT_ACTIVE` (expired or revoked), `ERROR_PROXY_MODE_UNAVAILABLE` and
+        `ERROR_PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that
+        stopped for a certificate problem resume.
 
 
         Permission: `nfse.companies.manage`.
@@ -1688,10 +1689,10 @@ paths:
         lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.
 
 
-        `series` (a number from 1 to 99999, invalid: 422 `DPS_SERIES_INVALID`) changes the series of
-        the company, and only before it reserves its first DPS number in this environment: after
-        that it answers 422 `DPS_SERIES_LOCKED`. The numbering of the new series starts from
-        scratch.
+        `series` (a number from 1 to 99999, invalid: 422 `ERROR_DPS_SERIES_INVALID`) changes the
+        series of the company, and only before it reserves its first DPS number in this environment:
+        after that it answers 422 `ERROR_DPS_SERIES_LOCKED`. The numbering of the new series starts
+        from scratch.
 
 
         Permission: `nfse.companies.manage`.
@@ -2685,11 +2686,12 @@ paths:
 
 
         `certificateId` points every company of the call to one office certificate: it needs the
-        office mode on (`PROXY_MODE_UNAVAILABLE`, `PROXY_MODE_DISABLED`), a certificate of this
-        workspace and environment (`CERTIFICATE_NOT_IN_TENANT`) that is valid
-        (`CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates
+        office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), a certificate
+        of this workspace and environment (`ERROR_CERTIFICATE_NOT_IN_TENANT`) that is valid
+        (`ERROR_CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates
         (`nfse.certificates.view`). A refused certificate refuses the whole call before any company
-        is created, with 422. More than 100 rows answers 422 `BATCH_TOO_LARGE`. 5 calls per minute.
+        is created, with 422. More than 100 rows answers 422 `ERROR_BATCH_TOO_LARGE`. 5 calls per
+        minute.
 
 
         Permission: `nfse.companies.manage`.
@@ -5319,8 +5321,8 @@ paths:
         and `authorizedBy` says who asked for the note (`type` and a `label`, never an id). A note
         refused because the company did not grant the power of attorney to the office is `rejected`
         with `lastErrorCode` `NFSE_PROXY_NOT_AUTHORIZED` and a message saying what to do. An NF-e or
-        NFC-e cannot use an office certificate: 422 `PROXY_CERTIFICATE_NOT_ALLOWED` (the company
-        needs its own certificate).
+        NFC-e cannot use an office certificate: 422 `ERROR_PROXY_CERTIFICATE_NOT_ALLOWED` (the
+        company needs its own certificate).
 
 
         Permission: `nfse.invoices.view` or `nfe.documents.view`.
@@ -7555,10 +7557,10 @@ paths:
     patch:
       description: >-
         Turns the office mode on or off and sets the default DPS series of new companies; omitted
-        fields stay. Turning it on answers 422 `PROXY_MODE_UNAVAILABLE` when the installation does
-        not offer it. Turning it off answers 422 `PROXY_MODE_IN_USE` while companies still issue
-        with an office certificate. `defaultDpsSeries` `null` goes back to the default of the mode
-        (2 in the office mode, 1 otherwise). Needs `settings.manage`.
+        fields stay. Turning it on answers 422 `ERROR_PROXY_MODE_UNAVAILABLE` when the installation
+        does not offer it. Turning it off answers 409 `ERROR_PROXY_MODE_IN_USE` while companies
+        still issue with an office certificate. `defaultDpsSeries` `null` goes back to the default
+        of the mode (2 in the office mode, 1 otherwise). Needs `settings.manage`.
 
 
         Permission: `settings.manage`.
@@ -7596,6 +7598,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -8358,6 +8362,17 @@ components:
             - ERROR_TAX_CALCULATION_UNAVAILABLE
             - ERROR_TAX_REGIME_NOT_SUPPORTED
             - ERROR_SERVER_BUSY
+            - ERROR_PROXY_MODE_UNAVAILABLE
+            - ERROR_PROXY_MODE_DISABLED
+            - ERROR_PROXY_MODE_IN_USE
+            - ERROR_CERTIFICATE_IN_USE
+            - ERROR_CERTIFICATE_NOT_IN_TENANT
+            - ERROR_CERTIFICATE_NOT_ACTIVE
+            - ERROR_CERTIFICATE_ALREADY_EXISTS
+            - ERROR_PROXY_CERTIFICATE_NOT_ALLOWED
+            - ERROR_DPS_SERIES_LOCKED
+            - ERROR_DPS_SERIES_INVALID
+            - ERROR_BATCH_TOO_LARGE
         details:
           description: >-
             Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For
