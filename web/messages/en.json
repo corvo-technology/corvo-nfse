@@ -2320,6 +2320,7 @@
     "proxy_mode_disabled": "The office mode is off. Turn it on in the settings to continue.",
     "proxy_mode_in_use": "Companies still issue with an office certificate. Move or detach them before turning the mode off.",
     "certificate_in_use": "Companies still use this certificate. Move them to another certificate before removing it.",
+    "certificate_detach_not_allowed": "A company can only be detached from an office certificate. To remove its own certificate, use the certificate removal.",
     "certificate_not_in_tenant": "Certificate not found in this workspace and environment.",
     "proxy_certificate_not_allowed": "NF-e and NFC-e need the company's own certificate, not the office certificate.",
     "certificate_not_active": "The certificate is not active or has expired.",

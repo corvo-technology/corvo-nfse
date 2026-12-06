@@ -2320,6 +2320,7 @@
     "proxy_mode_disabled": "O modo escritório está desligado. Ligue-o nas configurações para continuar.",
     "proxy_mode_in_use": "Ainda há empresas emitindo com certificado de escritório. Mude ou desligue essas empresas antes de desligar o modo.",
     "certificate_in_use": "Esse certificado ainda é usado por empresas. Mude as empresas para outro certificado antes de removê-lo.",
+    "certificate_detach_not_allowed": "Só dá para desvincular a empresa de um certificado do escritório. Para tirar o certificado próprio, use a remoção de certificado.",
     "certificate_not_in_tenant": "Certificado não encontrado neste workspace e ambiente.",
     "proxy_certificate_not_allowed": "NF-e e NFC-e precisam do certificado próprio da empresa, não do certificado do escritório.",
     "certificate_not_active": "O certificado não está ativo ou está vencido.",
