@@ -8,7 +8,7 @@ import {
   SefazXmlSigner,
   withStructuralSignature,
 } from '@/infra/external/nfe/sefaz/xml-signer';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import type {
   AuthorityEndpoint,
   AuthorityId,
@@ -49,7 +49,7 @@ export class NfeSefazAccess {
 
   constructor(
     private readonly config: ConfigService,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
   ) {}
 
   /** 1 production, 2 homologation: a `test` company always uses 2. */
@@ -103,12 +103,14 @@ export class NfeSefazAccess {
     companyId: string,
     tenantId: string,
     environment: ExecutionEnvironment,
+    model: 55 | 65 = 55,
   ): Promise<LoadedCertificate> {
     if (this.isSimulated(environment)) return SIMULATED_CERTIFICATE;
-    const { pfxBuffer, password } = await this.certificates.decryptCredentials(
+    const { pfxBuffer, password } = await this.certificates.forCompany(
       companyId,
       tenantId,
       environment,
+      model === 65 ? 'nfce' : 'nfe',
     );
     return loadCertificate(pfxBuffer, password);
   }

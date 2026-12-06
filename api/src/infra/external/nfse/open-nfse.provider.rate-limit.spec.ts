@@ -40,6 +40,24 @@ describe('OpenNfseProvider: every government call goes through the rate limit', 
     ]);
   });
 
+  it('reads the feed of the company by default, and of another CNPJ when asked', async () => {
+    const { provider } = build();
+    const fetchByNsu = jest
+      .spyOn(NfseClient.prototype, 'fetchByNsu')
+      .mockResolvedValue({} as never);
+    await provider.fetchPortalDocuments(credentials('live'), 'live', 7);
+    await provider.fetchPortalDocuments(
+      credentials('live'),
+      'live',
+      7,
+      '11222333000181',
+    );
+    expect(fetchByNsu.mock.calls).toEqual([
+      [{ ultimoNsu: 7 }],
+      [{ ultimoNsu: 7, cnpjConsulta: '11222333000181' }],
+    ]);
+  });
+
   it('takes a token for each of the two calls of a DPS lookup', async () => {
     const { provider, limiter } = build();
     jest

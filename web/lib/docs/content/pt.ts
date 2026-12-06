@@ -2,6 +2,7 @@
 import { SDKS } from "../../sdks";
 import type { DocsTree } from "../types";
 import { importsPage } from "../imports-page";
+import { officePage } from "../office-page";
 import { companyToolsBlocks, creditsPreviewBlock, invoiceToolsBlocks } from "../reference-extras";
 import { municipalitiesPage } from "../municipalities-page";
 import { nfePages } from "../nfe-pages";
@@ -2867,6 +2868,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     },
     imports: importsPage("pt"),
     municipalities: municipalitiesPage("pt"),
+    office: officePage("pt"),
     ...nfePages("pt"),
     "payment-integrations": {
       title: "Integrações de pagamento",

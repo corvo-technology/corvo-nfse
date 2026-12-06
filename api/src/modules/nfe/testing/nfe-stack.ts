@@ -1,3 +1,4 @@
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import {
   GetObjectCommand,
   HeadObjectCommand,
@@ -10,7 +11,7 @@ import { FakeNfeGateway } from '@/infra/external/nfe/sefaz/fake-nfe.gateway';
 import type { SignedNfe } from '@/infra/external/nfe/sefaz/signed-nfe';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import { TypeOrmBillingRepository } from '@/modules/billing/infra/typeorm-billing.repository';
-import type { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import type { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { Company } from '@/modules/company/domain/company';
 import type { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
@@ -233,11 +234,16 @@ export function createNfeStack(
     find: () => Promise.resolve(settings),
   } as unknown as ICompanyNfeSettingsRepository;
   const preconditions = new NfeEmissionPreconditions(config);
+  // The fixture companies point to no certificate (procuração is not exercised here).
+  const certificates = {
+    findById: () => Promise.resolve(null),
+  } as unknown as ICertificateRepository;
   const preparation = new NfePreparation(
     companies,
     settingsRepository,
     preconditions,
     productFiscal,
+    certificates,
   );
 
   const fake = new FakeNfeGateway(() => new Date());
@@ -308,14 +314,14 @@ export function createNfeStack(
   registry.register(gatewayOf('nfce', fakeNfce));
 
   const decryptor = {
-    decryptCredentials: () => {
+    forCompany: () => {
       if (!options.certificate) throw new Error('no certificate in this stack');
       return Promise.resolve({
         pfxBuffer: options.certificate.pfx,
         password: options.certificate.password,
       });
     },
-  } as unknown as ApplicationCertificateDecryptor;
+  } as unknown as CertificateResolver;
   const access = new NfeSefazAccess(config, decryptor);
   const numbering = new TypeormNfeNumbering(h.helper);
   const contingencyStates = new TypeormNfeContingencyStates(
@@ -507,6 +513,7 @@ export function createNfeStack(
     settingsRepository,
     preconditions,
     productFiscal,
+    certificates,
   );
   const nfceIntake = new NfceIntakeService(nfcePreparation, intake);
   const resubmit = new NfeResubmitService(

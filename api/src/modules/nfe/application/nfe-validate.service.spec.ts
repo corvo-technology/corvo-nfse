@@ -1,3 +1,4 @@
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import { UnprocessableEntityException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { CompanyService } from '@/modules/company/application/company.service';
@@ -72,6 +73,9 @@ function setup(
       new ProductFiscalService({
         lookup: () => Promise.resolve({ status: 'unavailable' }),
       }),
+      {
+        findById: jest.fn().mockResolvedValue(null),
+      } as unknown as ICertificateRepository,
     ),
     { peekNext: peek },
     options.schema ?? new XmllintSchemaValidator(),

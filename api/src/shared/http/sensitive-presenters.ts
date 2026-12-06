@@ -24,3 +24,19 @@ export function maskPixKey(value?: string | null): string | null {
   if (trimmed.length <= 8) return `${trimmed.slice(0, 1)}***`;
   return `${trimmed.slice(0, 4)}***${trimmed.slice(-4)}`;
 }
+
+/**
+ * Hides every CPF or CNPJ written in a free text so the text is safe to show: a message about a
+ * refusal must never carry the tax id of an accountant or a company. Covers plain digits, the usual
+ * punctuation, the same with spaces ("11 222 333 0001 81"), and the alphanumeric CNPJ (letters in
+ * the first 12 positions, as in the migration of the certificate holder).
+ */
+export function maskTaxIdsInText(text: string | null): string | null {
+  if (text === null) return null;
+  return text
+    .replace(
+      /\b[0-9A-Z]{2}[.\s]?[0-9A-Z]{3}[.\s]?[0-9A-Z]{3}[\s/]{0,3}[0-9A-Z]{4}[\s-]{0,3}\d{2}\b/g,
+      '[CNPJ oculto]',
+    )
+    .replace(/\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[\s-]{0,3}\d{2}\b/g, '[CPF oculto]');
+}

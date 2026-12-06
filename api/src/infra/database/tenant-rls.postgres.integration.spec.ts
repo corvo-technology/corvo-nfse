@@ -155,8 +155,12 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         [invoice],
       );
       await admin.query(
-        `INSERT INTO ${table('nfse_certificates')} (id,company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,'serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
+        `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$2),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$2),'unknown','serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
         [certificate, company, Buffer.from('fixture')],
+      );
+      await admin.query(
+        `UPDATE ${table('nfse_companies')} SET certificate_id=$1 WHERE id=$2`,
+        [certificate, company],
       );
       await admin.query(
         `INSERT INTO ${table('nfse_dps_sequences')} (company_id) VALUES ($1)`,
@@ -603,6 +607,59 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       );
     }
     expect(await discovery.discover('invoice-recovery', after)).toEqual([]);
+  });
+  it('isolates the office (proxy) certificates of a tenant from every other tenant', async () => {
+    const proxyId = randomUUID();
+    await admin.query(
+      `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,purpose,holder_kind,holder_name,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,NULL,$2,'test','proxy','cpf','Contador Exemplo','serial','issuer','subject',$1::uuid::text,now()-interval '1 day',now()+interval '1 year',$3,$3,$3)`,
+      [proxyId, tenantA, Buffer.from('fixture')],
+    );
+    try {
+      const certificates = new TypeOrmCertificateRepository(
+        runtime.getRepository(CertificateOrmEntity),
+      );
+      // Without a tenant context the restricted role sees no office certificate at all.
+      expect(
+        await runtime.query(
+          `SELECT id FROM ${table('nfse_certificates')} WHERE purpose = 'proxy'`,
+        ),
+      ).toEqual([]);
+      // Another tenant neither reads, lists nor counts it, even knowing the id.
+      expect(await certificates.findById(proxyId, tenantB, 'test')).toBeNull();
+      const otherList = await certificates.listForTenant(
+        tenantB,
+        'test',
+        { purpose: 'proxy' },
+        {},
+      );
+      expect(otherList.data).toEqual([]);
+      await runWithTenant(tenantB, async () => {
+        expect(
+          await runtime.query(
+            `SELECT id FROM ${table('nfse_certificates')} WHERE id = $1`,
+            [proxyId],
+          ),
+        ).toEqual([]);
+      });
+      // The owner tenant sees it.
+      expect(
+        (await certificates.findById(proxyId, tenantA, 'test'))?.purpose,
+      ).toBe('proxy');
+      const ownList = await certificates.listForTenant(
+        tenantA,
+        'test',
+        { purpose: 'proxy' },
+        {},
+      );
+      expect(ownList.data.map((item) => item.certificate.id)).toEqual([
+        proxyId,
+      ]);
+    } finally {
+      await admin.query(
+        `DELETE FROM ${table('nfse_certificates')} WHERE id=$1`,
+        [proxyId],
+      );
+    }
   });
   it('checks parent ownership in certificate, event and DPS repositories', async () => {
     const certificates = new TypeOrmCertificateRepository(

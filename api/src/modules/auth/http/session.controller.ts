@@ -25,6 +25,7 @@ import { CsrfGuard } from '../application/csrf.guard';
 import { SwitchTenantDto } from '../application/auth.dto';
 import { NfeEmissionPreconditions } from '@/modules/fiscal-core/application/nfe-emission-preconditions';
 import { PlatformAdminPolicy } from '../application/platform-admin.policy';
+import { ProxyModePolicy } from '../application/proxy-mode.policy';
 import type { AuthSession } from '../domain/auth-session';
 
 type HttpRequest = Request & {
@@ -45,14 +46,19 @@ export class SessionController {
     private readonly users: AuthUserService,
     private readonly platformAdmin: PlatformAdminPolicy,
     private readonly nfe: NfeEmissionPreconditions,
+    private readonly proxyMode: ProxyModePolicy,
   ) {}
 
   /**
    * What the app needs to know about the product, nothing about the tenant: whether NF-e and NFC-e
-   * can be issued in production (the one release switch left, `NFE_PRODUCTION_ENABLED`).
+   * can be issued in production (`NFE_PRODUCTION_ENABLED`) and whether the office mode can be
+   * turned on (`NFSE_PROXY_MODE_ENABLED`).
    */
   private features() {
-    return { nfeProduction: this.nfe.productionEnabled() };
+    return {
+      nfeProduction: this.nfe.productionEnabled(),
+      proxyMode: this.proxyMode.featureEnabled(),
+    };
   }
 
   /** Who is signed in, so the app can greet them and ask for a name when there is none. */

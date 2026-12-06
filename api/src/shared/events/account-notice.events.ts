@@ -73,9 +73,21 @@ export type AccountNotice =
     }
   | {
       kind: 'certificate-expiring';
+      certificateId: string;
+      /** 'proxy' is a certificate of an accountant's office shared by many companies. */
+      purpose: 'company' | 'proxy';
+      holderName: string | null;
+      /** Live companies pointing to the certificate. */
+      companies: Array<{ id: string; name: string }>;
+      /** 30 or 7 days left, or 0 once it has expired. */
+      stage: 30 | 7 | 0;
+      validUntil: Date;
+    }
+  // Older publishers know only the company: the listener finds the certificate it points to.
+  | {
+      kind: 'certificate-expiring';
       companyId: string;
       companyName: string;
-      /** 30 or 7 days left, or 0 once it has expired. */
       stage: 30 | 7 | 0;
       validUntil: Date;
     }

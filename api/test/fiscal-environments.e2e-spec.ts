@@ -39,7 +39,7 @@ import { REDIS_CLIENT } from '@/infra/redis/redis.constants';
 import { BullmqQueueService } from '@/infra/redis/bullmq-queue.service';
 import { IWebhookConfigRepository } from '@/modules/webhooks-config/domain/webhook-config.repository';
 import { WebhookDispatcherAdapter } from '@/modules/webhooks-config/infra/webhook-dispatcher.adapter';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseDocPrepProcessor } from '@/modules/invoice/jobs/nfse-doc-prep.processor';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
 import { ModulesContainer } from '@nestjs/core';
@@ -855,8 +855,8 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .attach('file', pfx, 'certificate.p12')
       .expect(201);
     const decrypted = await app
-      .get(ApplicationCertificateDecryptor)
-      .decryptCredentials(liveCompany, tenant, 'live');
+      .get(CertificateResolver)
+      .forCompany(liveCompany, tenant, 'live', 'nfse.issue');
     expect(decrypted.pfxBuffer.equals(pfx)).toBe(true);
     expect(decrypted.password).toBe(password);
     const stored = await db.query(

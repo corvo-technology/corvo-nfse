@@ -5,7 +5,7 @@ import type {
   FiscalQueryResult,
   IIssuePayload,
 } from '@/infra/external/nfse/nfse-fiscal-provider';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { FiscalPortalBreaker } from './fiscal-portal-breaker';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -98,7 +98,7 @@ export class DpsNumberingService {
     private readonly sequences: IDpsSequenceRepository,
     @Inject(INVOICE_REPOSITORY) private readonly invoices: IInvoiceRepository,
     private readonly companies: CompanyService,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
     private readonly providers: NfseProviderFactory,
     @Optional() private readonly breaker?: FiscalPortalBreaker,
   ) {}
@@ -130,10 +130,11 @@ export class DpsNumberingService {
     try {
       const decrypted = this.providers.isSimulated(environment)
         ? { pfxBuffer: Buffer.alloc(0), password: '' }
-        : await this.certificates.decryptCredentials(
+        : await this.certificates.forCompany(
             companyId,
             tenantId,
             environment,
+            'nfse.query',
           );
       // The portal lookup only needs the certificate and the environment.
       credentials = {

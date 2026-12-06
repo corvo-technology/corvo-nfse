@@ -253,6 +253,30 @@ describe('McpServer', () => {
       expect(text).toMatch(/cancelled within 30 minutes/);
     });
 
+    it('explains the office mode and that NF-e and NFC-e need the own certificate', () => {
+      for (const selfHosted of [false, true]) {
+        const text = mcpInstructions(selfHosted);
+        expect(text).toMatch(/Office mode/);
+        expect(text).toMatch(/PROXY_MODE_UNAVAILABLE/);
+        expect(text).toMatch(/NFSE_PROXY_NOT_AUTHORIZED/);
+        expect(text).toMatch(/proxy_error/);
+        expect(text).toMatch(
+          /NF-e and NFC-e need the own certificate of each company/,
+        );
+      }
+    });
+
+    it('puts the big office tools in the preview and confirm list', () => {
+      const text = mcpInstructions(false);
+      const list = /need a preview and a confirm: ([^.]*)\./.exec(text)![1];
+      for (const name of [
+        'certificate_replace',
+        'company_create_batch',
+        'workspace_settings_update',
+      ])
+        expect(list).toContain(name);
+    });
+
     it('says the person always completes the payment', () => {
       expect(mcpInstructions(false)).toMatch(/person always (completes|pays)/i);
     });
