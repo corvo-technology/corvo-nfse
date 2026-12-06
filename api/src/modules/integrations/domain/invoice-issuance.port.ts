@@ -6,6 +6,8 @@ export interface IssueInvoiceCommand {
   environment: IntegrationEnvironment;
   request: CreateInvoiceDto;
   idempotencyKey: string;
+  /** The connection that asked: it is recorded as who authorized the invoice. */
+  connectionId?: string;
 }
 
 /** The only way the integrations module asks for an invoice. */

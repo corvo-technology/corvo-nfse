@@ -194,6 +194,40 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
     });
   }
 
+  async recordProxyStatus(
+    companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    status: 'ok' | 'problem',
+    error?: string | null,
+  ): Promise<void> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const lastError = status === 'problem' ? (error ?? null) : null;
+      await this.repo
+        .createQueryBuilder()
+        .update()
+        .set({
+          proxyStatus: status,
+          proxyCheckedAt: () => 'now()',
+          proxyLastError: lastError,
+        })
+        .where('id = :companyId AND tenant_id = :tenantId', {
+          companyId,
+          tenantId,
+        })
+        .andWhere('environment = :environment', { environment })
+        .andWhere(
+          `(proxy_status <> :status
+            OR proxy_last_error IS DISTINCT FROM :lastError
+            OR proxy_checked_at IS NULL
+            OR proxy_checked_at < now() - interval '1 hour')`,
+          { status, lastError },
+        )
+        .execute();
+    });
+  }
+
   async findByTaxIdAndTenantId(
     taxId: string,
     tenantId: string,

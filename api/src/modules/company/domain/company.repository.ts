@@ -1,6 +1,6 @@
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import { Company } from './company';
+import { Company, type ProxyStatus } from './company';
 import type {
   MunicipalityAgreementAnswer,
   StoredMunicipalityAgreement,
@@ -50,6 +50,18 @@ export abstract class ICompanyRepository {
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
     certificateId: string,
+  ): Promise<void>;
+  /**
+   * What the Sefin said about the company's procuração: the only writer of the proxy status (`save`
+   * never writes it). Skips the write when nothing changed and the last check is under an hour old,
+   * so a busy company does not write on every note.
+   */
+  abstract recordProxyStatus(
+    companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    status: Exclude<ProxyStatus, 'unknown'>,
+    error?: string | null,
   ): Promise<void>;
   abstract existsWithTaxId(
     taxId: string,

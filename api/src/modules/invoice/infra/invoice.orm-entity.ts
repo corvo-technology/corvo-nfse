@@ -36,6 +36,19 @@ import {
   'ck_nfse_invoices_last_email_status',
   `"last_email_status" IN ('queued','sent','failed')`,
 )
+@ForeignKey('CertificateOrmEntity', ['signingCertificateId'], ['id'], {
+  name: 'fk_nfse_invoices_signing_certificate',
+  onDelete: 'SET NULL',
+})
+@ForeignKey('CertificateOrmEntity', ['cancellationCertificateId'], ['id'], {
+  name: 'fk_nfse_invoices_cancellation_certificate',
+  onDelete: 'SET NULL',
+})
+@Index('idx_nfse_invoices_signing_certificate', ['signingCertificateId'])
+@Check(
+  'ck_nfse_invoices_requested_by_type',
+  `"requested_by_type" IS NULL OR "requested_by_type" IN ('user', 'agent', 'api_key', 'schedule', 'system')`,
+)
 @Index('idx_nfse_invoices_company_status', ['companyId', 'status'])
 @Index('idx_nfse_invoices_environment_created', [
   'tenantId',
@@ -228,6 +241,30 @@ export class InvoiceOrmEntity {
 
   @Column({ name: 'portal_flag', type: 'varchar', length: 20, nullable: true })
   portalFlag?: string | null;
+
+  /** The certificate that signed the last attempt that reached the government. Written only by `saveSigningTrace`. */
+  @Column({ name: 'signing_certificate_id', type: 'uuid', nullable: true })
+  signingCertificateId?: string | null;
+
+  /** The certificate that signed the cancellation event. Written only by `saveSigningTrace`. */
+  @Column({ name: 'cancellation_certificate_id', type: 'uuid', nullable: true })
+  cancellationCertificateId?: string | null;
+
+  @Column({
+    name: 'requested_by_type',
+    type: 'varchar',
+    length: 10,
+    nullable: true,
+  })
+  requestedByType?: string | null;
+
+  @Column({
+    name: 'requested_by_id',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  requestedById?: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
