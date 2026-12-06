@@ -4,7 +4,7 @@ Data: 2026-11-23 (datas atualizadas em 2026-12-01; texto de ambiente atualizado 
 
 > **Atualização de 02/12/2026.** Desde 01/12/2026 a Produção Restrita **rejeita** o layout `rtc-v1.01` (`E1235`). Com `FISCAL_DPS_LAYOUT=rtc-v1.01` fixo, as notas de teste enviadas à Sefin são rejeitadas; para emitir teste na Sefin use `auto` (a Produção Restrita sempre usa `nt009-r1`) e escolha `FISCAL_NT009_CUTOVER_AT` de propósito para a produção.
 
-> **Atualização de 01/12/2026.** A data de produção deixou de ser 01/12. Proposta oficial: **07/12/2026** (releases 1, 2 e 3) e **24/12/2026** (release 4, Simples) ([cronograma](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009)). O XSD de produção da NT 009 ainda não existe; o de produção restrita é o pacote **20261124**. O layout antigo (NT 004 v2.0) segue aceito, sem data de fim. Onde o texto abaixo diz 01/12, leia 07/12; onde diz "30/11", o layout antigo não tem mais data de fim.
+> **Atualização de 01/12/2026.** A data de produção deixou de ser 01/12. Proposta oficial: **07/12/2026** (releases 1, 2 e 3) e **24/12/2026** (release 4, Simples) ([cronograma](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009)). O XSD de produção da NT 009 ainda não existe; o de produção restrita é o pacote **20261124**. Ainda não há confirmação oficial de que a produção segue aceitando o layout antigo (versão 1.01) depois da virada; uma fonte secundária diz que sim. Onde o texto abaixo diz 01/12, leia 07/12; onde diz "30/11", o layout antigo não tem mais data de fim.
 
 ## 1. Resumo
 
@@ -38,7 +38,7 @@ Data: 2026-11-23 (datas atualizadas em 2026-12-01; texto de ambiente atualizado 
 
 ## 4. Como a Corvo está hoje
 
-- **Onde o layout é escolhido:** `FISCAL_DPS_LAYOUT` (`rtc-v1.01` padrão, `nt009-r1` ou `auto`) em `api/src/infra/config/env.schema.ts` (`FISCAL_DPS_LAYOUT`). A regra está em `api/src/modules/invoice/domain/fiscal/dps/dps-layout.ts` (`resolveDpsLayout`; corte padrão `2026-12-07T00:00:00-03:00` via `FISCAL_NT009_CUTOVER_AT`; decidido pelo `dhEmi` de cada nota). O mesmo resolvedor roda no montador (`dps-builder.ts:210-270`) e no cliente da lib (`api/src/infra/external/nfse/open-nfse.provider.ts:159-168`).
+- **Onde o layout é escolhido:** `FISCAL_DPS_LAYOUT` (`auto` padrão desde o PR #463, `rtc-v1.01` ou `nt009-r1`) em `api/src/infra/config/env.schema.ts` (`FISCAL_DPS_LAYOUT`). A regra está em `api/src/modules/invoice/domain/fiscal/dps/dps-layout.ts` (`resolveDpsLayout`; corte padrão `2026-12-07T00:00:00-03:00` via `FISCAL_NT009_CUTOVER_AT`; decidido pelo `dhEmi` de cada nota). O mesmo resolvedor roda no montador (`dps-builder.ts:210-270`) e no cliente da lib (`api/src/infra/external/nfse/open-nfse.provider.ts:159-168`).
 - **Trava de segurança:** `nt009-r1` explícito só sobe com `NFSE_SEFIN_ENVIRONMENT=restricted` (`env.schema.ts:490-502`). O layout está registrado como `restricted_and_scheduled`, e não `in_production` (`dps-layout.ts:20`).
 - **Lib `open-nfse`:** `api/package.json` (dependência `open-nfse`) fixa o fork `corvo-technology/open-nfse` no commit `e3c2ee2` (branch `release/corvo-nt009-r1`). No npm, a última versão é `0.11.1` (`next` = `0.12.0-rc.1`, de 03/11/2026); **nenhuma das duas tem a NT 009**. O fork vem de `Fm-s/open-nfse`; não achamos issue nem PR de NT 009 abertos no fork. O fork traz o XSD `schemas/1.01-prodrest-20261020` e o tipo de layout `'v1.01' | 'nt009-r1'`.
 - **O que a lib faz no `nt009-r1`** (`src/nfse/build-xml.ts` e `parse-xml.ts` do fork): `finNFSe` sobe para `infDPS`; `CST` e `cClassTrib` ficam direto em `IBSCBS/valores/trib`; `vDedRed` vira `vAjusteBC`; ao ler uma NFS-e, aceita os nomes novos e antigos (`vCalcAjusteBCISSQN` entra como `vCalcDR`). **O que ela recusa:** grupo `imovel` reestruturado, `gReeRepRes` e dedução por documentos.
@@ -82,16 +82,16 @@ Legenda: esforço S (até 1 dia), M (2 a 4 dias), L (mais de 4 dias). "Dia 1" = 
 **Chave de layout (já existe):** `FISCAL_DPS_LAYOUT` e `FISCAL_NT009_CUTOVER_AT`. Não precisamos de uma flag nova.
 
 1. **Agora até 30/11 (Produção Restrita).** Subir um ambiente com `NFSE_SEFIN_ENVIRONMENT=restricted` e `FISCAL_DPS_LAYOUT=nt009-r1`. Emitir notas com o certificado real da empresa de teste: serviço comum de MEI, de Simples ME/EPP, de regime normal, um código 99.02 a 99.04, cancelamento e substituição. Guardar cada XML autorizado como fixture, gerar o DANFSe e conferir a conciliação.
-2. **Antes de 30/11.** Com o resultado, escolher uma posição para a produção:
-   - **A (mais segura):** manter `rtc-v1.01` fixo e adiar `FISCAL_NT009_CUTOVER_AT` para uma data futura. Só vale se a Sefin ainda aceitar o layout antigo depois de 30/11.
-   - **B:** deixar `auto` com corte em `2026-12-07T00:00:00-03:00`. Só vale se o XSD de produção for compatível com o de 20261020.
+2. **Antes de 07/12.** Com o resultado, escolher uma posição para a produção (o padrão é a B):
+   - **A (mais segura):** fixar `rtc-v1.01` e/ou adiar `FISCAL_NT009_CUTOVER_AT` para uma data futura. Só vale se a Sefin ainda aceitar o layout antigo depois de 30/11.
+   - **B (padrão):** deixar `auto` com corte em `2026-12-07T00:00:00-03:00`. Só vale se o XSD de produção for compatível com o de 20261020.
 3. **07/12.** Se B: emitir uma nota real logo após a meia-noite e acompanhar as rejeições (`corvo.fiscal.dps.validation.failed.total` e `DPS_SCHEMA_VALIDATION_FAILED`) na primeira hora.
 4. **Rollback (sem deploy).** Definir `FISCAL_DPS_LAYOUT=rtc-v1.01` ou adiar `FISCAL_NT009_CUTOVER_AT` e reaplicar o ambiente à API e ao worker. Só ajuda se o layout antigo ainda for aceito; se não for, o caminho é corrigir à frente. Por isso a pergunta 1 abaixo é a mais importante.
 5. **Notas que cruzam a virada.** O layout é escolhido pelo `dhEmi` de cada nota. Uma nota na fila com `dhEmi` de 06/12 reenviada em 07/12 segue no layout antigo e pode ser recusada. Combinar com o time esvaziar a fila antes da meia-noite de 06/12.
 
 ## 7. Perguntas abertas
 
-1. ~~O layout antigo (NT 004 v2.0) continua aceito depois de 30/11?~~ **Respondida (oficial):** segue aceito, sem data de fim. Falta só saber até quando.
+1. ~~O layout antigo (NT 004 v2.0) continua aceito depois de 30/11?~~ **Sem confirmação oficial** de que a produção segue aceitando a versão 1.01 depois da virada; uma fonte secundária diz que sim.
 2. ~~Existe XSD de produção da NT 009?~~ **Ainda não existe.** Quando sair, é igual ao de Produção Restrita (20261020 ou o pacote 20261124)? Qual commit fixar no fork?
 3. **Anexo VI V1.04.01 ou Anexo VII v1.03.00?** Qual é o vigente (divergência entre o Ato e a página RTC)?
 4. **O que as releases 2 e 3 exigem do MEI/Simples?** `regApIBSCBSSN`, `cAtvSN`, `vReceitaBrutaSN` e `gTribSN` são obrigatórios? Desde quando?
@@ -102,6 +102,15 @@ Legenda: esforço S (até 1 dia), M (2 a 4 dias), L (mais de 4 dias). "Dia 1" = 
 9. **Tolerância do grupo IBS/CBS** (orientação oficial da CGNFS-e, até 31/12/2026): vale também para o layout novo? E o que vale depois de 31/12, já que o comitê não definiu a regra?
 10. **Certificado A1 de teste ativo** para o ensaio da seção 6?
 
-## 8. Decisão de 25/11/2026
+## 8. Padrão atual: `auto` (PR #463)
 
-O dono decidiu **manter o layout `rtc-v1.01`** (o atual) na virada (na época 01/12/2026, hoje proposta para 07/12/2026). A troca para `nt009-r1` só acontece depois que o XSD oficial de produção for publicado e testado na Produção Restrita. A tolerância vai até 31/12/2026. Os lembretes ficam em [`fiscal-dates.json`](fiscal-dates.json).
+O padrão de `FISCAL_DPS_LAYOUT` é `auto` (a decisão de 25/11/2026 de manter `rtc-v1.01` fixo foi substituída pelo PR #463). Na Produção, o `auto` usa `rtc-v1.01` antes de `FISCAL_NT009_CUTOVER_AT` (padrão `2026-12-07T00:00:00-03:00`, meia-noite de Brasília) e `nt009-r1` a partir daí, pelo `dhEmi` de cada nota. Na Produção Restrita, sempre `nt009-r1`.
+
+**Rollback por variável de ambiente (api e worker, sem deploy de código):**
+
+- `FISCAL_DPS_LAYOUT=rtc-v1.01`; ou
+- `FISCAL_NT009_CUTOVER_AT` com uma data futura.
+
+**Cronograma oficial** ([gov.br/nfse](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009)): releases 1 a 3 em produção em 07/12/2026 e release 4 (Simples) em 24/12/2026.
+
+**Ainda sem confirmação oficial:** não há confirmação oficial de que a produção segue aceitando a versão 1.01 depois da virada; uma fonte secundária diz que sim. Por isso o rollback acima só ajuda se o layout antigo continuar aceito. A tolerância do IBS/CBS vai até 31/12/2026. Os lembretes ficam em [`fiscal-dates.json`](fiscal-dates.json).
