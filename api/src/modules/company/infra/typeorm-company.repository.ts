@@ -149,9 +149,16 @@ export class TypeOrmCompanyRepository implements ICompanyRepository {
         this.mapper.toPersistence(company) as CompanyOrmEntity,
         tenantId,
         ['environment'],
-        // The pointer is written only by pointToCertificate/clearCertificate: a company loaded
-        // before an upload must not put the old certificate back when it is saved.
-        ['certificateId'],
+        // The pointer is written only by pointToCertificate/clearCertificate, the series by
+        // changeSeriesIfUnused and the proxy status by its own writer: a company loaded before
+        // any of them must not put the old values back when it is saved.
+        [
+          'certificateId',
+          'dpsSeries',
+          'proxyStatus',
+          'proxyCheckedAt',
+          'proxyLastError',
+        ],
       );
       return company;
     });
