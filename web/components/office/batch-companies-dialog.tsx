@@ -21,7 +21,9 @@ export function BatchCompaniesDialog({ open, onClose, certificates, defaultSerie
   const apiError = useApiErrorText();
   const active = certificates.filter((certificate) => certificate.status === "active");
   const [text, setText] = useState("");
-  const [certificateId, setCertificateId] = useState<string>(active[0]?.id ?? "");
+  // Until the user picks, the first active certificate, whenever the list arrives; "" is the pick "each company uploads its own".
+  const [picked, setCertificateId] = useState<string | null>(null);
+  const certificateId = picked ?? active[0]?.id ?? "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompanyBatchResult | null>(null);
@@ -32,7 +34,7 @@ export function BatchCompaniesDialog({ open, onClose, certificates, defaultSerie
   function close() {
     if (busy) return;
     if (result) onDone();
-    setText(""); setResult(null); setError(null);
+    setText(""); setResult(null); setError(null); setCertificateId(null);
     onClose();
   }
 
@@ -90,7 +92,7 @@ export function BatchCompaniesDialog({ open, onClose, certificates, defaultSerie
               <ul className="flex max-h-[180px] flex-col overflow-auto rounded-lg border border-border">
                 {lines.map((line) => (
                   <li key={line.line} className="flex items-center justify-between gap-2 border-t border-border-soft px-3.5 py-2 first:border-t-0">
-                    <span className="font-mono text-[12.5px] text-text-2">{line.problem === "invalid" ? line.raw : maskCnpj(line.cnpj)}</span>
+                    <span className="font-mono text-[12.5px] text-text-2">{line.problem === "invalid" || line.problem === "rate" ? line.raw : maskCnpj(line.cnpj)}</span>
                     {line.problem ? <Badge variant="danger">{t(`problem.${line.problem}`)}</Badge> : <Badge variant="accent">{t("ready")}</Badge>}
                   </li>
                 ))}

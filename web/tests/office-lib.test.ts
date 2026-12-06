@@ -22,6 +22,13 @@ describe("parseBatchLines", () => {
     expect(c.aliquota).toBeUndefined();
   });
 
+  it("flags a rate that is typed but is not a number, instead of dropping it silently", () => {
+    const [a, b, c] = parseBatchLines("11222333000181;abc\n11444777000161;\n45723174000110;6,5%");
+    expect(a.problem).toBe("rate");
+    expect(b.problem).toBeNull();
+    expect(c.problem).toBe("rate");
+  });
+
   it("knows the limit of one call", () => {
     expect(BATCH_LIMIT).toBe(100);
   });

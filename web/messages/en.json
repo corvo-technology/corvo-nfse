@@ -2089,9 +2089,11 @@
     "expired": "Expired",
     "revoked": "Revoked",
     "revoke": "Revoke",
+    "detach": "Detach",
     "confirmTitle": "Confirm deletion",
     "confirmCompany": "The company will be deleted. Confirm to continue.",
     "confirmCertificate": "The certificate will be revoked. New invoices will require a valid certificate.",
+    "confirmDetach": "The proxy certificate stays with the office; this company just stops using it. New invoices will need another certificate.",
     "confirm": "Confirm",
     "dropTitle": "Drop the certificate here",
     "chooseFile": "Choose file",
@@ -5134,7 +5136,8 @@
       "seriesHint": "Used by new companies. Empty means series {series}.",
       "seriesSave": "Save series",
       "seriesSaved": "Default series saved.",
-      "seriesInvalid": "Invalid series. Enter a number from 1 to 99999."
+      "seriesInvalid": "Invalid series. Enter a number from 1 to 99999.",
+      "seriesFailed": "Could not save the series. Try again."
     },
     "certificates": {
       "title": "My power of attorney",
@@ -5144,6 +5147,7 @@
       "validUntil": "Valid until {date}",
       "companies": "{count, plural, =0 {no company uses it} one {used by # company} other {used by # companies}}",
       "expired": "Expired",
+      "revoked": "Revoked",
       "expiresIn": "{count, plural, one {Expires in # day} other {Expires in # days}}",
       "active": "Active",
       "replace": "Replace",
@@ -5175,11 +5179,12 @@
       "ready": "Ready",
       "problem": {
         "invalid": "Invalid CNPJ",
+        "rate": "Invalid rate",
         "duplicate": "Repeated in the list"
       },
       "tooMany": "Too many CNPJs at once. Send at most {limit}.",
       "submit": "{count, plural, =0 {Register} one {Register 1 company} other {Register # companies}}",
-      "failed": "Could not register the batch. Try again.",
+      "failed": "Could not register the batch. Check the company list before sending again: the ones already created show up as \"Already existed\".",
       "summary": "{created, plural, =0 {No company created} one {1 company created} other {# companies created}}, {exists} already existed, {errors, plural, =0 {no errors} one {1 error} other {# errors}}.",
       "status": {
         "created": "Created",
@@ -5215,6 +5220,7 @@
       "proxyHint": "The company must have granted the holder a power of attorney for the NFS-e service in the Receita portal. Corvo cannot check it beforehand: the government checks on the first note.",
       "save": "Save",
       "saved": "Certificate updated.",
+      "officeFailed": "Could not load the proxy certificates. Reload the page before changing this company's certificate.",
       "failed": "Could not change the certificate.",
       "status": {
         "title": "Power of attorney",
@@ -5230,6 +5236,7 @@
       "seriesSave": "Save series",
       "seriesSaved": "Series saved.",
       "seriesInvalid": "Invalid series. Enter a number from 1 to 99999.",
+      "seriesFailed": "Could not save the series. Try again.",
       "nfeNotice": "NF-e and NFC-e need the company's own certificate: the power of attorney covers NFS-e only."
     },
     "list": {

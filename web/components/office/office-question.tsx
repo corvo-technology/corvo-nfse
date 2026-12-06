@@ -31,10 +31,10 @@ export function OfficeQuestion() {
   }, [admin, tenantId, settings]);
 
   if (!admin || !empty || answered || !settings?.proxyModeAvailable || settings.proxyMode) return null;
-  return <OfficeQuestionCard onSettings={setSettings} onAnswered={() => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); }} />;
+  return <OfficeQuestionCard onSettings={setSettings} onAnswered={() => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); }} onUnavailable={() => setAnswered(true)} />;
 }
 
-function OfficeQuestionCard({ onSettings, onAnswered }: { onSettings: (settings: TenantSettings) => void; onAnswered: () => void }) {
+function OfficeQuestionCard({ onSettings, onAnswered, onUnavailable }: { onSettings: (settings: TenantSettings) => void; onAnswered: () => void; onUnavailable: () => void }) {
   const t = useTranslations("Office.question");
   const router = useRouter();
   const apiError = useApiErrorText();
@@ -48,8 +48,8 @@ function OfficeQuestionCard({ onSettings, onAnswered }: { onSettings: (settings:
       onAnswered();
       router.push("/app/companies");
     } catch (cause) {
-      // Not offered here after all: carry on with the normal onboarding, quietly.
-      if (cause instanceof ApiError && cause.status === 422 && cause.code && errorCodeKey(cause.code) === "proxy_mode_unavailable") { onAnswered(); return; }
+      // Not offered here after all: carry on with the normal onboarding, quietly. Not saved as an answer: it was never answered.
+      if (cause instanceof ApiError && cause.status === 422 && cause.code && errorCodeKey(cause.code) === "proxy_mode_unavailable") { onUnavailable(); return; }
       setError(apiError(cause, t("failed")));
     } finally { setBusy(false); }
   }

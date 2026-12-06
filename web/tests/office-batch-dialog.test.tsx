@@ -38,6 +38,23 @@ describe("BatchCompaniesDialog", () => {
     expect(mocks.createBatch).toHaveBeenCalledWith({ items: [{ cnpj: "11222333000181", aliquota: "6.54" }], certificateId: "cert-1" });
   });
 
+  it("picks the first active certificate even when the list arrives after the dialog was mounted", async () => {
+    mocks.createBatch.mockResolvedValue({ created: 1, exists: 0, errors: 0, results: [{ cnpj: "11222333000181", status: "created" }] });
+    const view = renderDialog([]);
+    view.rerender(<NextIntlClientProvider locale="pt" messages={messages}><BatchCompaniesDialog open onClose={onClose} certificates={[cert("cert-9")]} defaultSeries="2" onDone={onDone} /></NextIntlClientProvider>);
+    type("11222333000181");
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar 1 empresa" }));
+    await screen.findByTestId("batch-result");
+    expect(mocks.createBatch).toHaveBeenCalledWith({ items: [{ cnpj: "11222333000181" }], certificateId: "cert-9" });
+  });
+
+  it("shows a malformed rate as a problem and does not send that line", () => {
+    renderDialog();
+    type("11222333000181;abc\n11444777000161");
+    expect(screen.getByText("Alíquota inválida")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cadastrar 1 empresa" })).toBeTruthy();
+  });
+
   it("leaves the certificate out when each company will upload its own", async () => {
     mocks.createBatch.mockResolvedValue({ created: 1, exists: 0, errors: 0, results: [{ cnpj: "11222333000181", status: "created" }] });
     renderDialog();

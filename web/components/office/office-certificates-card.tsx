@@ -48,7 +48,8 @@ export function OfficeCertificatesCard({ certificates, canManage, onChanged }: {
 
       {certificates.map((certificate) => {
         const left = daysLeft(certificate.validUntil, now);
-        const expired = certificate.status !== "active" || left < 0;
+        const revoked = certificate.status === "revoked";
+        const expired = certificate.status === "expired" || left < 0;
         return (
           <div key={certificate.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
             <div className="flex min-w-0 items-start gap-3">
@@ -57,7 +58,7 @@ export function OfficeCertificatesCard({ certificates, canManage, onChanged }: {
                 <p className="truncate text-[14px] text-text">{certificate.holderName}</p>
                 <p className="text-[12.5px] text-text-3">{t("validUntil", { date: formatDate(certificate.validUntil, locale) })} · {t("companies", { count: certificate.companiesCount })}</p>
                 <div className="mt-1.5">
-                  {expired ? <Badge variant="danger">{t("expired")}</Badge> : left <= 30 ? <Badge variant="warn">{t("expiresIn", { count: left })}</Badge> : <Badge variant="accent">{t("active")}</Badge>}
+                  {revoked ? <Badge variant="danger">{t("revoked")}</Badge> : expired ? <Badge variant="danger">{t("expired")}</Badge> : left <= 30 ? <Badge variant="warn">{t("expiresIn", { count: left })}</Badge> : <Badge variant="accent">{t("active")}</Badge>}
                 </div>
               </div>
             </div>

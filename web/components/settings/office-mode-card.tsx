@@ -32,7 +32,7 @@ export function OfficeModeCard({ settings, onChange }: { settings: TenantSetting
     if (value && !/^[1-9]\d{0,4}$/.test(value)) { setSeriesError(t("seriesInvalid")); return; }
     setSeriesBusy(true);
     try { onChange(await tenantSettings.update({ defaultDpsSeries: value || null })); setSeriesSaved(true); }
-    catch (cause) { setSeriesError(apiError(cause, t("seriesInvalid"))); }
+    catch (cause) { setSeriesError(apiError(cause, t("seriesFailed"))); }
     finally { setSeriesBusy(false); }
   }
 

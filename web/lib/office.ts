@@ -14,7 +14,7 @@ export interface BatchLine {
   /** Simples Nacional rate typed after a `;`, as the API wants it ("6.54"). */
   aliquota?: string;
   /** Sent to the API only when `ok`; the others are explained before sending. */
-  problem: "invalid" | "duplicate" | null;
+  problem: "invalid" | "rate" | "duplicate" | null;
 }
 
 /** One CNPJ per line, optionally followed by `;` and the Simples Nacional rate ("11.222.333/0001-81;6,54"). Blank lines are ignored. */
@@ -27,11 +27,13 @@ export function parseBatchLines(text: string): BatchLine[] {
     if (!raw) return;
     const cnpj = cleanTaxId(raw);
     const rateText = rate.trim().replace(",", ".");
-    const aliquota = /^\d{1,2}(\.\d{1,4})?$/.test(rateText) ? rateText : undefined;
+    const rateOk = /^\d{1,2}(\.\d{1,4})?$/.test(rateText);
+    const aliquota = rateOk ? rateText : undefined;
     let problem: BatchLine["problem"] = null;
     if (!isValidCnpj(cnpj)) problem = "invalid";
+    else if (rateText && !rateOk) problem = "rate";
     else if (seen.has(cnpj)) problem = "duplicate";
-    seen.add(cnpj);
+    if (!problem) seen.add(cnpj);
     lines.push({ line: index + 1, raw, cnpj, aliquota, problem });
   });
   return lines;

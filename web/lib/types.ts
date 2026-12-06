@@ -463,6 +463,8 @@ export interface Certificate {
   id: string; companyId: string; serialNumber: string; issuer: string;
   subject: string; fingerprint: string; validFrom: string; validUntil: string;
   status: CertificateStatus; createdAt: string;
+  /** `proxy` is the office certificate shared by several companies; `company` is the company's own. */
+  purpose?: "company" | "proxy";
 }
 export type InvoiceStatus = "queued" | "processing" | "authorized" | "rejected" | "retry_pending" | "reconciliation_required" | "manual_review" | "failed" | "cancelling" | "cancelled";
 export type CancellationReasonCode = "issue_error" | "service_not_provided" | "other";

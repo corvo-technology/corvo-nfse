@@ -9,16 +9,17 @@ import type { Certificate, Company } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/i18n-helpers";
 
 type Choice = "own" | "proxy";
 
-/** Office mode, on the company page: which certificate it issues with, the state of the power of attorney and the DPS series. */
-export function CompanyCertificateCard({ company, office, ownCertificates, canManage, onChanged, onUploadOwn }: {
+/** Office mode, on the company page: which certificate it issues with, the state of the power of attorney. */
+export function CompanyCertificateCard({ company, office, officeFailed = false, ownCertificates, canManage, onChanged, onUploadOwn }: {
   company: Company;
   office: OfficeCertificate[];
-  /** The company's own certificates. */
+  /** The list of office certificates could not be read: the company may well be on one, so nothing here can be trusted. */
+  officeFailed?: boolean;
+  /** The company's certificates as the API lists them: with the office mode, the shared one shows up here too. */
   ownCertificates: Certificate[];
   canManage: boolean;
   onChanged: (company: Company) => void;
@@ -29,16 +30,15 @@ export function CompanyCertificateCard({ company, office, ownCertificates, canMa
   const apiError = useApiErrorText();
   const current = officeCertificateOf(company.certificateId, office);
   const usable = office.filter((certificate) => certificate.status === "active");
-  const ownActive = ownCertificates.find((certificate) => certificate.status === "active");
-  const [choice, setChoice] = useState<Choice>(current ? "proxy" : "own");
-  const [proxyId, setProxyId] = useState(current?.id ?? usable[0]?.id ?? "");
+  const ownActive = ownCertificates.find((certificate) => certificate.purpose === "company" && certificate.status === "active");
+  // Untouched (null) follows the company and the list as they arrive; once the user picks, the pick stays.
+  const [pickedChoice, setChoice] = useState<Choice | null>(null);
+  const [pickedProxy, setProxyId] = useState<string | null>(null);
+  const choice: Choice = pickedChoice ?? (current ? "proxy" : "own");
+  const proxyId = pickedProxy ?? current?.id ?? usable[0]?.id ?? "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [series, setSeries] = useState(company.dpsSeries ?? "");
-  const [seriesBusy, setSeriesBusy] = useState(false);
-  const [seriesError, setSeriesError] = useState<string | null>(null);
-  const [seriesSaved, setSeriesSaved] = useState(false);
 
   async function save() {
     setError(null); setSaved(false);
@@ -54,18 +54,6 @@ export function CompanyCertificateCard({ company, office, ownCertificates, canMa
     finally { setBusy(false); }
   }
 
-  async function saveSeries() {
-    setSeriesError(null); setSeriesSaved(false);
-    if (!/^[1-9]\d{0,4}$/.test(series.trim())) { setSeriesError(t("seriesInvalid")); return; }
-    setSeriesBusy(true);
-    try {
-      const next = await companies.setDpsSeries(company.id, series.trim());
-      onChanged({ ...company, dpsSeries: next.series.replace(/^0+/, "") || next.series });
-      setSeriesSaved(true);
-    } catch (cause) { setSeriesError(apiError(cause, t("seriesInvalid"))); }
-    finally { setSeriesBusy(false); }
-  }
-
   const onProxy = Boolean(current);
   const dirty = choice !== (current ? "proxy" : "own") || (choice === "proxy" && proxyId !== current?.id);
 
@@ -76,7 +64,7 @@ export function CompanyCertificateCard({ company, office, ownCertificates, canMa
         <p className="mt-1 text-[13px] text-text-3">{t("subtitle")}</p>
       </div>
 
-      <fieldset className="flex flex-col gap-3" disabled={!canManage || busy}>
+      <fieldset className="flex flex-col gap-3" disabled={!canManage || busy || officeFailed}>
         <legend className="sr-only">{t("title")}</legend>
         <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3.5">
           <input type="radio" name="certificate-source" checked={choice === "own"} onChange={() => setChoice("own")} className="mt-1" />
@@ -101,9 +89,10 @@ export function CompanyCertificateCard({ company, office, ownCertificates, canMa
         </label>
       </fieldset>
 
+      {officeFailed && <p role="alert" className="banner banner-danger">{t("officeFailed")}</p>}
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
       {saved && <p role="status" className="banner banner-ok">{t("saved")}</p>}
-      {canManage && <div><Button variant="accent" loading={busy} disabled={!dirty} onClick={() => void save()}>{t("save")}</Button></div>}
+      {canManage && <div><Button variant="accent" loading={busy} disabled={!dirty || officeFailed} onClick={() => void save()}>{t("save")}</Button></div>}
 
       {onProxy && (
         <div data-testid="proxy-status" className="flex flex-col gap-1.5 border-t border-border pt-4">
@@ -116,16 +105,6 @@ export function CompanyCertificateCard({ company, office, ownCertificates, canMa
           {(company.proxyStatus ?? "unknown") === "unknown" && <p className="text-[12.5px] text-text-3">{t("status.unknownHint")}</p>}
         </div>
       )}
-
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void saveSeries(); }}>
-          <Field label={t("series")} hint={t("seriesHint")} error={seriesError ?? undefined} className="w-full max-w-[220px]">
-            {(control) => <Input {...control} inputMode="numeric" value={series} disabled={!canManage} onChange={(event) => setSeries(event.target.value)} />}
-          </Field>
-          {canManage && <Button type="submit" loading={seriesBusy}>{t("seriesSave")}</Button>}
-        </form>
-        {seriesSaved && <p role="status" className="text-[12.5px] text-text-3">{t("seriesSaved")}</p>}
-      </div>
 
       <p data-testid="nfe-own-notice" className="banner banner-info">{t("nfeNotice")}</p>
     </Card>

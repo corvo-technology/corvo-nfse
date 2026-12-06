@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { CompanyForm } from "@/components/dashboard/company-form";
 import { useAuth } from "@/lib/auth";
-import { companies as companiesApi, officeCertificates, type OfficeCertificate } from "@/lib/api";
+import { companies as companiesApi } from "@/lib/api";
+import { useOfficeCertificates } from "@/lib/use-office-certificates";
 import { useOfficeMode } from "@/lib/use-office-mode";
 import { OfficeCertificatesCard } from "@/components/office/office-certificates-card";
 import { BatchCompaniesDialog } from "@/components/office/batch-companies-dialog";
@@ -55,18 +56,11 @@ export default function CompaniesPage() {
   const { proxyMode, settings } = useOfficeMode();
   const [problemOnly, setProblemOnly] = useState(false);
   const [showBatch, setShowBatch] = useState(false);
-  const [office, setOffice] = useState<OfficeCertificate[]>([]);
-  const [officeRevision, setOfficeRevision] = useState(0);
   const filterProblem = proxyMode && problemOnly;
   const { items: companies, setItems: setCompanies, loading, loadingMore: moreLoading, hasMore, error, loadMore, reload } = useCursorPagination((cursor, signal) => companiesApi.list({ limit: 50, cursor, ...(filterProblem ? { proxyStatus: "problem" as const } : {}) }, signal), [filterProblem]);
   const canManage = can("nfse.companies.manage");
   const canViewCertificates = can("nfse.certificates.view");
-  useEffect(() => {
-    if (!proxyMode || !canViewCertificates) return;
-    const abort = new AbortController();
-    officeCertificates.list(abort.signal).then((list) => { if (!abort.signal.aborted) setOffice(list); }).catch(() => {});
-    return () => abort.abort();
-  }, [proxyMode, canViewCertificates, officeRevision]);
+  const { certificates: office, reload: reloadOffice } = useOfficeCertificates(proxyMode && canViewCertificates);
   useOpenOnNewParam(canManage, () => setShowForm(true));
   const failed = error !== null;
   const moreFailed = false;
@@ -150,8 +144,8 @@ export default function CompaniesPage() {
         }
       />
 
-      {proxyMode && canViewCertificates && <OfficeCertificatesCard certificates={office} canManage={can("nfse.certificates.manage")} onChanged={() => { setOfficeRevision((value) => value + 1); reload(); }} />}
-      {proxyMode && <BatchCompaniesDialog open={showBatch} onClose={() => setShowBatch(false)} certificates={office} defaultSeries={settings?.effectiveDefaultDpsSeries ?? "2"} onDone={() => { setOfficeRevision((value) => value + 1); reload(); }} />}
+      {proxyMode && canViewCertificates && <OfficeCertificatesCard certificates={office} canManage={can("nfse.certificates.manage")} onChanged={() => { reloadOffice(); reload(); }} />}
+      {proxyMode && <BatchCompaniesDialog open={showBatch} onClose={() => setShowBatch(false)} certificates={office} defaultSeries={settings?.effectiveDefaultDpsSeries ?? "2"} onDone={() => { reloadOffice(); reload(); }} />}
 
       <Modal open={showForm} onClose={() => setShowForm(false)} title={t("add")} wide>
         <CompanyForm

@@ -47,6 +47,15 @@ describe("Companies page and the office mode", () => {
     expect(screen.getAllByText("Procuração com problema").length).toBeGreaterThan(1);
   });
 
+  it("shows a revoked proxy certificate as revoked, not as expired", async () => {
+    mocks.settings.mockResolvedValue(settings(true));
+    mocks.certs.mockResolvedValue([{ ...certificate, status: "revoked" }]);
+    renderPage();
+    await screen.findByText("Maria Teste");
+    expect(screen.getByText("Revogado")).toBeTruthy();
+    expect(screen.queryByText("Vencido")).toBeNull();
+  });
+
   it("asks only for the companies with a problem when the filter is checked", async () => {
     mocks.settings.mockResolvedValue(settings(true));
     renderPage();

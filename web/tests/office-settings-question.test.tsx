@@ -66,6 +66,7 @@ describe("OfficeQuestion", () => {
     await waitFor(() => expect(screen.queryByTestId("office-question")).toBeNull());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.push).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
   });
 });
 
@@ -85,6 +86,14 @@ describe("OfficeModeCard", () => {
     wrap(<OfficeModeCard settings={settings({ proxyMode: true })} onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("switch"));
     await screen.findByText(/Ainda há empresas emitindo com certificado de escritório/);
+  });
+
+  it("says the series could not be saved, not that it is invalid, when the request breaks", async () => {
+    mocks.update.mockRejectedValue(new ApiError(500, "boom"));
+    wrap(<OfficeModeCard settings={settings({ proxyMode: true })} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar série" }));
+    await screen.findByText(/Não foi possível salvar a série/);
+    expect(screen.queryByText(/Série inválida/)).toBeNull();
   });
 
   it("saves the default series, and an empty field goes back to the default", async () => {

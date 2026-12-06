@@ -24,6 +24,12 @@ describe.each(["en", "pt"] as const)("office mode in the docs (%s)", (locale) =>
     expect(docs).toMatch(locale === "pt" ? /em validação/ : /in validation/);
   });
 
+  it("says the batch row codes carry no ERROR_ prefix", () => {
+    const docs = page(locale);
+    expect(docs).toContain("SIMPLES_RATE_REQUIRED");
+    expect(docs).toMatch(locale === "pt" ? /sem o prefixo `ERROR_`/ : /without the `ERROR_` prefix/);
+  });
+
   it("says NF-e and NFC-e need the own certificate", () => {
     const docs = page(locale);
     expect(docs).toContain("NFC-e");
