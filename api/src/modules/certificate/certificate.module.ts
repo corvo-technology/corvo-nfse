@@ -8,6 +8,7 @@ import { CertificateParserService } from './domain/certificate-parser.service';
 import { CertificateService } from './application/certificate.service';
 import { CertificateResolver } from './application/certificate-resolver';
 import { OwnCertificateStrategy } from './application/own-certificate.strategy';
+import { ProxyCertificateStrategy } from './application/proxy-certificate.strategy';
 import { CertificateController } from './http/certificate.controller';
 import { CompanyModule } from '@/modules/company/company.module';
 import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler';
@@ -24,6 +25,7 @@ import { CertificateExpiryScheduler } from './jobs/certificate-expiry.scheduler'
     CertificateEncryptor,
     CertificateService,
     OwnCertificateStrategy,
+    ProxyCertificateStrategy,
     CertificateResolver,
     CertificateExpiryScheduler,
   ],

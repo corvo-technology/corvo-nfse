@@ -5,6 +5,7 @@ import { isPortalOutage } from '@/modules/invoice/application/fiscal-portal-brea
 import { OpenNfseProvider } from '@/infra/external/nfse/open-nfse.provider';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
 import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
+import type { ResolvedCertificate } from '@/modules/certificate/domain/resolved-certificate';
 import {
   FiscalPortalBreaker,
   PortalUnavailableError,
@@ -90,7 +91,10 @@ export class PortalSyncService {
       throw error;
     }
     try {
-      let credentials: { pfxBuffer: Buffer; password: string };
+      let credentials: Pick<
+        ResolvedCertificate,
+        'pfxBuffer' | 'password' | 'portalQueryCnpj'
+      >;
       try {
         credentials = await this.certificates.forCompany(
           target.companyId,
@@ -130,7 +134,10 @@ export class PortalSyncService {
     tenantId: string,
     target: SyncTarget,
     cursor: PortalSyncCursor,
-    credentials: { pfxBuffer: Buffer; password: string },
+    credentials: Pick<
+      ResolvedCertificate,
+      'pfxBuffer' | 'password' | 'portalQueryCnpj'
+    >,
     attempted: Set<string>,
   ): Promise<boolean> {
     let lastNsu = cursor.lastNsu;
@@ -139,6 +146,7 @@ export class PortalSyncService {
         { pfxBuffer: credentials.pfxBuffer, p12Password: credentials.password },
         target.environment,
         lastNsu,
+        credentials.portalQueryCnpj,
       );
       if (result.status === StatusDistribuicao.Rejeicao)
         throw new Error(

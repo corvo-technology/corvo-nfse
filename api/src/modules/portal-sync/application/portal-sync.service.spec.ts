@@ -186,6 +186,29 @@ const cursorOf = (repository: MemoryRepository, tenant = TENANT) =>
   repository.cursors.get(`${tenant}/${target.companyId}/live`)!;
 
 describe('PortalSyncService', () => {
+  describe('procuração certificate', () => {
+    it('queries the portal with the company cnpj when the certificate is a proxy one', async () => {
+      const { service, provider, certificates } = setup();
+      certificates.forCompany.mockResolvedValue({
+        pfxBuffer: Buffer.from('pfx'),
+        password: 'pw',
+        portalQueryCnpj: '11222333000181',
+      });
+      provider.fetchPortalDocuments.mockResolvedValue(EMPTY(0));
+      await service.sync(TENANT, target, NOW);
+      expect(provider.fetchPortalDocuments.mock.calls[0][3]).toBe(
+        '11222333000181',
+      );
+    });
+
+    it('an own certificate (even an e-CPF) sends no cnpjConsulta', async () => {
+      const { service, provider } = setup();
+      provider.fetchPortalDocuments.mockResolvedValue(EMPTY(0));
+      await service.sync(TENANT, target, NOW);
+      expect(provider.fetchPortalDocuments.mock.calls[0][3]).toBeUndefined();
+    });
+  });
+
   describe('the cursor loop', () => {
     it('reads pages until the portal has nothing newer, storing each document before the cursor moves', async () => {
       const { service, repository, provider } = setup();
