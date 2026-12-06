@@ -109,6 +109,28 @@ describe('DpsSequenceController series', () => {
     expect(sequences.raiseTo).not.toHaveBeenCalled();
   });
 
+  it('a number below the current one refuses the whole request: the series is not changed', async () => {
+    sequences.current.mockResolvedValue({ series: '2', lastNumber: 50 });
+    await expect(
+      controller.set('c1', { series: '2', lastNumber: 10 }, req),
+    ).rejects.toMatchObject({
+      response: { code: 'DPS_NUMBER_BELOW_CURRENT' },
+    });
+    expect(sequences.changeSeriesIfUnused).not.toHaveBeenCalled();
+    expect(sequences.raiseTo).not.toHaveBeenCalled();
+  });
+
+  it('a new series with a number changes the series, then raises the number', async () => {
+    sequences.current
+      .mockResolvedValueOnce({ series: '1', lastNumber: 0 })
+      .mockResolvedValueOnce({ series: '7', lastNumber: 0 });
+    sequences.changeSeriesIfUnused.mockResolvedValue('changed');
+    sequences.raiseTo.mockResolvedValue({ series: '7', lastNumber: 120 });
+    await controller.set('c1', { series: '7', lastNumber: 120 }, req);
+    expect(sequences.changeSeriesIfUnused).toHaveBeenCalled();
+    expect(sequences.raiseTo).toHaveBeenCalledWith('c1', 't1', 'live', 120);
+  });
+
   it('answers 422 DPS_SERIES_LOCKED once a DPS number was reserved', async () => {
     sequences.changeSeriesIfUnused.mockResolvedValue('locked');
     await expect(

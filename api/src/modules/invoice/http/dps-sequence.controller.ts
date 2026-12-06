@@ -57,6 +57,15 @@ export class SetDpsSequenceDto {
 }
 
 /** The DPS numbering of a company: where it stands and, when the company issued elsewhere before, where to continue from. */
+class DpsNumberBelowCurrentError extends UnprocessableEntityException {
+  constructor() {
+    super({
+      code: 'DPS_NUMBER_BELOW_CURRENT',
+      message: 'The number is lower than one already used',
+    });
+  }
+}
+
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiTags('companies')
 @Controller('companies/:id/dps-sequence')
@@ -103,9 +112,20 @@ export class DpsSequenceController {
         code: 'DPS_SEQUENCE_EMPTY',
         message: 'Send series, lastNumber or both',
       });
+    const series =
+      dto.series === undefined ? undefined : parseDpsSeries(dto.series);
+    // Validated before anything is written: a refused number must not leave the series changed.
+    // Against the active series when it stays (same or not sent); a new one starts from scratch.
+    if (dto.lastNumber !== undefined) {
+      const before = await this.sequences.current(id, tenantId, environment);
+      if (
+        (series === undefined || series === before.series) &&
+        dto.lastNumber < before.lastNumber
+      )
+        throw new DpsNumberBelowCurrentError();
+    }
     // The series first: the number below is checked against the series the company ends up with.
-    if (dto.series !== undefined) {
-      const series = parseDpsSeries(dto.series);
+    if (series !== undefined) {
       const change = await this.sequences.changeSeriesIfUnused(
         id,
         tenantId,
@@ -117,11 +137,7 @@ export class DpsSequenceController {
     if (dto.lastNumber === undefined)
       return data(await this.sequences.current(id, tenantId, environment));
     const now = await this.sequences.current(id, tenantId, environment);
-    if (dto.lastNumber < now.lastNumber)
-      throw new UnprocessableEntityException({
-        code: 'DPS_NUMBER_BELOW_CURRENT',
-        message: 'The number is lower than one already used',
-      });
+    if (dto.lastNumber < now.lastNumber) throw new DpsNumberBelowCurrentError();
     return data(
       await this.sequences.raiseTo(id, tenantId, environment, dto.lastNumber),
     );
