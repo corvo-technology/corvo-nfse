@@ -79,6 +79,7 @@ import {
   recordDpsValidationFailure,
 } from './fiscal/fiscal.metrics';
 import { DateTime } from 'luxon';
+import { dpsIssuedAt } from './dps-issued-at';
 import { fiscalError, type FiscalError } from '../domain/fiscal/fiscal-error';
 import { moneyString, toDecimal } from '../domain/fiscal/money';
 import {
@@ -173,18 +174,6 @@ class DpsBuildRejectionError extends Error {
   constructor(readonly error: FiscalError) {
     super(error.message);
   }
-}
-
-/**
- * dhEmi of the DPS. A scheduled invoice is created before its competence day,
- * and the Sefin rejects a competence later than dhEmi (E0015), so it uses the
- * fixed release instant instead of the creation time.
- */
-function dpsIssuedAt(snapshot: {
-  createdAt: Date;
-  scheduledFor?: Date | null;
-}): Date {
-  return snapshot.scheduledFor ?? snapshot.createdAt;
 }
 
 /** Stored on the invoice when the company's certificate expired before the note was sent. */

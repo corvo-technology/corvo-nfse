@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { DPS_ISSUED_AT_MARGIN_MS, dpsIssuedAt } from './dps-issued-at';
 import { ConfigService } from '@nestjs/config';
 import { NfseWorkflowService } from './nfse-workflow.service';
 import {
@@ -226,7 +227,10 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
 
     const payload = await callPayload(invoice);
 
-    expect(payload.issuedAt).toEqual(scheduledFor);
+    // Release instant minus the safety margin, still on the competence day.
+    expect(payload.issuedAt).toEqual(
+      new Date(scheduledFor.getTime() - DPS_ISSUED_AT_MARGIN_MS),
+    );
   });
 
   it('refuses to build the DPS when the competence is after the issue day (E0015)', async () => {
@@ -250,12 +254,12 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     });
   });
 
-  it('keeps the creation time as dhEmi for an immediate invoice', async () => {
+  it('backs the creation time off by the safety margin as dhEmi for an immediate invoice', async () => {
     const invoice = createInvoice(null);
 
     const payload = await callPayload(invoice);
 
-    expect(payload.issuedAt).toEqual(invoice.toSnapshot().createdAt);
+    expect(payload.issuedAt).toEqual(dpsIssuedAt(invoice.toSnapshot()));
   });
 
   it('does not send the municipal registration unless the company opted in (Receita E0120)', async () => {
