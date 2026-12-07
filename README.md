@@ -179,7 +179,7 @@ Depois de rodar o setup, edite o `deploy/.env` com base no [deploy/.env.example]
 | --- | --- |
 | URLs públicas em HTTPS | `APP_ORIGIN`, `PUBLIC_API_URL` |
 | Armazenamento S3 | `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` |
-| Envio de e-mail e códigos de login | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM` |
+| Envio de e-mail e códigos de login | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER`, `EMAIL_FROM` |
 | Cobrança com Stripe | Só com `DEPLOYMENT_MODE=cloud`: `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET` |
 | Calculadora de tributos | Nada a preencher; construída da versão fixa no GitHub (ou informe uma `RTC_IMAGE` pronta) |
 
