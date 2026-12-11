@@ -22,6 +22,7 @@ import {
 import { CompanyNotFoundError } from '@/modules/company/domain/errors';
 import type { Company } from '@/modules/company/domain/company';
 import { CursorPage } from '@/shared/http/pagination';
+import { formatCnpj } from '@/shared/fiscal/cnpj';
 import { ProxyModePolicy } from '@/modules/auth/application/proxy-mode.policy';
 import { MunicipalityAgreementService } from '@/modules/company/application/municipality-agreement.service';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
@@ -31,13 +32,6 @@ import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-aud
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { publishCertificateNotice } from './certificate-expiry-notice';
 import { certificateUploaded } from '@/shared/events/certificate-uploaded.events';
-
-function formatCnpj(taxId: string): string {
-  const digits = taxId.replace(/\D/g, '');
-  return digits.length === 14
-    ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-    : taxId;
-}
 
 /** An office certificate as the API shows it: metadata and the holder's name, never the holder's tax id. */
 export interface ProxyCertificateView {

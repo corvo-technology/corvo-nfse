@@ -312,9 +312,9 @@ function normalizeParameters(
         Object.assign(schema, { type: 'integer', minimum: 1 });
       if (param.name === 'taxId') {
         schema.pattern =
-          '^\\d{11}$|^\\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+          '^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$';
         param.description ??=
-          'CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad, its `id` (UUID).';
+          'CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation; for a customer abroad, its `id` (UUID).';
       }
       if (param.name === 'cnpj')
         param.description ??=

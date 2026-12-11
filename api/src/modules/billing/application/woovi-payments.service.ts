@@ -192,7 +192,9 @@ export class WooviPaymentsService {
     customer: Partial<WooviChargeCustomer> | undefined,
   ): WooviChargeCustomer {
     const name = customer?.name?.trim();
-    const taxID = (customer?.taxID ?? '').replace(/\D/g, '');
+    const taxID = (customer?.taxID ?? '')
+      .replace(/[^0-9A-Za-z]/g, '')
+      .toUpperCase();
     const email = customer?.email?.trim();
     if (!name)
       throw new BadRequestException({

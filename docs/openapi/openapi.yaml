@@ -3063,13 +3063,13 @@ paths:
       operationId: customers_delete
       parameters:
         - description: >-
-            CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad,
-            its `id` (UUID).
+            CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the
+            customer, without punctuation; for a customer abroad, its `id` (UUID).
           in: path
           name: taxId
           required: true
           schema:
-            pattern: ^\d{11}$|^\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
       responses:
         '200':
@@ -3120,13 +3120,13 @@ paths:
       operationId: customers_get
       parameters:
         - description: >-
-            CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad,
-            its `id` (UUID).
+            CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the
+            customer, without punctuation; for a customer abroad, its `id` (UUID).
           in: path
           name: taxId
           required: true
           schema:
-            pattern: ^\d{11}$|^\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
       responses:
         '200':
@@ -3179,13 +3179,13 @@ paths:
       operationId: customers_update
       parameters:
         - description: >-
-            CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad,
-            its `id` (UUID).
+            CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the
+            customer, without punctuation; for a customer abroad, its `id` (UUID).
           in: path
           name: taxId
           required: true
           schema:
-            pattern: ^\d{11}$|^\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
       requestBody:
         content:
@@ -5009,12 +5009,14 @@ paths:
           required: false
           schema:
             type: string
-        - description: Only invoices issued to this customer CPF/CNPJ (digits).
+        - description: >-
+            Only invoices issued to this customer CPF (11 digits) or CNPJ (14 characters; letters
+            allowed in the first 12), without punctuation.
           in: query
           name: customerTaxId
           required: false
           schema:
-            pattern: ^\d{11}$|^\d{14}$
+            pattern: ^(\d{11}|[0-9A-Z]{12}\d{2})$
             type: string
         - description: >-
             Only invoices that came from here: `dashboard` (issued in the web app), `integration` (a

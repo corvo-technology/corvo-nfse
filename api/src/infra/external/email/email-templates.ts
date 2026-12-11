@@ -2,6 +2,7 @@
  * Corvo's transactional emails, written as plain TypeScript.
  * One function per email; the layout and blocks below keep them all alike.
  */
+import { formatCnpj } from '@/shared/fiscal/cnpj';
 
 /** E-mail de contato exibido nos e-mails; self-hosted pode trocar via SUPPORT_EMAIL. */
 export const supportEmail = (): string =>
@@ -891,13 +892,7 @@ export function accountantPackageEmail(input: {
   /** "18/11/2026" */
   expiresOn: string;
 }): RenderedEmail {
-  const cnpj =
-    input.companyTaxId.length === 14
-      ? input.companyTaxId.replace(
-          /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
-          '$1.$2.$3/$4-$5',
-        )
-      : input.companyTaxId;
+  const cnpj = formatCnpj(input.companyTaxId);
   return emailLayout(
     `Notas fiscais de ${input.companyName}, ${input.monthLabel}`,
     [
@@ -920,9 +915,7 @@ export function accountantPackageEmail(input: {
 }
 
 function formatTaxId(taxId: string): string {
-  return taxId.length === 14
-    ? taxId.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-    : taxId;
+  return formatCnpj(taxId);
 }
 
 /** Sent once to an accountant's address when a company sets it, so a wrong address is noticed. */
