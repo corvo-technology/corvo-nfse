@@ -238,7 +238,9 @@ describe('nfse_issue simple inputs', () => {
       },
       context,
     );
-    expect(dtoOf(emit).service.foreignTrade).toEqual({
+    expect(
+      (dtoOf(emit).service as { foreignTrade: unknown }).foreignTrade,
+    ).toEqual({
       serviceMode: '1',
       relationship: '0',
       currency: '220',

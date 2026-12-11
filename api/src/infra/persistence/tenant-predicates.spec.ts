@@ -113,7 +113,7 @@ const allowlist: Record<string, string> = {
   'modules/billing/infra/typeorm-billing.repository.ts#eventSeen#existsBy':
     'webhook_events is the global provider inbox (no RLS)',
   'modules/certificate/infra/typeorm-certificate.repository.ts#save#update':
-    'nfse_certificates carries no tenant column of its own: the update only matches through an EXISTS on a company of this tenant',
+    'the update only matches through an EXISTS on a company of this tenant, and save() refuses a certificate whose tenant or environment differs',
   'modules/import/infra/typeorm-import.repository.ts#deleteOlderThan#delete':
     'system housekeeping across all tenants (runAsSystem import-housekeeping), no single tenant',
   'modules/import/infra/typeorm-import.repository.ts#failStuck#update':

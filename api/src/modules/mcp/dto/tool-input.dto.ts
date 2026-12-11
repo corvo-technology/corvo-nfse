@@ -179,6 +179,8 @@ export class NfseIssueInput {
 
 export class CompanyListInput {
   @IsOptional() @IsString() tax_id?: string;
+  @IsOptional() @IsIn(['unknown', 'ok', 'problem']) proxy_status?:
+    'unknown' | 'ok' | 'problem';
   @IsOptional() @IsNumber() @Min(1) @Max(100) limit?: number;
   @IsOptional() @IsString() cursor?: string;
 }
@@ -212,6 +214,7 @@ export class CompanyCreateInput {
   @ValidateNested()
   @Type(() => CompanyCreateAddressInput)
   address?: CompanyCreateAddressInput;
+  @IsOptional() @IsUUID() certificate_id?: string;
 }
 
 export class NfseQueryInput {
@@ -366,8 +369,13 @@ export class CustomerListInput {
   @IsOptional() @IsNumber() @Min(0) offset?: number;
 }
 
+/** A saved customer: by CPF/CNPJ, or by `customer_id` for a customer abroad (it has no CPF/CNPJ). */
 export class CustomerDeleteInput {
-  @IsString() @IsNotEmpty() tax_id!: string;
+  @ValidateIf((o: CustomerDeleteInput) => !o.customer_id)
+  @IsString()
+  @IsNotEmpty()
+  tax_id?: string;
+  @IsOptional() @IsUUID() customer_id?: string;
 }
 
 export class CustomerDeleteConfirmInput extends CustomerDeleteInput {

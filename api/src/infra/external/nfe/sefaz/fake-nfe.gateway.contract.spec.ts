@@ -1,7 +1,11 @@
 import type { SigningContext } from '@/modules/fiscal-core/domain/ports/gateway.port';
 import { describeGatewayContract } from '@/modules/fiscal-core/testing/gateway-contract.suite';
 import { FakeNfeGateway } from './fake-nfe.gateway';
-import type { NfeConsultResult, SignedNfe } from './signed-nfe';
+import type {
+  NfeAuthorization,
+  NfeConsultResult,
+  SignedNfe,
+} from './signed-nfe';
 
 const ctx = { tpAmb: 2 } as SigningContext;
 
@@ -63,7 +67,7 @@ describe('FakeNfeGateway scenarios', () => {
     const issued = await make().issuer.issue(nfe('PROD-ANY'), ctx);
     expect(issued.kind).toBe('ok');
     if (issued.kind === 'ok')
-      expect(issued.value.protNFeXml).toContain(
+      expect((issued.value as NfeAuthorization).protNFeXml).toContain(
         '<dhRecbto>2026-11-26T09:00:00-03:00</dhRecbto>',
       );
   });

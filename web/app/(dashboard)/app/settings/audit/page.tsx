@@ -15,7 +15,7 @@ import { Select } from "@/components/ui/select";
 
 const PERIOD_DAYS = { d7: 7, d30: 30, y1: 365 } as const;
 type Period = keyof typeof PERIOD_DAYS;
-const WHO: AuditActorFilter[] = ["all", "user", "agent", "api_key", "system"];
+const WHO: AuditActorFilter[] = ["all", "user", "agent", "api_key", "schedule", "system"];
 const PAGE_SIZE = 50;
 
 export default function AuditPage() {

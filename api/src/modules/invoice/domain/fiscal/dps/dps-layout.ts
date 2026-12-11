@@ -22,7 +22,15 @@ export const ACTIVE_LAYOUTS: Record<string, DpsLayout> = {
   'nt009-r1': { id: 'nt009-r1', status: 'restricted_and_scheduled' },
 };
 
-export const DEFAULT_NT009_CUTOVER_AT = '2026-12-07T00:00:00-03:00';
+/**
+ * Default instant when production switches from rtc-v1.01 to nt009-r1.
+ * The Receita enabled layout 1.02 in production on 2026-12-08 but keeps 1.01
+ * accepted in parallel (transition period, end date still undefined) and only
+ * recommends adapting by 2027-01-01. The default follows the project decision
+ * (same as the production deploy), not the earliest date the Receita accepts,
+ * so a self-hosted instance does not switch layout before its time.
+ */
+export const DEFAULT_NT009_CUTOVER_AT = '2027-01-01T00:00:00-03:00';
 export type ConfiguredDpsLayout = DpsLayout['id'] | 'auto';
 export interface DpsLayoutPolicy {
   readonly cutoverAt?: string;

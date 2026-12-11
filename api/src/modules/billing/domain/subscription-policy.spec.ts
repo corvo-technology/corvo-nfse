@@ -10,7 +10,6 @@ const sub: ProviderSubscription = {
   paidUntil: new Date('2026-11-01'),
   paidPlanSlug: 'growth',
   included: 750,
-  unitCents: 12,
   cancelAtPeriodEnd: false,
   pendingPlanSlug: null,
 };

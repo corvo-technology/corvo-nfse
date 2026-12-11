@@ -1,6 +1,9 @@
+import { computeTotals, type TotalsItem } from '@/modules/nfe/domain/totals';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { captureRuntimeException } from '@/infra/observability/sentry-reporter';
+import { recordSafely } from '@/shared/audit/record-safely';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { InvoiceLifecycleService } from '@/modules/invoice/application/invoice-lifecycle.service';
 import type { BatchSubmitEntry } from '@/modules/invoice/application/invoice-lifecycle.service';
@@ -53,6 +56,8 @@ type Step =
       occurrenceOn: string;
       state: 'issued';
       invoiceId: string;
+      /** Set when this run created the note (not when it found one an earlier attempt made). */
+      created?: CreatedNote;
     }
   | {
       schedule: InvoiceSchedule;
@@ -62,8 +67,19 @@ type Step =
       message: string;
     };
 
+/** What the account history keeps about a note a schedule created. */
+interface CreatedNote {
+  scheduleId: string;
+  environment: 'test' | 'live';
+  invoiceId: string;
+  label: string;
+  occurrenceOn: string;
+  amount: number | null;
+}
+
 interface TenantOutcome {
   issued: number;
+  created: CreatedNote[];
   failed: FailedScheduleItem[];
   paused: FailedScheduleItem[];
 }
@@ -87,6 +103,7 @@ export class ScheduleRunner {
     >,
     private readonly unitOfWork: UnitOfWorkPort,
     private readonly notifier: ScheduleFailureNotifier,
+    private readonly audit: AccountAuditRecorder,
     @Inject(SCHEDULE_NFE_PORT) private readonly nfe: ScheduleNfePort,
     @Optional()
     @Inject(SCHEDULE_TENANT_PAGE_SIZE)
@@ -133,6 +150,7 @@ export class ScheduleRunner {
     const outcome = await runWithTenant(tenantId, () =>
       this.unitOfWork.execute(() => this.process(tenantId, today)),
     );
+    await this.recordHistory(tenantId, outcome.created);
     await this.notify(tenantId, outcome);
     return outcome;
   }
@@ -163,14 +181,28 @@ export class ScheduleRunner {
     const settled = new Map<InvoiceSchedule, Step>();
     for (const [index, step] of ready.entries()) {
       const outcome = outcomes[index];
-      if (outcome?.ok)
+      if (outcome?.ok) {
+        const { invoice } = step.entry;
         settled.set(step.schedule, {
           schedule: step.schedule,
           occurrenceOn: step.occurrenceOn,
           state: 'issued',
-          invoiceId: outcome.replayed?.id ?? step.entry.invoice.id,
+          invoiceId: outcome.replayed?.id ?? invoice.id,
+          ...(outcome.replayed
+            ? {}
+            : {
+                created: {
+                  scheduleId: step.schedule.props.id,
+                  environment: step.schedule.props.environment,
+                  invoiceId: invoice.id,
+                  label: invoice.customerSnapshot?.name ?? 'Consumidor',
+                  occurrenceOn: step.occurrenceOn,
+                  amount:
+                    typeof invoice.amount === 'number' ? invoice.amount : null,
+                },
+              }),
         });
-      else if (outcome?.code === IDEMPOTENCY_CONFLICT)
+      } else if (outcome?.code === IDEMPOTENCY_CONFLICT)
         settled.set(step.schedule, await this.alreadyCreated(step, tenantId));
       else
         settled.set(step.schedule, {
@@ -182,7 +214,12 @@ export class ScheduleRunner {
         });
     }
 
-    const result: TenantOutcome = { issued: 0, failed: [], paused: [] };
+    const result: TenantOutcome = {
+      issued: 0,
+      created: [],
+      failed: [],
+      paused: [],
+    };
     // From the log, not from the schedule's counter: that one resets on pause/resume and edits.
     // One query for every schedule of the tenant, and one INSERT for their runs.
     const finals = steps.map((step) => settled.get(step.schedule) ?? step);
@@ -215,6 +252,7 @@ export class ScheduleRunner {
           errorMessage: null,
         });
         result.issued += 1;
+        if (final.created) result.created.push(final.created);
       } else if (final.state === 'failed') {
         const { paused } = schedule.recordFailure(today);
         runs.push({
@@ -255,6 +293,11 @@ export class ScheduleRunner {
         tenantId,
         schedule.props.environment,
         key,
+        undefined,
+        // Who created the schedule authorized every note it issues (decision P5).
+        schedule.props.createdBy
+          ? { type: 'user', id: schedule.props.createdBy }
+          : { type: 'system', id: null },
       );
       if (prepared.kind === 'replay')
         return {
@@ -311,7 +354,19 @@ export class ScheduleRunner {
         schedule.props.invoiceInput,
         key,
       );
-      return { schedule, occurrenceOn, state: 'issued', invoiceId: id };
+      return {
+        schedule,
+        occurrenceOn,
+        state: 'issued',
+        invoiceId: id,
+        created: {
+          scheduleId: schedule.props.id,
+          environment: schedule.props.environment,
+          invoiceId: id,
+          ...nfeHistoryLabel(schedule.props.invoiceInput),
+          occurrenceOn,
+        },
+      };
     } catch (error) {
       const item = toBatchItemError(error);
       if (!item) throw error;
@@ -354,6 +409,28 @@ export class ScheduleRunner {
     };
   }
 
+  /**
+   * After the commit, like the notes issued from the panel or the API: one `invoice.issued` per note,
+   * with the schedule as the actor. A failure to write the history never undoes the run.
+   */
+  private async recordHistory(
+    tenantId: string,
+    created: CreatedNote[],
+  ): Promise<void> {
+    for (const note of created)
+      await recordSafely(this.audit, {
+        tenantId,
+        environment: note.environment,
+        action: 'invoice.issued',
+        actor: { type: 'schedule', id: note.scheduleId },
+        target: { type: 'invoice', id: note.invoiceId, label: note.label },
+        metadata: {
+          occurrence_on: note.occurrenceOn,
+          ...(note.amount !== null ? { amount: note.amount } : {}),
+        },
+      });
+  }
+
   /** After the commit. A notifier failure never undoes the run. The test environment never e-mails. */
   private async notify(
     tenantId: string,
@@ -383,4 +460,24 @@ export class ScheduleRunner {
       error: error instanceof Error ? error.message : String(error),
     });
   }
+}
+
+/** The recipient's name and the note's total (items summed, in reais) for the history; falls back to the nameless consumer. */
+function nfeHistoryLabel(input: Record<string, unknown>): {
+  label: string;
+  amount: number | null;
+} {
+  const recipient = input.recipient as { name?: unknown } | undefined;
+  const label =
+    typeof recipient?.name === 'string' && recipient.name.trim()
+      ? recipient.name
+      : 'Consumidor';
+  let amount: number | null = null;
+  try {
+    if (Array.isArray(input.items) && input.items.length > 0)
+      amount = computeTotals(input.items as TotalsItem[]).vNF / 100;
+  } catch {
+    // An item the validator already accepted but we cannot sum: the history just omits the amount.
+  }
+  return { label, amount };
 }

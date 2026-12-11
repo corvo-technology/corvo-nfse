@@ -148,9 +148,12 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
 > = {
   accountant_package_send: 'nfse.companies.manage',
   billing_usage: 'billing.view',
+  certificate_list: 'nfse.certificates.view',
+  certificate_replace: 'nfse.certificates.manage',
   certificate_upload: 'nfse.certificates.manage',
   cnpj_lookup: ['nfse.companies.manage', NFSE_ISSUE, NFE_ISSUE],
   company_create: 'nfse.companies.manage',
+  company_create_batch: 'nfse.companies.manage',
   company_fiscal_status: 'nfse.companies.view',
   company_get: 'nfse.companies.view',
   company_list: 'nfse.companies.view',
@@ -208,6 +211,7 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   service_profile_update: 'nfse.companies.manage',
   webhook_deliveries_list: 'webhooks.view',
   webhook_delivery_retry: 'webhooks.manage',
+  workspace_settings_update: 'settings.manage',
 };
 
 /** The permission of a tool; an unlisted tool fails at startup instead of running unchecked. */

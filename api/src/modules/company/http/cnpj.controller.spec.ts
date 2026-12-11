@@ -19,10 +19,14 @@ const profile: CnpjProfile = {
     state: 'SP',
   },
   municipalityCode: '3550308',
+  openingDate: null,
   simples: true,
   mei: false,
   active: true,
   situation: 'ATIVA',
+  cnae: null,
+  secondaryCnaes: [],
+  suggestedServiceCode: null,
 };
 
 const make = (result: CnpjProfileResult) => {

@@ -72,6 +72,19 @@ const ISO = { type: String, format: 'date-time' } as const;
  * The invoice as the API returns it: the stored fields (never the request hash)
  * plus the derived `documentsStatus`, `emailStatus` and `stage`.
  */
+export class SigningCertificateDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+}
+
+export class InvoiceRequesterDto {
+  @ApiProperty({ description: 'The kind of requester.' })
+  type!: string;
+
+  @ApiProperty({ description: 'A readable name of the kind.' })
+  label!: string;
+}
+
 export class InvoiceResponseDto {
   @ApiProperty({
     enum: ['nfse'],
@@ -324,6 +337,22 @@ export class InvoiceResponseDto {
       'Only on the answer that issues the note, when it passes the yearly MEI limit. The note is issued all the same.',
   })
   warnings?: { code: string; message: string }[];
+
+  @ApiProperty({
+    type: SigningCertificateDto,
+    nullable: true,
+    description:
+      'The certificate that signed the last attempt that reached the government (an office certificate in the office mode). Null when none yet, or for a simulated note. Never carries the holder tax id.',
+  })
+  certificate!: SigningCertificateDto | null;
+
+  @ApiProperty({
+    type: InvoiceRequesterDto,
+    nullable: true,
+    description:
+      'Who asked for the note: only the kind of requester and a label, never the id of a user or an API key.',
+  })
+  authorizedBy!: InvoiceRequesterDto | null;
 
   @ApiProperty(ISO)
   createdAt!: Date;

@@ -1,4 +1,5 @@
 import {
+  certificateExpiringEmail,
   creditsLowEmail,
   firstInvoiceEmail,
   invoiceRejectedHelpEmail,
@@ -16,6 +17,7 @@ import {
   senderDisplayName,
   toTitleCase,
   welcomeEmail,
+  accountantPackageEmail,
 } from './email-templates';
 
 const nfse = {
@@ -200,6 +202,29 @@ describe('email templates', () => {
         schedulesUrl: 'https://x/s',
       }).subject,
     ).toBe('Uma nota recorrente foi pausada');
+  });
+
+  it('sends a certificate failure to the certificate, not to billing', () => {
+    const retry = scheduleRetryEmail({
+      count: 1,
+      schedules: 'Mensal',
+      reason: 'o certificado digital venceu',
+      billingUrl: 'https://x/b',
+      schedulesUrl: 'https://x/s',
+      certificateUrl: 'https://x/c',
+    });
+    expect(retry.html).toContain('href="https://x/c"');
+    expect(retry.html).toContain('Enviar novo certificado');
+    expect(retry.html).not.toContain('https://x/b');
+    const paused = schedulePausedEmail({
+      companyName: 'Acme',
+      amount: 'R$ 10,00',
+      reason: 'o certificado digital venceu',
+      schedulesUrl: 'https://x/s',
+      certificateUrl: 'https://x/c',
+    });
+    expect(paused.html).toContain('href="https://x/c"');
+    expect(paused.html).toContain('Enviar novo certificado');
   });
 
   it('marks only test invoices with [TESTE]', () => {
@@ -407,5 +432,70 @@ describe('email templates', () => {
     expect(emailLayout('Oi', [paragraph('a'), paragraph('b')]).text).toBe(
       'a\n\nb',
     );
+  });
+
+  describe('certificateExpiringEmail', () => {
+    const base = {
+      stage: 30 as const,
+      validUntil: '20/12/2026',
+      certificateUrl: 'https://corvo.tech/app/companies',
+    };
+
+    it('keeps the text for one company with its own certificate', () => {
+      const mail = certificateExpiringEmail({
+        ...base,
+        companyNames: ['Acme'],
+        purpose: 'company',
+      });
+      expect(mail.html).toContain(
+        'O certificado digital da empresa Acme vence em 20/12/2026.',
+      );
+    });
+
+    it('lists the companies by name for an office certificate, with no tax id', () => {
+      const mail = certificateExpiringEmail({
+        ...base,
+        stage: 0,
+        companyNames: ['Alfa', 'Beta'],
+        purpose: 'proxy',
+        holderName: 'Escritorio Exemplo',
+      });
+      expect(mail.html).toContain(
+        'certificado do procurador Escritorio Exemplo',
+      );
+      expect(mail.html).toContain('venceu em 20/12/2026');
+      expect(mail.html).toContain('Alfa, Beta.');
+      expect(mail.html).not.toMatch(/\d{14}/);
+    });
+
+    it('shows the first companies and counts the rest', () => {
+      const names = Array.from({ length: 50 }, (_, i) => `Empresa ${i}`);
+      const mail = certificateExpiringEmail({
+        ...base,
+        companyNames: names,
+        purpose: 'proxy',
+      });
+      expect(mail.html).toContain('Empresa 19');
+      expect(mail.html).not.toContain('Empresa 20,');
+      expect(mail.html).toContain('e mais 30 empresa(s).');
+    });
+  });
+});
+
+describe('accountantPackageEmail CNPJ', () => {
+  const email = (companyTaxId: string) =>
+    accountantPackageEmail({
+      companyName: 'Acme',
+      companyTaxId,
+      monthLabel: 'novembro de 2026',
+      count: 2,
+      total: 'R$ 10,00',
+      downloadUrl: 'https://api.corvo.tech/d/tok',
+      expiresOn: '18/12/2026',
+    }).html;
+
+  it('formats a numeric and an alphanumeric CNPJ', () => {
+    expect(email('11222333000181')).toContain('11.222.333/0001-81');
+    expect(email('12ABC34501DE35')).toContain('12.ABC.345/01DE-35');
   });
 });

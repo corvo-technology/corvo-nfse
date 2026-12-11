@@ -11,12 +11,14 @@ describe('NfseProviderFactory', () => {
     fake = {
       issue: jest.fn(),
       queryByAccessKey: jest.fn(),
+      queryByDps: jest.fn(),
       retrievePdf: jest.fn(),
       cancel: jest.fn(),
     };
     real = {
       issue: jest.fn(),
       queryByAccessKey: jest.fn(),
+      queryByDps: jest.fn(),
       retrievePdf: jest.fn(),
       cancel: jest.fn(),
     };

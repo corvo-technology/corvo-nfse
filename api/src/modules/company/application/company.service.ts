@@ -18,6 +18,7 @@ import {
   Company,
   CreateCompanyInput,
   UpdateCompanyInput,
+  ProxyStatus,
 } from '../domain/company';
 import {
   CompanyNotFoundError,
@@ -36,6 +37,9 @@ import {
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { recordSafely } from '@/shared/audit/record-safely';
+import { TenantSettingsService } from '@/modules/auth/application/tenant-settings.service';
+import { effectiveDefaultDpsSeries } from '@/modules/auth/domain/tenant-settings';
+import { parseDpsSeries } from '../domain/dps-series';
 import { formatTaxId } from '@/modules/invoice/infra/danfse/danfse-format';
 
 export interface CurrentCompanyRegime {
@@ -55,7 +59,7 @@ function declarationReview(declaredBy: string | null) {
 export class CompanyService {
   listPage(
     tenantId: string,
-    options: CursorQuery,
+    options: CursorQuery & { proxyStatus?: ProxyStatus },
     environment: ExecutionEnvironment,
   ) {
     return this.companyRepo.listPage(tenantId, options, environment);
@@ -67,6 +71,7 @@ export class CompanyService {
     private readonly companyDomain: CompanyDomainService,
     private readonly profiles: CompanyFiscalProfileService,
     private readonly audit: AccountAuditRecorder,
+    private readonly tenantSettings: TenantSettingsService,
     @Optional() private readonly registry?: SimplesRegistryPort,
   ) {}
 
@@ -101,6 +106,17 @@ export class CompanyService {
     }
   }
 
+  /**
+   * Throws what `create` would throw for this input (a FiscalValidationError listing every problem),
+   * saving nothing. For a preview that must not promise what `create` would refuse.
+   */
+  assertCreatable(
+    input: CreateCompanyInput,
+    environment: ExecutionEnvironment = 'test',
+  ): void {
+    this.companyDomain.validateAndNormalizeCreate({ ...input, environment });
+  }
+
   async create(
     input: CreateCompanyInput,
     tenantId: string,
@@ -130,8 +146,16 @@ export class CompanyService {
     const openingDate =
       normalized.openingDate ??
       (await this.registryOpeningDate(normalized.taxId));
+    // The series the DPS numbering starts with: the one asked for, else the workspace default
+    // ('1' unless the office mode or an explicit default says otherwise).
+    const dpsSeries =
+      input.dpsSeries !== undefined
+        ? parseDpsSeries(input.dpsSeries)
+        : effectiveDefaultDpsSeries(
+            await this.tenantSettings.getSettings(tenantId),
+          );
     const company = Company.create(
-      { ...normalized, openingDate, environment },
+      { ...normalized, openingDate, environment, dpsSeries },
       tenantId,
     );
     if (environment === 'live') {
@@ -200,6 +224,20 @@ export class CompanyService {
       throw new CompanyNotFoundError(id);
     }
     return company;
+  }
+
+  /** Whether the workspace already has a company with this CNPJ in the environment. */
+  async existsByTaxId(
+    taxId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment = 'test',
+  ): Promise<boolean> {
+    return this.companyRepo.existsWithTaxId(
+      taxId,
+      tenantId,
+      undefined,
+      environment,
+    );
   }
 
   async findByTaxId(

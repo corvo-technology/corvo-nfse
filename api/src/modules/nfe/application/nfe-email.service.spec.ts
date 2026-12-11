@@ -7,7 +7,7 @@ function readyDocument(email: string | null, overrides: object = {}) {
   const params = documentParams();
   const doc = NfeDocument.create({
     ...params,
-    recipient: { ...params.recipient, email },
+    recipient: params.recipient && { ...params.recipient, email },
   });
   const snapshot = {
     ...doc.toSnapshot(),

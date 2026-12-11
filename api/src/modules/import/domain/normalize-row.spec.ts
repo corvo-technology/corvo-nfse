@@ -43,6 +43,19 @@ describe('normalizeRow', () => {
     });
   });
 
+  it('keeps the letters of an alphanumeric CNPJ, uppercased and without punctuation', () => {
+    const out = normalizeRow(
+      {
+        ...base,
+        tomadorDocumento: '12.abc.345/01de-35',
+        cnpjPrestador: '12.ABC.345/01DE-35',
+      },
+      TODAY,
+    );
+    expect(out.cnpjPrestador).toBe('12ABC34501DE35');
+    expect(out.item).toMatchObject({ customer: { taxId: '12ABC34501DE35' } });
+  });
+
   it('accepts both date formats, defaults to today and keeps junk for validation', () => {
     expect(
       normalizeRow({ ...base, dataCompetencia: '07/11/2026' }, TODAY).item

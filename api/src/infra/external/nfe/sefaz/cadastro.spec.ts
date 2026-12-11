@@ -208,6 +208,14 @@ describe('lookupCadastro', () => {
     expect(client.call).not.toHaveBeenCalled();
   });
 
+  it('asks about an alphanumeric CNPJ as it is, letters included', async () => {
+    const client = soap({ kind: 'unavailable' });
+    await lookupCadastro(client, 5000, 'SP', '12ABC34501DE35', certificate);
+    expect(client.call.mock.calls[0][0].bodyXml).toContain(
+      '<CNPJ>12ABC34501DE35</CNPJ>',
+    );
+  });
+
   it('a network failure is unavailable', async () => {
     const client = soap({ kind: 'uncertain', reason: 'timeout' });
     expect(

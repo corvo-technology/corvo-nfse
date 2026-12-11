@@ -22,6 +22,7 @@ export type DocSlug =
   | "integration-checklist"
   | "payment-integrations"
   | "municipalities"
+  | "office"
   | "mcp"
   | "llms"
   | "nfe"

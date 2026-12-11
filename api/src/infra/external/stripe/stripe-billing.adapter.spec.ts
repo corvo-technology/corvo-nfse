@@ -220,6 +220,8 @@ describe('Stripe billing adapter', () => {
       expect.objectContaining({
         mode: 'payment',
         customer: 'cus_fixture',
+        tax_id_collection: { enabled: true, required: 'if_supported' },
+        customer_update: { name: 'auto' },
         allowed_payment_method_types: ['card'],
         metadata: { tenant_id: 'tenant', intent_id: 'intent-1' },
         line_items: [
@@ -302,6 +304,8 @@ describe('Stripe billing adapter', () => {
       expect.objectContaining({
         mode: 'subscription',
         ui_mode: 'hosted_page',
+        tax_id_collection: { enabled: true, required: 'if_supported' },
+        customer_update: { name: 'auto' },
         allowed_payment_method_types: ['card'],
         branding_settings: expect.objectContaining({
           display_name: 'Corvo',
