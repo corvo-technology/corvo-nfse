@@ -22,6 +22,7 @@ import {
 import { EmissionRouterService } from './application/emission-router.service';
 import { ScheduleController } from './http/schedule.controller';
 import { ScheduleRunner } from './application/schedule-runner.service';
+import { CertificateUploadedListener } from './application/certificate-uploaded.listener';
 import { ScheduleCron } from './jobs/schedule.cron';
 import {
   SCHEDULE_HORIZON_DAYS,
@@ -67,6 +68,7 @@ import {
     EmissionRouterService,
     ScheduleRunner,
     ScheduleCron,
+    CertificateUploadedListener,
   ],
   controllers: [ScheduleController],
   exports: [ScheduleService, EmissionRouterService, InvoiceScheduleRepository],

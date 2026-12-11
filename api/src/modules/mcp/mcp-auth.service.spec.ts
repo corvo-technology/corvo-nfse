@@ -157,7 +157,11 @@ function createInMemoryRepos() {
       async (
         id: string,
         _tenantId: string,
-        next: { sessionId: string; scopes: string[] },
+        next: {
+          sessionId: string;
+          scopes: string[];
+          environment: 'test' | 'live';
+        },
       ) => {
         const row = connections.find((item) => item.id === id)!;
         row.sessionId = next.sessionId;

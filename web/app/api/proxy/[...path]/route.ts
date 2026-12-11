@@ -72,6 +72,10 @@ async function limitedBody(request: NextRequest, limit: number) {
   return body;
 }
 /** A certificate is tiny, a spreadsheet may reach 10 MB (plus the multipart envelope); everything else is JSON. */
+/** The company batch looks up up to 100 CNPJs one after the other, so it gets more time than the other calls. */
+function timeoutMs(route: string): number {
+  return route === "companies/batch" ? 120_000 : 30_000;
+}
 function bodyLimit(route: string): number {
   if (/\/certificates$/.test(route)) return 64 * 1024;
   return route === "imports" ? 10 * 1024 * 1024 + 64 * 1024 : 1024 * 1024;
@@ -113,7 +117,7 @@ async function proxyRequest(request: NextRequest, context: { params: Promise<{ p
   try {
     const mutation = !["GET", "HEAD"].includes(request.method);
     const body = mutation ? await limitedBody(request, bodyLimit(route)) : undefined;
-    const upstream = await fetch(target, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(30_000) });
+    const upstream = await fetch(target, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(timeoutMs(route)) });
     logProxyOutcome(route, request.method, upstream.status, "completed");
     const responseHeaders = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     for (const name of ["content-type", "content-disposition", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset"]) {

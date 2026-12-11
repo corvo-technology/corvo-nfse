@@ -13,8 +13,10 @@ const ctx = {
 } as unknown as AuthContext;
 const scope = { tenantId: 'tenant-1', environment: 'live' };
 const saved = {
+  id: '0192aaaa-0000-7000-8000-000000000001',
   taxId: '11222333000181',
   name: 'Acme Ltda',
+  foreign: null,
   email: null,
   address: null,
   indIeDest: null,
@@ -40,6 +42,7 @@ describe('customer tools', () => {
     ).resolves.toEqual({
       customers: [
         {
+          customer_id: '0192aaaa-0000-7000-8000-000000000001',
           tax_id: '11222333000181',
           name: 'Acme Ltda',
           email: null,
@@ -90,7 +93,7 @@ describe('customer tools', () => {
     );
     expect(directory.update).toHaveBeenCalledWith(
       scope,
-      '11222333000181',
+      { taxId: '11222333000181' },
       expect.objectContaining({
         address: {
           street: 'Av. Paulista',
@@ -122,10 +125,14 @@ describe('customer tools', () => {
         ctx,
       ),
     ).resolves.toMatchObject({ tax_id: '11222333000181', name: 'Acme S.A.' });
-    expect(directory.update).toHaveBeenCalledWith(scope, '11222333000181', {
-      name: 'Acme S.A.',
-      email: undefined,
-    });
+    expect(directory.update).toHaveBeenCalledWith(
+      scope,
+      { taxId: '11222333000181' },
+      {
+        name: 'Acme S.A.',
+        email: undefined,
+      },
+    );
   });
 
   it('customer_update removes the email with null and needs something to change', async () => {
@@ -134,10 +141,14 @@ describe('customer tools', () => {
       { tax_id: '11222333000181', email: null },
       ctx,
     );
-    expect(directory.update).toHaveBeenCalledWith(scope, '11222333000181', {
-      name: undefined,
-      email: null,
-    });
+    expect(directory.update).toHaveBeenCalledWith(
+      scope,
+      { taxId: '11222333000181' },
+      {
+        name: undefined,
+        email: null,
+      },
+    );
     await expect(
       createCustomerUpdateHandler(directory)({ tax_id: '11222333000181' }, ctx),
     ).rejects.toThrow(/send name, email/);
@@ -161,7 +172,7 @@ describe('customer tools', () => {
     ).rejects.toThrow('Customer not found');
     await expect(
       createCustomerDeleteHandler(directory)({ tax_id: '123' }, ctx),
-    ).rejects.toThrow(/not a valid CPF or CNPJ/);
+    ).rejects.toThrow(/valid CPF or CNPJ/);
     expect(directory.remove).toHaveBeenCalledTimes(1);
     await expect(
       createCustomerDeleteHandler(directory)({ tax_id: '11222333000181' }, ctx),
@@ -183,6 +194,61 @@ describe('customer tools', () => {
     });
   });
 
+  const abroad = {
+    ...saved,
+    id: '0192aaaa-0000-7000-8000-000000000002',
+    taxId: null,
+    name: 'Globex Inc',
+    foreign: {
+      taxId: '123456789',
+      country: 'US',
+      postalCode: '10001',
+      city: 'New York',
+      region: 'NY',
+      street: 'Main St',
+      number: '1',
+      district: 'Midtown',
+    },
+  };
+
+  it('customer_list answers a customer abroad with its id and foreign data', async () => {
+    directory.list.mockResolvedValue({ items: [abroad], total: 1 });
+    const result = await createCustomerListHandler(directory)({}, ctx);
+    expect(result.customers[0]).toMatchObject({
+      customer_id: abroad.id,
+      tax_id: null,
+      foreign: abroad.foreign,
+    });
+  });
+
+  it('customer_update and customer_delete find a customer abroad by customer_id', async () => {
+    directory.update.mockResolvedValue({ ...abroad, name: 'Globex LLC' });
+    await createCustomerUpdateHandler(directory)(
+      { customer_id: abroad.id, name: 'Globex LLC' },
+      ctx,
+    );
+    expect(directory.update).toHaveBeenCalledWith(
+      scope,
+      { id: abroad.id },
+      { name: 'Globex LLC', email: undefined },
+    );
+    directory.find.mockResolvedValue(abroad);
+    await expect(
+      createCustomerDeleteHandler(directory)({ customer_id: abroad.id }, ctx),
+    ).resolves.toMatchObject({
+      status: 'preview',
+      preview: { customer_id: abroad.id, tax_id: null, name: 'Globex Inc' },
+    });
+    directory.remove.mockResolvedValue(true);
+    await expect(
+      createCustomerDeleteHandler(directory)(
+        { customer_id: abroad.id, confirm: true },
+        ctx,
+      ),
+    ).resolves.toEqual({ customer_id: abroad.id, deleted: true });
+    expect(directory.remove).toHaveBeenCalledWith(scope, { id: abroad.id });
+  });
+
   it('customer_delete forgets the customer', async () => {
     directory.remove.mockResolvedValue(true);
     await expect(
@@ -191,6 +257,8 @@ describe('customer tools', () => {
         ctx,
       ),
     ).resolves.toEqual({ tax_id: '52998224725', deleted: true });
-    expect(directory.remove).toHaveBeenCalledWith(scope, '52998224725');
+    expect(directory.remove).toHaveBeenCalledWith(scope, {
+      taxId: '52998224725',
+    });
   });
 });

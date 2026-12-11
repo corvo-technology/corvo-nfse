@@ -652,10 +652,14 @@ export class ListInvoicesQuery extends CursorQuery {
   externalId?: string;
 
   @ApiPropertyOptional({
-    description: 'Only invoices issued to this customer CPF/CNPJ (digits).',
+    description:
+      'Only invoices issued to this customer CPF (11 digits) or CNPJ (14 characters; letters allowed in the first 12), without punctuation.',
   })
   @IsOptional()
-  @Matches(/^\d{11}$|^\d{14}$/)
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toUpperCase() : value,
+  )
+  @Matches(/^(\d{11}|[0-9A-Z]{12}\d{2})$/)
   customerTaxId?: string;
 
   @ApiPropertyOptional({

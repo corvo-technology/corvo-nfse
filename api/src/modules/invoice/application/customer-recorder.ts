@@ -8,7 +8,7 @@ import { ANONYMOUS_CUSTOMER_NAME } from '../domain/invoice-domain.service';
 
 /**
  * Remembers the customer of an invoice that was just accepted, so the next invoice for the
- * same CPF/CNPJ needs no name. Best effort: it never fails or delays an emission.
+ * same CPF/CNPJ (or the same customer abroad, by NIF) needs no name. Best effort: it never fails or delays an emission.
  */
 @Injectable()
 export class CustomerRecorder {
@@ -18,8 +18,8 @@ export class CustomerRecorder {
 
   async rememberFrom(invoice: Invoice): Promise<void> {
     const customer = invoice.toSnapshot().customerSnapshot;
-    // No document, or only the placeholder name: there is nothing worth remembering.
-    if (!customer?.taxId) return;
+    // No document (and not a customer abroad), or only the placeholder name: nothing worth remembering.
+    if (!customer?.taxId && !customer?.foreign) return;
     const name = customer.name?.trim();
     if (
       !name ||
@@ -27,11 +27,23 @@ export class CustomerRecorder {
       name.length > CUSTOMER_NAME_MAX
     )
       return;
+    const scope = {
+      tenantId: invoice.tenantId,
+      environment: invoice.environment,
+    };
     try {
-      await this.directory.remember(
-        { tenantId: invoice.tenantId, environment: invoice.environment },
-        { taxId: customer.taxId, name, email: customer.email ?? null },
-      );
+      if (customer.foreign)
+        await this.directory.rememberForeign(scope, {
+          name,
+          email: customer.email ?? null,
+          foreign: customer.foreign,
+        });
+      else
+        await this.directory.remember(scope, {
+          taxId: customer.taxId!,
+          name,
+          email: customer.email ?? null,
+        });
     } catch (error) {
       this.logger.warn(
         `Could not remember the customer of invoice ${invoice.id}: ${error instanceof Error ? error.message : String(error)}`,

@@ -66,7 +66,11 @@ const ok = () => Promise.resolve('done');
 describe('McpService.wrapWithScopeCheck', () => {
   it('tells an old connection to reconnect and check the option', async () => {
     const wrap = wrapperWith(null);
-    const call = wrap(ok, 'nfse:certificates')({}, ctx('nfse:read nfse:write'));
+    const call = wrap(
+      ok,
+      'nfse:certificates',
+      'nfse.invoices.view',
+    )({}, ctx('nfse:read nfse:write'));
     await expect(call).rejects.toThrow(
       missingScopeMessage('nfse:certificates'),
     );

@@ -14,7 +14,8 @@ export type NfePreconditionCode =
   | 'NFE_PRODUCTION_DISABLED'
   | 'COMPANY_NFE_INCOMPLETE'
   | 'STATE_REGISTRATION_NOT_ENABLED'
-  | 'UF_NOT_ENABLED';
+  | 'UF_NOT_ENABLED'
+  | 'PROXY_CERTIFICATE_NOT_ALLOWED';
 
 /** Shape-compatible with the invoice module's `FiscalError`; fiscal-core must not import it. */
 export interface NfePreconditionError {
@@ -32,6 +33,8 @@ export interface NfeEmissionPreconditionsInput {
   settings: NfeSettings | null;
   /** 55 = NF-e, 65 = NFC-e. */
   model: 55 | 65;
+  /** Purpose of the certificate the company points to; 'proxy' (office, procuração) cannot issue NF-e/NFC-e. */
+  certificatePurpose?: 'company' | 'proxy';
 }
 
 const STEP = 'nfe_preconditions';
@@ -69,6 +72,11 @@ export class NfeEmissionPreconditions {
 
   check(input: NfeEmissionPreconditionsInput): NfePreconditionError | null {
     const label = input.model === 65 ? 'NFC-e' : 'NF-e';
+    if (input.certificatePurpose === 'proxy')
+      return configurationError(
+        'PROXY_CERTIFICATE_NOT_ALLOWED',
+        `${label} exige o certificado digital da própria empresa; o certificado de procuração do escritório não pode ser usado`,
+      );
     if (input.environment === 'live' && !this.productionEnabled())
       return configurationError(
         'NFE_PRODUCTION_DISABLED',

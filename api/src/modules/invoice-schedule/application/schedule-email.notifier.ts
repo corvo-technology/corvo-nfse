@@ -33,6 +33,35 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
   ): Promise<void> {
     const to = await this.recipients.emailsFor(tenantId);
     if (to.length === 0) return this.noRecipients(tenantId);
+    // A certificate problem is fixed on the company's page, a missing power of attorney on the
+    // company's page too (with its own wording), anything else on billing: one e-mail per kind.
+    const procuration = items.filter((i) => isProcurationCode(i.code));
+    const certificate = items.filter(
+      (i) => !isProcurationCode(i.code) && isCertificateCode(i.code),
+    );
+    const others = items.filter((i) => !isCertificateCode(i.code));
+    if (others.length > 0) await this.sendRetry(to, others);
+    for (const [group, label] of [
+      [certificate, undefined],
+      [procuration, PROCURATION_BUTTON],
+    ] as const) {
+      if (group.length === 0) continue;
+      const companies = new Set(group.map((i) => i.schedule.props.companyId));
+      await this.sendRetry(
+        to,
+        group,
+        companies.size === 1 ? [...companies][0] : null,
+        label,
+      );
+    }
+  }
+
+  private async sendRetry(
+    to: string[],
+    items: FailedScheduleItem[],
+    certificateCompanyId?: string | null,
+    certificateLabel?: string,
+  ): Promise<void> {
     const lines = await Promise.all(items.map((item) => this.describe(item)));
     const reason = [...new Set(items.map(reasonText))].join('; ');
     for (const address of to)
@@ -41,6 +70,8 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
         count: items.length,
         schedules: lines.join('; '),
         reason,
+        ...(certificateCompanyId !== undefined ? { certificateCompanyId } : {}),
+        ...(certificateLabel ? { certificateLabel } : {}),
       });
   }
 
@@ -56,6 +87,14 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
         companyName,
         amount: amount ?? '',
         reason: reasonText(item),
+        ...(isCertificateCode(item.code)
+          ? {
+              certificateCompanyId: item.schedule.props.companyId,
+              ...(isProcurationCode(item.code)
+                ? { certificateLabel: PROCURATION_BUTTON }
+                : {}),
+            }
+          : {}),
       });
   }
 
@@ -86,12 +125,34 @@ export class ScheduleEmailNotifier extends ScheduleFailureNotifier {
   }
 }
 
+/** The refusal came from the company's digital certificate (expired, missing, invalid, wrong CNPJ). */
+export function isCertificateCode(code: string): boolean {
+  return /CERTIFICATE/i.test(code) || isProcurationCode(code);
+}
+
+/** The accountant's office certificate is fine, but the company did not grant the power of attorney. */
+function isProcurationCode(code: string): boolean {
+  return /NFSE_PROXY_NOT_AUTHORIZED/i.test(code);
+}
+
+const PROCURATION_BUTTON = 'Ver a procuração da empresa';
+
 /**
  * Billing refusals get a plain explanation. The batch reports them as `monthly_limit_exceeded`,
  * `daily_limit_exceeded` and `plan_blocked` (with or without the ERROR_ prefix); the HTTP path as
  * ERROR_QUOTA_EXCEEDED. Anything else carries the refusal message.
  */
 function reasonText(item: FailedScheduleItem): string {
+  if (/CERTIFICATE_EXPIRED/i.test(item.code))
+    return 'o certificado digital venceu. Envie um novo certificado para voltar a emitir';
+  if (/CERTIFICATE_NOT_FOUND/i.test(item.code))
+    return 'a empresa está sem certificado digital ativo. Envie o certificado para voltar a emitir';
+  if (/PROXY_CERTIFICATE_NOT_ALLOWED/i.test(item.code))
+    return 'NF-e e NFC-e precisam do certificado digital próprio da empresa, não do certificado do escritório. Envie o certificado da empresa para voltar a emitir';
+  if (isProcurationCode(item.code))
+    return 'a empresa ainda não deu procuração ao escritório no Portal da Receita (Procuração Eletrônica). Cadastre a procuração para voltar a emitir';
+  if (/CERTIFICATE/i.test(item.code))
+    return 'o certificado digital não é válido para esta empresa. Envie um novo certificado';
   if (/PLAN_BLOCKED/i.test(item.code))
     return 'o plano está bloqueado (assinatura pendente ou carência vencida)';
   if (/DAILY_LIMIT/i.test(item.code))

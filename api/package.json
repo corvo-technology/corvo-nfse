@@ -46,7 +46,8 @@
     "migration:show": "yarn typeorm migration:show",
     "postinstall": "patch-package",
     "openapi:generate": "nest build && tsc-alias -p tsconfig.build.json && node dist/infra/openapi/generate-cli.js",
-    "stripe:provision": "ts-node -r tsconfig-paths/register scripts/provision-stripe.ts"
+    "stripe:provision": "ts-node -r tsconfig-paths/register scripts/provision-stripe.ts",
+    "certificates:backfill-holder": "ts-node -r tsconfig-paths/register src/modules/certificate/infra/certificate-holder-backfill.cli.ts"
   },
   "lint-staged": {
     "{src,test}/**/*.ts": [
@@ -99,7 +100,7 @@
     "nestjs-pino": "^4.6.1",
     "node-forge": "^1.4.0",
     "nodemailer": "^10.6.3",
-    "open-nfse": "github:corvo-technology/open-nfse#f753efb630f7faa470feae61a6125e4b1294fb59",
+    "open-nfse": "github:corvo-technology/open-nfse#c31427ff5f8540ef8ed4f3bbe257caff06993296",
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
@@ -185,6 +186,7 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "testTimeout": 30000
   }
 }

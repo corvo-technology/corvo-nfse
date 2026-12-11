@@ -6,7 +6,7 @@ function document(snapshot: object = {}, email: string | null = 'a@b.com') {
   const params = documentParams();
   const doc = NfeDocument.create({
     ...params,
-    recipient: { ...params.recipient, email },
+    recipient: params.recipient && { ...params.recipient, email },
   });
   return NfeDocument.reconstitute({
     ...doc.toSnapshot(),

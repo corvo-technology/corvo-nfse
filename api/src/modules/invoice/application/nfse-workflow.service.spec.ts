@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { DPS_ISSUED_AT_MARGIN_MS, dpsIssuedAt } from './dps-issued-at';
 import { ConfigService } from '@nestjs/config';
 import { NfseWorkflowService } from './nfse-workflow.service';
 import {
@@ -124,6 +125,11 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     },
     sequences: {
       reserveNext: jest.fn().mockResolvedValue({ series: '1', number: 7 }),
+      current: jest.fn(),
+      raiseTo: jest.fn(),
+      numberingCheckedAt: jest.fn(),
+      markNumberingChecked: jest.fn(),
+      changeSeriesIfUnused: jest.fn(),
     },
     companies: { findById: jest.fn() },
     profiles: { findEffective: jest.fn() },
@@ -213,7 +219,10 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
 
     const payload = await callPayload(invoice);
 
-    expect(payload.issuedAt).toEqual(scheduledFor);
+    // Release instant minus the safety margin, still on the competence day.
+    expect(payload.issuedAt).toEqual(
+      new Date(scheduledFor.getTime() - DPS_ISSUED_AT_MARGIN_MS),
+    );
   });
 
   it('refuses to build the DPS when the competence is after the issue day (E0015)', async () => {
@@ -237,12 +246,12 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     });
   });
 
-  it('keeps the creation time as dhEmi for an immediate invoice', async () => {
+  it('backs the creation time off by the safety margin as dhEmi for an immediate invoice', async () => {
     const invoice = createInvoice(null);
 
     const payload = await callPayload(invoice);
 
-    expect(payload.issuedAt).toEqual(invoice.toSnapshot().createdAt);
+    expect(payload.issuedAt).toEqual(dpsIssuedAt(invoice.toSnapshot()));
   });
 
   it('does not send the municipal registration unless the company opted in (Receita E0120)', async () => {
@@ -351,9 +360,16 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
     },
-    sequences: { reserveNext: jest.fn() },
+    sequences: {
+      reserveNext: jest.fn(),
+      current: jest.fn(),
+      raiseTo: jest.fn(),
+      numberingCheckedAt: jest.fn(),
+      markNumberingChecked: jest.fn(),
+      changeSeriesIfUnused: jest.fn(),
+    },
     companies: { findById: jest.fn() },
-    certificates: { decryptCredentials: jest.fn() },
+    certificates: { forCompany: jest.fn() },
     providers: { resolve: jest.fn(), isSimulated: jest.fn() },
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
@@ -377,7 +393,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       taxRegime: 'LUCRO_PRESUMIDO',
       specialTaxRegime: null,
     });
-    fakes.certificates.decryptCredentials.mockResolvedValue({
+    fakes.certificates.forCompany.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });
@@ -485,10 +501,11 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
 
     const payload = await callPayload(invoice);
 
-    expect(fakes.certificates.decryptCredentials).toHaveBeenCalledWith(
+    expect(fakes.certificates.forCompany).toHaveBeenCalledWith(
       company.id,
       invoice.tenantId,
       'test',
+      'nfse.issue',
     );
     expect(payload.preparedDps?.infDPS.tpAmb).toBe('2');
   });
@@ -502,7 +519,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
 
     await callPayload(invoice);
 
-    expect(fakes.certificates.decryptCredentials).not.toHaveBeenCalled();
+    expect(fakes.certificates.forCompany).not.toHaveBeenCalled();
   });
 
   it('builds preparedDps from the latest fiscal snapshot and keeps the legacy payload', async () => {
@@ -1077,7 +1094,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
         simplesRate: totalRate ?? undefined,
         simplesIssRate: issRate ?? undefined,
       });
-      return new NfseWorkflowService(
+      const args = [
         fakes.invoices,
         fakes.sequences,
         fakes.companies,
@@ -1091,7 +1108,8 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
         fakes.fiscalSnapshots,
         new DpsBuilder(),
         fakes.config,
-      ) as unknown as {
+      ] as unknown as WorkflowArgs;
+      return new NfseWorkflowService(...args) as unknown as {
         payload: (i: Invoice) => Promise<IIssuePayload>;
       };
     };

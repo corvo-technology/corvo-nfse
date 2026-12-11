@@ -98,6 +98,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       listPage: jest.fn(),
       findByInvoiceId: jest.fn(),
       save: jest.fn(),
+      savePortalEntry: jest.fn(),
     };
 
     documentStorage = {
@@ -140,6 +141,8 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
     queueService = new BullmqQueueService(mockQueues as never, {
       defaultAttempts: 3,
       defaultBackoffMs: 5000,
+      nfseEmissionConcurrency: 1,
+      testQueueConcurrency: 1,
     }) as unknown as Mocked<BullmqQueueService>;
 
     companyService = {} as jest.Mocked<CompanyService>;

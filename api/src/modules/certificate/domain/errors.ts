@@ -1,3 +1,5 @@
+import { ConflictException } from '@nestjs/common';
+
 export class CertificateNotFoundError extends Error {
   constructor(certId: string) {
     super(`Certificate not found: ${certId}`);
@@ -44,5 +46,16 @@ export class CertificateTaxIdMismatchError extends Error {
     if (certificateTaxId && companyTaxId) {
       this.safeDetails = { certificateTaxId, companyTaxId };
     }
+  }
+}
+
+/** The tenant already has this proxy certificate file (same fingerprint) in this environment. */
+export class ProxyCertificateAlreadyExistsError extends ConflictException {
+  constructor() {
+    super({
+      code: 'CERTIFICATE_ALREADY_EXISTS',
+      message: 'Este certificado de procuração já está cadastrado.',
+    });
+    this.name = 'ProxyCertificateAlreadyExistsError';
   }
 }

@@ -21,6 +21,10 @@ import {
   PORTAL_DPS_QUERY_REJECTED,
   reconciliationJobKey,
 } from './reconciliation-job';
+import {
+  ActiveCertificateMissingError,
+  CertificateExpiredError,
+} from '@/modules/certificate/domain/errors';
 import { portalNfseXml } from '../domain/fiscal/__fixtures__/portal-nfse-xml';
 
 jest.mock('./fiscal/fiscal.metrics');
@@ -96,7 +100,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     },
     sequences: { reserveNext: jest.fn() },
     companies: { findById: jest.fn() },
-    certificates: { decryptCredentials: jest.fn() },
+    certificates: { forCompany: jest.fn() },
     providers: { resolve: () => provider, isSimulated: () => false },
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
@@ -117,7 +121,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       taxRegime: 'LUCRO_PRESUMIDO',
       specialTaxRegime: null,
     });
-    fakes.certificates.decryptCredentials.mockResolvedValue({
+    fakes.certificates.forCompany.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });
@@ -217,6 +221,68 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       attemptCount: 1,
       uncertainSince: expect.any(String),
     });
+  });
+
+  it('an expired certificate rejects the note at once, with no retry and the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    const snapshot = invoice.toSnapshot();
+    expect(snapshot.lastErrorCode).toBe('CERTIFICATE_EXPIRED');
+    expect(snapshot.lastErrorMessage).toMatch(/certificado digital/);
+    expect(fakes.lifecycle.transition).toHaveBeenCalledWith(
+      invoice,
+      expect.objectContaining({ toStatus: 'rejected' }),
+    );
+  });
+
+  it('an expired certificate on a note already sent to the portal is not rejected: it keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      CertificateExpiredError,
+    );
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+  });
+
+  it('a missing active certificate rejects a queued note at once, with the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    expect(invoice.toSnapshot().lastErrorCode).toBe('CERTIFICATE_NOT_FOUND');
+    expect(invoice.toSnapshot().lastErrorMessage).toMatch(/certificado/);
+  });
+
+  it('a missing active certificate on a note already sent to the portal keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
+
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
   });
 
   describe('when the portal refuses the DPS lookup (HTTP 400)', () => {

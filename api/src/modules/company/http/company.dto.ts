@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CursorQuery } from '@/shared/http/pagination';
 import {
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -8,13 +9,14 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { TaxRegime } from '../domain/company';
+import type { ProxyStatus, TaxRegime } from '../domain/company';
 import {
   SPECIAL_TAX_REGIME_CODES,
   TAX_REGIME_KINDS,
@@ -123,6 +125,15 @@ export class CreateCompanyDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   openingDate?: string;
   @IsOptional() @ValidateNested() @Type(() => AddressDto) address?: AddressDto;
+  @ApiPropertyOptional({
+    type: String,
+    example: '2',
+    description:
+      'DPS series the company starts with, a number from 1 to 99999. Omitted: the workspace default (2 in office mode, 1 otherwise).',
+  })
+  @IsOptional()
+  @IsString()
+  dpsSeries?: string;
 }
 
 export class UpdateCompanyDto {
@@ -203,9 +214,82 @@ export class UpdateCompanyDto {
   @ValidateNested()
   @Type(() => AddressDto)
   address?: AddressDto | null; // null = clear address
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The certificate the company issues with, from the workspace (an office certificate or its own). Null detaches the company. Needs the permission to view certificates as well.',
+  })
+  @IsOptional()
+  @IsUUID()
+  certificateId?: string | null;
 }
 
-export class ListCompaniesQuery extends CursorQuery {}
+export class CompanyBatchItemDto {
+  @ApiProperty({
+    example: '11222333000181',
+    description: 'CNPJ of the company, with or without punctuation.',
+  })
+  @IsString()
+  @MaxLength(18)
+  cnpj!: string;
+
+  @ApiPropertyOptional({
+    enum: TAX_REGIMES,
+    description:
+      'Tax regime. Omitted: taken from the public CNPJ registry (MEI or Simples Nacional); when the registry does not say, the row fails with REGIME_REQUIRED.',
+  })
+  @IsOptional()
+  @IsIn(TAX_REGIMES)
+  regime?: TaxRegime;
+
+  @ApiPropertyOptional({
+    type: String,
+    example: '6.54',
+    description:
+      'Simples Nacional only: effective total rate (%) of the DAS. A Simples Nacional row without it fails with SIMPLES_RATE_REQUIRED.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  aliquota?: string;
+}
+
+export class CreateCompaniesBatchDto {
+  @ApiProperty({
+    type: [CompanyBatchItemDto],
+    maxItems: 100,
+    description:
+      'Companies to register, at most 100 per call. The public registration data comes from the CNPJ registry.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => CompanyBatchItemDto)
+  items!: CompanyBatchItemDto[];
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'Office (proxy) certificate every company in the call will issue with. Needs the office mode on and the permission to view certificates.',
+  })
+  @IsOptional()
+  @IsUUID()
+  certificateId?: string;
+}
+
+export class ListCompaniesQuery extends CursorQuery {
+  @ApiPropertyOptional({
+    enum: ['unknown', 'ok', 'problem'],
+    description:
+      'Only companies with this power-of-attorney status (office mode): ok, problem (the government refused the office) or unknown (not tried yet).',
+  })
+  @IsOptional()
+  @IsIn(['unknown', 'ok', 'problem'])
+  proxyStatus?: ProxyStatus;
+}
 
 export class UpsertFiscalProfileDto {
   @ApiProperty({

@@ -11,9 +11,7 @@ function invoice(withCustomer = true): Invoice {
     {
       companyId: 'company-1',
       environment: 'test',
-      customer: withCustomer
-        ? { taxId: VALID_CNPJ, name: 'Cliente' }
-        : undefined,
+      customer: withCustomer ? { taxId: VALID_CNPJ, name: 'Cliente' } : null,
       service: {
         description: 'Serviço',
         code: '010101',
@@ -42,6 +40,7 @@ function build(prepared: unknown) {
     {} as never,
     {} as never,
     audit,
+    {} as never,
   );
   jest
     .spyOn(service, 'prepareEmissionInEnvironment')

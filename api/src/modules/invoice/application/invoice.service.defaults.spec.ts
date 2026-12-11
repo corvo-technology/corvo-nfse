@@ -59,6 +59,7 @@ describe('Invoice fiscal defaults and idempotency', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       new FakeAccountAudit(),
+      {} as never,
     );
   });
 

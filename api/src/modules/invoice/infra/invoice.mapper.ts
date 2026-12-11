@@ -84,6 +84,16 @@ export class InvoiceMapper {
       substitutesInvoiceId: orm.substitutesInvoiceId ?? null,
       substitutionDescription: orm.substitutionDescription ?? null,
       portalFlag: (orm.portalFlag as PortalFlag | null) ?? null,
+      signingCertificateId: orm.signingCertificateId ?? null,
+      cancellationCertificateId: orm.cancellationCertificateId ?? null,
+      requestedBy: orm.requestedByType
+        ? {
+            type: orm.requestedByType as NonNullable<
+              InvoiceProps['requestedBy']
+            >['type'],
+            id: orm.requestedById ?? null,
+          }
+        : null,
       createdAt: orm.createdAt,
       updatedAt: orm.updatedAt,
     };
@@ -144,6 +154,10 @@ export class InvoiceMapper {
     orm.cancellationRequestedAt = snapshot.cancellationRequestedAt ?? null;
     orm.substitutesInvoiceId = snapshot.substitutesInvoiceId ?? null;
     orm.substitutionDescription = snapshot.substitutionDescription ?? null;
+    // The two certificate ids are never written here: a stale copy of the invoice would put an old
+    // value back. `saveSigningTrace` is their only writer. Who asked never changes after creation.
+    orm.requestedByType = snapshot.requestedBy?.type ?? null;
+    orm.requestedById = snapshot.requestedBy?.id ?? null;
     orm.createdAt = snapshot.createdAt;
     orm.updatedAt = snapshot.updatedAt;
     return orm;

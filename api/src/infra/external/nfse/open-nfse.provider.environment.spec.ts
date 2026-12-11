@@ -11,7 +11,7 @@ const payload = (environment: 'live' | 'test'): ICancelPayload => ({
   environment,
   pfxBuffer: Buffer.from('pfx'),
   p12Password: 'secret',
-  emitenteCnpj: '11222333000181',
+  eventAuthor: { cnpj: '11222333000181' },
   reason: 'service_not_provided',
   description: 'Serviço não foi prestado ao cliente',
 });

@@ -143,6 +143,7 @@ export class NfeEmitHandler implements OutboxHandler, OnModuleInit {
         doc.companyId,
         tenantId,
         environment,
+        model,
       );
     } catch (error) {
       return this.failConfiguration(doc, error);

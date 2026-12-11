@@ -127,6 +127,18 @@ export const API_ERROR_CODES = [
   'ERROR_TAX_CALCULATION_UNAVAILABLE',
   'ERROR_TAX_REGIME_NOT_SUPPORTED',
   'ERROR_SERVER_BUSY',
+  'ERROR_PROXY_MODE_UNAVAILABLE',
+  'ERROR_PROXY_MODE_DISABLED',
+  'ERROR_PROXY_MODE_IN_USE',
+  'ERROR_CERTIFICATE_IN_USE',
+  'ERROR_CERTIFICATE_NOT_IN_TENANT',
+  'ERROR_CERTIFICATE_NOT_ACTIVE',
+  'ERROR_CERTIFICATE_ALREADY_EXISTS',
+  'ERROR_PROXY_CERTIFICATE_NOT_ALLOWED',
+  'ERROR_CERTIFICATE_DETACH_NOT_ALLOWED',
+  'ERROR_DPS_SERIES_LOCKED',
+  'ERROR_DPS_SERIES_INVALID',
+  'ERROR_BATCH_TOO_LARGE',
 ] as const;
 
 export const COMPONENT_SCHEMAS: Record<string, Schema> = {
@@ -178,6 +190,31 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
       ),
       fiscalSchemaVersion: str(),
+      certificateId: nullable(
+        uuid({
+          description:
+            'The certificate the company issues with: its own or an office certificate. Null when it has none.',
+        }),
+      ),
+      dpsSeries: str({
+        example: '1',
+        description:
+          'The DPS series of the company, a number from 1 to 99999. Change it with `PUT /companies/{id}/dps-sequence`, only before the first DPS number is reserved.',
+      }),
+      proxyStatus: str({
+        enum: ['unknown', 'ok', 'problem'],
+        description:
+          'Office mode: whether the power of attorney of the office certificate was last seen working (`ok`), refused by the government (`problem`) or not tried yet (`unknown`). Always `unknown` with the own certificate of the company. Filter the list with `?proxyStatus=`.',
+      }),
+      proxyCheckedAt: nullable(
+        dateTime({ description: 'When `proxyStatus` was last confirmed.' }),
+      ),
+      proxyLastError: nullable(
+        str({
+          description:
+            'A readable explanation of the last refusal, set while `proxyStatus` is `problem`. Any CPF or CNPJ in it is hidden.',
+        }),
+      ),
       environment: str({ enum: ['test', 'live'] }),
       status: str({ enum: ['pending_setup', 'ready', 'blocked'] }),
       setupGaps: array(str(), {
@@ -217,8 +254,63 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       'openingDate',
       'municipalityAgreement',
       'warnings',
+      'proxyCheckedAt',
+      'proxyLastError',
     ],
   ),
+  CompanyBatchResult: obj(
+    {
+      results: array(
+        obj(
+          {
+            cnpj: str({ description: 'The CNPJ of the row, digits only.' }),
+            status: str({
+              enum: ['created', 'exists', 'error'],
+              description:
+                '`created`: the company was registered. `exists`: the workspace already had it, nothing changed. `error`: this row failed, see `code`.',
+            }),
+            companyId: uuid({
+              description:
+                'The company of the row, when it was created (also on `CERTIFICATE_LINK_FAILED`).',
+            }),
+            code: str({
+              description:
+                'Why the row failed: `CNPJ_INVALID`, `CNPJ_NOT_FOUND`, `CNPJ_LOOKUP_UNAVAILABLE`, `CNPJ_INACTIVE`, `REGIME_REQUIRED`, `SIMPLES_RATE_REQUIRED`, `MUNICIPALITY_UNKNOWN`, `TAX_REGIME_NOT_SUPPORTED`, `INVALID_DATA`, `QUOTA_EXCEEDED` (the plan limit; the rows after it are not tried), `CERTIFICATE_LINK_FAILED` or `COMPANY_CREATE_FAILED`.',
+            }),
+            message: str(),
+          },
+          ['companyId', 'code', 'message'],
+        ),
+        { description: 'One answer per sent row, in the same order.' },
+      ),
+      created: int(),
+      exists: int(),
+      errors: int(),
+    },
+    [],
+    {},
+  ),
+  Settings: obj({
+    proxyMode: bool({
+      description:
+        'Whether the workspace is in the office mode: companies issue with a certificate shared by the office.',
+    }),
+    defaultDpsSeries: nullable(
+      str({
+        description:
+          'The series new companies start with, set by you. Null: the default of the mode.',
+      }),
+    ),
+    effectiveDefaultDpsSeries: str({
+      example: '2',
+      description:
+        'The series a new company really gets: `defaultDpsSeries`, else the default of the mode (2 in the office mode, 1 otherwise).',
+    }),
+    proxyModeAvailable: bool({
+      description:
+        'Whether this installation lets the office mode be turned on (`NFSE_PROXY_MODE_ENABLED`).',
+    }),
+  }),
   RegistryWarning: obj({
     code: str({
       enum: ['TAX_REGIME_REGISTRY_MISMATCH', 'MEI_MUNICIPALITY_MISMATCH'],
@@ -1134,10 +1226,23 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   Certificate: obj(
     {
       id: uuid(),
-      companyId: uuid(),
+      companyId: nullable(
+        uuid({
+          description:
+            'The company the certificate was uploaded for; null for an office certificate shared by several companies.',
+        }),
+      ),
+      purpose: str({
+        enum: ['company', 'proxy'],
+        description:
+          '`company`: the own certificate of the company. `proxy`: an office certificate shared by several companies.',
+      }),
       serialNumber: str(),
       issuer: str(),
-      subject: str(),
+      subject: str({
+        description:
+          'The subject of the certificate. For an office certificate only the name of the holder, never the CPF or CNPJ.',
+      }),
       fingerprint: str(),
       validFrom: dateTime(),
       validUntil: dateTime(),
@@ -1147,6 +1252,38 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     [],
     {},
   ),
+
+  ProxyCertificate: obj({
+    id: uuid(),
+    purpose: str({ enum: ['proxy'] }),
+    status: str({ enum: ['active', 'expired', 'revoked'] }),
+    serialNumber: str(),
+    issuer: str(),
+    validFrom: dateTime(),
+    validUntil: dateTime(),
+    holderName: str({
+      description: 'The name of the certificate holder, never the CPF or CNPJ.',
+    }),
+    holderKind: str({ enum: ['cpf', 'cnpj', 'unknown'] }),
+    companiesCount: int({
+      description: 'How many companies issue with this certificate.',
+    }),
+    createdAt: dateTime(),
+  }),
+  ReplacedProxyCertificate: {
+    allOf: [
+      ref('ProxyCertificate'),
+      obj({
+        movedCompanies: int({
+          description: 'How many companies moved to the new certificate.',
+        }),
+        holderChanged: bool({
+          description:
+            'True when the new certificate belongs to a different holder than the old one: check that the power of attorney also covers it.',
+        }),
+      }),
+    ],
+  },
 
   // --- Invoices ------------------------------------------------------------
   InvoiceEvent: obj({
@@ -1206,25 +1343,59 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     city: str(),
     state: str({ description: 'UF, 2 letters.' }),
   }),
-  SavedCustomer: obj({
-    taxId: str({ description: 'CPF or CNPJ, digits only.' }),
-    name: str(),
-    email: nullable(str({ format: 'email' })),
-    address: {
-      ...nullable({ type: 'object' }),
-      allOf: [ref('CustomerAddress')],
-    },
-    indIeDest: nullable(
-      int({
-        enum: [1, 2, 9],
-        description: '1 contributor, 2 exempt, 9 non-contributor.',
+  SavedForeignCustomer: obj(
+    {
+      taxId: str({ description: 'Tax id in the customer country (NIF).' }),
+      noTaxIdReason: str({
+        enum: ['exempt', 'not_required'],
+        description: 'Why the customer has no NIF (DPS cNaoNIF).',
       }),
-    ),
-    stateRegistration: nullable(str()),
-    lastUsedAt: dateTime(),
-    createdAt: dateTime(),
-    updatedAt: dateTime(),
-  }),
+      country: str({ description: 'ISO 3166-1 alpha-2, never BR.' }),
+      postalCode: str(),
+      city: str(),
+      region: str(),
+      street: str(),
+      number: str(),
+      district: str(),
+      complement: str(),
+    },
+    ['taxId', 'noTaxIdReason', 'complement'],
+  ),
+  SavedCustomer: obj(
+    {
+      id: uuid({
+        description:
+          'Identifier of the saved customer; use it in `/customers/{id}` for a customer abroad.',
+      }),
+      taxId: nullable(
+        str({
+          description:
+            'CPF or CNPJ, digits only. Null for a customer abroad (see `foreign`).',
+        }),
+      ),
+      foreign: {
+        ...nullable({ type: 'object' }),
+        allOf: [ref('SavedForeignCustomer')],
+      },
+      name: str(),
+      email: nullable(str({ format: 'email' })),
+      address: {
+        ...nullable({ type: 'object' }),
+        allOf: [ref('CustomerAddress')],
+      },
+      indIeDest: nullable(
+        int({
+          enum: [1, 2, 9],
+          description: '1 contributor, 2 exempt, 9 non-contributor.',
+        }),
+      ),
+      stateRegistration: nullable(str()),
+      lastUsedAt: dateTime(),
+      createdAt: dateTime(),
+      updatedAt: dateTime(),
+    },
+    ['foreign'],
+  ),
   ServiceFavorite: obj({
     id: uuid(),
     tenantId: uuid(),

@@ -6,6 +6,8 @@ import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { ApiError, billing as billingApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { BillingPlan } from "@/lib/types";
+import { OfficeModeCard } from "@/components/settings/office-mode-card";
+import { useOfficeMode } from "@/lib/use-office-mode";
 import { PaymentsCard } from "@/components/settings/payments-card";
 import { NameForm } from "@/components/profile/name-form";
 import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
@@ -24,6 +26,8 @@ export default function SettingsPage() {
   const { error: toastError, success } = useToast();
   const billingEnabled = useBillingEnabled();
   const canManage = can("billing.manage");
+  const isAdmin = can("settings.manage");
+  const { settings: officeSettings, setSettings: setOfficeSettings } = useOfficeMode(isAdmin);
   // null while loading.
   const [billing, setBilling] = useState<BillingPlan | null>(null);
   const [failed, setFailed] = useState(false);
@@ -86,6 +90,8 @@ export default function SettingsPage() {
         <NameForm key={profile?.name ?? ""} initial={profile?.name ?? ""} submitLabel={tp("save")} />
         {billingEnabled && <WeeklySummaryToggle key={String(profile?.weeklySummary)} initial={profile?.weeklySummary !== false} />}
       </section>
+
+      {isAdmin && officeSettings && (officeSettings.proxyModeAvailable || officeSettings.proxyMode) && <OfficeModeCard settings={officeSettings} onChange={setOfficeSettings} />}
 
       {billingEnabled && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
 

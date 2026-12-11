@@ -21,6 +21,10 @@ import type { FiscalCalculationResult } from '../fiscal-calculation-result';
 import type { FiscalError } from '../fiscal-error';
 import type { Result } from '../result';
 import forge from 'node-forge';
+import {
+  closeDpsXsdValidator,
+  validateDpsXmlShared,
+} from '@/infra/xsd/dps-xsd-validator';
 import { DpsBuilder, type DpsBuildInput } from './dps-builder';
 import { XML_LAYOUT } from './dps-layout';
 import { clearValidatedDpsXml, wasDpsXmlValidated } from './validated-dps-xml';
@@ -621,6 +625,25 @@ describe('DpsBuilder', () => {
       throwOnInvalid: false,
     });
     expect(validation).toMatchObject({ valid: true });
+  });
+
+  it('emits versao="1.02" in nt009-r1 (Sefin 1.8.0, E1235) and keeps "1.01" in production, both schema valid', async () => {
+    const cases = [
+      ['rtc-v1.01', 'v1.01', '1.01'],
+      ['nt009-r1', 'nt009-r1', '1.02'],
+    ] as const;
+    for (const [id, layout, versao] of cases) {
+      const dps = dpsFrom(await new DpsBuilder().build(input(), id));
+      const xml = buildDpsXml(dps, { layout });
+      expect(xml).toContain(`versao="${versao}"`);
+      expect(xml).not.toContain(
+        `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="${versao === '1.01' ? '1.02' : '1.01'}"`,
+      );
+      await expect(validateDpsXmlShared(xml, layout)).resolves.toMatchObject({
+        valid: true,
+      });
+    }
+    await closeDpsXsdValidator();
   });
 
   it('omits the tomador when the invoice has no customer and it is not required', async () => {
@@ -1514,8 +1537,8 @@ describe('DpsBuilder — NT 009 release 1 (XSD 20261124, Produção Restrita)', 
 
 describe('DpsBuilder auto layout per emission', () => {
   it.each([
-    ['production', '2026-12-06T23:59:59-03:00', 'v1.01'],
-    ['production', '2026-12-07T00:00:00-03:00', 'nt009-r1'],
+    ['production', '2026-12-31T23:59:59-03:00', 'v1.01'],
+    ['production', '2027-01-01T00:00:00-03:00', 'nt009-r1'],
     ['restricted', '2026-11-30T23:59:59-03:00', 'nt009-r1'],
   ] as const)('%s at %s validates as %s', async (sefin, issuedAt, layout) => {
     const dps = dpsFrom(

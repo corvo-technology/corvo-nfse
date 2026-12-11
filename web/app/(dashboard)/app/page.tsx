@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InvoiceTable } from "@/components/dashboard/invoice-table";
 import { SalesWaitingBanner } from "@/components/dashboard/integrations/sales-waiting-banner";
 import { GettingStartedBanner } from "@/components/dashboard/getting-started-banner";
+import { OfficeQuestion } from "@/components/office/office-question";
 import { InvoiceHeatmap } from "@/components/dashboard/invoice-heatmap";
 import { billing as billingApi, invoices as invoicesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -120,6 +121,7 @@ export default function OverviewPage() {
         }
       />
       <GettingStartedBanner />
+      <OfficeQuestion />
       <SalesWaitingBanner />
 
       {error && (

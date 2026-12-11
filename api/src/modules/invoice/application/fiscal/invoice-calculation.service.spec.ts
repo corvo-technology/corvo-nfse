@@ -69,11 +69,8 @@ describe('InvoiceCalculationService', () => {
     );
     expect(warningsFor).toHaveBeenCalledWith('ten-1', 'live', company.id, 50);
     expect(result).toHaveProperty('response.status', 'ready');
-    const warnings = (
-      result as {
-        response: { warnings: Array<{ code: string; step: string }> };
-      }
-    ).response.warnings;
+    if (!('response' in result)) throw new Error('expected a response');
+    const warnings = result.response.warnings;
     expect(warnings).toContainEqual(
       expect.objectContaining({ code: 'MEI_LIMIT_EXCEEDED', step: 'Intake' }),
     );
@@ -106,11 +103,8 @@ describe('InvoiceCalculationService', () => {
     );
     spy.mockRestore();
     expect(result).toHaveProperty('response.warnings');
-    const warnings = (
-      result as {
-        response: { warnings: Array<{ code: string; step: string }> };
-      }
-    ).response.warnings;
+    if (!('response' in result)) throw new Error('expected a response');
+    const warnings = result.response.warnings;
     expect(warnings).toContainEqual(
       expect.objectContaining({ code: 'SIMPLES_RATE_STALE', step: 'Intake' }),
     );

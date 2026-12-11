@@ -8,6 +8,7 @@ import { XmllintSchemaValidator } from '@/infra/external/nfe/sefaz/schema-valida
 import { GovRouteSelector } from '@/modules/portal-reachability/gov-route.selector';
 import { createSefazSoapClient } from '@/modules/nfe/application/sefaz-soap-client.factory';
 import { FiscalDocumentRegistry } from '@/modules/fiscal-core/application/fiscal-document.registry';
+import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { NfeModule } from '@/modules/nfe/nfe.module';
@@ -26,7 +27,13 @@ import { NfceInvoiceRoutes } from './http/nfce-invoice.routes';
  * controllers: `/v1/invoices` serves it through `NfceInvoiceRoutes`, registered in the router.
  */
 @Module({
-  imports: [MeiLimitModule, CompanyModule, InvoiceModule, NfeModule],
+  imports: [
+    MeiLimitModule,
+    CertificateModule,
+    CompanyModule,
+    InvoiceModule,
+    NfeModule,
+  ],
   providers: [
     NfcePreparation,
     NfceValidateService,

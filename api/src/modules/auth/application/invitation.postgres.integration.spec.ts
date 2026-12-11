@@ -12,7 +12,10 @@ import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-t
 import { TypeOrmUnitOfWork } from '@/infra/persistence/typeorm/typeorm-unit-of-work';
 import { TypeOrmTenantInvitationRepository } from '@/infra/persistence/typeorm/repositories/tenant-invitation.repository';
 import { TypeOrmTenantMembershipRepository } from '@/infra/persistence/typeorm/repositories/tenant-membership.repository';
-import { TypeOrmAuthUserRepository } from '@/infra/persistence/typeorm/repositories/auth.repositories';
+import {
+  TypeOrmAuthSessionRepository,
+  TypeOrmAuthUserRepository,
+} from '@/infra/persistence/typeorm/repositories/auth.repositories';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import {
@@ -126,6 +129,7 @@ describePostgres('invitation links with strict RLS', () => {
       bus,
       new TypeOrmUnitOfWork(runtime, context),
       new FakeAccountAudit(),
+      new TypeOrmAuthSessionRepository(helper),
     );
   }, 180000);
 

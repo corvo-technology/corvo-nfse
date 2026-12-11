@@ -293,3 +293,12 @@ it("answers an unlisted route with a code the dashboard can show, and lets the m
   expect(await blocked.json()).toEqual({ statusCode: 404, message: "Route unavailable", code: "proxy_route_unavailable" });
   expect(fetchMock).not.toHaveBeenCalled();
 });
+it("gives the company batch more time than the other routes", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "x-csrf-token": "csrf", "Content-Type": "application/json" };
+  await POST(new NextRequest("http://localhost:4000/api/proxy/v1/companies/batch", { method: "POST", headers, body: "{}" }), context("companies/batch"));
+  await POST(new NextRequest("http://localhost:4000/api/proxy/v1/companies", { method: "POST", headers, body: "{}" }), context("companies"));
+  expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([120_000, 30_000]);
+  timeout.mockRestore();
+});

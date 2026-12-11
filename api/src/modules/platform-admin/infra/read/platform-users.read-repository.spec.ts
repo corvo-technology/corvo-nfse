@@ -27,6 +27,8 @@ function sessionWith(rows: unknown[][]) {
 describe('platform users read helpers', () => {
   it('escapeLike escapa % _ e \\', () =>
     expect(escapeLike('50%_a\\')).toBe('50\\%\\_a\\\\'));
+  it('searchDigits mantém as letras do CNPJ alfanumérico', () =>
+    expect(searchDigits('12.abc.345/01de-35')).toBe('12ABC34501DE35'));
   it('searchDigits tira a máscara do CNPJ', () =>
     expect(searchDigits('12.345.678/0001-95')).toBe('12345678000195'));
 });
