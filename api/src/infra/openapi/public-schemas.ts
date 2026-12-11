@@ -1343,25 +1343,59 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     city: str(),
     state: str({ description: 'UF, 2 letters.' }),
   }),
-  SavedCustomer: obj({
-    taxId: str({ description: 'CPF or CNPJ, digits only.' }),
-    name: str(),
-    email: nullable(str({ format: 'email' })),
-    address: {
-      ...nullable({ type: 'object' }),
-      allOf: [ref('CustomerAddress')],
-    },
-    indIeDest: nullable(
-      int({
-        enum: [1, 2, 9],
-        description: '1 contributor, 2 exempt, 9 non-contributor.',
+  SavedForeignCustomer: obj(
+    {
+      taxId: str({ description: 'Tax id in the customer country (NIF).' }),
+      noTaxIdReason: str({
+        enum: ['exempt', 'not_required'],
+        description: 'Why the customer has no NIF (DPS cNaoNIF).',
       }),
-    ),
-    stateRegistration: nullable(str()),
-    lastUsedAt: dateTime(),
-    createdAt: dateTime(),
-    updatedAt: dateTime(),
-  }),
+      country: str({ description: 'ISO 3166-1 alpha-2, never BR.' }),
+      postalCode: str(),
+      city: str(),
+      region: str(),
+      street: str(),
+      number: str(),
+      district: str(),
+      complement: str(),
+    },
+    ['taxId', 'noTaxIdReason', 'complement'],
+  ),
+  SavedCustomer: obj(
+    {
+      id: uuid({
+        description:
+          'Identifier of the saved customer; use it in `/customers/{id}` for a customer abroad.',
+      }),
+      taxId: nullable(
+        str({
+          description:
+            'CPF or CNPJ, digits only. Null for a customer abroad (see `foreign`).',
+        }),
+      ),
+      foreign: {
+        ...nullable({ type: 'object' }),
+        allOf: [ref('SavedForeignCustomer')],
+      },
+      name: str(),
+      email: nullable(str({ format: 'email' })),
+      address: {
+        ...nullable({ type: 'object' }),
+        allOf: [ref('CustomerAddress')],
+      },
+      indIeDest: nullable(
+        int({
+          enum: [1, 2, 9],
+          description: '1 contributor, 2 exempt, 9 non-contributor.',
+        }),
+      ),
+      stateRegistration: nullable(str()),
+      lastUsedAt: dateTime(),
+      createdAt: dateTime(),
+      updatedAt: dateTime(),
+    },
+    ['foreign'],
+  ),
   ServiceFavorite: obj({
     id: uuid(),
     tenantId: uuid(),

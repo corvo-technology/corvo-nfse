@@ -1,4 +1,5 @@
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+import type { ForeignCustomer } from './foreign-customer';
 
 /** Address of a customer, as the NF-e recipient needs it. `cityCode` is the IBGE code (7 digits). */
 export interface CustomerAddress {
@@ -22,8 +23,11 @@ export interface CustomerNfeData {
 
 /** A customer (tomador) remembered from an accepted invoice, so the next one needs only the CPF/CNPJ. */
 export interface SavedCustomer {
-  /** CPF (11) or CNPJ (14), without punctuation. */
-  taxId: string;
+  id: string;
+  /** CPF (11) or CNPJ (14), without punctuation. Null for a customer abroad (see `foreign`). */
+  taxId: string | null;
+  /** A customer abroad: NIF (or why it has none), country and address abroad. Null for a Brazilian one. */
+  foreign: ForeignCustomer | null;
   name: string;
   email: string | null;
   address: CustomerAddress | null;
@@ -33,6 +37,9 @@ export interface SavedCustomer {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** A saved customer is found by its CPF/CNPJ, or by `id` (the only handle of a customer abroad). */
+export type CustomerKey = { taxId: string } | { id: string };
 
 export interface CustomerScope {
   tenantId: string;
@@ -59,7 +66,7 @@ export const CUSTOMER_NAME_MAX = 300;
 export abstract class CustomerDirectory {
   abstract find(
     scope: CustomerScope,
-    taxId: string,
+    key: CustomerKey | string,
   ): Promise<SavedCustomer | null>;
 
   /**
@@ -76,6 +83,15 @@ export abstract class CustomerDirectory {
     } & CustomerNfeData,
   ): Promise<void>;
 
+  /**
+   * Saves the customer abroad of an accepted invoice, with the same fill-only rule as `remember`.
+   * Identity: country + NIF; without a NIF, country + name (trimmed, case-insensitive).
+   */
+  abstract rememberForeign(
+    scope: CustomerScope,
+    customer: { name: string; email?: string | null; foreign: ForeignCustomer },
+  ): Promise<void>;
+
   abstract list(
     scope: CustomerScope,
     filter: CustomerListFilter,
@@ -85,10 +101,13 @@ export abstract class CustomerDirectory {
   /** Changes only the fields sent. Returns null when the customer does not exist. */
   abstract update(
     scope: CustomerScope,
-    taxId: string,
+    key: CustomerKey | string,
     change: { name?: string; email?: string | null } & CustomerNfeData,
   ): Promise<SavedCustomer | null>;
 
   /** Removes the saved customer; issued invoices are not touched. */
-  abstract remove(scope: CustomerScope, taxId: string): Promise<boolean>;
+  abstract remove(
+    scope: CustomerScope,
+    key: CustomerKey | string,
+  ): Promise<boolean>;
 }

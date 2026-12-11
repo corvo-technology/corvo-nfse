@@ -281,6 +281,124 @@ describePostgres('customer directory with restricted role', () => {
     expect(await directory.find(live(tenantB), CNPJ)).toBeNull();
   });
 
+  describe('customers abroad', () => {
+    const address = {
+      postalCode: '10001',
+      city: 'New York',
+      region: 'NY',
+      street: 'Main St',
+      number: '1',
+      district: 'Midtown',
+    };
+    const withNif = { country: 'US', taxId: '123456789', ...address };
+    const noNif = {
+      country: 'DE',
+      noTaxIdReason: 'not_required' as const,
+      ...address,
+    };
+    const scope = live(randomUUID());
+
+    beforeAll(async () => {
+      await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [
+        scope.tenantId,
+      ]);
+    });
+
+    it('saves and lists a customer abroad with NIF, then updates it on the second invoice instead of duplicating', async () => {
+      await directory.rememberForeign(scope, {
+        name: 'Globex Inc',
+        foreign: withNif,
+      });
+      await directory.rememberForeign(scope, {
+        name: 'Globex Corporation',
+        email: 'ap@globex.test',
+        foreign: withNif,
+      });
+      const listed = await directory.list(
+        scope,
+        { search: '1234' },
+        { limit: 50, offset: 0 },
+      );
+      expect(listed.items).toHaveLength(1);
+      expect(listed.items[0]).toMatchObject({
+        taxId: null,
+        name: 'Globex Inc',
+        email: 'ap@globex.test',
+        foreign: withNif,
+      });
+    });
+
+    it('saves a customer without NIF once per country and name, ignoring case and spaces', async () => {
+      await directory.rememberForeign(scope, {
+        name: 'Initech GmbH',
+        foreign: noNif,
+      });
+      await directory.rememberForeign(scope, {
+        name: '  initech gmbh ',
+        foreign: noNif,
+      });
+      await directory.rememberForeign(scope, {
+        name: 'Initech GmbH',
+        foreign: { ...noNif, country: 'FR' },
+      });
+      const listed = await directory.list(
+        scope,
+        { search: 'initech' },
+        { limit: 50, offset: 0 },
+      );
+      expect(listed.items.map((c) => c.foreign?.country).sort()).toEqual([
+        'DE',
+        'FR',
+      ]);
+      expect(listed.items[0]?.foreign).toMatchObject({
+        noTaxIdReason: 'not_required',
+      });
+      expect(listed.items[0]?.foreign?.taxId).toBeUndefined();
+    });
+
+    it('finds, edits and removes a customer abroad by id, next to Brazilian ones', async () => {
+      await directory.remember(scope, { taxId: CNPJ, name: 'Acme Ltda' });
+      const [globex] = (
+        await directory.list(
+          scope,
+          { search: 'globex' },
+          { limit: 50, offset: 0 },
+        )
+      ).items;
+      expect(globex).toBeDefined();
+      const key = { id: globex.id };
+      expect(await directory.find(scope, key)).toMatchObject({
+        name: 'Globex Inc',
+      });
+      expect(
+        await directory.update(scope, key, { name: 'Globex LLC' }),
+      ).toMatchObject({
+        name: 'Globex LLC',
+        taxId: null,
+      });
+      expect(await directory.remove(scope, key)).toBe(true);
+      expect(await directory.find(scope, key)).toBeNull();
+      expect(await directory.find(scope, CNPJ)).toMatchObject({ taxId: CNPJ });
+    });
+
+    it('refuses a row that is neither Brazilian nor a complete customer abroad', async () => {
+      const insert = (columns: string, values: string) =>
+        admin.query(
+          `INSERT INTO "${schema}".customers (tenant_id, environment, name, ${columns}) VALUES ($1, 'live', 'X', ${values})`,
+          [scope.tenantId],
+        );
+      await expect(
+        insert('tax_id, foreign_country', `'${CNPJ}', 'US'`),
+      ).rejects.toThrow(/ck_customers_national_or_foreign/);
+      await expect(insert('foreign_country', `'US'`)).rejects.toThrow(
+        /ck_customers_national_or_foreign/,
+      );
+      await expect(
+        insert('foreign_country, foreign_address', `'US', '{}'::jsonb`),
+      ).rejects.toThrow(/ck_customers_national_or_foreign/);
+    });
+  });
+
   it('removes the customers together with the workspace', async () => {
     const tenant = randomUUID();
     await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [

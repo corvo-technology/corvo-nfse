@@ -29,6 +29,7 @@ import { parseCustomerTaxId } from '@/shared/tax-id';
 import { CustomerRegistryPort } from '../domain/customer-registry';
 import {
   CustomerDirectory,
+  type CustomerKey,
   type CustomerScope,
 } from '../domain/customer-directory';
 import {
@@ -45,6 +46,7 @@ function offsetOf(cursor: string | undefined): number {
   return offset;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = () => new NotFoundException('Customer not found');
 
 /** Customers saved from accepted invoices: the next invoice for the same document needs no name. */
@@ -64,11 +66,12 @@ export class CustomerController {
     };
   }
 
-  /** A document that is not a valid CPF/CNPJ cannot have been saved. */
-  private taxId(raw: string): string {
+  /** A customer abroad is addressed by its `id`; a document that is not a valid CPF/CNPJ cannot have been saved. */
+  private key(raw: string): CustomerKey {
+    if (UUID.test(raw)) return { id: raw };
     const parsed = parseCustomerTaxId(raw);
     if (!parsed) throw notFound();
-    return parsed.value;
+    return { taxId: parsed.value };
   }
 
   @Get()
@@ -110,11 +113,13 @@ export class CustomerController {
   @Get(':taxId')
   @ApiKeyEndpoint()
   @RequirePermission(['nfse.invoices.view', 'nfe.documents.issue'])
-  @ApiOperation({ summary: 'Get a saved customer by CPF or CNPJ' })
+  @ApiOperation({
+    summary: 'Get a saved customer by CPF, CNPJ or id (customer abroad)',
+  })
   async get(@Param('taxId') taxId: string, @Req() req: RequestWithAuthContext) {
     const customer = await this.customers.find(
       this.scope(req),
-      this.taxId(taxId),
+      this.key(taxId),
     );
     if (!customer) throw notFound();
     return data(toCustomerResponse(customer));
@@ -134,7 +139,7 @@ export class CustomerController {
   ) {
     const customer = await this.customers.update(
       this.scope(req),
-      this.taxId(taxId),
+      this.key(taxId),
       {
         name: body.name,
         email: body.email,
@@ -160,7 +165,7 @@ export class CustomerController {
     @Param('taxId') taxId: string,
     @Req() req: RequestWithAuthContext,
   ) {
-    if (!(await this.customers.remove(this.scope(req), this.taxId(taxId))))
+    if (!(await this.customers.remove(this.scope(req), this.key(taxId))))
       throw notFound();
     return data(null);
   }

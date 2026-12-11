@@ -2303,6 +2303,7 @@
     "access": "Access / permission"
   },
   "CustomerPicker": {
+    "noNif": "no NIF",
     "label": "Saved customer",
     "placeholder": "Search by name or CPF/CNPJ",
     "empty": "No saved customer with that name or document.",
@@ -4048,6 +4049,7 @@
     }
   },
   "Customers": {
+    "noNif": "no NIF",
     "title": "Customers",
     "subtitle": "Who you have invoiced. On the next invoice the CPF or CNPJ is enough: the name is filled in.",
     "loadFailed": "Could not load the customers.",

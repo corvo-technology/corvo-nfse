@@ -311,9 +311,10 @@ function normalizeParameters(
       if (param.name === 'line')
         Object.assign(schema, { type: 'integer', minimum: 1 });
       if (param.name === 'taxId') {
-        schema.pattern = '^\\d{11}$|^\\d{14}$';
+        schema.pattern =
+          '^\\d{11}$|^\\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
         param.description ??=
-          'CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.';
+          'CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad, its `id` (UUID).';
       }
       if (param.name === 'cnpj')
         param.description ??=

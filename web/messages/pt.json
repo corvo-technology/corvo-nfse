@@ -2303,6 +2303,7 @@
     "access": "Acesso / permissão"
   },
   "CustomerPicker": {
+    "noNif": "sem NIF",
     "label": "Cliente salvo",
     "placeholder": "Buscar por nome ou CPF/CNPJ",
     "empty": "Nenhum cliente salvo com esse nome ou documento.",
@@ -4048,6 +4049,7 @@
     }
   },
   "Customers": {
+    "noNif": "sem NIF",
     "title": "Clientes",
     "subtitle": "Quem você já faturou. Na próxima nota, basta o CPF ou CNPJ: o nome vem preenchido.",
     "loadFailed": "Não foi possível carregar os clientes.",
