@@ -33,7 +33,8 @@ describe('cnpj', () => {
     ['12abc34501de35', '12.ABC.345/01DE-35'],
     ['not a cnpj', 'not a cnpj'],
   ])('formats %s', (input, expected) =>
-    expect(formatCnpj(input)).toBe(expected));
+    expect(formatCnpj(input)).toBe(expected),
+  );
 
   it('computes the check digits with the ASCII value minus 48 (IN RFB 2.229/2024)', () => {
     expect(isValidCnpj('12ABC34501DE35')).toBe(true);
