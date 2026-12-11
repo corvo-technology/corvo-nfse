@@ -15,16 +15,8 @@ import { buildInvoiceState } from '../domain/invoice-state';
 import { InvoiceWebhookPublisher } from './invoice-webhook.publisher';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
 import { portalNfseXml } from '../domain/fiscal/__fixtures__/portal-nfse-xml';
-import type {
-  FiscalSnapshot,
-  IFiscalSnapshotRepository,
-} from '../domain/fiscal/fiscal-snapshot.repository';
-import type { FiscalCalculationResult } from '../domain/fiscal/fiscal-calculation-result';
-import type { ServiceTaxClassification } from '../domain/fiscal/classification/service-tax-classification';
-import type {
-  Obligation,
-  TaxApplicability,
-} from '../domain/fiscal/applicability/tax-applicability';
+import type { IFiscalSnapshotRepository } from '../domain/fiscal/fiscal-snapshot.repository';
+import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
 
 function buildInvoice(overrides: {
   emailRequested?: boolean;
@@ -190,12 +182,13 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     );
   }
 
+  // These tests only look at how the payload is built (no snapshot here), so they use the lookup mode.
   const callPayload = (invoice: Invoice) =>
     (
       service as unknown as {
-        payload: (i: Invoice) => Promise<IIssuePayload>;
+        payload: (i: Invoice, use: 'nfse.query') => Promise<IIssuePayload>;
       }
-    ).payload(invoice);
+    ).payload(invoice, 'nfse.query');
 
   it('looks up the fiscal profile on the competence calendar date, not the previous day', async () => {
     await callPayload(createInvoice(null));
@@ -318,92 +311,9 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     municipalRegForDps: '123',
     municipalityCode: '3550308',
   };
-  const REQUIRED: Obligation = { status: 'REQUIRED' };
-  const na = (reason: string): Obligation => ({
-    status: 'NOT_APPLICABLE',
-    reason,
-  });
 
-  const classification = (): ServiceTaxClassification => ({
-    serviceCode: '010601',
-    municipalServiceCode: null,
-    nbsCode: '010601001',
-    cst: '000',
-    classCode: '060101',
-    operationIndicator: '000000',
-    source: 'company_service_profile',
-    serviceProfileId: 'sp-1',
-    operationNature: 'SERVICE',
-    iss: {
-      taxation: 'NORMAL',
-      rate: '3',
-      withholdingDefault: false,
-      incidenceMunicipalityCode: '3550308',
-    },
-    withholding: { policy: 'NONE_CONFIRMED', rates: {} },
-    catalogVersions: { nbs: '2026.1' },
-    catalogValidated: true,
-    justification: 'company service profile',
-  });
-
-  const applicability = (): TaxApplicability => ({
-    strategy: 'regular',
-    customerRequired: true,
-    iss: REQUIRED,
-    issWithheld: na('no ISS withholding configured'),
-    federalWithholding: na('NONE_CONFIRMED policy'),
-    cbs: REQUIRED,
-    ibs: REQUIRED,
-    specialTreatment: na('no special treatment'),
-    collectionWaived: false,
-    rulesVersion: '2026.10-r1',
-    legalReferences: ['LC 214/2025', 'LC 116/2003'],
-  });
-
-  const calculationResult = (): FiscalCalculationResult => ({
-    operationId: 'inv-fiscal',
-    companyId: company.id,
-    competenceDate: '2026-10-13',
-    taxRegime: 'LUCRO_PRESUMIDO',
-    profileId: 'cfp-1',
-    classification: classification(),
-    taxableAmounts: { gross: '1000.00', discount: '0.00' },
-    taxes: { iss: { base: '1000.00', rate: '3', amount: '30.00' } },
-    withholdings: [],
-    netReceivableAmount: '970.00',
-    applicability: applicability(),
-    collectionWaived: false,
-    calculationSource: 'legacy',
-    calculatorVersion: null,
-    catalogVersions: { nbs: '2026.1' },
-    rulesVersion: '2026.10-r1',
-    legalReferences: ['LC 116/2003'],
-    warnings: [],
-    requiresReview: false,
-    trace: [],
-    calculationMemory: [],
-  });
-
-  const fiscalSnapshot = (invoiceId: string): FiscalSnapshot => ({
-    id: 'snapshot-1',
-    invoiceId,
-    tenantId,
-    companyId: company.id,
-    taxRegime: 'LUCRO_PRESUMIDO',
-    profileId: 'cfp-1',
-    serviceProfileId: 'sp-1',
-    specialTaxRegime: null,
-    attempt: 1,
-    calculationVersion: '2026.10-r1',
-    grossAmount: '1000.00',
-    discountAmount: '0.00',
-    issAmount: '30.00',
-    cbsAmount: null,
-    ibsTotalAmount: null,
-    netReceivableAmount: '970.00',
-    result: calculationResult(),
-    calculatedAt: new Date('2026-10-13T12:00:00.000Z'),
-  });
+  const fiscalSnapshot = (invoiceId: string) =>
+    fiscalSnapshotFor(invoiceId, tenantId, company.id);
 
   const createInvoice = (
     customer: CustomerSnapshot | null = {
@@ -498,7 +408,10 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     fakes.webhooks.findByTenantIdAndEvent.mockResolvedValue([]);
     fakes.outbox.enqueue.mockResolvedValue(undefined);
     fakes.documentStorage.saveXml.mockResolvedValue(undefined);
-    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
+    fakes.fiscalSnapshots.findByInvoiceId.mockImplementation(
+      (id: string, t: string) =>
+        Promise.resolve(fiscalSnapshotFor(id, t, company.id)),
+    );
     fakes.config.getOrThrow.mockReturnValue({ dpsLayout: 'rtc-v1.01' });
     const args: WorkflowArgs = [
       fakes.invoices,
@@ -518,12 +431,18 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     service = new NfseWorkflowService(...args);
   });
 
-  const callPayload = (invoice: Invoice): Promise<IIssuePayload> =>
+  const callPayload = (
+    invoice: Invoice,
+    use: 'nfse.issue' | 'nfse.query' = 'nfse.issue',
+  ): Promise<IIssuePayload> =>
     (
       service as unknown as {
-        payload: (i: Invoice) => Promise<IIssuePayload>;
+        payload: (
+          i: Invoice,
+          use: 'nfse.issue' | 'nfse.query',
+        ) => Promise<IIssuePayload>;
       }
-    ).payload(invoice);
+    ).payload(invoice, use);
 
   const processInvoice = (invoice: Invoice): Promise<void> =>
     service.process({
@@ -687,10 +606,29 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(rejectSpy).toHaveBeenCalledWith(
       invoice,
       'FISCAL_VALIDATION_FAILED',
-      expect.stringContaining('deduction'),
+      expect.stringContaining('tax calculation'),
     );
     expect(fakes.providers.resolve).not.toHaveBeenCalled();
     expect(invoice.status).toBe('rejected');
+  });
+
+  it('rejects an invoice with a discount when there is no fiscal snapshot instead of issuing it without the discount', async () => {
+    const invoice = createInvoice(undefined, { discount: 100 });
+    fakes.invoices.findByIdAndTenantId.mockResolvedValue(invoice);
+    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
+    const issue = jest.fn();
+    fakes.providers.resolve.mockReturnValue({ issue });
+    const rejectSpy = spyOnReject();
+
+    await processInvoice(invoice);
+
+    expect(rejectSpy).toHaveBeenCalledWith(
+      invoice,
+      'FISCAL_VALIDATION_FAILED',
+      expect.stringContaining('tax calculation'),
+    );
+    expect(issue).not.toHaveBeenCalled();
+    expect(fakes.sequences.reserveNext).not.toHaveBeenCalled();
   });
 
   const invoiceWithInfo = (): Invoice =>
@@ -737,7 +675,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(rejectSpy).toHaveBeenCalledWith(
       invoice,
       'FISCAL_VALIDATION_FAILED',
-      expect.stringContaining('purchaseOrder'),
+      expect.stringContaining('tax calculation'),
     );
     expect(fakes.providers.resolve).not.toHaveBeenCalled();
   });
@@ -783,7 +721,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(rejectSpy).toHaveBeenCalledWith(
       invoice,
       'FISCAL_VALIDATION_FAILED',
-      expect.stringContaining('customer.foreign'),
+      expect.stringContaining('tax calculation'),
     );
     expect(fakes.providers.resolve).not.toHaveBeenCalled();
   });
@@ -845,7 +783,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(rejectSpy).toHaveBeenCalledWith(
       invoice,
       'FISCAL_VALIDATION_FAILED',
-      expect.stringContaining('service.foreignTrade'),
+      expect.stringContaining('tax calculation'),
     );
     expect(fakes.providers.resolve).not.toHaveBeenCalled();
   });
@@ -1117,11 +1055,12 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     expect(invoice.toSnapshot().lastErrorCode).toBe('E0001');
   });
 
-  it('keeps the legacy flow byte-identical when no snapshot exists', async () => {
+  it('builds only the lookup payload, without the engine, when no snapshot exists', async () => {
     const invoice = createInvoice({ taxId: '52998224725', name: 'Ana' });
     fakes.invoices.findByIdAndTenantId.mockResolvedValue(invoice);
+    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
 
-    const payload = await callPayload(invoice);
+    const payload = await callPayload(invoice, 'nfse.query');
 
     expect(fakes.fiscalSnapshots.findByInvoiceId).toHaveBeenCalledWith(
       invoice.id,
