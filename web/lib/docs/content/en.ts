@@ -1249,7 +1249,7 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
         { kind: "text", body: "Without the block the answer is `422` with the field `service.foreignTrade` and a message in Portuguese: \"Tomador no exterior exige as informações de comércio exterior (regra E0330 da Sefin). Informe service.foreignTrade com: service.foreignTrade.serviceMode, service.foreignTrade.relationship, ...\". A code outside the list, a currency without 3 numbers, or an import/export document that disagrees with `temporaryGoodsMovement` also come back as `422`, field by field." },
         { kind: "text", body: "Two layouts: NT 009 uses `nFatura` (`invoiceNumber`), `nContCambio` (`exchangeContractNumber`), `nDUIMP` and `nDUE` in place of the v1.01 `nDI` and `nRE`. The same `importDeclarationNumber` and `exportRegistrationNumber` fields serve both." },
         { kind: "callout", tone: "warn", body: "Corvo **does not set the service export on its own** (`tribISSQN` 3): informing the customer abroad and the foreign trade data does not change the invoice's tax treatment. Confirm the classification with your accountant. The block also applies to `POST /v1/invoices/calculate`, batches, schedules and the MCP tools `nfse_issue`, `nfse_issue_batch` and `nfse_calculate` (field `foreign_trade`, in snake_case)." },
-        { kind: "callout", tone: "accent", body: "It applies to single invoices, batches, schedules and the MCP tool `nfse_issue` (field `customer.foreign`, in snake_case). In spreadsheets, use the optional customer-abroad columns (see Importing a spreadsheet). It is not added to saved customers." },
+        { kind: "callout", tone: "accent", body: "It applies to single invoices, batches, schedules and the MCP tool `nfse_issue` (field `customer.foreign`, in snake_case). In spreadsheets, use the optional customer-abroad columns (see Importing a spreadsheet). An accepted invoice saves the customer abroad in the saved customers (see Saved customers)." },
         { kind: "heading", level: 2, body: "Substituting an invoice" },
         { kind: "text", body: "`POST /v1/invoices/:id/substitute` issues a new invoice that replaces an **authorized** one. The Receita cancels the original in the same act that authorizes the substitute, so there is no gap without a valid invoice. The answer is `202` with the substitute in `queued`, with `substitutesInvoiceId` pointing at the original." },
         { kind: "table", head: ["Field", "Rule"], rows: [
@@ -1330,6 +1330,7 @@ console.log(res.status, data.status, data.substitutesInvoiceId); // 202 "queued"
           ["Not saved yet", "A CPF/CNPJ without `customer.name` and without a saved customer is refused with `422` (`customer.name` `required`): it never goes out as `Consumidor`. Send the name on the first invoice."],
           ["Updates", "The saved name follows the latest invoice; a saved email is kept when the invoice carries no email."],
           ["Where it applies", "Single invoices, batches, spreadsheets, schedules and recurrences, and the MCP tools."],
+          ["Customer abroad", "An accepted invoice with `customer.foreign` also saves the customer, with the NIF (or the reason it has none), the country and the address abroad. It has `taxId: null` and a `foreign` object, and is found by its `id` (`GET/PATCH/DELETE /v1/customers/:id`). The same customer is recognized by country + NIF; without a NIF, by country + name (case and outer spaces ignored). The saved customer does not fill `customer.foreign` on its own: send it in the invoice, or copy it from the saved data."],
           ["Idempotency", "The request hash is computed before the name is filled, so repeating the same call still returns the same invoice."],
         ] },
         {
@@ -1360,12 +1361,23 @@ console.log(data.map((customer) => customer.name));`,
             json: `{
   "data": [
     {
+      "id": "0192aaaa-0000-7000-8000-000000000001",
       "taxId": "11222333000181",
       "name": "Acme Ltda",
       "email": "financeiro@acme.com.br",
       "lastUsedAt": "2026-11-10T12:00:00.000Z",
       "createdAt": "2026-11-01T12:00:00.000Z",
       "updatedAt": "2026-11-10T12:00:00.000Z"
+    },
+    {
+      "id": "0192aaaa-0000-7000-8000-000000000002",
+      "taxId": null,
+      "foreign": { "taxId": "123456789", "country": "US", "postalCode": "10001", "city": "New York", "region": "NY", "street": "Main St", "number": "1", "district": "Midtown" },
+      "name": "Globex Inc",
+      "email": null,
+      "lastUsedAt": "2026-11-09T12:00:00.000Z",
+      "createdAt": "2026-11-09T12:00:00.000Z",
+      "updatedAt": "2026-11-09T12:00:00.000Z"
     }
   ],
   "pagination": { "limit": 50, "hasMore": false, "nextCursor": null }
@@ -3362,19 +3374,19 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`customer_list`",
               "`nfse:read`",
               "`search?` (part of the name or start of the document), `limit?` (1 to 100, default 20), `offset?`",
-              "`{ customers: [{ tax_id, name, email, last_used_at }], total, limit, offset }`"
+              "`{ customers: [{ customer_id, tax_id, foreign?, name, email, last_used_at }], total, limit, offset }` (`tax_id` is `null` and `foreign` is set for a customer abroad)"
             ],
             [
               "`customer_update`",
               "`nfse:write`",
-              "`tax_id` and what changes: `name?`, `email?`, `address?` (`street`, `number`, `complement?`, `district`, `zip`, `city_code`, `city`, `state`), `ind_ie_dest?`, `state_registration?` (`null` removes each)",
-              "`{ tax_id, name, email, address, ind_ie_dest, state_registration, last_used_at }`"
+              "`tax_id` (or `customer_id` for a customer abroad) and what changes: `name?`, `email?`, `address?` (`street`, `number`, `complement?`, `district`, `zip`, `city_code`, `city`, `state`), `ind_ie_dest?`, `state_registration?` (`null` removes each)",
+              "`{ customer_id, tax_id, foreign?, name, email, address, ind_ie_dest, state_registration, last_used_at }`"
             ],
             [
               "`customer_delete`",
               "`nfse:write`",
-              "`tax_id`",
-              "`{ tax_id, deleted: true }`"
+              "`tax_id` (or `customer_id` for a customer abroad)",
+              "`{ tax_id, deleted: true }` (`{ customer_id, deleted: true }` for a customer abroad)"
             ],
             [
               "`nfse_query`",

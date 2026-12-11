@@ -135,7 +135,14 @@ export default function NewInvoicePage() {
   });
   const pickCustomer = (customer: SavedCustomer) => {
     filledFromSaved.current = { name: customer.name, email: customer.email ?? "" };
-    setForm((f) => ({ ...f, customerTaxId: maskTaxId(customer.taxId), customerName: customer.name, customerEmail: customer.email ?? "" }));
+    const foreign = customer.foreign;
+    // A saved customer abroad fills `customer.foreign` and switches the form to "abroad"; a Brazilian one switches it back.
+    setForm((f) => foreign ? {
+      ...f, abroad: "yes", customerTaxId: "", customerName: customer.name, customerEmail: customer.email ?? "",
+      foreignTaxId: foreign.taxId ?? "", noTaxIdReason: foreign.noTaxIdReason ?? "", country: foreign.country, postalCode: foreign.postalCode,
+      foreignCity: foreign.city, region: foreign.region, street: foreign.street, number: foreign.number, district: foreign.district, complement: foreign.complement ?? "",
+    } : { ...f, abroad: "", customerTaxId: maskTaxId(customer.taxId ?? ""), customerName: customer.name, customerEmail: customer.email ?? "" });
+    setFieldErrors({});
   };
 
   const inFlight = useRef(false);
@@ -438,11 +445,9 @@ export default function NewInvoicePage() {
                 </label>
               ))}
             </div>
-            {!abroad && (
-              <Field label={t("fields.pickCustomer")} optionalLabel={t("fields.optional")}>
-                {(c) => <CustomerPicker id={c.id} onPick={pickCustomer} />}
-              </Field>
-            )}
+            <Field label={t("fields.pickCustomer")} optionalLabel={t("fields.optional")}>
+              {(c) => <CustomerPicker id={c.id} onPick={pickCustomer} />}
+            </Field>
             {!abroad && (
               <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("fields.taxId")} error={fieldErrors.customerTaxId || undefined} required={hasCustomer} optionalLabel={hasCustomer ? undefined : t("fields.optional")}>
