@@ -16,7 +16,7 @@
   <strong>English</strong> · <a href="README.md">Português (Brasil)</a>
 </p>
 
-Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focused on **MEI and Simples Nacional** companies. Its core is the **NFS-e** (services) on the national standard; **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) use the same routes and are available in test mode. It registers issuer companies, stores their A1 certificates, calculates taxes before issuing, processes each invoice in the background, keeps the PDF and XML, and reports every status change by webhook. A dashboard and AI agents (Claude Code, Cursor, Codex and others) use the same API.
+Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focused on **MEI and Simples Nacional** companies. Its core is the **NFS-e** (services) on the national standard; **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) use the same routes and are available in test and in production. It registers issuer companies, stores their A1 certificates, calculates taxes before issuing, processes each invoice in the background, keeps the PDF and XML, and reports every status change by webhook. A dashboard and AI agents (Claude Code, Cursor, Codex and others) use the same API.
 
 [Quick start](#quick-start) · [Use the API](#use-the-api) · [AI agents](#ai-agents-mcp) · [Deploy](#deploy-to-production) · [Develop](#develop) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
 
@@ -55,7 +55,7 @@ Corvo is a REST API and MCP server to issue Brazilian electronic invoices, focus
 | Self-hosted | Run it on your own server with `DEPLOYMENT_MODE=self_hosted`: no billing, credits or plan limits. See [SELF_HOSTING.md](SELF_HOSTING.md). |
 
 > [!NOTE]
-> **NFS-e** (services) is the production product. **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) run in test mode (homologação) for every account, through the same `/v1/invoices` routes with `type: "nfe"` or `type: "nfce"`. Production for both stays blocked (`422 NFE_PRODUCTION_DISABLED`) until `NFE_PRODUCTION_ENABLED=true`. For Simples Nacional and MEI companies you send the CFOP, NCM and CSOSN (102, 101, 400 or 500) of each item; Corvo calculates the CSOSN 101 credit and the approximate total of taxes (`vTotTrib`, from the IBPT table, which may be unavailable for the state or NCM; the note then goes out with a warning). See [fiscal limitations](docs/fiscal/limitations.md).
+> **NFS-e** (services), **NF-e** (goods, model 55) and **NFC-e** (retail, model 65) are available in test (homologação) and in production for every account, through the same `/v1/invoices` routes with `type: "nfe"` or `type: "nfce"`. On your own installation (self-hosting), NF-e and NFC-e production comes switched off: turn it on with `NFE_PRODUCTION_ENABLED=true`; while it is off, live emission answers `422 NFE_PRODUCTION_DISABLED`. For Simples Nacional and MEI companies you send the CFOP, NCM and CSOSN (102, 101, 400 or 500) of each item; Corvo calculates the CSOSN 101 credit and the approximate total of taxes (`vTotTrib`, from the IBPT table, which may be unavailable for the state or NCM; the note then goes out with a warning). See [fiscal limitations](docs/fiscal/limitations.md).
 
 ## How it works
 

@@ -968,7 +968,7 @@
   "Hero": {
     "badge": "Infraestrutura de notas fiscais para desenvolvedores",
     "title": "Emita nota fiscal por API ou por agente de IA.",
-    "subtitle": "Envie os dados da venda e a Corvo emite a nota fiscal da sua empresa MEI ou do Simples Nacional no Brasil: NFS-e (serviço) e, em teste, NF-e e NFC-e (produto). Use pela API ou peça ao Claude e ao Cursor (via MCP).",
+    "subtitle": "Envie os dados da venda e a Corvo emite a nota fiscal da sua empresa MEI ou do Simples Nacional no Brasil: NFS-e (serviço), NF-e e NFC-e (produto). Use pela API ou peça ao Claude e ao Cursor (via MCP).",
     "startFree": "Começar grátis",
     "viewDocs": "Ver documentação",
     "mono": "As 5 primeiras notas são grátis. Sem cartão de crédito."
@@ -2380,7 +2380,7 @@
     "insufficient_credits": "Você está sem notas disponíveis. Compre mais notas para emitir.",
     "company_not_ready": "Complete o cadastro fiscal da empresa antes de emitir.",
     "company_not_found": "Empresa não encontrada.",
-    "nfe_production_disabled": "NF-e e NFC-e em produção ainda não estão liberadas. Use o ambiente de teste.",
+    "nfe_production_disabled": "NF-e e NFC-e em produção estão desligadas nesta instalação. Use o ambiente de teste.",
     "company_nfe_incomplete": "Complete o cadastro da empresa (endereço, inscrição estadual e regime) para emitir NF-e.",
     "uf_not_enabled": "A NFC-e ainda não está disponível para o estado da empresa.",
     "state_registration_invalid": "A inscrição estadual não é válida para o estado da empresa. Confira o número e o estado.",
@@ -3617,7 +3617,7 @@
       },
       "types": {
         "q": "Quais tipos de nota a Corvo emite?",
-        "a": "NFS-e (nota de serviço, pelo padrão nacional), NF-e (nota de produto, modelo 55) e NFC-e (cupom fiscal do caixa, modelo 65). Os três usam a mesma chamada da API (POST /v1/invoices, com o campo type), a mesma chave e o mesmo crédito. A NF-e e a NFC-e estão em teste (homologação); a produção chega em breve. Agentes de IA também emitem todas pelo MCP.",
+        "a": "NFS-e (nota de serviço, pelo padrão nacional), NF-e (nota de produto, modelo 55) e NFC-e (cupom fiscal do caixa, modelo 65). Os três usam a mesma chamada da API (POST /v1/invoices, com o campo type), a mesma chave e o mesmo crédito. A NF-e e a NFC-e funcionam em teste (homologação) e em produção. Numa instalação própria, a produção é ligada com NFE_PRODUCTION_ENABLED=true. Agentes de IA também emitem todas pelo MCP.",
         "aLive": "NFS-e (nota de serviço, pelo padrão nacional), NF-e (nota de produto, modelo 55) e NFC-e (cupom fiscal do caixa, modelo 65). Os três usam a mesma chamada da API (POST /v1/invoices, com o campo type), a mesma chave e o mesmo crédito. A NF-e e a NFC-e já emitem em produção, com valor fiscal. Agentes de IA também emitem todas pelo MCP.",
         "link": "Conhecer a NF-e",
         "link2": "Conhecer a NFC-e"
@@ -4117,7 +4117,7 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Notas fiscais de produto (NF-e, modelo 55).",
-    "homologationNotice": "A NF-e está em teste (homologação): as notas aqui não têm valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
+    "homologationNotice": "Ambiente de teste (homologação): as notas de NF-e aqui não têm valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "liveNotice": "Notas de produção, com valor fiscal. O Corvo calcula uma estimativa (crédito do Simples e valor aproximado dos tributos) e você continua informando CFOP, NCM e CSOSN de cada item.",
     "loadFailed": "Não foi possível carregar as notas. Tente de novo.",
     "loadMore": "Carregar mais",
@@ -4319,8 +4319,8 @@
     },
     "form": {
       "homologation": "Em teste (homologação): a nota emitida aqui não tem valor fiscal.",
-      "productionLocked": "A NF-e em produção ainda não está liberada. Troque para TESTE para emitir notas sem valor fiscal.",
-      "productionLockedNfce": "A NFC-e em produção ainda não está liberada. Troque para TESTE para emitir notas sem valor fiscal.",
+      "productionLocked": "A NF-e em produção está desligada nesta instalação. Troque para TESTE para emitir notas sem valor fiscal.",
+      "productionLockedNfce": "A NFC-e em produção está desligada nesta instalação. Troque para TESTE para emitir notas sem valor fiscal.",
       "failed": "Não foi possível enviar a nota. Tente de novo.",
       "fixFields": "Corrija os campos marcados e tente de novo.",
       "validate": "Validar",
@@ -4943,7 +4943,7 @@
   "NfePage": {
     "meta": {
       "title": "NF-e por API: nota de produto em uma chamada",
-      "description": "Emita NF-e (modelo 55) pela API da Corvo, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em teste (homologação).",
+      "description": "Emita NF-e (modelo 55) pela API da Corvo, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em teste (homologação) e em produção.",
       "descriptionLive": "Emita NF-e (modelo 55) pela API da Corvo, com DANFE, carta de correção, cancelamento e o mesmo crédito da NFS-e. Disponível em produção."
     },
     "crumb": "NF-e",
@@ -4954,7 +4954,7 @@
       "cta": "Começar grátis",
       "docs": "Ler a documentação",
       "scope": "Para empresas do Simples Nacional e MEI. Você informa CFOP, NCM e CSOSN como o seu contador orienta.",
-      "note": "Disponível em teste (homologação). Produção em breve.",
+      "note": "Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.",
       "noteLive": "Disponível em produção, com valor fiscal.",
       "release": "Funciona em todos os estados, sem configurar nada: é só cadastrar a empresa."
     },
@@ -5027,7 +5027,7 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e por API: o cupom fiscal do seu caixa",
-      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação), começando por SP.",
+      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, começando por SP.",
       "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
     },
     "crumb": "NFC-e",
@@ -5038,7 +5038,7 @@
       "cta": "Começar grátis",
       "docs": "Ler a documentação",
       "scope": "CPF do consumidor é opcional. Para empresas do Simples Nacional e MEI, com a inscrição estadual credenciada para NFC-e.",
-      "note": "Disponível em teste (homologação). Produção em breve.",
+      "note": "Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.",
       "noteLive": "Disponível em produção, com valor fiscal.",
       "release": "Começa por São Paulo. Os outros estados chegam em breve."
     },

@@ -16,7 +16,7 @@
   <a href="README.en.md">English</a> · <strong>Português (Brasil)</strong>
 </p>
 
-O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas brasileiras, com foco em empresas **MEI e Simples Nacional**. O centro dele é a **NFS-e** (serviços) no padrão nacional; a **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) usam as mesmas rotas e estão disponíveis em teste. Ele cadastra as empresas emissoras, guarda os certificados A1, calcula os tributos antes de emitir, processa cada nota em segundo plano, guarda o PDF e o XML e avisa cada mudança de status por webhook. O painel e os agentes de IA (Claude Code, Cursor, Codex e outros) usam a mesma API.
+O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas brasileiras, com foco em empresas **MEI e Simples Nacional**. O centro dele é a **NFS-e** (serviços) no padrão nacional; a **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) usam as mesmas rotas e estão disponíveis em teste e em produção. Ele cadastra as empresas emissoras, guarda os certificados A1, calcula os tributos antes de emitir, processa cada nota em segundo plano, guarda o PDF e o XML e avisa cada mudança de status por webhook. O painel e os agentes de IA (Claude Code, Cursor, Codex e outros) usam a mesma API.
 
 [Início rápido](#início-rápido) · [Usar a API](#usar-a-api) · [Agentes de IA](#agentes-de-ia-mcp) · [Deploy](#deploy-em-produção) · [Desenvolver](#desenvolver) · [Documentação](#documentação) · [Contribuir](CONTRIBUTING.md)
 
@@ -55,7 +55,7 @@ O Corvo é uma API REST e um servidor MCP para emitir notas fiscais eletrônicas
 | Self-hosted | Rode no seu servidor com `DEPLOYMENT_MODE=self_hosted`: sem cobrança, sem créditos e sem limite de plano. Veja o [SELF_HOSTING.md](SELF_HOSTING.md). |
 
 > [!NOTE]
-> A **NFS-e** (serviços) é o produto em produção. A **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) funcionam em teste (homologação) para toda conta, pelas mesmas rotas `/v1/invoices` com `type: "nfe"` ou `type: "nfce"`. A produção das duas continua bloqueada (`422 NFE_PRODUCTION_DISABLED`) até `NFE_PRODUCTION_ENABLED=true`. Para empresas do Simples Nacional e MEI, você informa CFOP, NCM e CSOSN (102, 101, 400 ou 500) de cada item; o Corvo calcula o crédito do CSOSN 101 e o total aproximado de tributos (`vTotTrib`, pela tabela IBPT, que pode estar indisponível para a UF ou o NCM; nesse caso a nota segue com um aviso). Veja as [limitações fiscais](docs/fiscal/limitations.md).
+> A **NFS-e** (serviços), a **NF-e** (mercadorias, modelo 55) e a **NFC-e** (varejo, modelo 65) estão disponíveis em teste (homologação) e em produção para toda conta, pelas mesmas rotas `/v1/invoices` com `type: "nfe"` ou `type: "nfce"`. Numa instalação própria (self-hosting), a produção da NF-e e da NFC-e vem desligada: ligue com `NFE_PRODUCTION_ENABLED=true`; desligada, a emissão em produção responde `422 NFE_PRODUCTION_DISABLED`. Para empresas do Simples Nacional e MEI, você informa CFOP, NCM e CSOSN (102, 101, 400 ou 500) de cada item; o Corvo calcula o crédito do CSOSN 101 e o total aproximado de tributos (`vTotTrib`, pela tabela IBPT, que pode estar indisponível para a UF ou o NCM; nesse caso a nota segue com um aviso). Veja as [limitações fiscais](docs/fiscal/limitations.md).
 
 ## Como funciona
 

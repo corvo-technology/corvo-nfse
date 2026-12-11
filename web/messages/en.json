@@ -968,7 +968,7 @@
   "Hero": {
     "badge": "Tax invoice infrastructure for developers",
     "title": "Issue invoices through an API or an AI agent.",
-    "subtitle": "Send the sale data and Corvo issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services) and, in test mode, NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
+    "subtitle": "Send the sale data and Corvo issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services), NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
     "startFree": "Start free",
     "viewDocs": "View documentation",
     "mono": "Your first 5 invoices are free. No credit card required."
@@ -2380,7 +2380,7 @@
     "insufficient_credits": "You have no notes left. Buy more notes to issue.",
     "company_not_ready": "Complete the company's tax setup before issuing.",
     "company_not_found": "Company not found.",
-    "nfe_production_disabled": "NF-e and NFC-e in production are not open yet. Use the test environment.",
+    "nfe_production_disabled": "NF-e and NFC-e in production are switched off in this installation. Use the test environment.",
     "company_nfe_incomplete": "Complete the company registration (address, state registration and tax regime) to issue NF-e.",
     "uf_not_enabled": "NFC-e is not available yet for the company's state.",
     "state_registration_invalid": "The state registration (IE) is not valid for the company's state. Check the number and the state.",
@@ -3617,7 +3617,7 @@
       },
       "types": {
         "q": "Which types of invoice does Corvo issue?",
-        "a": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e are in test mode (homologação); production is coming soon. AI agents can issue all three through MCP as well.",
+        "a": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e work in test (homologação) and in production. On your own installation, production is turned on with NFE_PRODUCTION_ENABLED=true. AI agents can issue all three through MCP as well.",
         "aLive": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e issue in production, with tax value. AI agents can issue all three through MCP as well.",
         "link": "Learn about NF-e",
         "link2": "Learn about NFC-e"
@@ -4117,7 +4117,7 @@
   "Nfe": {
     "title": "NF-e",
     "subtitle": "Goods invoices (NF-e, model 55).",
-    "homologationNotice": "NF-e is in test mode (homologação): notes here have no tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
+    "homologationNotice": "Test environment (homologação): NF-e notes here have no tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "liveNotice": "Production notes, with tax value. Corvo calculates an estimate (the Simples credit and the approximate value of the taxes) and you still enter the CFOP, NCM and CSOSN of each item.",
     "loadFailed": "Could not load the notes. Try again.",
     "loadMore": "Load more",
@@ -4319,8 +4319,8 @@
     },
     "form": {
       "homologation": "Test mode (homologação): a note issued here has no tax value.",
-      "productionLocked": "NF-e in production is not open yet. Switch to TEST to issue notes with no tax value.",
-      "productionLockedNfce": "NFC-e in production is not open yet. Switch to TEST to issue notes with no tax value.",
+      "productionLocked": "NF-e in production is switched off in this installation. Switch to TEST to issue notes with no tax value.",
+      "productionLockedNfce": "NFC-e in production is switched off in this installation. Switch to TEST to issue notes with no tax value.",
       "failed": "Could not send the note. Try again.",
       "fixFields": "Fix the marked fields and try again.",
       "validate": "Validate",
@@ -4943,7 +4943,7 @@
   "NfePage": {
     "meta": {
       "title": "NF-e API: goods invoice in one call",
-      "description": "Issue NF-e (model 55) with the Corvo API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in test mode (homologação).",
+      "description": "Issue NF-e (model 55) with the Corvo API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in test and in production.",
       "descriptionLive": "Issue NF-e (model 55) with the Corvo API: DANFE, correction letter, cancellation and the same credit as the NFS-e. Available in production."
     },
     "crumb": "NF-e",
@@ -4954,7 +4954,7 @@
       "cta": "Start free",
       "docs": "Read the documentation",
       "scope": "For Simples Nacional and MEI companies. You give the CFOP, NCM and CSOSN as your accountant tells you.",
-      "note": "Available in test mode (homologação). Production coming soon.",
+      "note": "Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.",
       "noteLive": "Available in production, with tax value.",
       "release": "Works in every state with nothing to set up: just register the company."
     },
@@ -5027,7 +5027,7 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e API: the tax receipt for your register",
-      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test mode (homologação), starting with SP.",
+      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test and in production, starting with SP.",
       "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, starting with SP."
     },
     "crumb": "NFC-e",
@@ -5038,7 +5038,7 @@
       "cta": "Start free",
       "docs": "Read the documentation",
       "scope": "The consumer's CPF is optional. For Simples Nacional and MEI companies, with the state registration accredited for NFC-e.",
-      "note": "Available in test mode (homologação). Production coming soon.",
+      "note": "Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.",
       "noteLive": "Available in production, with tax value.",
       "release": "Starts with São Paulo. Other states are coming soon."
     },

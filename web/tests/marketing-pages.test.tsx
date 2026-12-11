@@ -94,7 +94,7 @@ describe("NF-e and NFC-e pages", () => {
     expect(html).toContain("Nota de produto em uma chamada de API.");
     expect(html).toContain("&quot;type&quot;: &quot;nfe&quot;");
     expect(html).toContain("POST /invoices/validate");
-    expect(html).toContain("Disponível em teste (homologação). Produção em breve.");
+    expect(html).toContain("Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.");
     expect(html).toContain("O mesmo crédito da NFS-e");
     expect(html).not.toContain("Todos os estados");
     expect(html).toContain('href="/pt/docs/nfe"');
@@ -105,7 +105,7 @@ describe("NF-e and NFC-e pages", () => {
     const html = renderToStaticMarkup(await NfcePage(params("pt")));
     expect(html).toContain("O cupom fiscal do seu caixa, sem impressora fiscal.");
     expect(html).toContain("Contingência off-line");
-    expect(html).toContain("Disponível em teste (homologação). Produção em breve.");
+    expect(html).toContain("Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.");
     expect(html).toContain('<th scope="row"');
     expect(html).toContain('href="/pt/nf-e"');
     expect(html.match(/<h1/g)).toHaveLength(1);
@@ -138,7 +138,7 @@ describe("NF-e and NFC-e pages", () => {
   it("keeps the test note when NFE_PRODUCTION_ENABLED is off or missing", async () => {
     for (const value of [undefined, "false", ""]) {
       vi.stubEnv("NFE_PRODUCTION_ENABLED", value as string);
-      expect(renderToStaticMarkup(await NfePage(params("pt")))).toContain("Produção em breve.");
+      expect(renderToStaticMarkup(await NfePage(params("pt")))).toContain("A produção é ligada com NFE_PRODUCTION_ENABLED=true");
       expect(String((await nfceMeta(params("pt"))).description)).toContain("teste (homologação)");
     }
     vi.unstubAllEnvs();
@@ -152,8 +152,8 @@ describe("NF-e and NFC-e pages", () => {
   });
 
   it("both have English copy and canonical URLs", async () => {
-    expect(renderToStaticMarkup(await NfePage(params("en")))).toContain("Available in test mode (homologação). Production coming soon.");
-    expect(renderToStaticMarkup(await NfcePage(params("en")))).toContain("Available in test mode (homologação). Production coming soon.");
+    expect(renderToStaticMarkup(await NfePage(params("en")))).toContain("Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.");
+    expect(renderToStaticMarkup(await NfcePage(params("en")))).toContain("Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.");
     expect((await nfeMeta(params("pt"))).alternates?.canonical).toBe("https://www.corvo.tech/pt/nf-e");
     expect((await nfceMeta(params("en"))).alternates?.canonical).toBe("https://www.corvo.tech/en/nfc-e");
   });

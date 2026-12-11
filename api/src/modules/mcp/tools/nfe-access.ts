@@ -61,7 +61,7 @@ export function describeHttpError(error: unknown): Error {
 /**
  * How the MCP tools reach NF-e and NFC-e: the shared `/v1/invoices` routes of the type, behind the
  * same member permission the dashboard and the API keys need (`nfe.documents.*` for both). Every
- * workspace has them; production is the only thing still locked (`NFE_PRODUCTION_ENABLED`).
+ * workspace has them; production is open on the managed Corvo and can be switched off per installation (`NFE_PRODUCTION_ENABLED`).
  */
 @Injectable()
 export class McpNfe {
