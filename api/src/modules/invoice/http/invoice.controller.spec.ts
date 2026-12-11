@@ -44,6 +44,7 @@ describe('InvoiceController', () => {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
 
       await expect(
@@ -72,6 +73,7 @@ describe('InvoiceController', () => {
 
       const controller = new InvoiceController(
         invoiceService as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -113,6 +115,7 @@ describe('InvoiceController', () => {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
 
       await expect(
@@ -132,6 +135,7 @@ describe('InvoiceController', () => {
 
       const controller = new InvoiceController(
         invoiceService as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -157,6 +161,7 @@ describe('InvoiceController', () => {
 
       const controller = new InvoiceController(
         invoiceService as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -193,6 +198,7 @@ describe('InvoiceController', () => {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
       await controller.requestEmail(
         invoiceId,
@@ -217,6 +223,7 @@ describe('InvoiceController', () => {
       });
       const controller = new InvoiceController(
         invoiceService as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -249,6 +256,7 @@ describe('InvoiceController', () => {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
       );
 
       await expect(
@@ -267,6 +275,7 @@ describe('InvoiceController', () => {
 
       const controller = new InvoiceController(
         invoiceService as never,
+        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -293,6 +302,8 @@ describe('InvoiceController POST batches', () => {
     {} as never,
     {} as never,
     batchService as never,
+    {} as never,
+    {} as never,
   );
 
   it('delegates to InvoiceBatchService with the items, tenant and auth context', async () => {

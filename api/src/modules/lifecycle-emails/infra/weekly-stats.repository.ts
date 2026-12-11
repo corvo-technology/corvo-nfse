@@ -197,7 +197,11 @@ export class WeeklyStatsRepository {
       const rows = await this.db
         .repository(CertificateOrmEntity)
         .createQueryBuilder('cert')
-        .innerJoin(CompanyOrmEntity, 'company', 'company.id = cert.company_id')
+        .innerJoin(
+          CompanyOrmEntity,
+          'company',
+          'company.certificate_id = cert.id',
+        )
         .select('company.id', 'companyId')
         .addSelect('company.legal_name', 'legalName')
         .addSelect('company.trade_name', 'tradeName')

@@ -61,6 +61,7 @@ describe('IntegrationInvoiceIssuer', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       new FakeAccountAudit(),
+      {} as never,
     );
     issuer = new IntegrationInvoiceIssuer(service, repository as never);
   });

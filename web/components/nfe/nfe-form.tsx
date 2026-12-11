@@ -166,7 +166,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-6">
         <h2 className="font-medium sm:col-span-6">{t("recipient")}</h2>
-        <Field className="sm:col-span-6" label={t("pickCustomer")} optionalLabel={t("optional")}>{(c) => <CustomerPicker id={c.id} onPick={(customer) => setRecipient({ taxId: maskTaxId(customer.taxId), ...customerToRecipient(customer) })} />}</Field>
+        <Field className="sm:col-span-6" label={t("pickCustomer")} optionalLabel={t("optional")}>{(c) => <CustomerPicker id={c.id} brazilianOnly onPick={(customer) => setRecipient({ taxId: maskTaxId(customer.taxId ?? ""), ...customerToRecipient(customer) })} />}</Field>
         <Field className="sm:col-span-3" label={t("taxId")} hint={t("taxIdHint")} error={err("recipient.taxId")} required>{(c) => <Input {...c} inputMode="text" autoComplete="off" placeholder={t("taxIdPlaceholder")} value={form.recipient.taxId} onChange={(e) => setRecipient({ taxId: maskTaxId(e.target.value) })} />}</Field>
         <Field className="sm:col-span-3" label={t("name")} error={err("recipient.name")} required>{(c) => <Input {...c} maxLength={60} placeholder={t("namePlaceholder")} value={form.recipient.name} onChange={(e) => setRecipient({ name: e.target.value })} />}</Field>
         {autofilled && <p role="status" className="text-[12.5px] text-text-3 sm:col-span-6">{t(`autofilled.${autofilled}`)}</p>}

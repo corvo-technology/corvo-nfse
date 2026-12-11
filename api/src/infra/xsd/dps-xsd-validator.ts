@@ -13,7 +13,7 @@ export interface DpsXsdResult {
 /** Folder of the SDK's schemas for each DPS layout (the same ones its bundled copy is built from). */
 const LAYOUT_DIRECTORY: Record<DpsXsdLayout, string> = {
   'v1.01': '1.01',
-  'nt009-r1': '1.01-prodrest-20261124',
+  'nt009-r1': '1.02-prodrest-20261207',
 };
 const DPS_SCHEMA_FILE = 'DPS_v1.01.xsd';
 

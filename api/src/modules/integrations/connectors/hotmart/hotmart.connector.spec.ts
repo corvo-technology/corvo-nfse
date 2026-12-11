@@ -319,12 +319,10 @@ describe('HotmartConnector manifest and connection', () => {
     const a = await connector.validateConnection(
       { hottok: 'one', webhookSecret: URL_SECRET },
       'live',
-      { publicId: 'p' },
     );
     const b = await connector.validateConnection(
       { hottok: 'two', webhookSecret: URL_SECRET },
       'live',
-      { publicId: 'p' },
     );
     expect(a.externalAccountId).toMatch(/^hotmart:[0-9a-f]{24}$/);
     expect(b).toEqual(a);

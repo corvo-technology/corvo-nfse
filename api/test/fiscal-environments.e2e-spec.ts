@@ -39,7 +39,7 @@ import { REDIS_CLIENT } from '@/infra/redis/redis.constants';
 import { BullmqQueueService } from '@/infra/redis/bullmq-queue.service';
 import { IWebhookConfigRepository } from '@/modules/webhooks-config/domain/webhook-config.repository';
 import { WebhookDispatcherAdapter } from '@/modules/webhooks-config/infra/webhook-dispatcher.adapter';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseDocPrepProcessor } from '@/modules/invoice/jobs/nfse-doc-prep.processor';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
 import { ModulesContainer } from '@nestjs/core';
@@ -437,8 +437,10 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     await upgrade.initialize();
     try {
       await upgrade.query(`CREATE SCHEMA "${schema}"`);
+      // TypeORM marks `migrations` read-only; the test narrows the list to replay the upgrade.
+      const mutable = upgrade as { migrations: typeof upgrade.migrations };
       const all = upgrade.migrations;
-      upgrade.migrations = all.filter(
+      mutable.migrations = all.filter(
         (m) =>
           Number((m.name ?? m.constructor.name).slice(-13)) < 1791589200000,
       );
@@ -456,7 +458,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         `INSERT INTO "${schema}".nfse_invoices(id,company_id,tenant_id,status,customer_snapshot,service_snapshot,tax_snapshot,amount,competence_date,idempotency_key) VALUES ($1,$2,$3,'authorized','{}','{}','{}',100,'2026-09-01','legacy-order')`,
         [legacyInvoice, legacyCompany, tenant],
       );
-      upgrade.migrations = all;
+      mutable.migrations = all;
       const applied = await upgrade.runMigrations();
       expect(applied.map((m) => m.name)).toContain(
         'SeparateFiscalEnvironments1791589200000',
@@ -570,6 +572,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         url: 'https://example.invalid/webhooks',
         events: ['nfse.invoice.authorized', 'nfse.invoice.documents_ready'],
         secret: 'integration-only-secret',
+        environment: null,
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -852,8 +855,8 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .attach('file', pfx, 'certificate.p12')
       .expect(201);
     const decrypted = await app
-      .get(ApplicationCertificateDecryptor)
-      .decryptCredentials(liveCompany, tenant, 'live');
+      .get(CertificateResolver)
+      .forCompany(liveCompany, tenant, 'live', 'nfse.issue');
     expect(decrypted.pfxBuffer.equals(pfx)).toBe(true);
     expect(decrypted.password).toBe(password);
     const stored = await db.query(

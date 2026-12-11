@@ -198,7 +198,12 @@ export class NfceOfflineService {
     environment: ExecutionEnvironment,
   ): Promise<LoadedCertificate> {
     try {
-      return await this.access.certificate(companyId, tenantId, environment);
+      return await this.access.certificate(
+        companyId,
+        tenantId,
+        environment,
+        65,
+      );
     } catch (error) {
       const code =
         error instanceof CertificateNotFoundError

@@ -39,6 +39,7 @@ describePostgres('NF-e schedules on PostgreSQL', () => {
       {} as never,
       h.unitOfWork,
       notifier,
+      { record: jest.fn().mockResolvedValue(undefined) },
       adapter,
       500,
     );

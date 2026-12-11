@@ -35,7 +35,7 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 | 01/10/2026 | Início do preenchimento de IBS/CBS na NFS-e pela regra geral (Ato Conjunto RFB/CGIBS nº 4/2026) |
 | 01/11/2026 | Emissor Nacional obrigatório para ME/EPP do Simples (Resolução CGSN nº 191; houve adiamento de setembro) |
 | ~~01/12/2026~~ | ~~Categorias específicas do Ato Conjunto nº 4/2026~~ Substituída pelo Ato Conjunto RFB/CGIBS nº 7/2026 (11/11/2026, DOU 13/11): 01/01/2027 para bens imateriais, condomínio, locações e demais serviços (alíneas "d" a "h" no Simples); 01/03/2027 para plataformas digitais e subitens 1.03, 1.05, 1.09 e 16.01 |
-| 07/12/2026 e 24/12/2026 | NT 009 em produção: releases 1 a 3 em 07/12 e release 4 (Simples) em 24/12. **Proposta oficial** (antes 01/12). O XSD de produção ainda não existe; o layout antigo segue aceito |
+| 08/12/2026 e 24/12/2026 | NT 009 em produção: releases 1 a 3 em 08/12 (já ocorreu) e release 4 (Simples) prevista para 24/12. O layout antigo segue aceito |
 | 14/12/2026 | NT 2026.005 da NF-e/NFC-e do Simples (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`) em produção, adiada de 16/11. **Fonte secundária, a confirmar.** A Corvo ainda não gera esses campos |
 | 15/12/2026 | Prazo do Senado para fixar a alíquota da CBS de 2027. **Fonte secundária, a confirmar** |
 | 31/12/2026 | Fim da tolerância: até aqui a ausência dos campos de IBS/CBS não impede a autorização da nota. **Fonte oficial** (CGNFS-e). Depois dessa data o comitê não definiu a regra |

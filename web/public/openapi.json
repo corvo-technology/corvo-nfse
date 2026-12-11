@@ -12,7 +12,7 @@
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
     "title": "Corvo API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -44,8 +44,12 @@
       "name": "Companies"
     },
     {
-      "description": "The A1 digital certificate (PKCS#12) of each company.",
+      "description": "The A1 digital certificate (PKCS#12) of each company, and the office certificates shared by many companies (office mode).",
       "name": "Certificates"
+    },
+    {
+      "description": "The workspace settings of the office mode: the switch and the default DPS series.",
+      "name": "Settings"
     },
     {
       "description": "Customers saved from accepted invoices, and CNPJ lookup.",
@@ -217,6 +221,386 @@
         ]
       }
     },
+    "/certificates": {
+      "get": {
+        "description": "Office mode: the office (proxy) certificates of the workspace in the environment of the key, each with the holder name and how many companies issue with it. Never the file, the password, the subject or the holder CPF/CNPJ. Needs `nfse.certificates.view`.\n\nPermission: `nfse.certificates.view`.",
+        "operationId": "certificates_listOffice",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ProxyCertificate"
+                      },
+                      "type": "array"
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/CursorPagination"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List the office (proxy) certificates",
+        "tags": [
+          "Certificates"
+        ],
+        "x-required-permissions": [
+          "nfse.certificates.view"
+        ]
+      },
+      "post": {
+        "description": "Office mode: uploads the A1 certificate of the accountant (e-CPF or e-CNPJ) as a multipart form: `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. It is not tied to one company: point companies to it with `PATCH /companies/{id}` or `POST /companies/batch`. The file and password are never returned. Errors, all 422 unless noted: `ERROR_PROXY_MODE_UNAVAILABLE` (the installation does not offer it), `ERROR_PROXY_MODE_DISABLED` (turn it on in `PATCH /settings`), `ERROR_CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10 calls per minute. Needs `nfse.certificates.manage`.\n\nPermission: `nfse.certificates.manage`.",
+        "operationId": "certificates_uploadOffice",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "password": {
+                    "description": "Password of the certificate.",
+                    "format": "password",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProxyCertificate"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Upload an office (proxy) certificate",
+        "tags": [
+          "Certificates"
+        ],
+        "x-required-permissions": [
+          "nfse.certificates.manage"
+        ]
+      }
+    },
+    "/certificates/{id}": {
+      "delete": {
+        "description": "Office mode: removes an office certificate. Refused with 409 `ERROR_CERTIFICATE_IN_USE` while any company still issues with it: move or detach them first. Needs `nfse.certificates.manage`.\n\nPermission: `nfse.certificates.manage`.",
+        "operationId": "certificates_removeOffice",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the resource.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Remove an office certificate",
+        "tags": [
+          "Certificates"
+        ],
+        "x-required-permissions": [
+          "nfse.certificates.manage"
+        ]
+      }
+    },
+    "/certificates/{id}/replace": {
+      "post": {
+        "description": "Office mode: replaces an office certificate (for example at renewal). Every company that issues with the old one moves to the new one in a single step, and paused schedules resume. `holderChanged` is true when the new certificate belongs to another holder: check that the power of attorney also covers it. Same upload form and errors as `POST /certificates`. 10 calls per minute. Needs `nfse.certificates.manage`.\n\nPermission: `nfse.certificates.manage`.",
+        "operationId": "certificates_replaceOffice",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the resource.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "password": {
+                    "description": "Password of the new certificate.",
+                    "format": "password",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReplacedProxyCertificate"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Replace an office certificate",
+        "tags": [
+          "Certificates"
+        ],
+        "x-required-permissions": [
+          "nfse.certificates.manage"
+        ]
+      }
+    },
     "/cnpj/{cnpj}": {
       "get": {
         "description": "Public registry data of a CNPJ (names, address, Simples/MEI, situation, activities/CNAE and a suggested service code), to pre-fill a company or a customer. Answers 400 `CNPJ_INVALID` for a malformed CNPJ and 404 `CNPJ_NOT_FOUND` when the registry does not know the CNPJ and 503 `CNPJ_LOOKUP_UNAVAILABLE` when it has no answer right now. 20 requests per minute.\n\nPermission: `nfse.companies.manage` or `nfse.invoices.issue` or `nfe.documents.issue`.",
@@ -299,7 +683,7 @@
     },
     "/companies": {
       "get": {
-        "description": "The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`.\n\nPermission: `nfse.companies.view`.",
+        "description": "The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`. In the office mode, `?proxyStatus=problem` lists the companies whose power of attorney the government refused.\n\nPermission: `nfse.companies.view`.",
         "operationId": "companies_list",
         "parameters": [
           {
@@ -319,6 +703,20 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only companies with this power-of-attorney status (office mode): ok, problem (the government refused the office) or unknown (not tried yet).",
+            "in": "query",
+            "name": "proxyStatus",
+            "required": false,
+            "schema": {
+              "enum": [
+                "unknown",
+                "ok",
+                "problem"
+              ],
               "type": "string"
             }
           }
@@ -819,7 +1217,7 @@
     },
     "/companies/{companyId}/certificates": {
       "get": {
-        "description": "The certificates of the company. Only metadata is returned, never the file or the password.\n\nPermission: `nfse.certificates.view`.",
+        "description": "The certificates of the company. Only metadata is returned, never the file or the password. When the company issues with an office certificate (`purpose` `proxy`), that one is listed and its `subject` is only the name of the holder.\n\nPermission: `nfse.certificates.view`.",
         "operationId": "certificates_list",
         "parameters": [
           {
@@ -1040,7 +1438,7 @@
     },
     "/companies/{companyId}/certificates/{certId}": {
       "delete": {
-        "description": "Revokes and deletes a certificate. The company cannot issue until another one is uploaded.\n\nPermission: `nfse.certificates.manage`.",
+        "description": "Revokes and deletes a certificate. The company cannot issue until another one is uploaded. For an office certificate it only unlinks this company: the certificate stays for the others.\n\nPermission: `nfse.certificates.manage`.",
         "operationId": "certificates_revoke",
         "parameters": [
           {
@@ -1743,7 +2141,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.\n\nPermission: `nfse.companies.manage`.",
+        "description": "Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.\n\n`certificateId` points the company to the certificate it issues with: an office certificate (needs the office mode on) or its own; `null` detaches it, but only from an office certificate (422 `ERROR_CERTIFICATE_DETACH_NOT_ALLOWED` when the company issues with its own certificate or has none: the own certificate is removed by `DELETE /companies/{companyId}/certificates/{certId}`). The certificate is checked before any other field of the request is saved: a refused certificate changes nothing. Sending `certificateId` also needs the permission to view certificates (`nfse.certificates.view`), otherwise 403. Errors: 422 `ERROR_CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment), `ERROR_CERTIFICATE_NOT_ACTIVE` (expired or revoked), `ERROR_PROXY_MODE_UNAVAILABLE` and `ERROR_PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that stopped for a certificate problem resume.\n\nPermission: `nfse.companies.manage`.",
         "operationId": "companies_update",
         "parameters": [
           {
@@ -1918,7 +2316,7 @@
         ]
       },
       "put": {
-        "description": "Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.\n\nPermission: `nfse.companies.manage`.",
+        "description": "Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.\n\n`series` (a number from 1 to 99999, invalid: 422 `ERROR_DPS_SERIES_INVALID`) changes the series of the company, and only before it reserves its first DPS number in this environment: after that it answers 422 `ERROR_DPS_SERIES_LOCKED`. The numbering of the new series starts from scratch.\n\nPermission: `nfse.companies.manage`.",
         "operationId": "dpsSequence_set",
         "parameters": [
           {
@@ -3296,6 +3694,86 @@
         ]
       }
     },
+    "/companies/batch": {
+      "post": {
+        "description": "Registers up to 100 companies from their CNPJ in one call. An office feature: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), with or without `certificateId`. The CNPJ lookups run a few at a time, so 100 rows fit in the time the call may take. The public data (name, address, municipality) comes from the CNPJ registry, like `GET /cnpj/{cnpj}`. `regime` and `aliquota` are optional per row: without `regime` it is taken from the registry (MEI or Simples Nacional); a Simples Nacional row needs `aliquota`. The DPS series is the workspace default (`GET /settings`).\n\nEach row is handled on its own and answered as `created`, `exists` (the workspace already had it) or `error` with a `code`; a bad row never stops the others. When the plan limit of companies is reached, that row and the next ones answer `QUOTA_EXCEEDED` and are not tried.\n\n`certificateId` points every company of the call to one office certificate: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), a certificate of this workspace and environment (`ERROR_CERTIFICATE_NOT_IN_TENANT`) that is valid (`ERROR_CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates (`nfse.certificates.view`). A refused certificate refuses the whole call before any company is created, with 422. More than 100 rows answers 422 `ERROR_BATCH_TOO_LARGE`. 5 calls per minute.\n\nPermission: `nfse.companies.manage`.",
+        "operationId": "companies_createBatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompaniesBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CompanyBatchResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Register many companies from their CNPJ",
+        "tags": [
+          "Companies"
+        ],
+        "x-required-permissions": [
+          "nfse.companies.manage"
+        ]
+      }
+    },
     "/credits": {
       "get": {
         "description": "The notes available now: plan notes left plus loose notes bought separately. Notes the plan no longer pays for (a lapsed plan) are not counted.\n\nPermission: `credits.view`.",
@@ -3633,7 +4111,7 @@
     },
     "/customers": {
       "get": {
-        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
+        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "customers_search",
         "parameters": [
           {
@@ -3743,12 +4221,12 @@
         "operationId": "customers_delete",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
           }
@@ -3817,16 +4295,16 @@
         ]
       },
       "get": {
-        "description": "A customer saved from an accepted invoice, found by CPF or CNPJ (digits).\n\nPermission: `nfse.invoices.view` or `nfe.documents.issue`.",
+        "description": "A customer saved from an accepted invoice, found by CPF or CNPJ (digits). A customer abroad is found by its `id` in the same path segment.\n\nPermission: `nfse.invoices.view` or `nfe.documents.issue`.",
         "operationId": "customers_get",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
           }
@@ -3885,7 +4363,7 @@
             "ApiKeyAuth": []
           }
         ],
-        "summary": "Get a saved customer by CPF or CNPJ",
+        "summary": "Get a saved customer by CPF, CNPJ or id (customer abroad)",
         "tags": [
           "Customers"
         ],
@@ -3899,12 +4377,12 @@
         "operationId": "customers_update",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
           }
@@ -6537,12 +7015,12 @@
             }
           },
           {
-            "description": "Only invoices issued to this customer CPF/CNPJ (digits).",
+            "description": "Only invoices issued to this customer CPF (11 digits) or CNPJ (14 characters; letters allowed in the first 12), without punctuation.",
             "in": "query",
             "name": "customerTaxId",
             "required": false,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Z]{12}\\d{2})$",
               "type": "string"
             }
           },
@@ -6911,7 +7389,7 @@
     },
     "/invoices/{id}": {
       "get": {
-        "description": "Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.\n\n**For an NF-e:** The NF-e with its state, number, key and protocol. While it is `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a `hint`.\n\n**For a NFC-e:** Same as the NF-e, with `type: \"nfce\"`, `model: 65`, `recipient` `null` when the consumer was not identified, and the `qrCode` and `urlChave` of the current attempt.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "description": "Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.\n\n**For an NF-e:** The NF-e with its state, number, key and protocol. While it is `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a `hint`.\n\n**For a NFC-e:** Same as the NF-e, with `type: \"nfce\"`, `model: 65`, `recipient` `null` when the consumer was not identified, and the `qrCode` and `urlChave` of the current attempt.\n\n**Office mode (NFS-e):** `certificate.id` is the certificate that signed the last attempt and `authorizedBy` says who asked for the note (`type` and a `label`, never an id). A note refused because the company did not grant the power of attorney to the office is `rejected` with `lastErrorCode` `NFSE_PROXY_NOT_AUTHORIZED` and a message saying what to do. An NF-e or NFC-e cannot use an office certificate: 422 `ERROR_PROXY_CERTIFICATE_NOT_ALLOWED` (the company needs its own certificate).\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
         "operationId": "invoices_get",
         "parameters": [
           {
@@ -9940,6 +10418,151 @@
         ]
       }
     },
+    "/settings": {
+      "get": {
+        "description": "The workspace settings of the office mode: whether it is on, the default DPS series for new companies and whether this installation offers it. Needs `nfse.companies.view`.\n\nPermission: `nfse.companies.view`.",
+        "operationId": "settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Settings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get the workspace settings of the office mode",
+        "tags": [
+          "Settings"
+        ],
+        "x-required-permissions": [
+          "nfse.companies.view"
+        ]
+      },
+      "patch": {
+        "description": "Turns the office mode on or off and sets the default DPS series of new companies; omitted fields stay. Turning it on answers 422 `ERROR_PROXY_MODE_UNAVAILABLE` when the installation does not offer it. Turning it off answers 409 `ERROR_PROXY_MODE_IN_USE` while companies still issue with an office certificate. `defaultDpsSeries` `null` goes back to the default of the mode (2 in the office mode, 1 otherwise). Needs `settings.manage`.\n\nPermission: `settings.manage`.",
+        "operationId": "settings_update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Settings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Update the workspace settings of the office mode",
+        "tags": [
+          "Settings"
+        ],
+        "x-required-permissions": [
+          "settings.manage"
+        ]
+      }
+    },
     "/webhooks": {
       "get": {
         "description": "The webhook endpoints of the workspace. The signing secret is never returned here.\n\nPermission: `webhooks.view`.",
@@ -10966,7 +11589,19 @@
               "ERROR_IMPORT_EMIT_FAILED",
               "ERROR_TAX_CALCULATION_UNAVAILABLE",
               "ERROR_TAX_REGIME_NOT_SUPPORTED",
-              "ERROR_SERVER_BUSY"
+              "ERROR_SERVER_BUSY",
+              "ERROR_PROXY_MODE_UNAVAILABLE",
+              "ERROR_PROXY_MODE_DISABLED",
+              "ERROR_PROXY_MODE_IN_USE",
+              "ERROR_CERTIFICATE_IN_USE",
+              "ERROR_CERTIFICATE_NOT_IN_TENANT",
+              "ERROR_CERTIFICATE_NOT_ACTIVE",
+              "ERROR_CERTIFICATE_ALREADY_EXISTS",
+              "ERROR_PROXY_CERTIFICATE_NOT_ALLOWED",
+              "ERROR_CERTIFICATE_DETACH_NOT_ALLOWED",
+              "ERROR_DPS_SERIES_LOCKED",
+              "ERROR_DPS_SERIES_INVALID",
+              "ERROR_BATCH_TOO_LARGE"
             ]
           },
           "details": {
@@ -11612,7 +12247,9 @@
       "Certificate": {
         "properties": {
           "companyId": {
+            "description": "The company the certificate was uploaded for; null for an office certificate shared by several companies.",
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "createdAt": {
@@ -11629,6 +12266,14 @@
           "issuer": {
             "type": "string"
           },
+          "purpose": {
+            "description": "`company`: the own certificate of the company. `proxy`: an office certificate shared by several companies.",
+            "enum": [
+              "company",
+              "proxy"
+            ],
+            "type": "string"
+          },
           "serialNumber": {
             "type": "string"
           },
@@ -11637,6 +12282,7 @@
             "type": "string"
           },
           "subject": {
+            "description": "The subject of the certificate. For an office certificate only the name of the holder, never the CPF or CNPJ.",
             "type": "string"
           },
           "validFrom": {
@@ -11651,6 +12297,7 @@
         "required": [
           "id",
           "companyId",
+          "purpose",
           "serialNumber",
           "issuer",
           "subject",
@@ -11882,12 +12529,23 @@
             "nullable": true,
             "type": "string"
           },
+          "certificateId": {
+            "description": "The certificate the company issues with: its own or an office certificate. Null when it has none.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
           },
           "defaultServiceCode": {
             "nullable": true,
+            "type": "string"
+          },
+          "dpsSeries": {
+            "description": "The DPS series of the company, a number from 1 to 99999. Change it with `PUT /companies/{id}/dps-sequence`, only before the first DPS number is reserved.",
+            "example": "1",
             "type": "string"
           },
           "environment": {
@@ -11923,6 +12581,26 @@
             "example": "2026-11-24",
             "format": "date",
             "nullable": true,
+            "type": "string"
+          },
+          "proxyCheckedAt": {
+            "description": "When `proxyStatus` was last confirmed.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "proxyLastError": {
+            "description": "A readable explanation of the last refusal, set while `proxyStatus` is `problem`. Any CPF or CNPJ in it is hidden.",
+            "nullable": true,
+            "type": "string"
+          },
+          "proxyStatus": {
+            "description": "Office mode: whether the power of attorney of the office certificate was last seen working (`ok`), refused by the government (`problem`) or not tried yet (`unknown`). Always `unknown` with the own certificate of the company. Filter the list with `?proxyStatus=`.",
+            "enum": [
+              "unknown",
+              "ok",
+              "problem"
+            ],
             "type": "string"
           },
           "sendMunicipalReg": {
@@ -12001,6 +12679,9 @@
           "legalName",
           "taxId",
           "fiscalSchemaVersion",
+          "certificateId",
+          "dpsSeries",
+          "proxyStatus",
           "environment",
           "status",
           "setupGaps",
@@ -12043,6 +12724,94 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CompanyBatchItem": {
+        "properties": {
+          "aliquota": {
+            "description": "Simples Nacional only: effective total rate (%) of the DAS. A Simples Nacional row without it fails with SIMPLES_RATE_REQUIRED.",
+            "example": "6.54",
+            "maxLength": 6,
+            "type": "string"
+          },
+          "cnpj": {
+            "description": "CNPJ of the company, with or without punctuation.",
+            "example": "11222333000181",
+            "maxLength": 18,
+            "type": "string"
+          },
+          "regime": {
+            "description": "Tax regime. Omitted: taken from the public CNPJ registry (MEI or Simples Nacional); when the registry does not say, the row fails with REGIME_REQUIRED.",
+            "enum": [
+              "MEI",
+              "Simples Nacional",
+              "Lucro Presumido",
+              "Lucro Real"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "cnpj"
+        ],
+        "type": "object"
+      },
+      "CompanyBatchResult": {
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "exists": {
+            "type": "integer"
+          },
+          "results": {
+            "description": "One answer per sent row, in the same order.",
+            "items": {
+              "properties": {
+                "cnpj": {
+                  "description": "The CNPJ of the row, digits only.",
+                  "type": "string"
+                },
+                "code": {
+                  "description": "Why the row failed: `CNPJ_INVALID`, `CNPJ_NOT_FOUND`, `CNPJ_LOOKUP_UNAVAILABLE`, `CNPJ_INACTIVE`, `REGIME_REQUIRED`, `SIMPLES_RATE_REQUIRED`, `MUNICIPALITY_UNKNOWN`, `TAX_REGIME_NOT_SUPPORTED`, `INVALID_DATA`, `QUOTA_EXCEEDED` (the plan limit; the rows after it are not tried), `CERTIFICATE_LINK_FAILED` or `COMPANY_CREATE_FAILED`.",
+                  "type": "string"
+                },
+                "companyId": {
+                  "description": "The company of the row, when it was created (also on `CERTIFICATE_LINK_FAILED`).",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "status": {
+                  "description": "`created`: the company was registered. `exists`: the workspace already had it, nothing changed. `error`: this row failed, see `code`.",
+                  "enum": [
+                    "created",
+                    "exists",
+                    "error"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cnpj",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "created",
+          "exists",
+          "errors"
+        ],
         "type": "object"
       },
       "CompleteCustomer": {
@@ -12091,6 +12860,28 @@
         ],
         "type": "object"
       },
+      "CreateCompaniesBatch": {
+        "properties": {
+          "certificateId": {
+            "description": "Office (proxy) certificate every company in the call will issue with. Needs the office mode on and the permission to view certificates.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "description": "Companies to register, at most 100 per call. The public registration data comes from the CNPJ registry.",
+            "items": {
+              "$ref": "#/components/schemas/CompanyBatchItem"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "CreateCompany": {
         "properties": {
           "address": {
@@ -12100,6 +12891,11 @@
             "description": "Default national service classification (cTribNac, 6 digits).",
             "example": "010101",
             "maxLength": 6,
+            "type": "string"
+          },
+          "dpsSeries": {
+            "description": "DPS series the company starts with, a number from 1 to 99999. Omitted: the workspace default (2 in office mode, 1 otherwise).",
+            "example": "2",
             "type": "string"
           },
           "legalName": {
@@ -14195,6 +14991,21 @@
             "nullable": true,
             "type": "string"
           },
+          "authorizedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvoiceRequester"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Who asked for the note: only the kind of requester and a label, never the id of a user or an API key."
+          },
           "cancellationDescription": {
             "description": "Justification given when the cancellation was requested",
             "nullable": true,
@@ -14222,6 +15033,21 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigningCertificate"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "The certificate that signed the last attempt that reached the government (an office certificate in the office mode). Null when none yet, or for a simulated note. Never carries the holder tax id."
           },
           "companyId": {
             "format": "uuid",
@@ -14511,6 +15337,8 @@
           "documentsReadyAt",
           "lastEmailStatus",
           "lastEmailSentAt",
+          "certificate",
+          "authorizedBy",
           "createdAt",
           "updatedAt"
         ],
@@ -15110,6 +15938,23 @@
           "counts",
           "dailyActivity",
           "recentInvoices"
+        ],
+        "type": "object"
+      },
+      "InvoiceRequester": {
+        "properties": {
+          "label": {
+            "description": "A readable name of the kind.",
+            "type": "string"
+          },
+          "type": {
+            "description": "The kind of requester.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label"
         ],
         "type": "object"
       },
@@ -17717,6 +18562,76 @@
         ],
         "type": "object"
       },
+      "ProxyCertificate": {
+        "properties": {
+          "companiesCount": {
+            "description": "How many companies issue with this certificate.",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "holderKind": {
+            "enum": [
+              "cpf",
+              "cnpj",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "holderName": {
+            "description": "The name of the certificate holder, never the CPF or CNPJ.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "proxy"
+            ],
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "status",
+          "serialNumber",
+          "issuer",
+          "validFrom",
+          "validUntil",
+          "holderName",
+          "holderKind",
+          "companiesCount",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "PurchasePreview": {
         "properties": {
           "totalCents": {
@@ -17860,6 +18775,30 @@
           "message"
         ],
         "type": "object"
+      },
+      "ReplacedProxyCertificate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProxyCertificate"
+          },
+          {
+            "properties": {
+              "holderChanged": {
+                "description": "True when the new certificate belongs to a different holder than the old one: check that the power of attorney also covers it.",
+                "type": "boolean"
+              },
+              "movedCompanies": {
+                "description": "How many companies moved to the new certificate.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "movedCompanies",
+              "holderChanged"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "RequestInvoiceEmail": {
         "properties": {
@@ -18006,6 +18945,25 @@
             "nullable": true,
             "type": "string"
           },
+          "foreign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedForeignCustomer"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ]
+          },
+          "id": {
+            "description": "Identifier of the saved customer; use it in `/customers/{id}` for a customer abroad.",
+            "format": "uuid",
+            "type": "string"
+          },
           "indIeDest": {
             "description": "1 contributor, 2 exempt, 9 non-contributor.",
             "enum": [
@@ -18029,7 +18987,8 @@
             "type": "string"
           },
           "taxId": {
-            "description": "CPF or CNPJ, digits only.",
+            "description": "CPF or CNPJ, digits only. Null for a customer abroad (see `foreign`).",
+            "nullable": true,
             "type": "string"
           },
           "updatedAt": {
@@ -18038,6 +18997,7 @@
           }
         },
         "required": [
+          "id",
           "taxId",
           "name",
           "email",
@@ -18047,6 +19007,57 @@
           "lastUsedAt",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SavedForeignCustomer": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string"
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2, never BR.",
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "noTaxIdReason": {
+            "description": "Why the customer has no NIF (DPS cNaoNIF).",
+            "enum": [
+              "exempt",
+              "not_required"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "taxId": {
+            "description": "Tax id in the customer country (NIF).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "postalCode",
+          "city",
+          "region",
+          "street",
+          "number",
+          "district"
         ],
         "type": "object"
       },
@@ -18568,11 +19579,13 @@
             "maximum": 999999999999999,
             "minimum": 0,
             "type": "integer"
+          },
+          "series": {
+            "description": "The DPS series, a number from 1 to 99999 without leading zeros. It only changes before the company reserves its first DPS number in this environment (otherwise DPS_SERIES_LOCKED). The numbering of the new series starts from scratch.",
+            "example": "2",
+            "type": "string"
           }
         },
-        "required": [
-          "lastNumber"
-        ],
         "type": "object"
       },
       "SetMeiManualRevenue": {
@@ -18590,6 +19603,47 @@
         "required": [
           "year",
           "amount"
+        ],
+        "type": "object"
+      },
+      "Settings": {
+        "properties": {
+          "defaultDpsSeries": {
+            "description": "The series new companies start with, set by you. Null: the default of the mode.",
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveDefaultDpsSeries": {
+            "description": "The series a new company really gets: `defaultDpsSeries`, else the default of the mode (2 in the office mode, 1 otherwise).",
+            "example": "2",
+            "type": "string"
+          },
+          "proxyMode": {
+            "description": "Whether the workspace is in the office mode: companies issue with a certificate shared by the office.",
+            "type": "boolean"
+          },
+          "proxyModeAvailable": {
+            "description": "Whether this installation lets the office mode be turned on (`NFSE_PROXY_MODE_ENABLED`).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "proxyMode",
+          "defaultDpsSeries",
+          "effectiveDefaultDpsSeries",
+          "proxyModeAvailable"
+        ],
+        "type": "object"
+      },
+      "SigningCertificate": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -18677,6 +19731,12 @@
                 "type": "object"
               }
             ]
+          },
+          "certificateId": {
+            "description": "The certificate the company issues with, from the workspace (an office certificate or its own). Null detaches the company. Needs the permission to view certificates as well.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
           },
           "defaultServiceCode": {
             "description": "Default cTribNac. Null removes the default; omission preserves it.",
@@ -19059,6 +20119,21 @@
               "type": "string"
             },
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateTenantSettings": {
+        "properties": {
+          "defaultDpsSeries": {
+            "description": "DPS series new companies start with, a number from 1 to 99999. null goes back to the default (2 in office mode, 1 otherwise).",
+            "example": "2",
+            "nullable": true,
+            "type": "string"
+          },
+          "proxyMode": {
+            "description": "Turns the office mode on or off. Turning it on needs the feature to be available on the installation (PROXY_MODE_UNAVAILABLE otherwise); turning it off is refused while companies still issue with an office certificate (PROXY_MODE_IN_USE).",
+            "type": "boolean"
           }
         },
         "type": "object"

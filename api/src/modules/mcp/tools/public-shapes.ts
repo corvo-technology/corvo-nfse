@@ -2,10 +2,10 @@ import type { CreditTransaction } from '@/modules/credits/domain/credit-transact
 import type { WebhookDelivery } from '@/modules/webhooks-config/domain/webhook-delivery';
 import type { Invoice } from '@/modules/invoice/domain/invoice';
 
-/** Keeps only the last 4 digits of a CPF/CNPJ. */
+/** Keeps only the last 4 characters of a CPF/CNPJ (the CNPJ may have letters). */
 function maskTaxId(taxId: string | undefined): string | null {
   if (!taxId) return null;
-  const digits = taxId.replace(/\D/g, '');
+  const digits = taxId.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
   return digits.length > 4 ? `***${digits.slice(-4)}` : '***';
 }
 
@@ -69,6 +69,9 @@ const DETAILED_INVOICE_FIELDS = [
   'documentsStatus',
   'emailStatus',
   'stage',
+  // Who asked for the note (kind and label only) and the id of the certificate that signed it
+  'authorizedBy',
+  'certificate',
 ] as const;
 
 /**

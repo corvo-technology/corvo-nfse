@@ -27,8 +27,11 @@ function friendlyError(cause: unknown, t: (key: string) => string, apiError: (er
   return apiError(cause, t("failed"));
 }
 
-/** Uploads a PKCS#12 (.p12/.pfx) certificate for a company. */
-export function CertificateUpload({ companyId, onUploaded }: { companyId: string; onUploaded: (certificate: Certificate) => void }) {
+/**
+ * Uploads a PKCS#12 (.p12/.pfx) certificate: for a company, or (office mode) through `upload` to the office certificates.
+ * `note` replaces the line about the CNPJ match, which does not apply to an office certificate.
+ */
+export function CertificateUpload<T = Certificate>({ companyId, upload, note, submitLabel, onUploaded }: { companyId?: string; upload?: (body: FormData) => Promise<T>; note?: string; submitLabel?: string; onUploaded: (certificate: T) => void }) {
   const t = useTranslations("CompanyDetail");
   const apiError = useApiErrorText();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,7 +63,7 @@ export function CertificateUpload({ companyId, onUploaded }: { companyId: string
       const body = new FormData();
       body.append("file", file);
       body.append("password", password);
-      onUploaded(await certificates.create(companyId, body));
+      onUploaded(upload ? await upload(body) : (await certificates.create(companyId ?? "", body)) as T);
     } catch (cause) {
       setError(friendlyError(cause, t as unknown as (key: string) => string, apiError));
     } finally {
@@ -98,9 +101,9 @@ export function CertificateUpload({ companyId, onUploaded }: { companyId: string
         )}
       </Field>
 
-      <p className="field-hint">{t("certificateMatch")}</p>
+      <p className="field-hint">{note ?? t("certificateMatch")}</p>
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
-      <Button type="submit" variant="accent" loading={busy} className="w-full sm:w-auto sm:self-end">{t("upload")}</Button>
+      <Button type="submit" variant="accent" loading={busy} className="w-full sm:w-auto sm:self-end">{submitLabel ?? t("upload")}</Button>
     </form>
   );
 }

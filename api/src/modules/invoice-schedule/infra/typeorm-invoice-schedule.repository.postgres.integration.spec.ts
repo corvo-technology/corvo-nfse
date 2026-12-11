@@ -236,7 +236,7 @@ describePostgres('invoice schedule repository with restricted role', () => {
   });
 
   it('listDueTenantIds pages by tenant id so a tenant whose schedules stay due is visited once', async () => {
-    const tenants = [randomUUID(), randomUUID(), randomUUID()].sort();
+    const tenants: string[] = [randomUUID(), randomUUID(), randomUUID()].sort();
     for (const id of tenants)
       await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [
         id,

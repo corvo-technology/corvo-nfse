@@ -17,6 +17,7 @@ describe("masks", () => {
   it("supports alphanumeric CNPJ", () => {
     expect(maskTaxId("MAJBQ3OH000114")).toBe("MA.JBQ.3OH/0001-14");
     expect(maskCnpj("majbq3oh0001")).toBe("MA.JBQ.3OH/0001");
+    expect(maskCnpj("12abc34501de35")).toBe("12.ABC.345/01DE-35");
     expect(isValidCnpj("MA.JBQ.3OH/0001-14")).toBe(true);
     expect(isValidCnpj("MA.JBQ.3OH/0001-15")).toBe(false);
   });

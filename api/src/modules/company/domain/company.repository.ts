@@ -1,6 +1,6 @@
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
-import { Company } from './company';
+import { Company, type ProxyStatus } from './company';
 import type {
   MunicipalityAgreementAnswer,
   StoredMunicipalityAgreement,
@@ -9,7 +9,7 @@ import type {
 export abstract class ICompanyRepository {
   abstract listPage(
     tenantId: string,
-    options: CursorQuery,
+    options: CursorQuery & { proxyStatus?: ProxyStatus },
     environment: ExecutionEnvironment,
   ): Promise<CursorPage<Company>>;
   abstract findByIdAndTenantId(
@@ -34,6 +34,39 @@ export abstract class ICompanyRepository {
     tenantId: string,
   ): Promise<void>;
   abstract save(company: Company, tenantId: string): Promise<Company>;
+  /**
+   * The pointer to the certificate the company issues with. `save` never writes it (a company
+   * loaded earlier would put an old value back); these two are the only writers after creation.
+   * `pointToCertificate` writes only if the certificate is active, not deleted and of the same
+   * tenant and environment right now (locked while it checks); it answers false when it did not write.
+   */
+  abstract pointToCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<boolean>;
+  /** Clears the pointer only if it still points to `certificateId`. */
+  abstract clearCertificate(
+    companyId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    certificateId: string,
+  ): Promise<void>;
+  /**
+   * What the Sefin said about the company's procuração: the only writer of the proxy status (`save`
+   * never writes it). Only writes while the company still points to `certificateId` (the one that
+   * signed the note). Skips the write when nothing changed and the last check is under an hour old,
+   * so a busy company does not write on every note.
+   */
+  abstract recordProxyStatus(
+    companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    certificateId: string,
+    status: Exclude<ProxyStatus, 'unknown'>,
+    error?: string | null,
+  ): Promise<void>;
   abstract existsWithTaxId(
     taxId: string,
     tenantId: string,
