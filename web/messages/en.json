@@ -2492,6 +2492,7 @@
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
+    "customer_already_exists": "Another saved customer already has this country and name. Add the tax id (NIF) or change the name.",
     "member_already_exists": "This person is already a member of the workspace.",
     "member_not_found": "Member not found.",
     "email_already_exists": "This e-mail is already registered.",

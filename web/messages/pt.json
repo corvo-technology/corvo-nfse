@@ -2492,6 +2492,7 @@
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
+    "customer_already_exists": "Já existe outro cliente salvo com esse país e esse nome. Informe o NIF ou mude o nome.",
     "member_already_exists": "Esta pessoa já faz parte do espaço de trabalho.",
     "member_not_found": "Membro não encontrado.",
     "email_already_exists": "Este e-mail já está cadastrado.",
