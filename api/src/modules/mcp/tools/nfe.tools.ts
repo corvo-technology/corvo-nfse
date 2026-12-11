@@ -45,7 +45,7 @@ export const TYPE_PROPERTY = {
   enum: [...INVOICE_TYPES],
   default: 'nfse',
   description:
-    'Kind of invoice: "nfse" (default, services), "nfe" (goods, model 55) or "nfce" (sale to the consumer, model 65). Every workspace has them; test (homologação) always works and live needs the operator to turn on NFE_PRODUCTION_ENABLED (else 422 NFE_PRODUCTION_DISABLED). With "nfe" or "nfce" use invoice_id, not access_key.',
+    'Kind of invoice: "nfse" (default, services), "nfe" (goods, model 55) or "nfce" (sale to the consumer, model 65). Every workspace has them, in test (homologação) and in production; if the installation switched production off, live answers 422 NFE_PRODUCTION_DISABLED. With "nfe" or "nfce" use invoice_id, not access_key.',
 } as const;
 
 export const TYPE_ALL_PROPERTY = {
@@ -590,7 +590,7 @@ export const NFE_REPEAT_TOOL = {
     'Issue a new NF-e or NFC-e copying a previous one: same company, recipient, items, payments, nature of operation and additional information. ' +
     'Use it for "emit the same note as last time": find the previous note with nfse_list (type "nfe" or "nfce"), then pass its invoice_id and the same type. ' +
     'It never copies the number, access key, protocol or date: the new note is numbered and dated when it is issued, and goes through the same checks as nfse_issue (run nfe_validate first when the data may have changed, such as prices). ' +
-    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. Live emission needs NFE_PRODUCTION_ENABLED (else 422 NFE_PRODUCTION_DISABLED). Confirm the recipient and the amount with the user before calling.',
+    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. It works in test and in production (422 NFE_PRODUCTION_DISABLED if the installation switched production off). Confirm the recipient and the amount with the user before calling.',
   inputSchema: {
     type: 'object',
     properties: {

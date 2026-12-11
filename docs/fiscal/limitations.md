@@ -107,7 +107,7 @@ Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município a
 - **NT 009 em produção:** entrou em produção em **08/12/2026** (releases 1, 2 e 3, leiaute 1.02; não 07/12) e a release 4 (Simples) está prevista para **24/12/2026**. Fonte oficial: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009>. O XSD de produção da NT 009 ainda não foi visto pela Corvo (o de produção restrita é o pacote 20261124). O layout antigo (NT 004 v2.0) segue aceito, sem data de fim.
 - **Ato Conjunto RFB/CGIBS nº 7/2026** (oficial): 01/01/2027 para o regime regular e para as alíneas "d" a "h" do Simples; 01/03/2027 para as demais hipóteses do Simples e para as categorias específicas.
 - **NF-e/NFC-e, rejeição 1115** (grupo IBS/CBS ausente): suspensa, "implementação futura" e sem data (NT 2025.002 v1.51/v1.53). Fonte secundária, a confirmar.
-- **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos, e a NF-e continua só em homologação.
+- **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos.
 - **15/12/2026:** prazo do Senado para fixar a alíquota da CBS de 2027. Fonte secundária, a confirmar. Depois disso, ver se a RTC publicou alíquotas.
 - **Calculadora RTC 1.7.3/V0074: não adotar.** Ela aplica alíquotas de 2027 desde 01/11/2026 (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28>). Seguimos na 1.7.2/V0073.
 - **2027 em diante (fonte secundária, LC 214, a confirmar):** em 2027 vale a CBS cheia e acabam PIS e COFINS; de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 ICMS e ISS são extintos.
@@ -118,12 +118,12 @@ Elas usam as mesmas rotas `/v1/invoices` (`type: "nfe"` ou `type: "nfce"`). Os r
 
 | Tema | Situação |
 | --- | --- |
-| Ambiente | Só **teste (homologação)** para toda conta. A produção responde `422 NFE_PRODUCTION_DISABLED` até `NFE_PRODUCTION_ENABLED=true` (interruptor único, lido pela API, pelo worker e pelo site). Nenhuma nota emitida em teste tem valor fiscal. |
+| Ambiente | **Teste (homologação) e produção** para toda conta. Na Corvo gerenciada (corvo.tech) a produção está liberada (`NFE_PRODUCTION_ENABLED=true` na API, no worker e no site). Numa instalação própria o padrão é desligado, e a produção responde `422 NFE_PRODUCTION_DISABLED` até `NFE_PRODUCTION_ENABLED=true` (interruptor único, lido pela API, pelo worker e pelo site). Nenhuma nota emitida em teste tem valor fiscal. |
 | Quem emite | Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Outros regimes e outros CSOSN ficam fora. |
 | Impostos | Quem emite informa CFOP, NCM e CSOSN de cada item, como o contador orientou. Não há cálculo de ICMS/PIS/COFINS próprios; o Corvo calcula o crédito do CSOSN 101 (`pCredSN`, da empresa ou do item) e o total aproximado de tributos `vTotTrib` pela tabela IBPT da UF do emitente (Lei 12.741/2012). Se a tabela não existe para a UF ou não tem o NCM, a nota segue **sem** `vTotTrib` e com aviso (`IBPT_TABLE_UNAVAILABLE` ou `IBPT_NCM_NOT_FOUND`); um `vTotTrib` informado pelo cliente prevalece. |
 | Estados | NF-e: todos, pela SEFAZ do estado ou pela SVRS. NFC-e: só os estados que têm endereço cadastrado no código, hoje **SP**; outro estado responde `422 UF_NOT_ENABLED`. |
 | NFC-e | Sem CSC (usa o QR Code v3 online). A IE da empresa precisa estar credenciada na SEFAZ para emitir NFC-e. Não existe carta de correção. Contingência off-line existe (`tpEmis` 9; estado sem endereço de QR Code off-line responde `422 NFCE_OFFLINE_NOT_AVAILABLE`). O teste vai à SEFAZ de homologação (`NFE_TEST_PROVIDER=sefaz`, padrão) ou é simulado (`fake`). |
-| Homologação | O spike contra a SEFAZ depende de um certificado A1 de uma empresa com Inscrição Estadual e deve ser rodado pelo dono do projeto: veja [`nfe-spike.md`](nfe-spike.md). Antes de ligar a produção, o roteiro de aceite dos runbooks precisa estar preenchido. |
+| Homologação | O spike contra a SEFAZ depende de um certificado A1 de uma empresa com Inscrição Estadual e deve ser rodado pelo dono do projeto: veja [`nfe-spike.md`](nfe-spike.md). Numa instalação própria, antes de ligar a produção, o roteiro de aceite dos runbooks precisa estar preenchido. |
 
 ## Calculadora do Simples Nacional: quando revisitar
 

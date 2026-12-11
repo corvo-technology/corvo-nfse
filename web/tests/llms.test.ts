@@ -23,8 +23,8 @@ describe("llms.txt and llms-full.txt", () => {
     try {
       delete process.env.NFE_PRODUCTION_ENABLED;
       expect(buildLlmsTxt("en")).toContain("NFC-e (retail, model 65)");
-      expect(buildLlmsTxt("en")).toContain("production is coming soon");
-      expect(buildLlmsTxt("pt")).toContain("a produção chega em breve");
+      expect(buildLlmsTxt("en")).toContain("production is switched off in this installation");
+      expect(buildLlmsTxt("pt")).toContain("a produção está desligada nesta instalação");
       process.env.NFE_PRODUCTION_ENABLED = "true";
       expect(buildLlmsTxt("en")).toContain("NF-e and NFC-e issue in production");
       expect(buildLlmsTxt("pt")).toContain("A NF-e e a NFC-e emitem em produção");

@@ -90,7 +90,7 @@ describe("NF-e list", () => {
   it("says plainly that NF-e is in test mode and that Corvo calculates an estimate", async () => {
     renderPage();
     await screen.findAllByRole("link", { name: "Maria da Silva" });
-    expect(screen.getByRole("note").textContent).toMatch(/test mode/);
+    expect(screen.getByRole("note").textContent).toMatch(/Test environment/);
     expect(screen.getByRole("note").textContent).toMatch(/calculates an estimate/);
   });
 

@@ -1,5 +1,7 @@
 # NF-e em homologação (runbook)
 
+> A produção já foi liberada na Corvo gerenciada em 29/11/2026. Este roteiro e o interruptor `NFE_PRODUCTION_ENABLED` continuam valendo para quem faz self-hosting.
+
 Roteiro de homologação da NF-e: status do serviço, spike, eventos, o que liga a NF-e (nada em teste; só a produção tem interruptor), e o roteiro completo de aceite (SP e uma UF da SVRS).
 
 A NFC-e (venda ao consumidor, modelo 65) tem o runbook dela: [`nfce-homologacao.md`](./nfce-homologacao.md).

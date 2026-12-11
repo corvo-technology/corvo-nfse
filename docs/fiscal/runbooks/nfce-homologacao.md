@@ -1,5 +1,7 @@
 # NFC-e em homologação (runbook)
 
+> A produção já foi liberada na Corvo gerenciada em 29/11/2026. Este roteiro e o interruptor `NFE_PRODUCTION_ENABLED` continuam valendo para quem faz self-hosting.
+
 Como testar e acompanhar a NFC-e (venda ao consumidor, modelo 65). Ela usa a mesma máquina da NF-e
 ([`nfe-homologacao.md`](./nfe-homologacao.md)): o status do serviço, o spike e a conferência dos endereços
 valem igual. Aqui está só o que é da NFC-e. Tudo em **homologação** (`tpAmb = 2`), começando por **SP**.
