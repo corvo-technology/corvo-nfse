@@ -56,6 +56,20 @@ describe('OpenNfseProvider.cancel', () => {
     });
   });
 
+  it('cancels a note whose access key has letters (leiaute 1.02, Produção Restrita 11/12/2026)', async () => {
+    const accessKey = '3534708226146948700014000000000071652612000019EOS8';
+    const cancelar = jest
+      .spyOn(NfseClient.prototype as any, 'cancelar')
+      .mockResolvedValue({ status: 'ok', evento: {} });
+    const { provider } = providerWith();
+    await expect(provider.cancel({ ...payload, accessKey })).resolves.toEqual({
+      status: 'cancelled',
+    });
+    expect(cancelar).toHaveBeenCalledWith(
+      expect.objectContaining({ chaveAcesso: accessKey }),
+    );
+  });
+
   it('sends the event author as CPF when the resolver chose a person', async () => {
     const cancelar = jest
       .spyOn(NfseClient.prototype as any, 'cancelar')
