@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
 import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
@@ -28,6 +29,7 @@ export class NfcePreparation {
     private readonly settingsRepository: ICompanyNfeSettingsRepository,
     private readonly preconditions: NfeEmissionPreconditions,
     private readonly productFiscal: ProductFiscalService,
+    private readonly certificates: ICertificateRepository,
   ) {}
 
   async prepare(
@@ -44,11 +46,20 @@ export class NfcePreparation {
       input.companyId,
       tenantId,
     );
+    // The company may point to a procuração certificate, which can never issue NF-e/NFC-e.
+    const certificate = company.certificateId
+      ? await this.certificates.findById(
+          company.certificateId,
+          tenantId,
+          environment,
+        )
+      : null;
     const blocked = this.preconditions.check({
       environment,
       company,
       settings,
       model: 65,
+      certificatePurpose: certificate?.purpose,
     });
     if (blocked) throw nfeConfigurationError(blocked);
     const issuer = nfeIssuerOf(company, settings);

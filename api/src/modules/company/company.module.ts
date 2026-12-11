@@ -15,6 +15,7 @@ import { IServiceTaxProfileRepository } from './domain/service-tax-profile.repos
 import { ICompanyCertificateReader } from './domain/i-company-certificate-reader';
 import { CompanyCertificateReader } from './infra/company-certificate-reader';
 import { CompanyDomainService } from './domain/company-domain.service';
+import { CompanyBatchService } from './application/company-batch.service';
 import { CompanyService } from './application/company.service';
 import { CompanyFiscalProfileService } from './application/company-fiscal-profile.service';
 import { CompanyServiceTaxProfileService } from './application/company-service-tax-profile.service';
@@ -31,6 +32,7 @@ import { MunicipalityAgreementService } from './application/municipality-agreeme
 import { MunicipalityAgreementPort } from './domain/municipality-agreement';
 import { OpenNfseProvider } from '@/infra/external/nfse/open-nfse.provider';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
+import { AuthModule } from '@/modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
       CompanyNfeSettingsOrmEntity,
     ]),
     forwardRef(() => CertificateModule),
+    AuthModule,
   ],
   controllers: [
     CompanyController,
@@ -78,12 +81,14 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
     { provide: MunicipalityAgreementPort, useExisting: OpenNfseProvider },
     MunicipalityAgreementService,
     CompanyService,
+    CompanyBatchService,
     CompanyDomainService,
     CompanyFiscalProfileService,
     CompanyServiceTaxProfileService,
     CompanyNfeSettingsService,
   ],
   exports: [
+    CompanyBatchService,
     MunicipalityAgreementService,
     CompanyService,
     CompanyDomainService,

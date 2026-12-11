@@ -14,7 +14,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { customers as customersApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/i18n-helpers";
-import { maskState, maskTaxId, maskZip } from "@/lib/masks";
+import { maskState, maskZip } from "@/lib/masks";
+import { customerDocument, customerKey } from "@/lib/saved-customer";
 import type { CustomerAddress, SavedCustomer } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -103,14 +104,14 @@ export default function CustomersPage() {
       const indIeDest = form.indIeDest ? (Number(form.indIeDest) as 1 | 2 | 9) : null;
       const stateRegistration = form.stateRegistration.trim() || null;
       if (address === undefined) { setFormError(t("edit.addressIncomplete")); setSaving(false); return; }
-      const updated = await customersApi.update(editing.taxId, {
+      const updated = await customersApi.update(customerKey(editing), {
         name, email: form.email.trim() || null,
         // Only what changed from what is saved: an address left empty is not sent for a customer that has none.
         ...(address || editing.address ? { address } : {}),
         ...(indIeDest !== (editing.indIeDest ?? null) ? { indIeDest } : {}),
         ...(stateRegistration !== (editing.stateRegistration ?? null) ? { stateRegistration } : {}),
       });
-      setRows((current) => current.map((row) => (row.taxId === updated.taxId ? updated : row)));
+      setRows((current) => current.map((row) => (row.id === updated.id ? updated : row)));
       setEditing(null);
     } catch (cause) { setFormError(apiError(cause, t("edit.failed"))); }
     finally { setSaving(false); }
@@ -120,7 +121,7 @@ export default function CustomersPage() {
     if (!removing) return;
     setSaving(true);
     try {
-      await customersApi.remove(removing.taxId);
+      await customersApi.remove(customerKey(removing));
       setRemoving(null);
       setRevision((value) => value + 1);
     } catch (cause) { setError(apiError(cause, t("remove.failed"))); setRemoving(null); }
@@ -129,7 +130,7 @@ export default function CustomersPage() {
 
   const columns: Column<SavedCustomer>[] = [
     { id: "name", header: t("columns.name"), primary: true, cell: (c) => <span className="font-medium text-text">{c.name}</span> },
-    { id: "taxId", header: t("columns.taxId"), cell: (c) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskTaxId(c.taxId)}</span> },
+    { id: "taxId", header: t("columns.taxId"), cell: (c) => <span className="font-mono text-[13px] tabular-nums text-text-2">{customerDocument(c, t("noNif"))}</span> },
     { id: "email", header: t("columns.email"), hideOnMobile: true, cell: (c) => <span className="text-[13px] text-text-3">{c.email ?? "—"}</span> },
     { id: "lastUsed", header: t("columns.lastUsed"), cell: (c) => <span className="text-[13px] text-text-4">{formatDate(c.lastUsedAt, locale)}</span> },
     ...(canEdit ? [{
@@ -166,21 +167,21 @@ export default function CustomersPage() {
         />
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(c) => c.taxId} caption={t("title")} />
+          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} caption={t("title")} />
           {nextCursor && <Button variant="ghost" onClick={() => void loadMore()} loading={loadingMore}>{t("loadMore")}</Button>}
         </>
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={t("edit.title")}>
         <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
-          <p className="font-mono text-[13px] tabular-nums text-text-3">{editing ? maskTaxId(editing.taxId) : ""}</p>
+          <p className="font-mono text-[13px] tabular-nums text-text-3">{editing ? customerDocument(editing, t("noNif")) : ""}</p>
           <Field label={t("columns.name")} required error={formError ?? undefined}>
             {(c) => <input {...c} type="text" className="field" maxLength={300} value={form.name} onChange={(event) => setForm((f) => ({ ...f, name: event.target.value }))} autoComplete="off" required />}
           </Field>
           <Field label={t("columns.email")} optionalLabel={t("edit.optional")} hint={t("edit.emailHint")}>
             {(c) => <input {...c} type="email" inputMode="email" className="field" maxLength={255} value={form.email} onChange={(event) => setForm((f) => ({ ...f, email: event.target.value }))} autoComplete="off" spellCheck={false} />}
           </Field>
-          <fieldset className="grid items-start gap-3 sm:grid-cols-6">
+          {!editing?.foreign && <fieldset className="grid items-start gap-3 sm:grid-cols-6">
             <legend className="mb-1 text-[13px] text-text-3">{t("edit.addressTitle")}</legend>
             <Field className="sm:col-span-2" label={t("edit.zip")} optionalLabel={t("edit.optional")}>{(c) => <Input {...c} inputMode="numeric" autoComplete="off" placeholder="01001-000" value={form.zip} onChange={(event) => setForm((f) => ({ ...f, zip: maskZip(event.target.value) }))} />}</Field>
             <Field className="sm:col-span-3" label={t("edit.street")} optionalLabel={t("edit.optional")}>{(c) => <Input {...c} maxLength={60} value={form.street} onChange={(event) => setForm((f) => ({ ...f, street: event.target.value }))} />}</Field>
@@ -201,7 +202,7 @@ export default function CustomersPage() {
               )}
             </Field>
             <Field className="sm:col-span-3" label={t("edit.stateRegistration")} optionalLabel={t("edit.optional")}>{(c) => <Input {...c} maxLength={20} autoComplete="off" value={form.stateRegistration} onChange={(event) => setForm((f) => ({ ...f, stateRegistration: event.target.value }))} />}</Field>
-          </fieldset>
+          </fieldset>}
           <p className="text-[13px] text-text-3">{t("edit.note")}</p>
           <div className="flex justify-end gap-3">
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>{tc("cancel")}</Button>

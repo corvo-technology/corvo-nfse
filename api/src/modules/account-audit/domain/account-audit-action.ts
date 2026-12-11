@@ -6,6 +6,8 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'company.created',
   'company.updated',
   'company.deleted',
+  'company.certificate_changed',
+  'settings.proxy_mode_changed',
   'certificate.uploaded',
   'certificate.replaced',
   'certificate.revoked',

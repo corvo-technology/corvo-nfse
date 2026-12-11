@@ -84,6 +84,16 @@ describe("ScheduleForm: create", () => {
     });
     cleanup(); mocks.create.mockClear();
     renderForm();
+    fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c2" } });
+    type(/Date of the first run/, "2026-11-10");
+    type(/^Amount/, "99.9");
+    type(/Customer name/, "Ana");
+    type(/Customer tax ID/, "12.abc.345/01de-35");
+    submit(/Create schedule/);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0].customer).toEqual({ name: "Ana", taxId: "12ABC34501DE35" });
+    cleanup(); mocks.create.mockClear();
+    renderForm();
     fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c1" } });
     fireEvent.click(screen.getByRole("radio", { name: "Recurring" }));
     fireEvent.change(screen.getByLabelText(/Frequency/), { target: { value: "WEEKLY" } });

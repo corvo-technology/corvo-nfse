@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path';
 import { dump } from 'js-yaml';
 import { generatePublicDocument } from './generate-public-document';
 import { PUBLIC_API_VERSION, type OpenApiDocument } from './public-document';
-import { ADDED_IN_0_3_0, ADDED_IN_0_4_0 } from './public-operations';
+import {
+  ADDED_IN_0_3_0,
+  ADDED_IN_0_4_0,
+  ADDED_IN_0_5_0,
+} from './public-operations';
 
 /**
  * Writes the public contract: docs/openapi/openapi.{json,yaml}, a copy for the
@@ -53,11 +57,13 @@ function routeTable(document: OpenApiDocument): string {
         summary: string;
       };
       const key = `${method.toUpperCase()} ${path}`;
-      const since = ADDED_IN_0_4_0.has(key)
-        ? '0.4.0'
-        : ADDED_IN_0_3_0.has(key)
-          ? '0.3.0'
-          : '0.2.0';
+      const since = ADDED_IN_0_5_0.has(key)
+        ? '0.5.0'
+        : ADDED_IN_0_4_0.has(key)
+          ? '0.4.0'
+          : ADDED_IN_0_3_0.has(key)
+            ? '0.3.0'
+            : '0.2.0';
       rows.push({
         tag: op.tags[0],
         line: `| \`${op.operationId}\` | ${method.toUpperCase()} | \`${path}\` | ${since} | ${op.summary.replace(/\|/g, '/')} |`,

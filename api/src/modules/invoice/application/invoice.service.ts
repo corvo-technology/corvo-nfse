@@ -26,7 +26,8 @@ import {
 import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { createHash } from 'crypto';
 import { randomUUID } from 'crypto';
-import { Invoice } from '../domain/invoice';
+import { Invoice, type InvoiceRequester } from '../domain/invoice';
+import { currentAuditActor } from '@/modules/account-audit/application/audit-actor.context';
 import { InvoiceEvent } from '../domain/invoice-event';
 import type { InvoiceStatus } from '../domain/invoice-status';
 import type { AuthContext } from '@/modules/auth/auth-context';
@@ -70,6 +71,14 @@ import { InvoiceIntakeService } from './invoice-intake.service';
 import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { recordSafely } from '@/shared/audit/record-safely';
+
+/** The person or key behind the current request (the audit actor), or the system when nobody is. */
+function requesterOfCurrentRequest(): InvoiceRequester {
+  const actor = currentAuditActor();
+  return actor
+    ? { type: actor.type, id: actor.id }
+    : { type: 'system', id: null };
+}
 
 const EMAIL_LIMIT_PER_MINUTE = 10;
 
@@ -185,6 +194,7 @@ export class InvoiceService {
     environment: ExecutionEnvironment,
     idempotencyKeyHeader?: string,
     substitution?: InvoiceSubstitution,
+    requestedBy?: InvoiceRequester,
   ): Promise<Invoice> {
     const prepared = await this.prepareEmissionInEnvironment(
       dto,
@@ -192,6 +202,7 @@ export class InvoiceService {
       environment,
       idempotencyKeyHeader,
       substitution,
+      requestedBy,
     );
     if (prepared.kind === 'replay') return prepared.invoice;
     const { invoice, event, requestHash } = prepared;
@@ -301,6 +312,8 @@ export class InvoiceService {
     environment: ExecutionEnvironment,
     idempotencyKeyHeader?: string,
     substitution?: InvoiceSubstitution,
+    /** Who asked; defaults to the actor of the current request, or the system when there is none. */
+    requestedBy?: InvoiceRequester,
   ): Promise<PreparedEmission> {
     // `@IsDateString` accepts forms `Date` cannot parse (2026-W53, 2026-366): fail as validation, not as a crash.
     const competence = new Date(dto.competenceDate);
@@ -374,6 +387,7 @@ export class InvoiceService {
         substitution,
         scheduledFor: normalized.scheduledFor,
         email: { send: normalized.emailSend },
+        requestedBy: requestedBy ?? requesterOfCurrentRequest(),
         companyId: normalized.companyId,
         externalId: normalized.externalId,
         customer: normalized.customer

@@ -16,7 +16,7 @@ const payload: ICancelPayload = {
   environment: 'live',
   pfxBuffer: Buffer.from('pfx'),
   p12Password: 'secret',
-  emitenteCnpj: '11222333000181',
+  eventAuthor: { cnpj: '11222333000181' },
   reason: 'service_not_provided',
   description: 'Serviço não foi prestado ao cliente',
 };
@@ -48,12 +48,26 @@ describe('OpenNfseProvider.cancel', () => {
     });
     expect(cancelar).toHaveBeenCalledWith({
       chaveAcesso: payload.accessKey,
-      autor: { CNPJ: payload.emitenteCnpj },
+      autor: { CNPJ: '11222333000181' },
       cMotivo: '2',
       xMotivo: payload.description,
       tpAmb: payload.environment === 'live' ? '1' : '2',
       retryStore: store,
     });
+  });
+
+  it('sends the event author as CPF when the resolver chose a person', async () => {
+    const cancelar = jest
+      .spyOn(NfseClient.prototype as any, 'cancelar')
+      .mockResolvedValue({ status: 'ok', evento: {} });
+    const { provider } = providerWith();
+    await provider.cancel({
+      ...payload,
+      eventAuthor: { cpf: '52998224725' },
+    });
+    expect(cancelar).toHaveBeenCalledWith(
+      expect.objectContaining({ autor: { CPF: '52998224725' } }),
+    );
   });
 
   it('reports pending when the Sefin call fails transiently', async () => {
@@ -101,6 +115,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'E0840',
       errorMessage: 'Prazo expirado',
+      refusal: expect.anything(),
     });
   });
 
@@ -137,6 +152,7 @@ describe('OpenNfseProvider.cancel', () => {
         status: 'rejected',
         errorCode: 'E0840',
         errorMessage: 'Prazo expirado',
+        refusal: expect.anything(),
       });
     });
 
@@ -178,6 +194,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'INVALID_FISCAL_INPUT',
       errorMessage: 'xMotivo is required',
+      refusal: { sefinResponse: false, errors: [] },
     });
   });
 

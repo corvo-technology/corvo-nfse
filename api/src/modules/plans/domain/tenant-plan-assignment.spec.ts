@@ -1,4 +1,4 @@
-import { Plan } from './plan';
+import { Plan, type PlanSlug } from './plan';
 
 // Define TenantPlanAssignment for testing purposes
 // This mirrors the expected interface from the Phase 9 plan
@@ -75,7 +75,7 @@ describe('TenantPlanAssignment', () => {
   const createPlan = (
     overrides: Partial<{
       id: string;
-      slug: string;
+      slug: PlanSlug;
       name: string;
       monthlyCreditAllowance: number;
       dailyLimit: number | null;
@@ -83,7 +83,7 @@ describe('TenantPlanAssignment', () => {
     }> = {},
   ) =>
     Plan.create({
-      slug: 'developer' as const,
+      slug: 'solo',
       name: 'Starter',
       description: '',
       monthlyCreditAllowance: 200,
@@ -116,7 +116,7 @@ describe('TenantPlanAssignment', () => {
     it('creates with given properties', () => {
       const a = TenantPlanAssignment.reconstitute(baseProps);
       expect(a.tenantId).toBe('tenant-1');
-      expect(a.plan.slug).toBe('developer');
+      expect(a.plan.slug).toBe('solo');
     });
 
     it('preserves all properties', () => {

@@ -4,12 +4,16 @@ import { StatusDistribuicao, type DistributedDocument } from 'open-nfse';
 import { isPortalOutage } from '@/modules/invoice/application/fiscal-portal-breaker';
 import { OpenNfseProvider } from '@/infra/external/nfse/open-nfse.provider';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
+import type { ResolvedCertificate } from '@/modules/certificate/domain/resolved-certificate';
 import {
   FiscalPortalBreaker,
   PortalUnavailableError,
 } from '@/modules/invoice/application/fiscal-portal-breaker';
-import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
+import {
+  CertificateExpiredError,
+  CertificateNotFoundError,
+} from '@/modules/certificate/domain/errors';
 import {
   IPortalSyncRepository,
   type PortalSyncCursor,
@@ -56,7 +60,7 @@ export class PortalSyncService {
     private readonly repository: IPortalSyncRepository,
     private readonly provider: OpenNfseProvider,
     private readonly providers: NfseProviderFactory,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
     private readonly breaker: FiscalPortalBreaker,
     private readonly processor: PortalEventProcessor,
   ) {}
@@ -87,18 +91,22 @@ export class PortalSyncService {
       throw error;
     }
     try {
-      let credentials: { pfxBuffer: Buffer; password: string };
+      let credentials: Pick<
+        ResolvedCertificate,
+        'pfxBuffer' | 'password' | 'portalQueryCnpj'
+      >;
       try {
-        credentials = await this.certificates.decryptCredentials(
+        credentials = await this.certificates.forCompany(
           target.companyId,
           tenantId,
           target.environment,
+          'nfse.distribution',
         );
       } catch (error: unknown) {
         // No certificate that can sign (removed or expired since the list was made): not an error.
         if (
           error instanceof CertificateNotFoundError ||
-          (error instanceof Error && error.message === 'Certificate expired')
+          error instanceof CertificateExpiredError
         )
           return { status: 'skipped' };
         throw error;
@@ -126,7 +134,10 @@ export class PortalSyncService {
     tenantId: string,
     target: SyncTarget,
     cursor: PortalSyncCursor,
-    credentials: { pfxBuffer: Buffer; password: string },
+    credentials: Pick<
+      ResolvedCertificate,
+      'pfxBuffer' | 'password' | 'portalQueryCnpj'
+    >,
     attempted: Set<string>,
   ): Promise<boolean> {
     let lastNsu = cursor.lastNsu;
@@ -135,6 +146,7 @@ export class PortalSyncService {
         { pfxBuffer: credentials.pfxBuffer, p12Password: credentials.password },
         target.environment,
         lastNsu,
+        credentials.portalQueryCnpj,
       );
       if (result.status === StatusDistribuicao.Rejeicao)
         throw new Error(

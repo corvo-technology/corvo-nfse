@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { lookupCadastro } from '@/infra/external/nfe/sefaz/cadastro';
 import { loadCertificate } from '@/infra/external/nfe/sefaz/certificate-loader';
 import { SefazSoapClient } from '@/infra/external/nfe/sefaz/soap-client';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import type { LoadedCertificate } from '@/modules/fiscal-core/domain/ports/xml.port';
 import type { Uf } from '@/modules/fiscal-core/domain/ports/authority.port';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -24,7 +24,7 @@ export class SefazCadastroLookup extends ICadastroLookup {
 
   constructor(
     private readonly config: ConfigService,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
   ) {
     super();
   }
@@ -43,12 +43,12 @@ export class SefazCadastroLookup extends ICadastroLookup {
       return { kind: 'unavailable' };
     let certificate: LoadedCertificate;
     try {
-      const { pfxBuffer, password } =
-        await this.certificates.decryptCredentials(
-          companyId,
-          tenantId,
-          environment,
-        );
+      const { pfxBuffer, password } = await this.certificates.forCompany(
+        companyId,
+        tenantId,
+        environment,
+        'nfe.cadastro',
+      );
       certificate = loadCertificate(pfxBuffer, password);
     } catch {
       return { kind: 'no_certificate' };

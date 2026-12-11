@@ -54,7 +54,7 @@ Read the [connector guide](docs/integrations/new-connector.md) first. It has the
 
 ## Submit a pull request
 
-Describe the problem, resulting behavior, and checks you ran. Include migration, configuration, and HTTP contract changes where relevant. Workflows belong in the root `.github/workflows/` directory. Update the docs that your change makes stale (README, `SELF_HOSTING.md`, `deploy/.env.example`); do not add internal plans or specs to the repository.
+Fill in the pull request template: the problem and resulting behavior, steps to test, and evidence that the change works (screenshots or a recording for the web, request and response for the API, the homologação result for fiscal changes, test output). Mask personal data in the evidence. Include migration, configuration, and HTTP contract changes where relevant. Workflows belong in the root `.github/workflows/` directory. Update the docs that your change makes stale (README, `SELF_HOSTING.md`, `deploy/.env.example`); do not add internal plans or specs to the repository.
 
 Contributions to this repository are provided under the project's AGPL-3.0 license unless explicitly agreed otherwise with the maintainers.
 

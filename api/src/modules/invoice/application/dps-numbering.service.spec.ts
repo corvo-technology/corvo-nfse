@@ -37,7 +37,7 @@ function build(
   };
   const companies = { findById: jest.fn().mockResolvedValue(company) };
   const certificates = {
-    decryptCredentials: jest
+    forCompany: jest
       .fn()
       .mockResolvedValue({ pfxBuffer: Buffer.alloc(0), password: '' }),
   };
@@ -162,8 +162,8 @@ describe('DpsNumberingService.check', () => {
   it('is unavailable when the certificate cannot be read', async () => {
     const { service } = build();
     (
-      service as never as { certificates: { decryptCredentials: jest.Mock } }
-    ).certificates.decryptCredentials.mockRejectedValue(new Error('no cert'));
+      service as never as { certificates: { forCompany: jest.Mock } }
+    ).certificates.forCompany.mockRejectedValue(new Error('no cert'));
     await expect(service.check('c1', 't1', 'live')).rejects.toBeInstanceOf(
       NumberingCheckUnavailableError,
     );

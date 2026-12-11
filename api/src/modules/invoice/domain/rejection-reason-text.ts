@@ -5,7 +5,15 @@ import { isFiscalValidationMessagePt } from './fiscal/validation/fiscal-validato
  * the Receita codes that have a known fix get a short text with what to do; any other Receita code
  * keeps the authority's own sentence (already cleaned of internal details by the provider).
  */
+/** Rejection code of a note signed with a procurador's certificate that has no procuração for the company. */
+export const PROXY_NOT_AUTHORIZED_CODE = 'NFSE_PROXY_NOT_AUTHORIZED';
+
+/** What to do about a missing procuração: it is registered by the company, in the Receita's portal. */
+export const PROXY_NOT_AUTHORIZED_HINT =
+  'O que fazer: no Portal da Receita (e-CAC), o dono da empresa precisa cadastrar a procuração eletrônica para o titular do certificado, com o serviço de emissão de NFS-e. Depois de cadastrada, emita a nota de novo.';
+
 const FRIENDLY: Record<string, string> = {
+  [PROXY_NOT_AUTHORIZED_CODE]: `O certificado do procurador não tem procuração desta empresa para NFS-e. ${PROXY_NOT_AUTHORIZED_HINT}`,
   E0014:
     'Esse número de nota já tinha sido usado no portal do governo. Ajuste o próximo número nas configurações da empresa.',
   DPS_NUMBER_ALREADY_USED:
@@ -71,6 +79,15 @@ function authorityText(message: string): string {
 /** The fix we know for a Receita code (E0245, E0314...), or null. Same texts as the e-mail. */
 export function receitaRejectionHint(code: string): string | null {
   return isReceitaCode(code) ? (FRIENDLY[code] ?? null) : null;
+}
+
+/**
+ * A code we already know the meaning of (E0014, E0245, our own DPS_*...). Such a code is never a
+ * missing procuração, whatever words its text has.
+ */
+export function isKnownRejectionCode(code: string | null | undefined): boolean {
+  const key = (code ?? '').trim().toUpperCase();
+  return key !== '' && key !== PROXY_NOT_AUTHORIZED_CODE && key in FRIENDLY;
 }
 
 export function friendlyRejectionReason(

@@ -4,6 +4,7 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type {
   CustomerDirectory,
+  CustomerKey,
   CustomerScope,
   SavedCustomer,
 } from '@/modules/invoice/domain/customer-directory';
@@ -20,7 +21,12 @@ const TAX_ID = {
   tax_id: {
     type: 'string',
     description:
-      'CPF or CNPJ of the saved customer, with or without punctuation',
+      'CPF or CNPJ of the saved customer, with or without punctuation. Omit it for a customer abroad and send customer_id',
+  },
+  customer_id: {
+    type: 'string',
+    description:
+      'id of a saved customer abroad (it has no CPF/CNPJ), as customer_list returns',
   },
 } as const;
 
@@ -80,7 +86,6 @@ export const CUSTOMER_UPDATE_TOOL = {
       },
       state_registration: { type: ['string', 'null'] },
     },
-    required: ['tax_id'],
   },
 } as const;
 
@@ -92,7 +97,6 @@ export const CUSTOMER_DELETE_TOOL = {
   inputSchema: {
     type: 'object',
     properties: { ...TAX_ID, confirm: CONFIRM_PROPERTY },
-    required: ['tax_id'],
   },
 } as const;
 
@@ -104,7 +108,9 @@ const scopeOf = (ctx: AuthContext): CustomerScope => ({
 });
 
 const toWire = (customer: SavedCustomer) => ({
+  customer_id: customer.id,
   tax_id: customer.taxId,
+  ...(customer.foreign ? { foreign: customer.foreign } : {}),
   name: customer.name,
   email: customer.email,
   address: customer.address && {
@@ -132,11 +138,14 @@ async function parse<T extends object>(
   return params;
 }
 
-function taxIdOf(raw: string): string {
-  const parsed = parseCustomerTaxId(raw);
+function keyOf(params: { tax_id?: string; customer_id?: string }): CustomerKey {
+  if (params.customer_id) return { id: params.customer_id };
+  const parsed = parseCustomerTaxId(params.tax_id ?? '');
   if (!parsed)
-    throw new Error('Invalid input: tax_id: not a valid CPF or CNPJ');
-  return parsed.value;
+    throw new Error(
+      'Invalid input: send tax_id (a valid CPF or CNPJ) or customer_id',
+    );
+  return { taxId: parsed.value };
 }
 
 export function createCustomerListHandler(directory: Directory) {
@@ -171,32 +180,28 @@ export function createCustomerUpdateHandler(directory: Directory) {
       throw new Error(
         'Invalid input: send name, email, address, ind_ie_dest or state_registration to change',
       );
-    const customer = await directory.update(
-      scopeOf(ctx),
-      taxIdOf(params.tax_id),
-      {
-        name: params.name?.trim(),
-        email: params.email,
-        address:
-          params.address === undefined || params.address === null
-            ? params.address
-            : {
-                street: params.address.street.trim(),
-                number: params.address.number.trim(),
-                complement: params.address.complement?.trim() || null,
-                district: params.address.district.trim(),
-                zip: params.address.zip,
-                cityCode: params.address.city_code,
-                city: params.address.city.trim(),
-                state: params.address.state,
-              },
-        indIeDest: params.ind_ie_dest,
-        stateRegistration:
-          typeof params.state_registration === 'string'
-            ? params.state_registration.trim() || null
-            : params.state_registration,
-      },
-    );
+    const customer = await directory.update(scopeOf(ctx), keyOf(params), {
+      name: params.name?.trim(),
+      email: params.email,
+      address:
+        params.address === undefined || params.address === null
+          ? params.address
+          : {
+              street: params.address.street.trim(),
+              number: params.address.number.trim(),
+              complement: params.address.complement?.trim() || null,
+              district: params.address.district.trim(),
+              zip: params.address.zip,
+              cityCode: params.address.city_code,
+              city: params.address.city.trim(),
+              state: params.address.state,
+            },
+      indIeDest: params.ind_ie_dest,
+      stateRegistration:
+        typeof params.state_registration === 'string'
+          ? params.state_registration.trim() || null
+          : params.state_registration,
+    });
     if (!customer) throw new Error('Customer not found');
     return toWire(customer);
   };
@@ -205,19 +210,23 @@ export function createCustomerUpdateHandler(directory: Directory) {
 export function createCustomerDeleteHandler(directory: Directory) {
   return async (rawParams: unknown, ctx: AuthContext) => {
     const params = await parse(CustomerDeleteConfirmInput, rawParams);
-    const taxId = taxIdOf(params.tax_id);
+    const key = keyOf(params);
     if (params.confirm !== true) {
-      const customer = await directory.find(scopeOf(ctx), taxId);
+      const customer = await directory.find(scopeOf(ctx), key);
       if (!customer) throw new Error('Customer not found');
       return previewResult({
         action: 'delete',
+        customer_id: customer.id,
         tax_id: customer.taxId,
         name: customer.name,
         email: customer.email,
       });
     }
-    if (!(await directory.remove(scopeOf(ctx), taxId)))
+    if (!(await directory.remove(scopeOf(ctx), key)))
       throw new Error('Customer not found');
-    return { tax_id: taxId, deleted: true };
+    return {
+      ...('id' in key ? { customer_id: key.id } : { tax_id: key.taxId }),
+      deleted: true,
+    };
   };
 }

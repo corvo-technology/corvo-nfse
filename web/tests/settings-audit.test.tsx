@@ -95,6 +95,18 @@ describe("Settings audit tab", () => {
     ));
   });
 
+  it("filters by the scheduler and shows its events", async () => {
+    mocks.list.mockResolvedValue(page([event({ id: "9", action: "invoice.issued", actor: { type: "schedule", label: "Agendamento", onBehalfOf: null } })]));
+    renderPage();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    expect((await screen.findAllByText("Agendamento")).length).toBeGreaterThan(1);
+    fireEvent.change(screen.getByLabelText("Quem"), { target: { value: "schedule" } });
+    await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ actorType: "schedule" }),
+      expect.anything(),
+    ));
+  });
+
   it("loads more with the cursor", async () => {
     mocks.list
       .mockResolvedValueOnce(page([event({ id: "1", action: "company.created" })], "cur-1"))

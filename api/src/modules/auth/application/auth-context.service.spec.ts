@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/await-thenable */
-import { ITenantMembershipRepository } from '../domain/tenant-membership.repository';
+import {
+  ITenantMembershipRepository,
+  type TenantMembershipWithEstablishmentName,
+} from '../domain/tenant-membership.repository';
 import {
   TenantAccessDeniedError,
   TenantMembershipNotFoundError,
@@ -10,7 +13,7 @@ import { AuthContextCacheService } from './auth-context-cache.service';
 
 function createService() {
   const membershipRepo: jest.Mocked<ITenantMembershipRepository> = {
-    findById: jest.fn(),
+    findByIdAndTenantId: jest.fn(),
     findByAuthUserAndTenant: jest.fn(),
     listActiveByAuthUser: jest.fn(),
     listActiveByAuthUserAndProduct: jest.fn(),
@@ -19,7 +22,6 @@ function createService() {
     listActiveByTenant: jest.fn(),
     listPage: jest.fn(),
     listByTenant: jest.fn(),
-    listWithAuthEmail: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
   };
@@ -111,7 +113,7 @@ describe('AuthContextService', () => {
   it('coalesces concurrent cache misses for the same tenant context', async () => {
     const { service, membershipRepo } = createService();
     let resolveMemberships!: (
-      value: ReturnType<typeof makeMembership>[],
+      value: TenantMembershipWithEstablishmentName[],
     ) => void;
     membershipRepo.listActiveWithEstablishmentByAuthUserAndProduct.mockReturnValue(
       new Promise((resolve) => {

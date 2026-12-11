@@ -195,7 +195,7 @@ export class PlatformUserDetailReadRepository {
       await q(
         `SELECT c.tenant_id, c.id, c.tax_id, c.legal_name, c.municipality_code, c.environment,
                 (SELECT max(k.valid_until) FROM ${t('nfse_certificates')} k
-                  WHERE k.company_id = c.id AND k.status = 'active' AND k.deleted_at IS NULL) AS certificate_valid_until
+                  WHERE k.id = c.certificate_id AND k.status = 'active' AND k.deleted_at IS NULL) AS certificate_valid_until
            FROM ${t('nfse_companies')} c
           WHERE c.tenant_id = ANY($1::uuid[]) AND c.deleted_at IS NULL
           ORDER BY c.created_at ASC`,

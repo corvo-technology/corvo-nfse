@@ -8,6 +8,7 @@ const TENANT = '01927de2-1234-7890-abcd-ef0123456789';
 const request = (apiKeyEnvironment: 'test' | 'live' = 'live') =>
   ({ authContext: { activeTenantId: TENANT, apiKeyEnvironment } }) as never;
 const saved = {
+  id: '0192aaaa-0000-7000-8000-000000000001',
   taxId: '11222333000181',
   name: 'Acme Ltda',
   email: null,
@@ -76,9 +77,47 @@ describe('CustomerController', () => {
     const result = await controller.get('11.222.333/0001-81', request());
     expect(directory.find).toHaveBeenCalledWith(
       { tenantId: TENANT, environment: 'live' },
-      '11222333000181',
+      { taxId: '11222333000181' },
     );
     expect(result.data.name).toBe('Acme Ltda');
+  });
+
+  it('finds, updates and removes a customer abroad by its id', async () => {
+    const id = '0192aaaa-0000-7000-8000-000000000002';
+    const abroad = {
+      ...saved,
+      id,
+      taxId: null,
+      foreign: {
+        taxId: '123456789',
+        country: 'US',
+        postalCode: '10001',
+        city: 'New York',
+        region: 'NY',
+        street: 'Main St',
+        number: '1',
+        district: 'Midtown',
+      },
+    };
+    const scope = { tenantId: TENANT, environment: 'live' };
+    directory.find.mockResolvedValue(abroad);
+    const result = await controller.get(id, request());
+    expect(directory.find).toHaveBeenCalledWith(scope, { id });
+    expect(result.data).toMatchObject({
+      id,
+      taxId: null,
+      foreign: { taxId: '123456789', country: 'US' },
+    });
+    directory.update.mockResolvedValue({ ...abroad, name: 'Globex LLC' });
+    await controller.update(id, { name: 'Globex LLC' }, request());
+    expect(directory.update).toHaveBeenCalledWith(
+      scope,
+      { id },
+      expect.objectContaining({ name: 'Globex LLC' }),
+    );
+    directory.remove.mockResolvedValue(true);
+    await controller.remove(id, request());
+    expect(directory.remove).toHaveBeenCalledWith(scope, { id });
   });
 
   it('answers 404 for an unknown customer and for a document that is not a CPF or CNPJ', async () => {
@@ -101,7 +140,7 @@ describe('CustomerController', () => {
     );
     expect(directory.update).toHaveBeenCalledWith(
       { tenantId: TENANT, environment: 'live' },
-      '11222333000181',
+      { taxId: '11222333000181' },
       { name: 'Acme S.A.', email: undefined },
     );
     expect(result.data.name).toBe('Acme S.A.');

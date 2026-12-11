@@ -300,6 +300,7 @@ function harness(initial: InvoiceStatus, environment: ExecutionEnvironment) {
     webhooks as never,
     { isSimulated: (environment: string) => environment !== 'live' } as never,
     new FakeAccountAudit(),
+    {} as never,
   );
 
   const load = async () =>

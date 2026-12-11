@@ -119,6 +119,26 @@ describe('EmailService', () => {
       );
     });
 
+    it('sends the retry notice of a certificate failure to the company certificate page', async () => {
+      await withUrl().enqueueScheduleRetry({
+        to: 'admin@example.com',
+        count: 1,
+        schedules: 'Acme Ltda (R$ 150,00)',
+        reason: 'o certificado digital venceu',
+        certificateCompanyId: 'company-1',
+      });
+      const [, , data] = mockQueue.add.mock.calls.at(-1) as [
+        string,
+        string,
+        { email: { html: string } },
+      ];
+      expect(data.email.html).toContain(
+        'href="https://corvo.tech/app/companies/company-1"',
+      );
+      expect(data.email.html).toContain('Enviar novo certificado');
+      expect(data.email.html).not.toContain('Ver plano e créditos');
+    });
+
     it('enqueues the pause notice for one schedule', async () => {
       await withUrl().enqueueSchedulePaused({
         to: 'admin@example.com',
