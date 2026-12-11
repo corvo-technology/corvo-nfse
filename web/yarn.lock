@@ -222,19 +222,26 @@
   resolved "https://registry.yarnpkg.com/@eloqnt/config/-/config-0.1.2.tgz#0523b403856dd1e66588e6741a403b1d0a3e7788"
   integrity sha512-0pdjiCFur3M1fxuoPIoLS/ElTNerOdmkjToiLi399ITOLE/HRvHxJ5OjuOPQqPIZcbYXr2+WAWu3dnXMjt/WZg==
 
-"@eloqnt/extractor@~0.1.0":
-  version "0.1.0"
-  resolved "https://registry.yarnpkg.com/@eloqnt/extractor/-/extractor-0.1.0.tgz#11ff08896e9db4c02637379914392fb6a0938ebe"
-  integrity sha512-ZesGo0H7jCqGLvCE2e0vyUNhRPBnIRc3xuCtCMsrSXTc+DTtjhXfyF+BtCmDk2WVEgExL0e8Y3bJQygjmr3qdw==
+"@eloqnt/extractor@~0.1.2":
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/@eloqnt/extractor/-/extractor-0.1.2.tgz#e7cdeeb958b57ba9e6682c28551ef454a82d71b4"
+  integrity sha512-wbMqQx+fPk40cs06RG0lmg4oUfLxU+eeFuX4ArEKxFlnTzW7VwYm4e1hdixJF9WdFER4VyxgbB9lv/Moexor6Q==
   dependencies:
     "@eloqnt/messages" "~0.1.0"
+    "@eloqnt/swc-plugin-extractor" "4.15.3"
     "@swc/core" "~1.16.0"
-    next-intl-swc-plugin-extractor "4.15.1"
 
 "@eloqnt/format-json@~0.1.1":
   version "0.1.1"
   resolved "https://registry.yarnpkg.com/@eloqnt/format-json/-/format-json-0.1.1.tgz#84eb86ebbd1eba41680f6431e660cab2fa367611"
   integrity sha512-Pp8DZPMSWBZy8CydZ293LhXnopdiIVdKO0z//fWFA+Cq1CK9vk2DdoigEFxjWl4CqYfXrRQYPdaKEKTC/9e1CQ==
+  dependencies:
+    "@eloqnt/config" "^0.1.2"
+
+"@eloqnt/format-json@~0.1.2":
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/@eloqnt/format-json/-/format-json-0.1.2.tgz#e4151d24c5587d2c37a398d6f9810ce726800fc1"
+  integrity sha512-hfXb0gYhS/JR5Byvw+Aqq+kGy1J2Kwje3BGfeqkl1CDHzsBPRrgOOmdz3gVVz+rWpuIySrzu53CJ38z+BK0J6w==
   dependencies:
     "@eloqnt/config" "^0.1.2"
 
@@ -246,6 +253,21 @@
     "@eloqnt/config" "^0.1.2"
     po-parser "^2.2.0"
 
+"@eloqnt/format-po@~0.1.3":
+  version "0.1.3"
+  resolved "https://registry.yarnpkg.com/@eloqnt/format-po/-/format-po-0.1.3.tgz#96f587f08385f97b060b7286d1567fa281ab432a"
+  integrity sha512-Tus5Q55YbomwOi18HguD9mgSTaTkY2VkHif4BTvZ5Lc6bMPo93vCR1T/OoasPW//RnnqqIW6U/goMRrPwgaqkg==
+  dependencies:
+    "@eloqnt/config" "^0.1.2"
+    "@eloqnt/po-parser" "^2.2.1"
+
+"@eloqnt/icu-minify@^4.16.1":
+  version "4.16.1"
+  resolved "https://registry.yarnpkg.com/@eloqnt/icu-minify/-/icu-minify-4.16.1.tgz#e3831d9b64a79c661bd55624238ef595f2b89322"
+  integrity sha512-buRqfLzvEWAXT5FFiRqhXOICNzOSsbGk3Iz4yiy0Tb23aDbGjBbPe59/PArAlrC0avpQ4SBYIKyLyEMHwyw8bQ==
+  dependencies:
+    "@formatjs/icu-messageformat-parser" "^3.4.0"
+
 "@eloqnt/messages@~0.1.0":
   version "0.1.0"
   resolved "https://registry.yarnpkg.com/@eloqnt/messages/-/messages-0.1.0.tgz#5cae533dc583449b6ae91fb90d0d1ef6ca63a319"
@@ -254,6 +276,16 @@
     "@eloqnt/config" "~0.1.2"
     "@eloqnt/format-json" "~0.1.1"
     "@eloqnt/format-po" "~0.1.2"
+
+"@eloqnt/po-parser@^2.2.1":
+  version "2.2.1"
+  resolved "https://registry.yarnpkg.com/@eloqnt/po-parser/-/po-parser-2.2.1.tgz#c160ddd18645811583b0d91f94b3dce36698f17b"
+  integrity sha512-4JF196v1gph1Buo5ukWJPDrj9zoe+6awUCIDrHhtPDqWWGEdcbO8742RgJbfuBfuTAmgUqmC8XYs0wuzQzO9Sg==
+
+"@eloqnt/swc-plugin-extractor@4.15.3":
+  version "4.15.3"
+  resolved "https://registry.yarnpkg.com/@eloqnt/swc-plugin-extractor/-/swc-plugin-extractor-4.15.3.tgz#86722d80624879a6e37fcfadb6fae02f7ff18803"
+  integrity sha512-6/4B8mBiMWI0DVV9eMhatOibcJ/amYjWn/7XyjW1SrMwhjdxNb62Hv+MbKt3cPOUHXXysFmsh4TL2s6Ev4U9Eg==
 
 "@emnapi/core@1.10.0":
   version "1.10.0"
@@ -514,6 +546,11 @@
   resolved "https://registry.yarnpkg.com/@formatjs/fast-memoize/-/fast-memoize-3.1.7.tgz#5f79b3756e4bcb5faee47b3a2f01216e1212c9e4"
   integrity sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==
 
+"@formatjs/fast-memoize@3.1.8":
+  version "3.1.8"
+  resolved "https://registry.yarnpkg.com/@formatjs/fast-memoize/-/fast-memoize-3.1.8.tgz#1442251fe4107ba127904c22a815fae33a961c98"
+  integrity sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==
+
 "@formatjs/icu-messageformat-parser@3.5.23":
   version "3.5.23"
   resolved "https://registry.yarnpkg.com/@formatjs/icu-messageformat-parser/-/icu-messageformat-parser-3.5.23.tgz#4812fd6d3adf844036108697f0486bf0464b2d5f"
@@ -538,12 +575,12 @@
   resolved "https://registry.yarnpkg.com/@formatjs/icu-skeleton-parser/-/icu-skeleton-parser-2.1.13.tgz#b51ec5c826b93c34d4e45390a4d32d05c222cf07"
   integrity sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==
 
-"@formatjs/intl-localematcher@^0.8.1":
-  version "0.8.13"
-  resolved "https://registry.yarnpkg.com/@formatjs/intl-localematcher/-/intl-localematcher-0.8.13.tgz#e0a47881bba6f9b2d7bddcab7ca4b091ebf22267"
-  integrity sha512-kHEAFOkeJSPNi7c5PaKaRjxcBrJwzzt81ifUu+8uve1EDW/VJl83KsxmqgqNZLzcFEhSliZGvx3+pk/RH0IOmg==
+"@formatjs/intl-localematcher@^0.10.1":
+  version "0.10.4"
+  resolved "https://registry.yarnpkg.com/@formatjs/intl-localematcher/-/intl-localematcher-0.10.4.tgz#994f05f4dc8a8ab0ab8fcca54c0052a52ee68383"
+  integrity sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==
   dependencies:
-    "@formatjs/fast-memoize" "3.1.7"
+    "@formatjs/fast-memoize" "3.1.8"
 
 "@humanfs/core@^0.19.2":
   version "0.19.2"
@@ -1070,14 +1107,15 @@
   dependencies:
     playwright "1.65.1"
 
-"@posthog/browser-common@^0.12.2":
-  version "0.12.2"
-  resolved "https://registry.yarnpkg.com/@posthog/browser-common/-/browser-common-0.12.2.tgz#c38c87519fa1a972b8ad70f71772f1d64e5d0833"
-  integrity sha512-ZfqE1ntvsFPaD5I1IRh/wRL6JPW6Zlo8NDTOc0s5OtK7JeER9jE/byLjSHQ1/cKZk3MD8JG7F1hANUhnos6dOg==
+"@posthog/browser-common@^0.16.4":
+  version "0.16.4"
+  resolved "https://registry.yarnpkg.com/@posthog/browser-common/-/browser-common-0.16.4.tgz#d31bdfbffa681d032b3e94802098a230b91117d1"
+  integrity sha512-XmaiMUa85PZ88P+l65oWxJKF7TTmJBgS7/+u7hlWopvhoN15UxrCZ1zlFAJxKQ3CfLHLm7f6OALOJj/GuiRlfw==
   dependencies:
-    "@posthog/core" "^1.69.2"
-    "@posthog/types" "^1.427.0"
-    dompurify "^3.4.13"
+    "@posthog/core" "^1.73.0"
+    "@posthog/types" "^1.428.2"
+    dompurify "^3.5.0"
+    fflate "^0.4.8"
     preact "^10.29.3"
 
 "@posthog/cli@~0.19.1":
@@ -1087,12 +1125,19 @@
   dependencies:
     detect-libc "^2.1.2"
 
-"@posthog/core@^1.67.1", "@posthog/core@^1.69.2":
+"@posthog/core@^1.67.1":
   version "1.69.2"
   resolved "https://registry.yarnpkg.com/@posthog/core/-/core-1.69.2.tgz#3f65b803138e483cf472a9d1f236f7e99c330358"
   integrity sha512-toMfPKklwLW+a4ZY3/EzM3GNMVXmk2ylGb8NPJXRH4igXMoI8wgNL2jqXOiglWAXqFBLZGYFN1oQx6LVmUTxTg==
   dependencies:
     "@posthog/types" "^1.427.0"
+
+"@posthog/core@^1.73.0", "@posthog/core@^1.73.1":
+  version "1.73.1"
+  resolved "https://registry.yarnpkg.com/@posthog/core/-/core-1.73.1.tgz#f8495243f39dc22acae7835585f182bba39f11e2"
+  integrity sha512-H2R8nVswSH2SJtWgKKcrbM8uCxTSd5TazfFeydvP2FhEqCUquB0eJ/YJRFvPFi9K3YRiRPvxuUBA+i3A+2xICg==
+  dependencies:
+    "@posthog/types" "^1.428.2"
 
 "@posthog/nextjs-config@^1.12.2":
   version "1.12.2"
@@ -1115,6 +1160,11 @@
   version "1.427.0"
   resolved "https://registry.yarnpkg.com/@posthog/types/-/types-1.427.0.tgz#fd4791204925fc7406b2b016ae8af31cad93fe3d"
   integrity sha512-2RPVfuGIx0iys78mTOcfdzN7/w7AM1Ak3yu9++4/FonPf08mwGqDkJjThz2dA/34666ToNw5Q4fZoFdgvfNUHw==
+
+"@posthog/types@^1.428.2":
+  version "1.428.2"
+  resolved "https://registry.yarnpkg.com/@posthog/types/-/types-1.428.2.tgz#8c01aadbb8b07d2f7745913094f3a481be284c41"
+  integrity sha512-Kq5nLcQ6BZIaDms7hvKYBePVopuCaivYCVu0OWxjRetjav0jjoiYGLMJkRYd5rNDnmYhEoeQ3GWdVdK9z3u0pw==
 
 "@posthog/webpack-plugin@^1.8.1":
   version "1.8.1"
@@ -2348,7 +2398,7 @@ dom-accessibility-api@^0.6.3:
   resolved "https://registry.yarnpkg.com/dom-accessibility-api/-/dom-accessibility-api-0.6.3.tgz#993e925cc1d73f2c662e7d75dd5a5445259a8fd8"
   integrity sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==
 
-dompurify@^3.4.13:
+dompurify@^3.5.0:
   version "3.5.1"
   resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.1.tgz#554f0ec067e61a0952c4d922e4a89b0809331558"
   integrity sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==
@@ -3101,13 +3151,6 @@ html-encoding-sniffer@^7.0.0:
   dependencies:
     "@exodus/bytes" "^1.15.1"
 
-icu-minify@^4.15.1, icu-minify@^4.15.2:
-  version "4.15.3"
-  resolved "https://registry.yarnpkg.com/icu-minify/-/icu-minify-4.15.3.tgz#65159878bcd4f114b3d04525fa63fcfe152473b7"
-  integrity sha512-sDQdvX7BG43XOCO+TyR7lGQYyvhltSWpQBXcKwipu7bRF/afr22S5pzjtcwPsSxFQl34tQzy1jEp8DcqPc4Qhg==
-  dependencies:
-    "@formatjs/icu-messageformat-parser" "^3.4.0"
-
 ignore@^5.2.0:
   version "5.3.2"
   resolved "https://registry.yarnpkg.com/ignore/-/ignore-5.3.2.tgz#3cd40e729f3643fd87cb04e50bf0eb722bc596f5"
@@ -3606,10 +3649,10 @@ lru-cache@^5.1.1:
   dependencies:
     yallist "^3.0.2"
 
-lucide-react@^1.77.0:
-  version "1.77.0"
-  resolved "https://registry.yarnpkg.com/lucide-react/-/lucide-react-1.77.0.tgz#4d37be5f21367ba69edbc45bda7ae71fb4c74303"
-  integrity sha512-VS6sOi8ZUH1qm6swBL/tpI4xAhB6pFTdHvw3pfCJD+DaTJwpyynVzfOS6mdyMZ+OCdY/GMSQbqinOMOPbNSrQA==
+lucide-react@^1.83.0:
+  version "1.90.0"
+  resolved "https://registry.yarnpkg.com/lucide-react/-/lucide-react-1.90.0.tgz#784de7274ce7eafeab1f60bdfe30f7a8be025c41"
+  integrity sha512-XI8n7p0/a/mayznuOyYTGudRESzIJcjJfQkZw7/leue3gAjr7wQYcSNnrI1ZY05avg9c1mbyOm+JobTKmfq5nw==
 
 lz-string@^1.5.0:
   version "1.5.0"
@@ -3730,28 +3773,23 @@ negotiator@^1.0.0:
   dependencies:
     content-type "^2.1.0"
 
-next-intl-swc-plugin-extractor@4.15.1:
-  version "4.15.1"
-  resolved "https://registry.yarnpkg.com/next-intl-swc-plugin-extractor/-/next-intl-swc-plugin-extractor-4.15.1.tgz#27d0bf64b687296675cf344431b4e838c41d26b1"
-  integrity sha512-n+CrfyQ3obIpZoaHtlHvtTLg6EuFcmSC3c71Yv0Kh4/5zenBJ8WeYP/xAnsiwQjZcaK9zie0SHwWeIG+5OJaBw==
-
-next-intl@^4.15.3:
-  version "4.15.3"
-  resolved "https://registry.yarnpkg.com/next-intl/-/next-intl-4.15.3.tgz#5dc3516bea64a51f711ce612bb7ae9dbca4480a4"
-  integrity sha512-kvD3eTPydChHX0VN98NuCfyMs4Vq2/Fw/mJimX19jP3Z8uo0XxRvY/kecewMCvNWDRePNt4zz1kPus4d6Tv1KA==
+next-intl@^4.16.2:
+  version "4.17.2"
+  resolved "https://registry.yarnpkg.com/next-intl/-/next-intl-4.17.2.tgz#7a3cfed78b06741dc078308e0c8933f89e5b6b12"
+  integrity sha512-afcNxHpD5AFctvCJiLH4C+rRCHSV40+qkq8r2TX4LDrwdh4SnYQ4BuZc/66gf79igsrZ7LsIyLN38WV98LJCYg==
   dependencies:
     "@eloqnt/config" "~0.1.2"
-    "@eloqnt/extractor" "~0.1.0"
-    "@eloqnt/format-json" "~0.1.1"
-    "@eloqnt/format-po" "~0.1.2"
+    "@eloqnt/extractor" "~0.1.2"
+    "@eloqnt/format-json" "~0.1.2"
+    "@eloqnt/format-po" "~0.1.3"
+    "@eloqnt/icu-minify" "^4.16.1"
     "@eloqnt/messages" "~0.1.0"
-    "@formatjs/intl-localematcher" "^0.8.1"
+    "@eloqnt/swc-plugin-extractor" "4.15.3"
+    "@formatjs/intl-localematcher" "^0.10.1"
     "@parcel/watcher" "^2.6.0"
     "@swc/core" "~1.16.0"
-    icu-minify "^4.15.2"
     negotiator "^1.0.0"
-    next-intl-swc-plugin-extractor "4.15.1"
-    use-intl "^4.15.1"
+    use-intl "^4.16.2"
 
 next@16.4.6:
   version "16.4.6"
@@ -4020,16 +4058,16 @@ postcss@^8.5.25, postcss@^8.5.6:
     picocolors "^1.1.1"
     source-map-js "^1.2.2"
 
-posthog-js@^1.453.2:
-  version "1.453.2"
-  resolved "https://registry.yarnpkg.com/posthog-js/-/posthog-js-1.453.2.tgz#ca822bd615acfa6a46cbd8baaaa7e53ee4d593c5"
-  integrity sha512-dwWSNoTwGPm/dUCcjT69Bnoq7hCx+qPbnX9kax9HR8yjTd7EbIiza1VPW7LZxu7l1JnaZGXFygw4IWQIiqXGeQ==
+posthog-js@^1.455.4:
+  version "1.458.9"
+  resolved "https://registry.yarnpkg.com/posthog-js/-/posthog-js-1.458.9.tgz#65c2833d99581a0662a24f0e759a176afea757cf"
+  integrity sha512-CAmy79oRk/PeqOcOQaY18xMMGrNEdYXsVOkJ4XXKM1R/azX/zJOTwOraDVGcGMuCl9QDhQ40emYQJ+SbHcucYw==
   dependencies:
-    "@posthog/browser-common" "^0.12.2"
-    "@posthog/core" "^1.69.2"
-    "@posthog/types" "^1.427.0"
+    "@posthog/browser-common" "^0.16.4"
+    "@posthog/core" "^1.73.1"
+    "@posthog/types" "^1.428.2"
     core-js "^3.49.0"
-    dompurify "^3.4.13"
+    dompurify "^3.5.0"
     fflate "^0.4.8"
     preact "^10.29.3"
     query-selector-shadow-dom "^1.0.1"
@@ -4783,14 +4821,14 @@ uri-js@^4.2.2:
   dependencies:
     punycode "^2.1.0"
 
-use-intl@^4.15.1:
-  version "4.15.1"
-  resolved "https://registry.yarnpkg.com/use-intl/-/use-intl-4.15.1.tgz#063dec89f33535eefc09533f1674c2f316678a2e"
-  integrity sha512-WJwcDTRzrg4JaEu3Jl1oEEXu5fLkWh+R8jZAhEYrTWMYqGYExKAi51MwtSBZZpYa7HzqluJPx2jmEap21kQlUQ==
+use-intl@^4.16.2:
+  version "4.16.2"
+  resolved "https://registry.yarnpkg.com/use-intl/-/use-intl-4.16.2.tgz#9c367f30ee842d714c4020047a4b910463e2bcf9"
+  integrity sha512-PJ+qmpBkQvmDTzRVtZucwURQmezIAAkECKlU/2T14iKMFb5biPE91lRh1ArerM1WWubyyu42cFjA5AuUdWYWJQ==
   dependencies:
+    "@eloqnt/icu-minify" "^4.16.1"
     "@formatjs/fast-memoize" "^3.1.0"
     "@schummar/icu-type-parser" "1.21.5"
-    icu-minify "^4.15.1"
     intl-messageformat "^11.1.0 || ^12.0.0"
 
 vite@7.3.7, "vite@^6.0.0 || ^7.0.0 || ^8.0.0":
