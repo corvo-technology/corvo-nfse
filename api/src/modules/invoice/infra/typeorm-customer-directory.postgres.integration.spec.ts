@@ -4,7 +4,11 @@ import { resolve } from 'node:path';
 import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
-import type { CustomerScope } from '../domain/customer-directory';
+import type { ConflictException } from '@nestjs/common';
+import {
+  CustomerAlreadyExistsError,
+  type CustomerScope,
+} from '../domain/customer-directory';
 import { TypeOrmCustomerDirectory } from './typeorm-customer-directory';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -379,6 +383,39 @@ describePostgres('customer directory with restricted role', () => {
       expect(await directory.remove(scope, key)).toBe(true);
       expect(await directory.find(scope, key)).toBeNull();
       expect(await directory.find(scope, CNPJ)).toMatchObject({ taxId: CNPJ });
+    });
+
+    it('answers 409 CUSTOMER_ALREADY_EXISTS when a rename collides with another customer abroad', async () => {
+      const [initech] = (
+        await directory.list(
+          scope,
+          { search: 'initech' },
+          { limit: 50, offset: 0 },
+        )
+      ).items.filter((c) => c.foreign?.country === 'DE');
+      await directory.rememberForeign(scope, {
+        name: 'Hooli GmbH',
+        foreign: { ...noNif, country: 'DE' },
+      });
+      const [hooli] = (
+        await directory.list(
+          scope,
+          { search: 'hooli' },
+          { limit: 50, offset: 0 },
+        )
+      ).items;
+      const error = await directory
+        .update(scope, { id: hooli.id }, { name: ' INITECH gmbh ' })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(CustomerAlreadyExistsError);
+      expect((error as ConflictException).getStatus()).toBe(409);
+      expect((error as ConflictException).getResponse()).toMatchObject({
+        code: 'CUSTOMER_ALREADY_EXISTS',
+      });
+      expect(initech).toBeDefined();
+      expect(await directory.find(scope, { id: hooli.id })).toMatchObject({
+        name: 'Hooli GmbH',
+      });
     });
 
     it('refuses a row that is neither Brazilian nor a complete customer abroad', async () => {

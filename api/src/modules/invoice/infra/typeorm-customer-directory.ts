@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { ForeignCustomer } from '../domain/foreign-customer';
 import {
+  CustomerAlreadyExistsError,
   CustomerDirectory,
   type CustomerKey,
   type CustomerListFilter,
@@ -205,7 +206,16 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
       if (change.indIeDest !== undefined) patch.indIeDest = change.indIeDest;
       if (change.stateRegistration !== undefined)
         patch.stateRegistration = change.stateRegistration;
-      await customers.update(where, patch);
+      try {
+        await customers.update(where, patch);
+      } catch (error) {
+        if (
+          error instanceof QueryFailedError &&
+          (error.driverError as { code?: string } | undefined)?.code === '23505'
+        )
+          throw new CustomerAlreadyExistsError();
+        throw error;
+      }
       return toCustomer(await customers.findOneByOrFail(where));
     });
   }

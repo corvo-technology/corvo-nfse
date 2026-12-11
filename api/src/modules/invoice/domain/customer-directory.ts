@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { ForeignCustomer } from './foreign-customer';
 
@@ -36,6 +37,18 @@ export interface SavedCustomer {
   lastUsedAt: Date;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** An edit would make the customer equal to another saved one (e.g. same country and name abroad, without NIF). 409. */
+export class CustomerAlreadyExistsError extends ConflictException {
+  constructor() {
+    super({
+      code: 'CUSTOMER_ALREADY_EXISTS',
+      message:
+        'Já existe outro cliente salvo com esse país e esse nome. / Another saved customer already has this country and name.',
+    });
+    this.name = 'CustomerAlreadyExistsError';
+  }
 }
 
 /** A saved customer is found by its CPF/CNPJ, or by `id` (the only handle of a customer abroad). */
