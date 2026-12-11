@@ -420,10 +420,8 @@ export class OpenNfseProvider
     if (prepared) {
       // The DpsBuilder just validated this exact XML; the XSD (the costliest step of an emission)
       // is skipped only when the bytes and the layout are the ones it validated.
-      const xmlLayout = this.xmlLayoutFor(
-        payload.environment,
-        new Date(prepared.infDPS.dhEmi ?? payload.issuedAt!),
-      );
+      // The layout is the one the Sefin takes when the DPS is sent, not the one in force on dhEmi.
+      const xmlLayout = this.xmlLayoutFor(payload.environment, new Date());
       const alreadyValidated = wasDpsXmlValidated(
         buildDpsXml(prepared, { layout: xmlLayout }),
         xmlLayout,
@@ -472,10 +470,12 @@ export class OpenNfseProvider
       throw new Error('Persistent invoice/DPS identity is required');
     payload = { ...payload, issuedAt: payload.issuedAt ?? new Date() };
     const store = this.store(payload);
+    // The client takes the layout of the moment the DPS is sent: a note dated 31/12 that goes out
+    // after the cutover must leave in the new layout (dhEmi keeps the original date).
     const client = this.client(
       payload,
       store,
-      new Date(payload.preparedDps?.infDPS.dhEmi ?? payload.issuedAt!),
+      new Date(),
       await this.routeFor(payload),
     );
     try {
@@ -501,9 +501,29 @@ export class OpenNfseProvider
         pending = await this.prepareEmission(client, payload);
         await store.save(pending);
       }
-      const [replayed] = await this.gov(payload.environment, 'sefin', () =>
+      let [replayed] = await this.gov(payload.environment, 'sefin', () =>
         client.replayPendingEvents(store),
       );
+      if (replayed?.status === 'layout_mismatch') {
+        // The stored DPS was signed in another layout (a retry that crossed the 01/01/2027 cutover).
+        // The Sefin lookup above already said the note does not exist, so the DPS is rebuilt from
+        // the invoice in the layout in force now. Same Id (same CNPJ, series and number): the
+        // numbering does not move, and the pending is overwritten, never sent in the old layout.
+        this.logger.warn(
+          `Pending DPS ${replayed.pending.idDps} was signed in layout ${replayed.versaoGuardada}; rebuilding it in ${replayed.versaoVigente}`,
+        );
+        pending = await this.prepareEmission(client, payload);
+        await store.save(pending);
+        [replayed] = await this.gov(payload.environment, 'sefin', () =>
+          client.replayPendingEvents(store),
+        );
+        if (replayed?.status === 'layout_mismatch')
+          return {
+            success: false,
+            requiresReconciliation: true,
+            errorMessage: `Pending DPS layout ${replayed.versaoGuardada} does not match the current ${replayed.versaoVigente}`,
+          };
+      }
       await this.noteReplayError(payload.environment, replayed);
       if (replayed?.status === 'success_emission')
         return this.result(replayed.emission);

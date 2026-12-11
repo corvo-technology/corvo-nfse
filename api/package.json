@@ -100,7 +100,7 @@
     "nestjs-pino": "^4.6.1",
     "node-forge": "^1.4.0",
     "nodemailer": "^10.6.3",
-    "open-nfse": "github:corvo-technology/open-nfse#3c9d7f085224b3cf4bbe12ec7701719d70e13db1",
+    "open-nfse": "github:corvo-technology/open-nfse#6020d9ac43f2dbec658b556c0395e27e2ed4486d",
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
