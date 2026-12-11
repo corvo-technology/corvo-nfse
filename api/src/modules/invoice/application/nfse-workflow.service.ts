@@ -1019,12 +1019,7 @@ export class NfseWorkflowService {
     await this.breaker?.assertAvailable(invoice.environment);
     let found: FiscalQueryResult;
     try {
-      const payload = await this.payload(invoice, 'nfse.query');
-      const idDps = invoice.toSnapshot().dpsId;
-      if (!idDps) throw new Error('Invoice has no DPS to look up');
-      found = await this.providers
-        .resolve(invoice.environment)
-        .queryByDps(idDps, payload);
+      found = await this.queryStoredDps(invoice);
     } catch (error: unknown) {
       if (isPortalOutage(error))
         await this.breaker?.recordOutage(
@@ -1143,15 +1138,28 @@ export class NfseWorkflowService {
     });
   }
 
+  /**
+   * Asks the portal for the DPS exactly as it was sent. `payload()` rebuilds the DPS id from the
+   * company's current municipality, which may have been edited since; asking for that id would
+   * get a 404 for a note that exists. So the id saved with the invoice is the one queried.
+   */
+  private async queryStoredDps(invoice: Invoice): Promise<FiscalQueryResult> {
+    const storedId = invoice.toSnapshot().dpsId;
+    const payload = await this.payload(invoice, 'nfse.query');
+    const rebuiltId = invoice.toSnapshot().dpsId;
+    const idDps =
+      storedId && /^DPS\d{42}$/.test(storedId) ? storedId : rebuiltId;
+    if (storedId && idDps === storedId) invoice.setDpsId(storedId);
+    if (!idDps) throw new Error('Invoice has no DPS to look up');
+    return this.providers
+      .resolve(invoice.environment)
+      .queryByDps(idDps, payload);
+  }
+
   /** Asks the portal for the invoice's DPS; on failure the invoice stays in review with the reason. */
   private async lookUpDps(invoice: Invoice): Promise<FiscalQueryResult | null> {
     try {
-      const payload = await this.payload(invoice, 'nfse.query');
-      const idDps = invoice.toSnapshot().dpsId;
-      if (!idDps) throw new Error('Invoice has no DPS to look up');
-      return await this.providers
-        .resolve(invoice.environment)
-        .queryByDps(idDps, payload);
+      return await this.queryStoredDps(invoice);
     } catch (error: unknown) {
       if (isPortalOutage(error))
         await this.breaker?.recordOutage(
