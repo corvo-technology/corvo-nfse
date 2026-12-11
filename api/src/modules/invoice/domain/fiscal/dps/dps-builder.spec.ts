@@ -1577,3 +1577,88 @@ describe('DpsBuilder auto layout per emission', () => {
     ).toBe(true);
   });
 });
+
+describe('DpsBuilder — declaração do grupo IBSCBS no Simples Nacional e MEI (Ato Conjunto 7/2026)', () => {
+  const declaring = (
+    taxRegime: 'SIMPLES_NACIONAL' | 'MEI',
+    overrides: Partial<ServiceTaxClassification> = {},
+  ): DpsBuildInput =>
+    input({
+      result: {
+        taxRegime,
+        competenceDate: '2027-01-05',
+        taxes: {},
+        classification: classification({
+          nbsCode: REAL_NBS,
+          cst: REAL_CST,
+          classCode: REAL_CLASS_CODE,
+          operationIndicator: REAL_OPERATION_INDICATOR,
+          ...overrides,
+        }),
+        applicability: applicability({
+          strategy: taxRegime === 'MEI' ? 'mei' : 'simples',
+          customerRequired: false,
+          iss: na('ISS recolhido no DAS'),
+          cbs: na('IBS/CBS recolhidos no DAS'),
+          ibs: na('IBS/CBS recolhidos no DAS'),
+          ibscbsDeclaration: true,
+        }),
+      },
+      invoice: {
+        competenceDate: '2027-01-05',
+        issuedAt: '2027-01-05T12:00:00.000Z',
+        customer: null,
+      },
+      emitente: { simplesTotTrib: { regApTribSN: 1, totalRate: '6.54' } },
+    });
+
+  it('Simples ME/EPP declara CST/cClassTrib sem valores e valida no XSD oficial do nt009-r1 e do v1.01', async () => {
+    for (const layout of ['nt009-r1', 'rtc-v1.01'] as const) {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(declaring('SIMPLES_NACIONAL'), layout),
+      );
+      expect(dps.infDPS.prest.regTrib.opSimpNac).toBe(
+        OpcaoSimplesNacional.MeEpp,
+      );
+      expect(dps.infDPS.IBSCBS).toBeDefined();
+      const xmlLayout = layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01';
+      const xml = buildDpsXml(dps, { layout: xmlLayout });
+      expect(xml).toContain('<IBSCBS>');
+      expect(xml).toContain(`<CST>${REAL_CST}</CST>`);
+      expect(xml).toContain(`<cClassTrib>${REAL_CLASS_CODE}</cClassTrib>`);
+      const validation = await validateDpsXml(xml, {
+        throwOnInvalid: false,
+        layout: xmlLayout,
+      });
+      expect(validation.violations).toEqual([]);
+    }
+  });
+
+  it('MEI com a declaração ligada também valida no XSD oficial do nt009-r1', async () => {
+    const dps = dpsFrom(
+      await new DpsBuilder().build(declaring('MEI'), 'nt009-r1'),
+    );
+    expect(dps.infDPS.prest.regTrib.opSimpNac).toBe(OpcaoSimplesNacional.Mei);
+    const xml = buildDpsXml(dps, { layout: 'nt009-r1' });
+    expect(xml).toContain('<IBSCBS>');
+    const validation = await validateDpsXml(xml, {
+      throwOnInvalid: false,
+      layout: 'nt009-r1',
+    });
+    expect(validation.violations).toEqual([]);
+  });
+
+  it('recusa a declaração quando a classificação fiscal está incompleta', async () => {
+    const error = errorFrom(
+      await new DpsBuilder().build(
+        declaring('SIMPLES_NACIONAL', { cst: null, classCode: null }),
+        'nt009-r1',
+      ),
+    );
+    expect(error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+    expect(error.details).toMatchObject({
+      reason: 'classification_incomplete_for_ibscbs',
+      missingFields: ['cst', 'classCode'],
+    });
+  });
+});

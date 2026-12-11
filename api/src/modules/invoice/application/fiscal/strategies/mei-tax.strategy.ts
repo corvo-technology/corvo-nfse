@@ -1,9 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { CompanyFiscalProfile } from '@/modules/company/domain/fiscal-profile';
 import type { Obligation } from '@/modules/invoice/domain/fiscal/applicability/tax-applicability';
 import type { FiscalError } from '@/modules/invoice/domain/fiscal/fiscal-error';
 import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
 import { commonObligations } from './common-obligations';
+import {
+  IBSCBS_DECLARATION_REASON,
+  SIMPLES_IBSCBS_DECLARATION_MODE,
+  type SimplesIbsCbsDeclarationMode,
+} from './ibscbs-declaration';
 import type {
   StrategyInput,
   StrategyPlanResult,
@@ -13,6 +18,12 @@ import type {
 @Injectable()
 export class MeiTaxStrategy implements TaxStrategy {
   readonly name = 'mei';
+
+  constructor(
+    @Optional()
+    @Inject(SIMPLES_IBSCBS_DECLARATION_MODE)
+    private readonly declarationMode: SimplesIbsCbsDeclarationMode = 'off',
+  ) {}
 
   supports(profile: CompanyFiscalProfile): boolean {
     return profile.taxRegime === 'MEI';
@@ -26,9 +37,24 @@ export class MeiTaxStrategy implements TaxStrategy {
       status: 'NOT_APPLICABLE',
       reason: 'ISS recolhido no DAS-MEI',
     };
+    // Opt-in only (FISCAL_SIMPLES_IBSCBS_DECLARATION=simples-mei): no official
+    // source lists the MEI among the issuers that must declare IBS/CBS.
+    let declares = false;
+    if (this.declarationMode === 'simples-mei') {
+      const effective = input.policy.select(
+        'simples.ibscbs-effective',
+        input.invoice.competenceDate,
+      );
+      if (!effective.ok) return err(effective.error);
+      declares =
+        input.invoice.competenceDate >=
+        effective.value.parameters.effectiveFrom;
+    }
     const ibscbs: Obligation = {
       status: 'NOT_APPLICABLE',
-      reason: 'MEI não destaca IBS/CBS na NFS-e',
+      reason: declares
+        ? IBSCBS_DECLARATION_REASON
+        : 'MEI não destaca IBS/CBS na NFS-e',
     };
 
     // Anexo I E0583: a MEI never has ISS withheld by the customer.
@@ -46,6 +72,7 @@ export class MeiTaxStrategy implements TaxStrategy {
       ibs: ibscbs,
       specialTreatment: common.value.specialTreatment,
       collectionWaived: false,
+      ...(declares ? { ibscbsDeclaration: true } : {}),
     });
   }
 }
