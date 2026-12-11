@@ -182,12 +182,13 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
     );
   }
 
+  // These tests only look at how the payload is built (no snapshot here), so they use the lookup mode.
   const callPayload = (invoice: Invoice) =>
     (
       service as unknown as {
-        payload: (i: Invoice) => Promise<IIssuePayload>;
+        payload: (i: Invoice, use: 'nfse.query') => Promise<IIssuePayload>;
       }
-    ).payload(invoice);
+    ).payload(invoice, 'nfse.query');
 
   it('looks up the fiscal profile on the competence calendar date, not the previous day', async () => {
     await callPayload(createInvoice(null));
@@ -430,12 +431,18 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     service = new NfseWorkflowService(...args);
   });
 
-  const callPayload = (invoice: Invoice): Promise<IIssuePayload> =>
+  const callPayload = (
+    invoice: Invoice,
+    use: 'nfse.issue' | 'nfse.query' = 'nfse.issue',
+  ): Promise<IIssuePayload> =>
     (
       service as unknown as {
-        payload: (i: Invoice) => Promise<IIssuePayload>;
+        payload: (
+          i: Invoice,
+          use: 'nfse.issue' | 'nfse.query',
+        ) => Promise<IIssuePayload>;
       }
-    ).payload(invoice);
+    ).payload(invoice, use);
 
   const processInvoice = (invoice: Invoice): Promise<void> =>
     service.process({
@@ -1053,7 +1060,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     fakes.invoices.findByIdAndTenantId.mockResolvedValue(invoice);
     fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
 
-    const payload = await callPayload(invoice);
+    const payload = await callPayload(invoice, 'nfse.query');
 
     expect(fakes.fiscalSnapshots.findByInvoiceId).toHaveBeenCalledWith(
       invoice.id,
