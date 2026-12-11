@@ -13,9 +13,13 @@ export interface DpsXsdResult {
 /** Folder of the SDK's schemas for each DPS layout (the same ones its bundled copy is built from). */
 const LAYOUT_DIRECTORY: Record<DpsXsdLayout, string> = {
   'v1.01': '1.01',
-  'nt009-r1': '1.02-prodrest-20261207',
+  'nt009-r1': '1.02-20261208',
 };
-const DPS_SCHEMA_FILE = 'DPS_v1.01.xsd';
+/** Official package v1.02 names its files `*_v1.02.xsd`; the v1.01 one `*_v1.01.xsd`. */
+const DPS_SCHEMA_FILE: Record<DpsXsdLayout, string> = {
+  'v1.01': 'DPS_v1.01.xsd',
+  'nt009-r1': 'DPS_v1.02.xsd',
+};
 
 interface SchemaFile {
   readonly fileName: string;
@@ -70,9 +74,9 @@ export async function validateDpsXmlShared(
   xsdPool: XmllintPool = pool(),
 ): Promise<DpsXsdResult> {
   const files = schemasFor(layout);
-  const main = files.find((file) => file.fileName === DPS_SCHEMA_FILE);
-  if (!main)
-    throw new Error(`Schema ${DPS_SCHEMA_FILE} is missing for ${layout}`);
+  const mainFile = DPS_SCHEMA_FILE[layout];
+  const main = files.find((file) => file.fileName === mainFile);
+  if (!main) throw new Error(`Schema ${mainFile} is missing for ${layout}`);
   const result: XsdJobResult = await xsdPool.validate({
     xml: { fileName: 'dps.xml', contents: xml },
     schema: main,

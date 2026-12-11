@@ -250,3 +250,47 @@ describe('OpenNfseProvider.cancel: tpAmb of the event (E0803)', () => {
     },
   );
 });
+
+describe('OpenNfseProvider.cancel: version of the event follows the layout in force', () => {
+  const clientOf = (
+    config: Record<string, string>,
+    environment: 'live' | 'test',
+    at: Date,
+  ) => {
+    const provider = new OpenNfseProvider(
+      {} as never,
+      { get: (key: string) => config[key] } as never,
+    );
+    const internals = provider as unknown as {
+      client: (
+        payload: ICancelPayload,
+        store: undefined,
+        at: Date,
+      ) => { options: { dpsLayout: string } };
+    };
+    return internals.client({ ...payload, environment }, undefined, at);
+  };
+  it('production before the cutover keeps rtc-v1.01 (event 1.01), also for a note of any layout', () => {
+    const client = clientOf(
+      { 'rtc.dpsLayout': 'auto' },
+      'live',
+      new Date('2026-12-20T12:00:00Z'),
+    );
+    expect(client.options.dpsLayout).toBe('v1.01');
+  });
+
+  it('production after the cutover and the Produção Restrita use nt009-r1 (event 1.02)', () => {
+    const after = clientOf(
+      { 'rtc.dpsLayout': 'auto' },
+      'live',
+      new Date('2027-01-02T12:00:00Z'),
+    );
+    expect(after.options.dpsLayout).toBe('nt009-r1');
+    const restricted = clientOf(
+      { 'rtc.dpsLayout': 'auto', NFSE_SEFIN_ENVIRONMENT: 'restricted' },
+      'live',
+      new Date('2026-12-11T12:00:00Z'),
+    );
+    expect(restricted.options.dpsLayout).toBe('nt009-r1');
+  });
+});
