@@ -453,7 +453,7 @@ export const envSchema = z
     FISCAL_NT009_CUTOVER_AT: z
       .string()
       .datetime({ offset: true })
-      .default('2026-12-07T00:00:00-03:00'),
+      .default('2027-01-01T00:00:00-03:00'),
     FISCAL_DPS_LAYOUT: z
       .enum(['rtc-v1.01', 'nt009-r1', 'auto'])
       .default('auto'),
