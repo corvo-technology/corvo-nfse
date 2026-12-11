@@ -4111,7 +4111,7 @@
     },
     "/customers": {
       "get": {
-        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
+        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "customers_search",
         "parameters": [
           {
@@ -4221,12 +4221,12 @@
         "operationId": "customers_delete",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^\\d{11}$|^\\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
               "type": "string"
             }
           }
@@ -4295,16 +4295,16 @@
         ]
       },
       "get": {
-        "description": "A customer saved from an accepted invoice, found by CPF or CNPJ (digits).\n\nPermission: `nfse.invoices.view` or `nfe.documents.issue`.",
+        "description": "A customer saved from an accepted invoice, found by CPF or CNPJ (digits). A customer abroad is found by its `id` in the same path segment.\n\nPermission: `nfse.invoices.view` or `nfe.documents.issue`.",
         "operationId": "customers_get",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^\\d{11}$|^\\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
               "type": "string"
             }
           }
@@ -4363,7 +4363,7 @@
             "ApiKeyAuth": []
           }
         ],
-        "summary": "Get a saved customer by CPF or CNPJ",
+        "summary": "Get a saved customer by CPF, CNPJ or id (customer abroad)",
         "tags": [
           "Customers"
         ],
@@ -4377,12 +4377,12 @@
         "operationId": "customers_update",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only; for a customer abroad, its `id` (UUID).",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^\\d{11}$|^\\d{14}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
               "type": "string"
             }
           }
@@ -18945,6 +18945,25 @@
             "nullable": true,
             "type": "string"
           },
+          "foreign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedForeignCustomer"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ]
+          },
+          "id": {
+            "description": "Identifier of the saved customer; use it in `/customers/{id}` for a customer abroad.",
+            "format": "uuid",
+            "type": "string"
+          },
           "indIeDest": {
             "description": "1 contributor, 2 exempt, 9 non-contributor.",
             "enum": [
@@ -18968,7 +18987,8 @@
             "type": "string"
           },
           "taxId": {
-            "description": "CPF or CNPJ, digits only.",
+            "description": "CPF or CNPJ, digits only. Null for a customer abroad (see `foreign`).",
+            "nullable": true,
             "type": "string"
           },
           "updatedAt": {
@@ -18977,6 +18997,7 @@
           }
         },
         "required": [
+          "id",
           "taxId",
           "name",
           "email",
@@ -18986,6 +19007,57 @@
           "lastUsedAt",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SavedForeignCustomer": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string"
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2, never BR.",
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "noTaxIdReason": {
+            "description": "Why the customer has no NIF (DPS cNaoNIF).",
+            "enum": [
+              "exempt",
+              "not_required"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "taxId": {
+            "description": "Tax id in the customer country (NIF).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "postalCode",
+          "city",
+          "region",
+          "street",
+          "number",
+          "district"
         ],
         "type": "object"
       },

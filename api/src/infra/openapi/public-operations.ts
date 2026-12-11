@@ -937,14 +937,14 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'customers_search',
     tag: 'Customers',
     description:
-      'Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ. The `cursor` is the offset of the next page and is opaque to clients.',
+      'Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.',
     ok: { 200: page(ref('SavedCustomer')) },
   },
   'GET /customers/{taxId}': {
     id: 'customers_get',
     tag: 'Customers',
     description:
-      'A customer saved from an accepted invoice, found by CPF or CNPJ (digits).',
+      'A customer saved from an accepted invoice, found by CPF or CNPJ (digits). A customer abroad is found by its `id` in the same path segment.',
     ok: { 200: data(ref('SavedCustomer')) },
   },
   'PATCH /customers/{taxId}': {

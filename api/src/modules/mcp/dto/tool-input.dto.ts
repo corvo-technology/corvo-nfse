@@ -369,8 +369,13 @@ export class CustomerListInput {
   @IsOptional() @IsNumber() @Min(0) offset?: number;
 }
 
+/** A saved customer: by CPF/CNPJ, or by `customer_id` for a customer abroad (it has no CPF/CNPJ). */
 export class CustomerDeleteInput {
-  @IsString() @IsNotEmpty() tax_id!: string;
+  @ValidateIf((o: CustomerDeleteInput) => !o.customer_id)
+  @IsString()
+  @IsNotEmpty()
+  tax_id?: string;
+  @IsOptional() @IsUUID() customer_id?: string;
 }
 
 export class CustomerDeleteConfirmInput extends CustomerDeleteInput {
