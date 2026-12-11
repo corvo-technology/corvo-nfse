@@ -7318,9 +7318,9 @@ onetime@^7.0.0:
   dependencies:
     mimic-function "^5.0.0"
 
-"open-nfse@github:corvo-technology/open-nfse#dbb8e89b25fa36b67d15745ac4e85433f1e862ea":
+"open-nfse@github:corvo-technology/open-nfse#1b542c6814253e4d5ea030171ec42ae77cab5e7c":
   version "0.11.0"
-  resolved "https://codeload.github.com/corvo-technology/open-nfse/tar.gz/dbb8e89b25fa36b67d15745ac4e85433f1e862ea"
+  resolved "https://codeload.github.com/corvo-technology/open-nfse/tar.gz/1b542c6814253e4d5ea030171ec42ae77cab5e7c"
   dependencies:
     fast-xml-builder "^1.3.1"
     fast-xml-parser "^5.6.0"
