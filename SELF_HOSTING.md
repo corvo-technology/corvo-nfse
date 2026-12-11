@@ -8,6 +8,7 @@ Run Corvo on your own infrastructure with Docker Compose. Use the local stack to
 | --- | --- | --- | --- |
 | Production | `deploy/docker-compose.yml` | `deploy/.env` | External S3 bucket |
 | Production on Dokploy | `deploy/docker-compose.dokploy.yml` | `deploy/.env` (pasted in Dokploy) | External S3 bucket |
+| Production on Floo | No Compose file; see [Floo](#floo) | `deploy/.env` values copied into Floo secrets/env | External S3 bucket |
 | Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | LocalStack |
 
 Production and local stacks use separate project names and volumes: `corvo-nfse` and `corvo-nfse-local`. Both publish web and API on the same default host ports, so run one at a time or change the ports for one stack.
@@ -173,6 +174,29 @@ Dokploy already uses ports 80, 443 and 3000, so use `deploy/docker-compose.dokpl
 5. Point both DNS records at the server and click Deploy.
 
 Dokploy writes the Environment tab to a `.env` next to the compose file, and the compose file reads it for both `${VAR}` substitution and the containers. If the deploy fails with "Configure APP_ORIGIN" (or similar), that `.env` was not found: check the deploy log for the folder Dokploy used.
+
+### Floo
+
+[Floo](https://getfloo.com) is a managed platform your agent deploys to and operates through its remote MCP server (`https://api.getfloo.com/mcp`, Streamable HTTP, OAuth or `Authorization: Bearer` with your Floo API key, for example in a `FLOO_KEY` environment variable; see the [Floo MCP docs](https://getfloo.com/docs/guides/mcp)). It provides hosting, managed Postgres, secrets/env, and logs, so there is no Compose file and no server to patch. Unlike the Dokploy variant, Floo does not run `docker-compose.dokploy.yml` for you: each Corvo service is deployed as its own Floo app from the existing Dockerfiles, and the pieces Floo does not replace stay external, exactly as the production stack already expects for S3.
+
+| Corvo service | On Floo |
+| --- | --- |
+| `web` (`deploy/Dockerfile.web`) | Public Floo app; build with `NEXT_PUBLIC_API_URL=/api/proxy/v1` (see [Web build variables](deploy/README.md#web-build-variables)) |
+| `api` (`deploy/Dockerfile.api`) | Public Floo app on its own domain, internal port `3000` |
+| `worker` (same image as `api`) | Separate Floo app with `CORVO_RUNTIME_ROLE=worker`; no public domain. It is a long-running queue worker, not a scheduled job |
+| `migrations` (same image as `api`) | One-off run of `node scripts/deploy-migrate.mjs` before starting or updating `api` and `worker` |
+| PostgreSQL | Floo managed Postgres; keep `DB_SCHEMA=corvo` and the separate runtime role (below) |
+| Redis | External: set `REDIS_URL` to a Redis you run or buy elsewhere; the queues need `noeviction` and persistence, as in the Compose files |
+| Document storage | External S3 bucket, as in production: Corvo speaks the S3 API (`STORAGE_S3_*`) and clients open signed URLs, so the endpoint must be reachable by them |
+| `rtc-calculator` (`deploy/Dockerfile.rtc`) | Its own private Floo app, or an external host; point `RTC_CALCULATOR_URL` at it and keep it off the public internet |
+
+1. Generate `deploy/.env` with `node scripts/setup-env.mjs`, fill in the production settings above (domains, S3, email), and copy the values into Floo as secrets/env for the `api` and `worker` apps. Do not commit the file. `WEB_DOMAIN`, `API_DOMAIN` and the `*_PORT` / `*_BIND_ADDRESS` variables are not needed; set `APP_ORIGIN=https://<web domain>` and `PUBLIC_API_URL=https://<api domain>` to the domains Floo routes to `web` and `api`, with HTTPS on.
+2. Provision Floo managed Postgres and set `MIGRATION_DATABASE_URL` to the owner connection for the one-off migrations run, plus `POSTGRES_RUNTIME_PASSWORD`. The migrations job creates the restricted runtime role; afterwards set `DATABASE_URL` on `api` and `worker` to that runtime role, never to the owner, mirroring the Compose wiring.
+3. Deploy `api` and `worker` from `deploy/Dockerfile.api` with the same env, adding `CORVO_RUNTIME_ROLE=worker`, `WORKER_PORT=3002` and `DB_APPLICATION_NAME=corvo-worker` to the worker only, plus `REDIS_URL`, `RTC_CALCULATOR_URL`, and `PROXY_SHARED_SECRET` (required here, as on Dokploy, so the API can trust the visitor IP the web app forwards).
+4. Deploy `web` from `deploy/Dockerfile.web` with `API_BASE_URL` set to the API app's address, `APP_ORIGIN`, `SITE_ACCESS_MODE=open`, `NFE_PRODUCTION_ENABLED`, and the same `PROXY_SHARED_SECRET`.
+5. Verify before issuing anything real: `GET /v1/health/ready` on the API domain, sign in with an e-mail code, upload and download a document through the S3 bucket, and run a full homologação (test) emission so the worker, Redis, RTC calculator, and government portal path are all exercised. Keep `NFE_PRODUCTION_ENABLED=false` until that passes.
+
+Back up the Floo Postgres database, your S3 documents, and the encryption keys from `deploy/.env` before updates, and update `api` and `worker` together from the same version, as in [Migrations and updates](#migrations-and-updates).
 
 ### HTTPS on a VPS with Caddy
 
