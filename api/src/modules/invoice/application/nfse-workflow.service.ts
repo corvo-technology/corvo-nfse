@@ -74,6 +74,7 @@ import {
   type IFiscalSnapshotRepository,
 } from '../domain/fiscal/fiscal-snapshot.repository';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
+import { layoutPolicyAt } from '../domain/fiscal/dps/dps-layout';
 import {
   recordAuthorizationFailure,
   recordDpsValidationFailure,
@@ -1530,9 +1531,9 @@ export class NfseWorkflowService {
         },
       },
       this.config.getOrThrow<RtcConfig>('rtc').dpsLayout,
-      {
+      layoutPolicyAt({
         cutoverAt: this.config.getOrThrow<RtcConfig>('rtc').nt009CutoverAt,
-      },
+      }),
     );
     if (!built.ok) throw new DpsBuildRejectionError(built.error);
     return { ...payload, preparedDps: built.value };
