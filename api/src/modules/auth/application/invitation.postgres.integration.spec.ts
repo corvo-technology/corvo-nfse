@@ -130,6 +130,7 @@ describePostgres('invitation links with strict RLS', () => {
       new TypeOrmUnitOfWork(runtime, context),
       new FakeAccountAudit(),
       new TypeOrmAuthSessionRepository(helper),
+      { assertMayInvite: async () => undefined } as never,
     );
   }, 180000);
 

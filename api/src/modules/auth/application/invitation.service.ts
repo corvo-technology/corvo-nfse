@@ -18,6 +18,7 @@ import { accountNotice } from '@/shared/events/account-notice.events';
 import { authorizationContextChanged } from './authorization.events';
 import { AuthUserService } from './auth-user.service';
 import { MembershipService } from './membership.service';
+import { SignupPolicyService } from './signup-policy.service';
 import type { AuthUser } from '../domain/auth-user';
 import { permissionsForTenantRole } from '../domain/permission';
 import type { TenantInvitation } from '../domain/tenant-invitation';
@@ -90,6 +91,7 @@ export class InvitationService {
     private readonly audit: AccountAuditRecorder,
     @Inject(IAuthSessionRepository)
     private readonly sessions: IAuthSessionRepository,
+    private readonly signupPolicy: SignupPolicyService,
   ) {}
 
   async invite(
@@ -98,6 +100,7 @@ export class InvitationService {
     input: InviteInput,
   ): Promise<InvitationSummary> {
     const email = input.email.trim().toLowerCase();
+    await this.signupPolicy.assertMayInvite(invitedByUserId, email);
 
     const existingUser = await this.authUsers.findByEmail(email);
     if (existingUser) {

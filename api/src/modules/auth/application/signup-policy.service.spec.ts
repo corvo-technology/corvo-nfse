@@ -3,13 +3,21 @@ import {
   parseSignupAllowlist,
 } from './signup-policy.service';
 
-function build(env: Record<string, string | undefined>, invited = false) {
+function build(
+  env: Record<string, string | undefined>,
+  invited = false,
+  users: { byEmail?: object | null; byId?: object | null } = {},
+) {
   const invitations = {
     hasOpenInvitationForEmail: jest.fn().mockResolvedValue(invited),
   };
   const service = new SignupPolicyService(
     { get: (key: string) => env[key] } as never,
     invitations as never,
+    {
+      findByEmail: jest.fn().mockResolvedValue(users.byEmail ?? null),
+      findById: jest.fn().mockResolvedValue(users.byId ?? null),
+    } as never,
   );
   return { service, invitations };
 }
@@ -52,6 +60,7 @@ describe('SignupPolicyService', () => {
     expect(invited.invitations.hasOpenInvitationForEmail).toHaveBeenCalledWith(
       'maria@x.com',
       expect.any(Date),
+      [],
     );
     const stranger = build({ AUTH_SIGNUP_MODE: 'closed' }, false);
     await expect(
@@ -103,5 +112,92 @@ describe('SignupPolicyService', () => {
       '@y.com',
     ]);
     expect(parseSignupAllowlist(undefined)).toEqual([]);
+  });
+
+  it('only counts invitations sent by a platform admin', async () => {
+    const { service, invitations } = build(
+      { AUTH_SIGNUP_MODE: 'closed', PLATFORM_ADMIN_EMAILS: 'Boss@x.com' },
+      true,
+    );
+    await service.assertMayRegister('maria@x.com');
+    expect(invitations.hasOpenInvitationForEmail).toHaveBeenCalledWith(
+      'maria@x.com',
+      expect.any(Date),
+      ['boss@x.com'],
+    );
+  });
+
+  it('refuses when no platform admin invited (invitation from another workspace)', async () => {
+    const { service } = build(
+      { AUTH_SIGNUP_MODE: 'closed', PLATFORM_ADMIN_EMAILS: 'boss@x.com' },
+      false,
+    );
+    await expect(
+      service.assertMayRegister('maria@x.com'),
+    ).rejects.toMatchObject(refused);
+  });
+
+  describe('assertMayInvite', () => {
+    const boss = {
+      id: 'boss',
+      email: 'Boss@x.com',
+      emailVerifiedAt: new Date(),
+    };
+    const member = { id: 'm', email: 'm@x.com', emailVerifiedAt: new Date() };
+    const env = {
+      AUTH_SIGNUP_MODE: 'closed',
+      PLATFORM_ADMIN_EMAILS: 'boss@x.com',
+    };
+
+    it('cloud (open) lets anyone invite', async () => {
+      const { service } = build({ DEPLOYMENT_MODE: 'cloud' });
+      await expect(
+        service.assertMayInvite('m', 'new@x.com'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('closed: a regular admin cannot invite someone without an account', async () => {
+      const { service } = build(env, false, { byId: member });
+      await expect(
+        service.assertMayInvite('m', 'new@x.com'),
+      ).rejects.toMatchObject(refused);
+    });
+
+    it('closed: a regular admin can still add someone who already has an account', async () => {
+      const { service } = build(env, false, {
+        byId: member,
+        byEmail: { id: 'x' },
+      });
+      await expect(
+        service.assertMayInvite('m', 'old@x.com'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('closed: a platform admin can invite a new e-mail', async () => {
+      const { service } = build(env, false, { byId: boss });
+      await expect(
+        service.assertMayInvite('boss', 'new@x.com'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('closed: a platform admin e-mail that is not verified does not count', async () => {
+      const { service } = build(env, false, {
+        byId: { ...boss, emailVerifiedAt: null },
+      });
+      await expect(
+        service.assertMayInvite('boss', 'new@x.com'),
+      ).rejects.toMatchObject(refused);
+    });
+
+    it('allowlist: an allowlisted e-mail can be invited by anyone', async () => {
+      const { service } = build(
+        { AUTH_SIGNUP_MODE: 'allowlist', AUTH_SIGNUP_ALLOWLIST: '@x.com' },
+        false,
+        { byId: member },
+      );
+      await expect(
+        service.assertMayInvite('m', 'new@x.com'),
+      ).resolves.toBeUndefined();
+    });
   });
 });
