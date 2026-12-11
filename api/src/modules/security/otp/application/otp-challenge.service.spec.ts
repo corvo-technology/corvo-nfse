@@ -32,6 +32,8 @@ describe('OtpChallengeService', () => {
         ttlSeconds: 300,
         proofTtlSeconds: 300,
         maxAttempts: 5,
+        maxFailuresPerTarget: 10,
+        failureWindowSeconds: 3600,
         resendCooldownSeconds: 60,
         issueWindowSeconds: 900,
         maxIssuesPerChannelWindow: 3,
@@ -143,5 +145,60 @@ describe('OtpChallengeService', () => {
       challenge.challengeId,
       challenge.scopeHash,
     );
+  });
+
+  it('passes the per-address failure budget to the store', async () => {
+    await service.issue(scope);
+    const challenge = store.issueAtomically.mock.calls[0][0].challenge;
+    expect(store.issueAtomically).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetHash: challenge.targetHash,
+        failureLimit: 10,
+      }),
+    );
+    store.get.mockResolvedValue(challenge);
+    store.atomicVerifyAndConsume.mockResolvedValue({
+      status: 'invalid',
+      attempts: 1,
+    });
+    await service.verify({
+      ...scope,
+      challengeId: challenge.challengeId,
+      code: '000000',
+    });
+    expect(store.atomicVerifyAndConsume).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetHash: challenge.targetHash,
+        failureLimit: 10,
+        failureWindowSeconds: 3600,
+      }),
+    );
+  });
+
+  it('refuses new codes with the generic rate-limit error while the address is locked', async () => {
+    store.issueAtomically.mockResolvedValueOnce({
+      status: 'locked',
+      retryAfterSeconds: 3600,
+    });
+    await expect(service.issue(scope)).rejects.toBeInstanceOf(
+      OtpIssueRateLimitError,
+    );
+  });
+
+  it('rejects verification of a locked address like any invalid code', async () => {
+    await service.issue(scope);
+    const challenge = store.issueAtomically.mock.calls[0][0].challenge;
+    store.get.mockResolvedValue(challenge);
+    store.atomicVerifyAndConsume.mockResolvedValue({
+      status: 'locked',
+      attempts: 0,
+    });
+    await expect(
+      service.verify({
+        ...scope,
+        challengeId: challenge.challengeId,
+        code: '123456',
+      }),
+    ).resolves.toEqual({ valid: false, attempts: 0, maxAttempts: 5 });
   });
 });

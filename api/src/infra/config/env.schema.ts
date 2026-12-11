@@ -601,6 +601,19 @@ export const envSchema = z
       .max(900)
       .default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    /** Wrong codes allowed per address across all challenges before locking it. */
+    OTP_MAX_FAILURES_PER_TARGET: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(10),
+    /** How long the failure count (and the lockout) lasts, in seconds. */
+    OTP_FAILURE_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(3_600),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce
       .number()
       .int()

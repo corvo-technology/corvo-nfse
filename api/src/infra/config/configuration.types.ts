@@ -219,6 +219,8 @@ export type OtpConfig = {
   ttlSeconds: number;
   proofTtlSeconds: number;
   maxAttempts: number;
+  maxFailuresPerTarget: number;
+  failureWindowSeconds: number;
   resendCooldownSeconds: number;
   issueWindowSeconds: number;
   maxIssuesPerChannelWindow: number;
