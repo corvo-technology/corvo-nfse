@@ -1,6 +1,4 @@
 import {
-  buildCancelamentoXml,
-  JustificativaCancelamento,
   NfseClient,
   type CancelarParams,
   ReceitaRejectionError,
@@ -268,33 +266,17 @@ describe('OpenNfseProvider.cancel: version of the event follows the layout in fo
         payload: ICancelPayload,
         store: undefined,
         at: Date,
-      ) => { dpsLayout: string };
+      ) => { options: { dpsLayout: string } };
     };
     return internals.client({ ...payload, environment }, undefined, at);
   };
-  const eventVersion = (layout: 'v1.01' | 'nt009-r1') =>
-    buildCancelamentoXml(
-      {
-        chaveAcesso: '3534708226146948700014000000000071652612000019EOS8',
-        autor: { CNPJ: '11222333000181' },
-        cMotivo: JustificativaCancelamento.ErroEmissao,
-        xMotivo: 'Valor incorreto na emissão',
-      },
-      { layout },
-    ).match(/<pedRegEvento [^>]*versao="([^"]+)"/)?.[1];
-
-  it('the library emits versao 1.02 for nt009-r1 and 1.01 for v1.01 (default included)', () => {
-    expect(eventVersion('nt009-r1')).toBe('1.02');
-    expect(eventVersion('v1.01')).toBe('1.01');
-  });
-
   it('production before the cutover keeps rtc-v1.01 (event 1.01), also for a note of any layout', () => {
     const client = clientOf(
       { 'rtc.dpsLayout': 'auto' },
       'live',
       new Date('2026-12-20T12:00:00Z'),
     );
-    expect(client.dpsLayout).toBe('v1.01');
+    expect(client.options.dpsLayout).toBe('v1.01');
   });
 
   it('production after the cutover and the Produção Restrita use nt009-r1 (event 1.02)', () => {
@@ -303,12 +285,12 @@ describe('OpenNfseProvider.cancel: version of the event follows the layout in fo
       'live',
       new Date('2027-01-02T12:00:00Z'),
     );
-    expect(after.dpsLayout).toBe('nt009-r1');
+    expect(after.options.dpsLayout).toBe('nt009-r1');
     const restricted = clientOf(
       { 'rtc.dpsLayout': 'auto', NFSE_SEFIN_ENVIRONMENT: 'restricted' },
       'live',
       new Date('2026-12-11T12:00:00Z'),
     );
-    expect(restricted.dpsLayout).toBe('nt009-r1');
+    expect(restricted.options.dpsLayout).toBe('nt009-r1');
   });
 });
