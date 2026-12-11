@@ -2219,6 +2219,110 @@ describe('OpenAPI contract against the real API (e2e)', () => {
     });
   });
 
+  describe('office mode (settings, office certificates and the company batch)', () => {
+    const officePfx = (serial: string) => {
+      process.env.NFSE_MASTER_KEY ??= randomBytes(32).toString('base64');
+      const keys = forge.pki.rsa.generateKeyPair(2048);
+      const cert = forge.pki.createCertificate();
+      cert.publicKey = keys.publicKey;
+      cert.serialNumber = serial;
+      cert.validity.notBefore = new Date(Date.now() - 60_000);
+      cert.validity.notAfter = new Date(Date.now() + 86_400_000);
+      cert.setSubject([
+        { name: 'commonName', value: 'ESCRITORIO EXEMPLO:11444777000161' },
+      ]);
+      // A CA issues it, as in real life: the issuer never carries the holder's tax id.
+      cert.setIssuer([{ name: 'commonName', value: 'AC Exemplo' }]);
+      cert.sign(keys.privateKey, forge.md.sha256.create());
+      return Buffer.from(
+        forge.asn1
+          .toDer(
+            forge.pkcs12.toPkcs12Asn1(keys.privateKey, [cert], 'senha-teste', {
+              algorithm: '3des',
+            }),
+          )
+          .getBytes(),
+        'binary',
+      );
+    };
+
+    it('turns the mode on, uploads, batches, replaces and removes office certificates', async () => {
+      await call('GET /settings', { status: 200 });
+      // The release switch is on for this suite, but the workspace is still in mode 1.
+      const refused = await call('POST /certificates', {
+        attach: { field: 'file', content: officePfx('10'), name: 'a.p12' },
+        fields: { password: 'senha-teste' },
+        status: 422,
+      });
+      expect(JSON.stringify(refused.body)).toContain('PROXY_MODE_DISABLED');
+
+      await call('PATCH /settings', {
+        body: { proxyMode: true },
+        status: 200,
+      });
+      const first = await call('POST /certificates', {
+        attach: { field: 'file', content: officePfx('11'), name: 'a.p12' },
+        fields: { password: 'senha-teste' },
+        status: 201,
+      });
+      const certificateId = first.body.data.id as string;
+      // Never the holder's tax id or subject.
+      expect(JSON.stringify(first.body)).not.toContain('11444777000161');
+      await call('GET /certificates', { status: 200 });
+
+      const batch = await call('POST /companies/batch', {
+        body: {
+          items: [
+            { cnpj: '11444777000161', aliquota: '6.00' },
+            { cnpj: '123' },
+          ],
+          certificateId,
+        },
+        status: 200,
+      });
+      expect(
+        batch.body.data.results.map((r: { status: string }) => r.status),
+      ).toEqual(['created', 'error']);
+      const batchCompany = batch.body.data.results[0].companyId as string;
+      await call('GET /companies', {
+        status: 200,
+        query: { proxyStatus: 'unknown' },
+      });
+      await call('GET /companies/{companyId}/certificates', {
+        path: `/companies/${batchCompany}/certificates`,
+        status: 200,
+      });
+
+      const replaced = await call('POST /certificates/{id}/replace', {
+        path: `/certificates/${certificateId}/replace`,
+        attach: { field: 'file', content: officePfx('12'), name: 'b.p12' },
+        fields: { password: 'senha-teste' },
+        status: 200,
+      });
+      expect(replaced.body.data.movedCompanies).toBe(1);
+      const newId = replaced.body.data.id as string;
+
+      // Still in use: refused. Detached: removed.
+      await call('DELETE /certificates/{id}', {
+        path: `/certificates/${newId}`,
+        status: 409,
+      });
+      await call('PATCH /companies/{id}', {
+        path: `/companies/${batchCompany}`,
+        body: { certificateId: null },
+        status: 200,
+      });
+      await call('DELETE /certificates/{id}', {
+        path: `/certificates/${newId}`,
+        status: 204,
+      });
+      await call('PATCH /settings', {
+        body: { proxyMode: false },
+        status: 200,
+      });
+    });
+  });
+
   it('covers every operation, except the ones that need an outside service or a payment event', () => {
     // These need a live Woovi/AbacatePay event, a delivery to a real URL or an outbound e-mail.
     // Their controllers return plain objects (wrapped in { data } by the interceptor) and are

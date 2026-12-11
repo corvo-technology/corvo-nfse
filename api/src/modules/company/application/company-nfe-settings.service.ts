@@ -31,6 +31,7 @@ import {
   normalizeStateRegistration,
   validateStateRegistration,
 } from '../domain/state-registration';
+import { normalizeCnpj } from '@/shared/fiscal/cnpj';
 import { CompanyService } from './company.service';
 
 export interface NfeSettingsView {
@@ -341,7 +342,7 @@ export class CompanyNfeSettingsService {
     ie: string | null,
   ): Promise<RegistrationAssessment> {
     const uf = company.addressState?.trim().toUpperCase();
-    const cnpj = company.taxId.replace(/\D/g, '');
+    const cnpj = normalizeCnpj(company.taxId);
     if (!uf || !(uf in IE_LENGTH_BY_UF))
       return assessRegistration(ie, { kind: 'unavailable' });
     try {

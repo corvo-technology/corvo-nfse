@@ -7,7 +7,7 @@ import { Check, Copy, CreditCard, QrCode } from "lucide-react";
 import { ApiError, billing as billingApi, companies as companiesApi, type CheckoutPlan, type PaymentMethod, type PurchaseResult } from "@/lib/api";
 import { AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, type BillingCycle } from "@/lib/plans-catalog";
 import { formatBRL } from "@/components/pricing/plan-picker";
-import { maskPhone, maskTaxId } from "@/lib/masks";
+import { cleanTaxId, maskPhone, maskTaxId } from "@/lib/masks";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -145,13 +145,13 @@ function buildPayer(p: Record<"name" | "taxID" | "email" | "phone", string>) {
   const phone = only(p.phone);
   return {
     name: p.name.trim(),
-    taxID: only(p.taxID),
+    taxID: cleanTaxId(p.taxID),
     email: p.email.trim(),
     phone: phone.startsWith("55") && phone.length >= 12 ? phone : `55${phone}`,
   };
 }
 
-function Field({ label, value, onChange, className, inputMode, autoComplete, type = "text", placeholder, maxLength }: { label: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; className?: string; inputMode?: "numeric" | "tel" | "email"; autoComplete?: string; type?: "text" | "email" | "tel"; placeholder?: string; maxLength?: number }) {
+function Field({ label, value, onChange, className, inputMode, autoComplete, type = "text", placeholder, maxLength }: { label: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; className?: string; inputMode?: "numeric" | "tel" | "email" | "text"; autoComplete?: string; type?: "text" | "email" | "tel"; placeholder?: string; maxLength?: number }) {
   return (
     <label className={cn("text-[12.5px] text-text-2", className)}>{label}
       <input type={type} value={value} onChange={onChange} inputMode={inputMode} autoComplete={autoComplete} placeholder={placeholder} maxLength={maxLength} spellCheck={false} className="mt-1 block w-full rounded-[8px] border border-white/15 bg-transparent px-3 py-2.5 text-[14px] text-text tabular-nums placeholder:text-text-4 focus:border-accent focus:outline-none" />
@@ -214,12 +214,13 @@ function CheckoutDialogInner({
   const needsPayer = method === "pix" && target.kind === "plan" && target.cycle === "monthly";
   const needsBuyer = method === "pix" && target.kind === "avulso";
   const digits = (value: string) => value.replace(/\D/g, "");
-  const buyerOk = payer.name.trim().length > 1 && (digits(payer.taxID).length === 11 || digits(payer.taxID).length === 14);
+  const taxIdLength = cleanTaxId(payer.taxID).length;
+  const buyerOk = payer.name.trim().length > 1 && (taxIdLength === 11 || taxIdLength === 14);
   const payerOk =
     (!needsBuyer || buyerOk) &&
     (!needsPayer ||
       (payer.name.trim().length > 1 &&
-        digits(payer.taxID).length >= 11 &&
+        taxIdLength >= 11 &&
         /.+@.+\..+/.test(payer.email.trim()) &&
         digits(payer.phone).length >= 10));
   const expired = watch === "expired" || (remaining !== null && remaining <= 0);
@@ -235,7 +236,7 @@ function CheckoutDialogInner({
     setBusy(true);
     setError(null);
     try {
-      const base = target.kind === "avulso" ? ({ kind: "avulso", units: target.units, method, customer: needsBuyer ? { name: payer.name.trim(), taxID: digits(payer.taxID) } : undefined } as const)
+      const base = target.kind === "avulso" ? ({ kind: "avulso", units: target.units, method, customer: needsBuyer ? { name: payer.name.trim(), taxID: cleanTaxId(payer.taxID) } : undefined } as const)
         : ({ kind: "plan", planSlug: target.slug, cycle: target.cycle, method, customer: needsPayer ? buildPayer(payer) : undefined } as const);
       const result = await billingApi.purchase(base, key);
       if (result.method === "card") redirect(result.url);
@@ -282,14 +283,14 @@ function CheckoutDialogInner({
             {needsBuyer && (
               <div className="grid grid-cols-6 gap-3">
                 <Field className="col-span-6" label={t("checkout.payerName")} value={payer.name} onChange={setField("name")} autoComplete="name" placeholder="Ana Souza" />
-                <Field className="col-span-6" label={t("checkout.payerTaxId")} value={payer.taxID} onChange={(e) => setPayer((c) => ({ ...c, taxID: maskTaxId(e.target.value) }))} inputMode="numeric" placeholder="000.000.000-00" maxLength={18} />
+                <Field className="col-span-6" label={t("checkout.payerTaxId")} value={payer.taxID} onChange={(e) => setPayer((c) => ({ ...c, taxID: maskTaxId(e.target.value) }))} inputMode="text" placeholder="000.000.000-00" maxLength={18} />
                 <p className="col-span-6 text-[12px] text-text-3">{t("checkout.buyerHint")}</p>
               </div>
             )}
             {needsPayer && (
               <div className="grid grid-cols-6 gap-3">
                 <Field className="col-span-6" label={t("checkout.payerName")} value={payer.name} onChange={setField("name")} autoComplete="name" placeholder="Ana Souza" />
-                <Field className="col-span-6 sm:col-span-3" label={t("checkout.payerTaxId")} value={payer.taxID} onChange={(e) => setPayer((c) => ({ ...c, taxID: maskTaxId(e.target.value) }))} inputMode="numeric" placeholder="000.000.000-00" maxLength={18} />
+                <Field className="col-span-6 sm:col-span-3" label={t("checkout.payerTaxId")} value={payer.taxID} onChange={(e) => setPayer((c) => ({ ...c, taxID: maskTaxId(e.target.value) }))} inputMode="text" placeholder="000.000.000-00" maxLength={18} />
                 <Field className="col-span-6 sm:col-span-3" label={t("checkout.payerPhone")} value={payer.phone} onChange={(e) => setPayer((c) => ({ ...c, phone: maskPhone(e.target.value) }))} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 99999-9999" maxLength={15} />
                 <Field className="col-span-6" label={t("checkout.payerEmail")} value={payer.email} onChange={setField("email")} type="email" inputMode="email" autoComplete="email" placeholder="voce@empresa.com" />
                 <p className="col-span-6 text-[12px] text-text-3">{t("checkout.payerHint")}</p>

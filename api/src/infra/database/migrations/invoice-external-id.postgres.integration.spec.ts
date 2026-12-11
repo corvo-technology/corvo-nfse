@@ -84,7 +84,15 @@ describePostgres('invoice externalId indexes', () => {
   });
 
   it('down then up again: the indexes go and come back', async () => {
-    // Newest first: the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    // Newest first: the customers abroad, the company certificate composite foreign key, the invoice signing trace, the DPS series and proxy status, the certificate tenant scope for the office mode, the tenant proxy mode, the schedule audit actor, the certificate tenant scope, the weekly summary, the MEI limit, the manual review warnings; the indexes come right before them.
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
+    await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();

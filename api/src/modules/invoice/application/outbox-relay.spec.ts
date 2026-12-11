@@ -46,6 +46,8 @@ function setup(claimed: OutboxMessage[], handle: jest.Mock) {
     complete: jest.fn().mockResolvedValue(true),
     release: jest.fn().mockResolvedValue(true),
     markDead: jest.fn().mockResolvedValue(true),
+    reviveStalledInvoices: jest.fn().mockResolvedValue(0),
+    findAbandonedInvoiceIds: jest.fn().mockResolvedValue([]),
   };
   const registry = new OutboxHandlerRegistry();
   registry.register({ type: 'invoice.emit', handle });

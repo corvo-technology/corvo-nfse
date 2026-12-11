@@ -1,22 +1,31 @@
-name: Feature request
-description: An idea to improve Corvo.
+name: Sugestão / Feature request
+description: Uma ideia para melhorar a Corvo. / An idea to improve Corvo.
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: The problem
-      description: What are you trying to do, and what gets in the way today?
+      label: O problema / The problem
+      description: O que você está tentando fazer e o que atrapalha hoje? / What are you trying to do, and what gets in the way today?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: What you would like
-      description: How it could work. Alternatives you considered are welcome.
+      label: O que você gostaria / What you would like
+      description: Como poderia funcionar. Alternativas que você considerou são bem-vindas. / How it could work. Alternatives you considered are welcome.
   - type: dropdown
     id: scope
     attributes:
-      label: Which document is it about?
-      description: NFS-e (services) is the production product. NF-e and NFC-e run in test mode. See docs/fiscal/limitations.md.
-      options: ["NFS-e (services)", "NF-e or NFC-e (goods, retail)", "Not about a document", "Not sure"]
+      label: Sobre qual documento? / Which document is it about?
+      description: A NFS-e (serviços) é o produto em produção; NF-e e NFC-e rodam em modo de teste. Veja docs/fiscal/limitations.md. / NFS-e is the production product; NF-e and NFC-e run in test mode.
+      options:
+        - NFS-e (serviços / services)
+        - NF-e ou NFC-e (mercadorias, varejo / goods, retail)
+        - Não é sobre um documento / Not about a document
+        - Não sei / Not sure
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto / Context
+      description: Opcional. Prints, exemplos ou links que ajudem a entender (sem dados de clientes). / Optional. Screenshots, examples or links that help (no customer data).

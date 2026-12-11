@@ -286,6 +286,11 @@ describePostgres('POST /v1/invoices/calculate with PostgreSQL RLS', () => {
       new CompanyDomainService(),
       profiles,
       new FakeAccountAudit(),
+      {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ proxyMode: false, defaultDpsSeries: null }),
+      } as never,
     );
     intake = new InvoiceIntakeService(companies, new InvoiceDomainService());
     const helper = new TypeOrmRepositoryHelper(runtime, transactions);
@@ -333,6 +338,7 @@ describePostgres('POST /v1/invoices/calculate with PostgreSQL RLS', () => {
               isSimulated: (environment: string) => environment !== 'live',
             } as never,
             new FakeAccountAudit(),
+            {} as never,
           ),
         },
       ],

@@ -255,7 +255,7 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
   const recordPosts = (reply: () => HttpReply) => {
     sefin()
       .intercept({ method: 'POST', path: SEFIN_POST })
-      .reply((options: { body?: string }) => {
+      .reply((options: { body?: unknown }) => {
         posts.push(postedXml(options.body));
         return reply();
       });
@@ -336,7 +336,7 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
   const timeoutOnce = () => {
     sefin()
       .intercept({ method: 'POST', path: SEFIN_POST })
-      .reply((options: { body?: string }) => {
+      .reply((options: { body?: unknown }) => {
         posts.push(postedXml(options.body));
         throw new undiciErrors.HeadersTimeoutError();
       });

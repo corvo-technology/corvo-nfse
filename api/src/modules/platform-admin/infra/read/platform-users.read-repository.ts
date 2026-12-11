@@ -22,9 +22,9 @@ export function escapeLike(term: string): string {
   return term.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-/** Digits only, so a masked CNPJ matches the stored tax id. */
+/** Letters and digits only, so a masked CNPJ (alphanumeric too) matches the stored tax id. */
 export function searchDigits(term: string): string {
-  return term.replace(/\D/g, '');
+  return term.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
 }
 
 export type PlatformUsersListQuery = {
@@ -91,7 +91,7 @@ export class PlatformUsersReadRepository {
           parts.push(
             `EXISTS (SELECT 1 FROM ${this.t('tenant_memberships')} m JOIN ${this.t('nfse_companies')} c ON c.tenant_id = m.tenant_id
                WHERE m.auth_user_id = u.id AND c.deleted_at IS NULL
-                 AND regexp_replace(c.tax_id, '\\D', '', 'g') LIKE ${bind(digits)} || '%')`,
+                 AND upper(regexp_replace(c.tax_id, '[^0-9A-Za-z]', '', 'g')) LIKE ${bind(digits)} || '%')`,
           );
         where.push(`(${parts.join(' OR ')})`);
       }

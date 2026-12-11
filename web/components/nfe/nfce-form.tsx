@@ -191,7 +191,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
                   )}
                 </Field>
                 <Field label={t("cardAuth")} error={err(`payments[${index}].card.cAut`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} maxLength={128} placeholder={t("cardAuthPlaceholder")} value={payment.cardAuth} onChange={(e) => setPayment(index, { cardAuth: e.target.value })} />}</Field>
-                <Field label={t("cardCnpj")} hint={t("cardCnpjHint")} error={err(`payments[${index}].card.cnpj`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} inputMode="numeric" placeholder="00.000.000/0000-00" value={payment.cardCnpj} onChange={(e) => setPayment(index, { cardCnpj: maskTaxId(e.target.value) })} />}</Field>
+                <Field label={t("cardCnpj")} hint={t("cardCnpjHint")} error={err(`payments[${index}].card.cnpj`)} optionalLabel={tf("optional")}>{(c) => <Input {...c} inputMode="text" placeholder="00.000.000/0000-00" value={payment.cardCnpj} onChange={(e) => setPayment(index, { cardCnpj: maskTaxId(e.target.value) })} />}</Field>
               </div>
             )}
           </div>

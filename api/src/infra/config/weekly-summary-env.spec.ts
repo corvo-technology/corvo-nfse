@@ -10,7 +10,7 @@ const base = Object.fromEntries(
     ),
   ).map(([key, value]) => [
     key,
-    /<.*>/.test(value)
+    /<.*>/.test(value ?? '')
       ? key.endsWith('ENDPOINT')
         ? 'https://s3.example.com'
         : 'x'.repeat(40)

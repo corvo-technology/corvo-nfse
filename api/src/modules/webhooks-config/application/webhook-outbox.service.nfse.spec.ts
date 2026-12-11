@@ -88,7 +88,7 @@ describe('WebhookOutboxService - NFS-e Events', () => {
           work('tenant-1'),
       } as never,
       repo as never,
-      adapter,
+      adapter as never,
       secrets,
       { publishBestEffort: jest.fn() } as never,
     );

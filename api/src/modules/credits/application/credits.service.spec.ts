@@ -1,3 +1,4 @@
+import { ICreditTransactionRepository } from '../domain/credit-transaction.repository';
 import { CreditsService } from './credits.service';
 
 describe('CreditsService', () => {
@@ -9,10 +10,20 @@ describe('CreditsService', () => {
     delete: jest.fn().mockResolvedValue(undefined),
   });
 
-  const buildTxRepo = (calculateBalanceReturn = 150) => ({
+  const buildTxRepo = (
+    calculateBalanceReturn = 150,
+  ): jest.Mocked<ICreditTransactionRepository> => ({
+    listPage: jest.fn(),
     save: jest.fn().mockResolvedValue(undefined),
     calculateBalance: jest.fn().mockResolvedValue(calculateBalanceReturn),
+    calculateAvulsoBalance: jest.fn(),
+    findPurchaseByPaymentRef: jest.fn(),
+    sumAdjustmentsOf: jest.fn(),
     findByTenantId: jest.fn(),
+    findByReservedInvoiceId: jest.fn(),
+    findByReservedDocument: jest.fn(),
+    confirm: jest.fn(),
+    cancelReservation: jest.fn(),
   });
 
   it('reads balance from the ledger and caches it on first read', async () => {
@@ -170,7 +181,7 @@ describe('CreditsService', () => {
       return {
         txRepo,
         cache,
-        service: new CreditsService(cache as never, txRepo as never),
+        service: new CreditsService(cache as never, txRepo),
       };
     };
     const full = {

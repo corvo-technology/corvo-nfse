@@ -125,6 +125,8 @@ export interface IInvoiceRepository {
   ): Promise<void>;
   /** Persists only the DPS identity; never overwrites status or other fields. */
   saveDpsInfo(invoice: Invoice): Promise<void>;
+  /** Persists only the ids of the certificates that signed the invoice and its cancellation. */
+  saveSigningTrace(invoice: Invoice): Promise<void>;
   /**
    * First-write-wins: records the intent only on a `processing` invoice that has
    * none yet. Returns true when this call actually wrote it.

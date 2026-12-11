@@ -1,5 +1,9 @@
 import 'reflect-metadata';
 import {
+  ProxyModeDisabledError,
+  ProxyModeUnavailableError,
+} from '@/modules/certificate/domain/proxy-errors';
+import {
   CertificateExpiredError,
   CertificateInvalidError,
   CertificateTaxIdMismatchError,
@@ -15,6 +19,7 @@ const FILE = Buffer.from('pfx-bytes-marker');
 const FILE_B64 = FILE.toString('base64');
 const ctx = {
   tenantId: 'tenant-1',
+  activeTenantId: 'tenant-1',
   executionEnvironment: 'live',
 } as never;
 
@@ -31,6 +36,12 @@ function setup() {
       status: 'active',
     }),
     listByCompany: jest.fn().mockResolvedValue([]),
+    uploadProxy: jest.fn().mockResolvedValue({
+      id: 'cert-proxy',
+      holderName: 'Joao Silva',
+      holderKind: 'cpf',
+      validUntil: new Date('2027-05-10T12:00:00.000Z'),
+    }),
   };
   const handler = createCertificateUploadHandler(companies, certificates);
   const call = (args: Record<string, unknown> = {}) =>
@@ -166,5 +177,91 @@ describe('certificate_upload', () => {
     expect(error.message).toContain('password');
     expect(error.message).not.toContain('123456');
     expect(certificates.upload).not.toHaveBeenCalled();
+  });
+
+  describe('without tax_id (office procurator certificate)', () => {
+    const CPF = '12345678909';
+
+    it('uploads a workspace certificate and answers with the holder name only', async () => {
+      const { certificates, companies, call } = setup();
+      const result = await call({ tax_id: undefined });
+      expect(certificates.uploadProxy).toHaveBeenCalledWith(
+        'tenant-1',
+        'live',
+        FILE,
+        PASSWORD,
+      );
+      expect(companies.findByTaxId).not.toHaveBeenCalled();
+      expect(certificates.upload).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        scope: 'workspace',
+        certificate_id: 'cert-proxy',
+        holder_name: 'Joao Silva',
+        valid_until: '2027-05-10T12:00:00.000Z',
+      });
+      const json = JSON.stringify(result);
+      expect(json).not.toContain(PASSWORD);
+      expect(json).not.toContain(CPF);
+      expect(json).not.toContain('subject');
+    });
+
+    it('hides a tax id inside the holder name', async () => {
+      const { certificates, call } = setup();
+      certificates.uploadProxy.mockResolvedValue({
+        id: 'cert-proxy',
+        holderName: `JOAO ${CPF}`,
+        validUntil: new Date('2027-05-10T12:00:00.000Z'),
+      });
+      expect(JSON.stringify(await call({ tax_id: undefined }))).not.toContain(
+        CPF,
+      );
+    });
+
+    it('with the office mode off explains it and offers workspace_settings_update', async () => {
+      const { certificates, call } = setup();
+      certificates.uploadProxy.mockRejectedValue(new ProxyModeDisabledError());
+      await expect(call({ tax_id: undefined })).rejects.toThrow(
+        /PROXY_MODE_DISABLED.*workspace_settings_update/,
+      );
+      // The company's own certificate comes first: that is what most callers meant.
+      await expect(call({ tax_id: undefined })).rejects.toThrow(
+        /PROXY_MODE_DISABLED: Para o certificado da própria empresa, envie tax_id.*modo escritório/,
+      );
+    });
+
+    it('says the success is the workspace certificate, not a company one', async () => {
+      const { call } = setup();
+      const result = await call({ tax_id: undefined });
+      expect(result.message).toMatch(
+        /certificado de procurador do workspace \(não é de nenhuma empresa/i,
+      );
+    });
+
+    it('with the operator switch off explains PROXY_MODE_UNAVAILABLE', async () => {
+      const { certificates, call } = setup();
+      certificates.uploadProxy.mockRejectedValue(
+        new ProxyModeUnavailableError(),
+      );
+      await expect(call({ tax_id: undefined })).rejects.toThrow(
+        /PROXY_MODE_UNAVAILABLE/,
+      );
+    });
+
+    it('keeps the safe messages of a bad file and never echoes the password', async () => {
+      const { certificates, call } = setup();
+      certificates.uploadProxy.mockRejectedValue(
+        new CertificateInvalidError(`bad mac for ${PASSWORD}`),
+      );
+      await expect(call({ tax_id: undefined })).rejects.toThrow(
+        'Senha errada ou arquivo inválido.',
+      );
+    });
+
+    it('still requires the file and the password', async () => {
+      const { call } = setup();
+      await expect(
+        call({ tax_id: undefined, password: undefined }),
+      ).rejects.toThrow(/password/);
+    });
   });
 });

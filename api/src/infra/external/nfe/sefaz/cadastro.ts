@@ -199,7 +199,8 @@ export async function lookupCadastro(
   log: (entry: CadastroLogEntry) => void = stdoutLog,
 ): Promise<CadastroAnswer> {
   const endpoint = cadastroEndpointFor(uf);
-  if (!endpoint || !/^\d{14}$/.test(cnpj)) return { kind: 'unavailable' };
+  if (!endpoint || !/^[0-9A-Z]{12}\d{2}$/.test(cnpj))
+    return { kind: 'unavailable' };
   const result = await soap.call({
     endpoint: { ...endpoint, version: '4.00' },
     bodyXml: consCadXml(uf, cnpj),

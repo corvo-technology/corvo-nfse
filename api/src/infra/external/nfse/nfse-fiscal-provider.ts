@@ -1,4 +1,5 @@
 import type { DPS } from 'open-nfse';
+import type { SefinRefusalFacts } from './sefin-refusal';
 
 export interface FiscalIssueResult {
   success: boolean;
@@ -9,6 +10,8 @@ export interface FiscalIssueResult {
   errorCode?: string;
   errorMessage?: string;
   requiresReconciliation: boolean;
+  /** Set on a definitive rejection: what the Sefin said, to tell a missing procuração from other refusals. */
+  refusal?: SefinRefusalFacts;
 }
 
 export interface FiscalQueryResult {
@@ -29,6 +32,12 @@ export interface IIssuePayload {
   pfxBuffer: Buffer;
   p12Password: string;
   environment: 'test' | 'live';
+  /** The certificate this payload is signed with; the provider ignores it. */
+  signedWith?: {
+    certificateId: string;
+    source: 'own' | 'proxy';
+    holderName: string;
+  };
   // Build IIssueParams from invoice/company here
   emitente: {
     cnpj: string;
@@ -61,14 +70,20 @@ export interface ICancelPayload {
   environment: 'test' | 'live';
   pfxBuffer: Buffer;
   p12Password: string;
-  emitenteCnpj: string;
+  /** Who signs the cancellation event as its author. */
+  eventAuthor: { cnpj: string } | { cpf: string };
   reason: FiscalCancellationReason;
   description: string;
 }
 
 export type FiscalCancelResult =
   | { status: 'cancelled' }
-  | { status: 'rejected'; errorCode: string; errorMessage: string }
+  | {
+      status: 'rejected';
+      errorCode: string;
+      errorMessage: string;
+      refusal?: SefinRefusalFacts;
+    }
   | { status: 'pending'; errorMessage: string };
 
 export interface FiscalProvider {

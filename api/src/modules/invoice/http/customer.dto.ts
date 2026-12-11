@@ -136,9 +136,42 @@ export class UpdateCustomerDto {
   stateRegistration?: string | null;
 }
 
+export class CustomerForeignDto {
+  @ApiPropertyOptional({ description: 'Tax id in the customer country (NIF).' })
+  taxId?: string;
+  @ApiPropertyOptional({ enum: ['exempt', 'not_required'] })
+  noTaxIdReason?: 'exempt' | 'not_required';
+  @ApiProperty({ example: 'US', description: 'ISO 3166-1 alpha-2.' })
+  country!: string;
+  @ApiProperty() postalCode!: string;
+  @ApiProperty() city!: string;
+  @ApiProperty() region!: string;
+  @ApiProperty() street!: string;
+  @ApiProperty() number!: string;
+  @ApiProperty() district!: string;
+  @ApiPropertyOptional() complement?: string;
+}
+
 export class CustomerResponseDto {
-  @ApiProperty({ description: 'CPF or CNPJ, without punctuation.' })
-  taxId!: string;
+  @ApiProperty({
+    description:
+      'Use it in `/customers/{id}` for a customer abroad, which has no CPF/CNPJ.',
+  })
+  id!: string;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'CPF or CNPJ, without punctuation. Null for a customer abroad (see `foreign`).',
+  })
+  taxId!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: CustomerForeignDto,
+    description:
+      'Customer abroad: NIF (or why it has none), country and address abroad.',
+  })
+  foreign?: CustomerForeignDto | null;
   @ApiProperty() name!: string;
   @ApiProperty({ nullable: true, type: String }) email!: string | null;
   @ApiProperty({ nullable: true, type: CustomerAddressDto })
@@ -156,7 +189,9 @@ export function toCustomerResponse(
   customer: SavedCustomer,
 ): CustomerResponseDto {
   return {
+    id: customer.id,
     taxId: customer.taxId,
+    ...(customer.foreign ? { foreign: customer.foreign } : {}),
     name: customer.name,
     email: customer.email,
     address: customer.address,

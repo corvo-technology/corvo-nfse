@@ -118,7 +118,7 @@ export class MeiLimitRepository extends IMeiLimitRepository {
          SELECT c.tenant_id, c.id, c.environment, $4, $5, $6
          FROM ${this.table(CompanyOrmEntity)} c
          WHERE c.id = $2 AND c.tenant_id = $1 AND c.environment = $3
-           AND regexp_replace(c.tax_id, '\\D', '', 'g') = $7
+           AND upper(regexp_replace(c.tax_id, '[^0-9A-Za-z]', '', 'g')) = $7
          ON CONFLICT (company_id, environment, access_key) DO NOTHING`,
         [
           tenantId,

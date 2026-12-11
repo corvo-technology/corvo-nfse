@@ -41,6 +41,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   // read only
   billing_usage: read('Plan usage'),
   cnpj_lookup: read('Look up a CNPJ', true),
+  certificate_list: read('List office certificates'),
   company_fiscal_status: read('Fiscal status of a company'),
   company_get: read('Get a company'),
   company_list: read('List companies'),
@@ -72,6 +73,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
 
   // writes that can be changed back
   company_create: write('Create a company'),
+  company_create_batch: write('Create companies in a batch', { world: true }),
+  workspace_settings_update: write('Update workspace settings', {
+    idempotent: true,
+  }),
   company_update: write('Update a company', { idempotent: true }),
   mei_limit_set_manual_revenue: write('Set revenue billed outside Corvo', {
     idempotent: true,
@@ -94,6 +99,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   accountant_package_send: destructive('Send the month package', {
     world: true,
   }),
+  certificate_replace: destructive('Replace an office certificate'),
   certificate_upload: destructive('Upload a certificate', { idempotent: true }),
   credits_purchase: destructive('Buy credits', { world: true }),
   customer_delete: destructive('Delete a customer', { idempotent: true }),
