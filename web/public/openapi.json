@@ -4221,12 +4221,12 @@
         "operationId": "customers_delete",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation.",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2})$",
               "type": "string"
             }
           }
@@ -4299,12 +4299,12 @@
         "operationId": "customers_get",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation.",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2})$",
               "type": "string"
             }
           }
@@ -4377,12 +4377,12 @@
         "operationId": "customers_update",
         "parameters": [
           {
-            "description": "CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.",
+            "description": "CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation.",
             "in": "path",
             "name": "taxId",
             "required": true,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2})$",
               "type": "string"
             }
           }
@@ -7015,12 +7015,12 @@
             }
           },
           {
-            "description": "Only invoices issued to this customer CPF/CNPJ (digits).",
+            "description": "Only invoices issued to this customer CPF (11 digits) or CNPJ (14 characters; letters allowed in the first 12), without punctuation.",
             "in": "query",
             "name": "customerTaxId",
             "required": false,
             "schema": {
-              "pattern": "^\\d{11}$|^\\d{14}$",
+              "pattern": "^(\\d{11}|[0-9A-Z]{12}\\d{2})$",
               "type": "string"
             }
           },

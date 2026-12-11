@@ -22,6 +22,7 @@ import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/i18n-helpers";
+import { maskCnpj } from "@/lib/masks";
 
 const STATUS_VARIANT: Record<CompanyStatus, BadgeVariant> = {
   ready: "accent",
@@ -30,7 +31,7 @@ const STATUS_VARIANT: Record<CompanyStatus, BadgeVariant> = {
 };
 
 function formatCNPJ(taxId: string): string {
-  return taxId.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  return maskCnpj(taxId);
 }
 
 /** ?new=1 (from the getting-started banner) opens the form once; the param is dropped so refresh/back do not reopen it. */

@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { formatCnpj } from '@/shared/fiscal/cnpj';
 import { plainToInstance } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, validate } from 'class-validator';
 import type { AuthContext } from '@/modules/auth/auth-context';
@@ -55,13 +56,6 @@ export class CertificateToolError extends Error {}
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const DATA_URL_PREFIX = /^data:[^,]*;base64,/i;
-
-function formatCnpj(value: string): string {
-  const digits = value.replace(/\D/g, '');
-  return digits.length === 14
-    ? digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-    : value;
-}
 
 function formatDate(date: Date): string {
   return new Intl.DateTimeFormat('pt-BR', {

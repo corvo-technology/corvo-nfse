@@ -17,6 +17,7 @@ import {
   senderDisplayName,
   toTitleCase,
   welcomeEmail,
+  accountantPackageEmail,
 } from './email-templates';
 
 const nfse = {
@@ -478,5 +479,23 @@ describe('email templates', () => {
       expect(mail.html).not.toContain('Empresa 20,');
       expect(mail.html).toContain('e mais 30 empresa(s).');
     });
+  });
+});
+
+describe('accountantPackageEmail CNPJ', () => {
+  const email = (companyTaxId: string) =>
+    accountantPackageEmail({
+      companyName: 'Acme',
+      companyTaxId,
+      monthLabel: 'novembro de 2026',
+      count: 2,
+      total: 'R$ 10,00',
+      downloadUrl: 'https://api.corvo.tech/d/tok',
+      expiresOn: '18/12/2026',
+    }).html;
+
+  it('formats a numeric and an alphanumeric CNPJ', () => {
+    expect(email('11222333000181')).toContain('11.222.333/0001-81');
+    expect(email('12ABC34501DE35')).toContain('12.ABC.345/01DE-35');
   });
 });

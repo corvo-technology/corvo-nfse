@@ -177,10 +177,10 @@ describe('ListInvoicesQuery customerTaxId', () => {
       (error) => error.property,
     );
 
-  it.each(['52998224725', '11222333000181'])('accepts %s', async (value) => {
+  it.each(['52998224725', '11222333000181', '12ABC34501DE35', '12abc34501de35'])('accepts %s', async (value) => {
     expect(await check(value)).toEqual([]);
   });
-  it.each(['529.982.247-25', '123', "1' OR '1'='1"])(
+  it.each(['529.982.247-25', '123', '12ABC34501DEAB', "1' OR '1'='1"])(
     'rejects %s',
     async (value) => {
       expect(await check(value)).toContain('customerTaxId');

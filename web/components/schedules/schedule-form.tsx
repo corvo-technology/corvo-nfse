@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { schedules as schedulesApi, type CreateScheduleInput, type UpdateScheduleInput } from "@/lib/api";
 import type { InvoiceSchedule, ScheduleFrequency } from "@/lib/types";
 import { apiErrorMessage } from "@/lib/api-errors";
-import { maskTaxId } from "@/lib/masks";
+import { cleanTaxId, maskTaxId } from "@/lib/masks";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -30,7 +30,6 @@ export function tomorrowInSaoPaulo(now: Date = new Date()): string {
   const [y, m, d] = today.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
-const digits = (value: string) => value.replace(/\D/g, "");
 const toNumber = (value: string) => Number(value.trim().replace(",", "."));
 const sub = (body: Body, key: string): Body => (body[key] as Body | undefined) ?? {};
 
@@ -66,7 +65,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
     if (!editing && !companyId) found.company = required;
     if (!firstDate) found.firstDate = required;
     if (!isNfe && !(toNumber(amount) > 0)) found.amount = required;
-    if (!isNfe && (name.trim() || email.trim()) && !digits(taxId)) found.taxId = required;
+    if (!isNfe && (name.trim() || email.trim()) && !cleanTaxId(taxId)) found.taxId = required;
     setErrors(found);
     return Object.keys(found).length === 0;
   };
@@ -74,7 +73,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
   const customerBody = (): Body | undefined => {
     const body: Body = {};
     if (name.trim()) body.name = name.trim();
-    if (digits(taxId)) body.taxId = digits(taxId);
+    if (cleanTaxId(taxId)) body.taxId = cleanTaxId(taxId);
     if (email.trim()) body.email = email.trim();
     return Object.keys(body).length > 0 ? body : undefined;
   };
@@ -204,7 +203,7 @@ export function ScheduleForm({ open, onClose, companies, schedule, onSaved }: Pr
               {(c) => <input {...c} type="text" value={name} onChange={(e) => setName(e.target.value)} />}
             </Field>
             <Field label={t("form.customerTaxId")} error={errors.taxId}>
-              {(c) => <input {...c} type="text" inputMode="numeric" value={taxId} onChange={(e) => setTaxId(maskTaxId(e.target.value))} />}
+              {(c) => <input {...c} type="text" inputMode="text" autoCapitalize="characters" value={taxId} onChange={(e) => setTaxId(maskTaxId(e.target.value))} />}
             </Field>
             <Field label={t("form.customerEmail")}>
               {(c) => <input {...c} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
