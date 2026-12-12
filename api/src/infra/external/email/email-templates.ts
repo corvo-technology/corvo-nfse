@@ -470,6 +470,69 @@ export function creditsAddedEmail(input: {
   ]);
 }
 
+const brl = (cents: number): string =>
+  `R$ ${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+
+const brDate = (date: Date): string =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+
+export const PLAN_PAYMENT_METHOD_LABEL = {
+  pix: 'Pix',
+  'pix-automatico': 'Pix Automático',
+  card: 'Cartão',
+} as const;
+
+/** A paid plan just started (or changed). Says what it includes, what was paid and when it renews. */
+export function planActivatedEmail(input: {
+  planName: string;
+  monthlyAllowance: number;
+  /** Null when the plan has no limit of companies. */
+  maxActiveCompanies: number | null;
+  /** Price of a note beyond the plan, in cents. Zero or null: not shown. */
+  extraNoteCents: number | null;
+  cycle: 'monthly' | 'annual';
+  /** Null when the payment provider did not tell the amount. */
+  amountCents: number | null;
+  renewsAt: Date;
+  method: keyof typeof PLAN_PAYMENT_METHOD_LABEL;
+  billingUrl: string;
+}): RenderedEmail {
+  const rows: Array<[string, string]> = [
+    ['Plano', input.planName],
+    [
+      'Notas por mês',
+      `${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'}`,
+    ],
+    [
+      'Empresas ativas',
+      input.maxActiveCompanies === null
+        ? 'sem limite'
+        : String(input.maxActiveCompanies),
+    ],
+  ];
+  if (input.extraNoteCents)
+    rows.push(['Nota acima do plano', brl(input.extraNoteCents)]);
+  rows.push(['Ciclo', input.cycle === 'annual' ? 'Anual' : 'Mensal']);
+  if (input.amountCents !== null)
+    rows.push(['Valor pago', brl(input.amountCents)]);
+  rows.push(
+    ['Forma de pagamento', PLAN_PAYMENT_METHOD_LABEL[input.method]],
+    ['Próxima renovação', brDate(input.renewsAt)],
+  );
+  return emailLayout(`Seu plano ${input.planName} está ativo`, [
+    paragraph(
+      `O pagamento foi confirmado e o plano ${input.planName} já está ativo na sua conta.`,
+    ),
+    details(rows),
+    button(input.billingUrl, 'Ver meu plano'),
+  ]);
+}
+
 export function invoiceRejectedEmail(input: {
   reason: string;
   invoiceUrl: string;

@@ -6,6 +6,7 @@ import {
   monthlySummaryEmail,
   paymentPendingEmail,
   emailLayout,
+  planActivatedEmail,
   nfceAuthorizedEmail,
   nfeAuthorizedEmail,
   formatFromHeader,
@@ -497,5 +498,49 @@ describe('accountantPackageEmail CNPJ', () => {
   it('formats a numeric and an alphanumeric CNPJ', () => {
     expect(email('11222333000181')).toContain('11.222.333/0001-81');
     expect(email('12ABC34501DE35')).toContain('12.ABC.345/01DE-35');
+  });
+});
+
+describe('planActivatedEmail', () => {
+  const base = {
+    planName: 'Solo',
+    monthlyAllowance: 100,
+    maxActiveCompanies: null,
+    extraNoteCents: 99,
+    cycle: 'monthly' as const,
+    amountCents: 5990,
+    renewsAt: new Date('2026-07-10T15:00:00Z'),
+    method: 'pix-automatico' as const,
+    billingUrl: 'https://corvo.tech/app/billing',
+  };
+
+  it('says the plan, what it includes, what was paid, the payment method and the renewal', () => {
+    const email = planActivatedEmail(base);
+    expect(email.subject).toBe('Seu plano Solo está ativo');
+    expect(email.text).toContain('Plano: Solo');
+    expect(email.text).toContain('Notas por mês: 100 notas');
+    expect(email.text).toContain('Empresas ativas: sem limite');
+    expect(email.text).toContain('Nota acima do plano: R$ 0,99');
+    expect(email.text).toContain('Ciclo: Mensal');
+    expect(email.text).toContain('Valor pago: R$ 59,90');
+    expect(email.text).toContain('Forma de pagamento: Pix Automático');
+    expect(email.text).toContain('Próxima renovação: 10/07/2026');
+    expect(email.html).toContain('href="https://corvo.tech/app/billing"');
+  });
+
+  it('leaves out what it does not know or does not apply', () => {
+    const email = planActivatedEmail({
+      ...base,
+      amountCents: null,
+      extraNoteCents: 0,
+      maxActiveCompanies: 3,
+      cycle: 'annual',
+      method: 'card',
+    });
+    expect(email.text).not.toContain('Valor pago');
+    expect(email.text).not.toContain('Nota acima do plano');
+    expect(email.text).toContain('Empresas ativas: 3');
+    expect(email.text).toContain('Ciclo: Anual');
+    expect(email.text).toContain('Forma de pagamento: Cartão');
   });
 });

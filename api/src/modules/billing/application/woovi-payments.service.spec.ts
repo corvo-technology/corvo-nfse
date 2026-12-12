@@ -62,6 +62,7 @@ function setup() {
       activated.push(patch);
     }),
   };
+  const audit = new FakeAccountAudit();
   const service = new WooviPaymentsService(
     client as never,
     store,
@@ -69,7 +70,7 @@ function setup() {
       credits as never,
       billing as never,
       eventBus as never,
-      new FakeAccountAudit(),
+      audit,
     ),
     new PricingService(),
     billing as never,
@@ -84,6 +85,7 @@ function setup() {
     activated,
     charges,
     eventBus,
+    audit,
   };
 }
 
@@ -399,6 +401,39 @@ describe('WooviPaymentsService.handleEvent', () => {
     await f.service.handleEvent(cycle);
     expect(f.billing.setPlan).toHaveBeenCalledTimes(1);
   });
+  it('audits the payment confirmation and e-mails the plan once for a Pix Automático cycle', async () => {
+    const f = setup();
+    await f.service.startPlan(tenant, 'solo', 'monthly', 'k', payer);
+    const sub = f.store.rows[0];
+    const cycle = {
+      event: 'OPENPIX:CHARGE_COMPLETED',
+      charge: {
+        correlationID: 'cycle-1',
+        value: 5990,
+        subscription: { correlationID: sub.providerRef },
+      },
+      pix: { value: 5990 },
+    };
+    await f.service.handleEvent(cycle);
+    await f.service.handleEvent(cycle);
+    const confirmed = f.audit.events.filter(
+      (e) => e.action === 'billing.payment_confirmed',
+    );
+    expect(confirmed).toHaveLength(1);
+    expect(confirmed[0]).toMatchObject({
+      target: { type: 'payment' },
+      metadata: { provider: 'woovi', method: 'pix', kind: 'plan' },
+    });
+    const notices = f.eventBus.publishBestEffort.mock.calls.filter(
+      ([e]) =>
+        (e as { notice: { kind: string } }).notice.kind === 'plan-activated',
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0][0]).toMatchObject({
+      notice: { method: 'pix-automatico', amountCents: 5990, cycle: 'monthly' },
+    });
+  });
+
   it('ignores a webhook that Woovi itself does not confirm as paid', async () => {
     const f = setup();
     await f.service.startAvulso(tenant, 10, 'k', buyer);
@@ -702,6 +737,9 @@ describe('WooviPaymentsService.reconcilePending', () => {
     );
     expect(f.store.rows[0].status).toBe('authorized');
     expect(f.billing.setPlan).toHaveBeenCalledTimes(1);
+    expect(
+      f.audit.events.filter((e) => e.action === 'billing.payment_confirmed'),
+    ).toHaveLength(1);
     expect(
       f.store.rows.filter(
         (r) => r.status === 'paid' && r.idempotencyKey === null,
