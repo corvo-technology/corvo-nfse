@@ -13,6 +13,21 @@ export interface PlatformOverview {
   revenue: { d7: PlatformRevenue; d30: PlatformRevenue; stripeRecordedSince: string | null };
   adminGrants: { units7d: number; units30d: number };
 }
+export interface PlatformDocCounts { authorized: number; rejected: number }
+/** The month's business numbers. `billing` is null when billing is off (self-hosted). */
+export interface PlatformBusiness {
+  monthStart: string;
+  billing: {
+    activeSubscribers: { total: number; byPlan: { planSlug: string; count: number }[]; byMethod: { card: number; pix: number } };
+    mrrCents: number; newThisMonth: number; canceledThisMonth: number; revenueThisMonthCents: number; abandonedCheckouts: number;
+  } | null;
+  documents: { nfse: PlatformDocCounts; nfe: PlatformDocCounts; nfce: PlatformDocCounts };
+}
+export interface PlatformHealthFinding {
+  id: string; code: string; targetKey: string; count: number; ids: string[];
+  extra: Record<string, number | string>; firstSeenAt: string; lastSeenAt: string; resolvedAt: string | null;
+}
+export interface PlatformHealth { monitorEnabled: boolean; open: PlatformHealthFinding[]; resolvedLast24h: PlatformHealthFinding[] }
 export interface PlatformUserRow {
   id: string; email: string; name: string;
   /** Workspace the row's plan and balance come from; null when the user has none. */
@@ -52,6 +67,8 @@ export interface CreditGrantBody { amount: number; reason: string; notifyUser: b
 
 export const platformAdmin = {
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
+  business: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBusiness>>("/platform/overview/business", { signal })),
+  health: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformHealth>>("/platform/health", { signal })),
   users: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),
   user: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<PlatformUserDetail>>(`/platform/users/${idPath(id)}`, { signal })),

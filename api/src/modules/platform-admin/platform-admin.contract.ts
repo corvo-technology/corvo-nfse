@@ -19,6 +19,44 @@ export type PlatformOverview = {
   adminGrants: { units7d: number; units30d: number };
 };
 
+export type DocCounts = { authorized: number; rejected: number };
+
+/** Business numbers of the current month (America/Sao_Paulo). `billing` is null when billing is off. */
+export type PlatformBusiness = {
+  monthStart: string;
+  billing: {
+    activeSubscribers: {
+      total: number;
+      byPlan: { planSlug: string; count: number }[];
+      byMethod: { card: number; pix: number };
+    };
+    mrrCents: number;
+    newThisMonth: number;
+    canceledThisMonth: number;
+    revenueThisMonthCents: number;
+    abandonedCheckouts: number;
+  } | null;
+  documents: { nfse: DocCounts; nfe: DocCounts; nfce: DocCounts };
+};
+
+export type PlatformHealthFinding = {
+  id: string;
+  code: string;
+  targetKey: string;
+  count: number;
+  ids: string[];
+  extra: Record<string, number | string>;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt: string | null;
+};
+
+export type PlatformHealth = {
+  monitorEnabled: boolean;
+  open: PlatformHealthFinding[];
+  resolvedLast24h: PlatformHealthFinding[];
+};
+
 export type PlatformUserRow = {
   id: string;
   email: string;
