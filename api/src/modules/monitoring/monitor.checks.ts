@@ -1,0 +1,209 @@
+import { PAYMENT_GRACE_MS } from '@/modules/billing/domain/billing-policy';
+import {
+  MAX_IDS,
+  type MonitorCheck,
+  type MonitorConfig,
+  type MonitorTarget,
+} from './monitor.types';
+
+type Stamp = Date | string;
+interface Row {
+  key: string;
+  ids: string[] | null;
+  count: number | string;
+  since: Stamp;
+  total?: number | string;
+}
+
+/** Customer-facing e-mails never carry the sample ids beyond this, so a flood stays readable. */
+const SLICE = `[1:${MAX_IDS}]`;
+const CHECKOUT_WINDOW_HOURS = 2;
+const LOOKBACK_DAYS = 7;
+const REJECTION_WINDOW_HOURS = 1;
+
+function toTarget(row: Row): MonitorTarget {
+  return {
+    key: row.key,
+    ids: row.ids ?? [],
+    count: Number(row.count),
+    since: new Date(row.since),
+  };
+}
+
+/**
+ * The nine checks. Each one is a read-only query over all tenants (the caller opens the platform
+ * read session) that answers "which targets have this problem right now". `t` qualifies a table
+ * with the schema. Only live data counts: test notes and test connections are never reported.
+ */
+export function buildChecks(
+  cfg: MonitorConfig,
+  t: (table: string) => string,
+): MonitorCheck[] {
+  return [
+    {
+      code: 'pix_pago_nao_liberado',
+      needsBilling: true,
+      needsPix: true,
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(created_at) AS since
+           FROM ${t('payment_intents')}
+           WHERE provider = 'woovi' AND status = 'pending'
+             AND created_at < $1::timestamptz - make_interval(mins => $2)
+             AND created_at >= $1::timestamptz - make_interval(days => $3)
+           GROUP BY tenant_id`,
+          [now, cfg.pixPendingMinutes, LOOKBACK_DAYS],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'checkout_com_erro',
+      needsBilling: true,
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(created_at) AS since
+           FROM ${t('checkout_failures')}
+           WHERE created_at >= $1::timestamptz - make_interval(hours => $2)
+           GROUP BY tenant_id`,
+          [now, CHECKOUT_WINDOW_HOURS],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'assinatura_inconsistente',
+      needsBilling: true,
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY paid_until))${SLICE} AS ids,
+                  count(*)::int AS count, min(paid_until) AS since
+           FROM ${t('tenant_billing')}
+           WHERE stripe_status = 'active' AND paid_until IS NOT NULL
+             AND paid_until < $1::timestamptz - make_interval(secs => $2)
+           GROUP BY tenant_id`,
+          [now, PAYMENT_GRACE_MS / 1000],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'webhook_entrada_falhando',
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT provider AS key, (array_agg(id::text ORDER BY received_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(received_at) AS since
+           FROM ${t('webhook_events')}
+           WHERE status IN ('failed', 'manual_review')
+             AND received_at >= $1::timestamptz - make_interval(days => $2)
+           GROUP BY provider`,
+          [now, LOOKBACK_DAYS],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'integracao_precisa_atencao',
+      async run(q, now) {
+        // Registration pings and test connections are not sales: they are never reported.
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(created_at) AS since
+           FROM ${t('integration_events')}
+           WHERE state = 'needs_attention' AND environment = 'live'
+             AND lower(external_type) NOT IN ('ping', 'test', 'webhook.test')
+             AND created_at >= $1::timestamptz - make_interval(days => $2)
+           GROUP BY tenant_id`,
+          [now, LOOKBACK_DAYS],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'nota_travada',
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY updated_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(updated_at) AS since
+           FROM ${t('nfse_invoices')}
+           WHERE environment = 'live'
+             AND status IN ('manual_review', 'reconciliation_required', 'retry_pending')
+             AND updated_at < $1::timestamptz - make_interval(mins => $2)
+           GROUP BY tenant_id`,
+          [now, cfg.stuckInvoiceMinutes],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'rejeicao_subindo',
+      async run(q, now) {
+        const decided = `SELECT id, tenant_id, status, updated_at FROM ${t('nfse_invoices')}
+           WHERE environment = 'live' AND status IN ('authorized', 'rejected')
+             AND updated_at >= $1::timestamptz - make_interval(hours => $2)`;
+        const columns = `(array_agg(id::text ORDER BY updated_at) FILTER (WHERE status = 'rejected'))${SLICE} AS ids,
+                  (count(*) FILTER (WHERE status = 'rejected'))::int AS count,
+                  count(*)::int AS total,
+                  min(updated_at) FILTER (WHERE status = 'rejected') AS since`;
+        const over = `count(*) >= $3
+             AND (count(*) FILTER (WHERE status = 'rejected')) * 100.0 / count(*) > $4`;
+        const params = [
+          now,
+          REJECTION_WINDOW_HOURS,
+          cfg.rejectionMinInvoices,
+          cfg.rejectionRatePercent,
+        ];
+        const perTenant = await q<Row>(
+          `WITH decided AS (${decided})
+           SELECT tenant_id::text AS key, ${columns} FROM decided GROUP BY tenant_id HAVING ${over}`,
+          params,
+        );
+        const overall = await q<Row>(
+          `WITH decided AS (${decided})
+           SELECT 'global' AS key, ${columns} FROM decided HAVING ${over}`,
+          params,
+        );
+        return [...overall, ...perTenant].map((row) => ({
+          ...toTarget(row),
+          extra: {
+            total: Number(row.total),
+            percent: Math.round((Number(row.count) / Number(row.total)) * 100),
+          },
+        }));
+      },
+    },
+    {
+      code: 'fila_emissao_parada',
+      async run(q, now) {
+        // A scheduled note waits for its own date: it is late only after that date plus the limit.
+        const rows = await q<Row>(
+          `SELECT 'global' AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
+                  count(*)::int AS count, min(COALESCE(scheduled_for, created_at)) AS since
+           FROM ${t('nfse_invoices')}
+           WHERE environment = 'live' AND status = 'queued'
+             AND COALESCE(scheduled_for, created_at) < $1::timestamptz - make_interval(mins => $2)
+           HAVING count(*) > 0`,
+          [now, cfg.queueStaleMinutes],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: 'certificado_vencendo',
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY valid_until))${SLICE} AS ids,
+                  count(*)::int AS count, min(valid_until) AS since
+           FROM ${t('nfse_certificates')}
+           WHERE status = 'active' AND deleted_at IS NULL AND environment = 'live'
+             AND valid_until < $1::timestamptz + make_interval(days => $2)
+           GROUP BY tenant_id`,
+          [now, cfg.certExpiryDays],
+        );
+        return rows.map(toTarget);
+      },
+    },
+  ];
+}

@@ -13,6 +13,7 @@ import { EmailModule } from '@/modules/email/email.module';
 import { PaymentHistoryService } from './application/payment-history.service';
 import { StripePaymentsService } from './application/stripe-payments.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
+import { CheckoutFailureRecorder } from './infra/checkout-failure.recorder';
 import { PaymentIntentStore } from './domain/payment-intent';
 import { PaymentIntentOrmEntity } from './infra/payment-intent.orm-entity';
 import { TypeOrmPaymentIntentStore } from './infra/typeorm-payment-intent.store';
@@ -55,6 +56,7 @@ import { PricingService } from '@/modules/plans/application/pricing.service';
     StripePaymentsService,
     WooviPaymentsService,
     CheckoutRouterService,
+    CheckoutFailureRecorder,
     PaymentHistoryService,
   ],
   exports: [

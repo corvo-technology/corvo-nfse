@@ -64,6 +64,7 @@ import {
   ImportEmitTestProcessor,
 } from '@/modules/import/jobs/import-emit.processor';
 import { ImportReadProcessor } from '@/modules/import/jobs/import-read.processor';
+import { MonitoringModule } from '@/modules/monitoring/monitoring.module';
 import { PortalReachabilityModule } from '@/modules/portal-reachability/portal-reachability.module';
 import { PortalSyncModule } from '@/modules/portal-sync/portal-sync.module';
 import { NfceModule } from '@/modules/nfce/nfce.module';
@@ -120,6 +121,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     NfceModule,
     DownloadLinksModule,
     PortalReachabilityModule,
+    MonitoringModule,
     LifecycleEmailsModule,
     ManualReviewWarningsModule,
     MeiLimitNoticesModule,
