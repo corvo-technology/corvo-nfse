@@ -20,6 +20,9 @@ const PAID_EVENTS = new Set([
   'OPENPIX:CHARGE_COMPLETED_NOT_SAME_CUSTOMER_PAYER',
 ]);
 
+/** One installment (cycle charge) of a Pix Automático contract, paid. The first one of PAYMENT_ON_APPROVAL arrives the same way. */
+const INSTALLMENT_PAID = 'PIX_AUTOMATIC_COBR_COMPLETED';
+
 const REFUND_SENT = 'PIX_TRANSACTION_REFUND_SENT_CONFIRMED';
 /** Deprecated by Woovi but documented with the charge in the payload, so it can name the sale directly. */
 const REFUND_LEGACY = 'OPENPIX:TRANSACTION_REFUND_RECEIVED';
@@ -58,6 +61,48 @@ interface WooviWebhook {
     partial?: boolean;
   };
   originalTransaction?: { endToEndId?: string };
+  /**
+   * Pix Automático installment. The doc sample has `value`, `installmentNumber`, `createdAt` and a
+   * `cobr` object (`identifierId`, `recurrencyId`, `endToEndId`); the globalIDs and the nested
+   * `installment` are what Woovi has been seen to send too. It names no payer.
+   */
+  globalID?: string;
+  value?: unknown;
+  installmentNumber?: unknown;
+  paymentSubscriptionGlobalID?: string;
+  createdAt?: string;
+  paymentDate?: string;
+  customer?: WooviCustomer;
+  installment?: {
+    globalID?: string;
+    value?: unknown;
+    paymentSubscriptionGlobalID?: string;
+  };
+  cobr?: {
+    identifierId?: string;
+    recurrencyId?: string;
+    endToEndId?: string;
+    paymentDate?: string;
+    value?: unknown;
+  };
+}
+
+const textOf = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : null;
+
+/** One id per installment: it is what keeps a redelivered webhook from issuing twice. */
+function installmentIdOf(body: WooviWebhook): string | null {
+  const direct =
+    textOf(body.globalID) ??
+    textOf(body.installment?.globalID) ??
+    textOf(body.cobr?.identifierId) ??
+    textOf(body.cobr?.endToEndId);
+  if (direct) return direct;
+  const contract = textOf(body.cobr?.recurrencyId);
+  const number = body.installmentNumber;
+  return contract && (typeof number === 'number' || typeof number === 'string')
+    ? `${contract}:${number}`
+    : null;
 }
 
 function sameText(a: string, b: string): boolean {
@@ -131,8 +176,8 @@ export class WooviConnector implements Connector {
       },
     ],
     webhookInstructions: {
-      pt: 'Na Woovi, crie um webhook com a URL desta conexão e o evento Cobrança paga (OPENPIX:CHARGE_COMPLETED); para cancelar a nota quando houver reembolso, marque também PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Em Cabeçalhos HTTP, adicione o cabeçalho Authorization e cole o token mostrado aqui no campo Valor.',
-      en: 'In Woovi, create a webhook with this connection URL and the paid charge event (OPENPIX:CHARGE_COMPLETED); to cancel the invoice on a refund, also select PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Under HTTP headers, add an Authorization header and paste the token shown here in the Value field.',
+      pt: 'Na Woovi, crie um webhook com a URL desta conexão e os eventos Cobrança paga (OPENPIX:CHARGE_COMPLETED) e, se você usa Pix Automático (assinaturas), Parcela do Pix Automático paga (PIX_AUTOMATIC_COBR_COMPLETED); para cancelar a nota quando houver reembolso, marque também PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Em Cabeçalhos HTTP, adicione o cabeçalho Authorization e cole o token mostrado aqui no campo Valor.',
+      en: 'In Woovi, create a webhook with this connection URL and the paid charge event (OPENPIX:CHARGE_COMPLETED) and, if you use Pix Automático (subscriptions), the paid installment event (PIX_AUTOMATIC_COBR_COMPLETED); to cancel the invoice on a refund, also select PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Under HTTP headers, add an Authorization header and paste the token shown here in the Value field.',
     },
     supportedFlows: ['pix-charge'],
   };
@@ -168,6 +213,7 @@ export class WooviConnector implements Connector {
     if (typeof body.event !== 'string') return { kind: 'test' };
     if (body.event === REFUND_SENT || body.event === REFUND_LEGACY)
       return this.parseRefund(body.event, body);
+    if (body.event === INSTALLMENT_PAID) return this.parseInstallment(body);
     if (!PAID_EVENTS.has(body.event))
       return { kind: 'ignored', externalType: body.event };
     const correlationId = body.charge?.correlationID;
@@ -177,6 +223,59 @@ export class WooviConnector implements Connector {
       kind: 'operation',
       deliveryId: `${body.event}:${correlationId}:${body.pix?.transactionID ?? body.charge?.transactionID ?? ''}`,
       externalType: body.event,
+    };
+  }
+
+  private parseInstallment(body: WooviWebhook): ParsedDelivery {
+    const id = installmentIdOf(body);
+    if (!id)
+      throw new ConnectorDataError('Woovi installment has no identifier');
+    return {
+      kind: 'operation',
+      deliveryId: `${INSTALLMENT_PAID}:${id}`,
+      externalType: INSTALLMENT_PAID,
+    };
+  }
+
+  /** The installment carries no payer: a customer shows up only if Woovi sends one, otherwise the sale waits for the document. */
+  private toInstallment(body: WooviWebhook): NormalizedOperation {
+    const id = installmentIdOf(body);
+    if (!id)
+      throw new ConnectorDataError('Woovi installment has no identifier');
+    const value = body.value ?? body.installment?.value ?? body.cobr?.value;
+    if (!Number.isInteger(value))
+      throw new ConnectorDataError(
+        'Woovi installment value is not an integer number of cents',
+      );
+    const paidAt = new Date(
+      body.cobr?.paymentDate ??
+        body.paymentDate ??
+        body.createdAt ??
+        Date.now(),
+    );
+    const contract =
+      textOf(body.paymentSubscriptionGlobalID) ??
+      textOf(body.installment?.paymentSubscriptionGlobalID) ??
+      textOf(body.cobr?.recurrencyId);
+    const endToEndId = textOf(body.cobr?.endToEndId);
+    return {
+      operationKey: `installment:${id}`,
+      commercialState: 'paid',
+      externalRefs: {
+        installmentId: id,
+        ...(contract ? { subscriptionId: contract } : {}),
+        // The refund of this installment names this id as the original payment.
+        ...(endToEndId ? { pixEndToEndId: endToEndId } : {}),
+      },
+      occurredAt: paidAt,
+      paidAt,
+      currency: 'BRL',
+      amountCents: value as number,
+      discountCents: 0,
+      customer: toCustomer(body.customer),
+      items: [],
+      description: null,
+      sellerIssuesInvoice: true,
     };
   }
 
@@ -250,6 +349,7 @@ export class WooviConnector implements Connector {
     const body = readBody(Buffer.from(String(payload), 'utf8'));
     if (body.event === REFUND_SENT || body.event === REFUND_LEGACY)
       return this.toRefund(body);
+    if (body.event === INSTALLMENT_PAID) return this.toInstallment(body);
     const charge = body.charge;
     if (!charge?.correlationID)
       throw new ConnectorDataError('Woovi charge has no correlationID');
