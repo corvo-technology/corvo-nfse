@@ -20,10 +20,7 @@ export class BillingScheduler implements OnApplicationBootstrap {
     } catch (error: unknown) {
       this.logger.error({ event: 'billing_reconcile_failed', error });
     }
-  }
-  /** Pix payments whose webhook never arrived: Woovi is asked directly, every 10 minutes. */
-  @Cron('*/10 * * * *', { waitForCompletion: true })
-  async reconcileWoovi() {
+    // Pix payments whose webhook never arrived: Woovi is asked directly. Independent of Stripe's run.
     try {
       await this.woovi.reconcilePending();
     } catch (error: unknown) {
