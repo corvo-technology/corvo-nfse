@@ -17,11 +17,11 @@ function setup(pathname: string) {
 afterEach(cleanup);
 
 describe("AdminNav", () => {
-  it("shows the four sections as links", () => {
+  it("shows the five sections as links", () => {
     setup("/app/admin");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/audit"]);
-    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.audit]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/audit"]);
+    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.audit]);
   });
 
   it.each([
@@ -29,6 +29,7 @@ describe("AdminNav", () => {
     ["/app/admin/users", en.Admin.nav.users],
     ["/app/admin/users/u-1", en.Admin.nav.users],
     ["/app/admin/attention", en.Admin.nav.attention],
+    ["/app/admin/saude", en.Admin.nav.health],
     ["/app/admin/audit", en.Admin.nav.audit],
   ])("marks the active tab for %s", (path, label) => {
     setup(path);
