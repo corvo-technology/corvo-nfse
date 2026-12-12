@@ -59,7 +59,34 @@ export interface WooviEvent {
   };
   pix?: { value?: number };
   subscription?: { correlationID?: string };
+  /**
+   * PIX_AUTOMATIC_COBR_* events carry the installment (one cycle charge) itself: its `globalID` is
+   * unique per cycle and `paymentSubscriptionGlobalID` is the contract's Woovi globalID. Some
+   * deliveries nest it under `installment`.
+   */
+  globalID?: string;
+  value?: number;
+  paymentSubscriptionGlobalID?: string;
+  installment?: {
+    globalID?: string;
+    value?: number;
+    paymentSubscriptionGlobalID?: string;
+  };
 }
+
+/** Reconciliation only looks at recent intents: older ones are long dead on Woovi's side. */
+const RECONCILE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const FIRST_CYCLE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+const firstCycleRef = (contractRef: string) => `${contractRef}:first`;
+
+export type WooviReconcileResult =
+  | 'paid'
+  | 'expired'
+  | 'authorized'
+  | 'rejected'
+  | 'cancelled'
+  | 'still_pending'
+  | 'unconfirmed';
 
 const isDuplicate = (error: unknown) =>
   (error as { code?: string } | null)?.code === '23505';
@@ -238,15 +265,11 @@ export class WooviPaymentsService {
         return this.onChargeCompleted(payload);
       case 'OPENPIX:CHARGE_EXPIRED': {
         const intent = await this.byRef(payload.charge?.correlationID);
-        if (intent) {
-          const before = intent.status;
-          await this.intents.setStatus(intent.id, 'expired', ['pending']);
-          // Only the first delivery of an unpaid charge: a replay finds it already expired.
-          if (before === 'pending')
-            this.announce(intent.tenantId, 'pix-expired');
-        }
+        if (intent) await this.expire(intent);
         return;
       }
+      // Woovi's real Pix Automático events are PIX_AUTOMATIC_*; the OPENPIX:SUBSCRIPTION_* names do not
+      // exist on Woovi (it refuses to register them) and are only kept for old payloads and tests.
       case 'OPENPIX:SUBSCRIPTION_AUTHORIZED':
       case 'PIX_AUTOMATIC_APPROVED':
         return this.setSubscriptionStatus(payload, 'authorized', ['pending']);
@@ -255,9 +278,22 @@ export class WooviPaymentsService {
         return this.setSubscriptionStatus(payload, 'rejected');
       case 'OPENPIX:SUBSCRIPTION_CANCELLED':
         return this.setSubscriptionStatus(payload, 'cancelled');
+      case 'PIX_AUTOMATIC_COBR_COMPLETED':
+        return this.onCycleCompleted(payload);
+      case 'PIX_AUTOMATIC_COBR_REJECTED':
+        // No customer-facing path for a failed renewal exists yet: leave a trace for the operators.
+        this.logger.warn({ event: 'woovi_cycle_rejected' });
+        return;
       default:
         return;
     }
+  }
+
+  private async expire(intent: PaymentIntent): Promise<void> {
+    const before = intent.status;
+    await this.intents.setStatus(intent.id, 'expired', ['pending']);
+    // Only the first delivery of an unpaid charge: a replay finds it already expired.
+    if (before === 'pending') this.announce(intent.tenantId, 'pix-expired');
   }
 
   /** Never trust the webhook body alone: Woovi must say this charge is paid, for this value. */
@@ -322,6 +358,62 @@ export class WooviPaymentsService {
       return;
     }
     if (!(await this.confirmedByWoovi(ref, contract.amountCents))) return;
+    if (await this.firstCycleAlreadyReconciled(contract)) return;
+    await this.activateCycle(contract, ref);
+  }
+
+  /**
+   * The reconciler already released the first cycle under a synthetic ref; the webhook of that very
+   * payment, arriving late with Woovi's real charge id, must not count it a second time. The next
+   * cycle is a month away, so a short window separates the two.
+   */
+  /**
+   * PIX_AUTOMATIC_COBR_COMPLETED: a cycle charge of a Pix Automático contract was paid (the first one
+   * too, under PAYMENT_ON_APPROVAL). Same effect as a cycle CHARGE_COMPLETED: one row per cycle, keyed
+   * by the installment id. Woovi confirms the contract is approved; the amount must be the contract's.
+   */
+  private async onCycleCompleted(payload: WooviEvent): Promise<void> {
+    const installment = payload.installment ?? payload;
+    const cycleId = installment.globalID;
+    const contractId = installment.paymentSubscriptionGlobalID;
+    if (!cycleId || !contractId) return;
+    const contract = await this.intents.findByProviderId('woovi', contractId);
+    if (!contract || contract.kind !== 'plan' || contract.cycle !== 'monthly')
+      return;
+    if (installment.value !== contract.amountCents) {
+      this.logger.warn({ event: 'woovi_cycle_amount_mismatch', ref: cycleId });
+      return;
+    }
+    const sub = await this.client.getSubscription(contractId);
+    if (sub.pixRecurringStatus !== 'APPROVED') {
+      this.logger.warn({
+        event: 'woovi_unconfirmed_payment',
+        ref: cycleId,
+        status: sub.pixRecurringStatus,
+      });
+      return;
+    }
+    if (await this.firstCycleAlreadyReconciled(contract)) return;
+    await this.activateCycle(contract, cycleId);
+  }
+
+  private async firstCycleAlreadyReconciled(
+    contract: PaymentIntent,
+  ): Promise<boolean> {
+    const first = await this.intents.findByRef(
+      'woovi',
+      firstCycleRef(contract.providerRef),
+    );
+    return (
+      !!first?.paidAt &&
+      Date.now() - first.paidAt.getTime() < FIRST_CYCLE_WINDOW_MS
+    );
+  }
+
+  private async activateCycle(
+    contract: PaymentIntent,
+    ref: string,
+  ): Promise<void> {
     // One row per cycle charge makes redelivery a no-op (unique provider_ref).
     let cycle = await this.intents.findByRef('woovi', ref);
     if (!cycle) {
@@ -343,8 +435,6 @@ export class WooviPaymentsService {
       }
     }
     const row = cycle;
-    // The first paid charge is the approval: the contract is now active.
-    await this.intents.setStatus(contract.id, 'authorized', ['pending']);
     await this.settle(row, () =>
       this.fulfillment.activatePlan(
         contract.tenantId,
@@ -352,6 +442,9 @@ export class WooviPaymentsService {
         'monthly',
       ),
     );
+    // The first paid charge is the approval: the contract is now active. Marked after the release so
+    // a failed release leaves the contract pending and a retry (webhook or reconciler) finishes it.
+    await this.intents.setStatus(contract.id, 'authorized', ['pending']);
   }
 
   private async setSubscriptionStatus(
@@ -361,12 +454,109 @@ export class WooviPaymentsService {
   ): Promise<void> {
     const intent = await this.byRef(payload.subscription?.correlationID);
     if (!intent) return;
+    await this.applyContractStatus(intent, status, onlyFrom);
+  }
+
+  private async applyContractStatus(
+    intent: PaymentIntent,
+    status: 'authorized' | 'rejected' | 'cancelled',
+    onlyFrom?: Array<'pending'>,
+  ): Promise<void> {
     const before = intent.status;
     await this.intents.setStatus(intent.id, status, onlyFrom);
     if (before === status) return; // a replay: already told
     if (status === 'rejected') this.announce(intent.tenantId, 'payment-failed');
     else if (status === 'cancelled')
       this.announce(intent.tenantId, 'subscription-canceled');
+  }
+
+  /**
+   * Safety net for a lost webhook: asks Woovi directly about every recent pending intent and applies
+   * the answer through the same paths the webhook uses. A failure on one intent never stops the rest;
+   * running it twice (or after the webhook finally arrives) changes nothing the second time.
+   */
+  async reconcilePending(): Promise<void> {
+    const since = new Date(Date.now() - RECONCILE_WINDOW_MS);
+    const pending = await this.intents.findPendingSince('woovi', since);
+    for (const intent of pending) {
+      try {
+        const result = await this.reconcileIntent(intent);
+        if (result !== 'still_pending')
+          this.logger.log({
+            event: 'woovi_reconciled',
+            intentId: intent.id,
+            kind: intent.kind,
+            cycle: intent.cycle,
+            result,
+          });
+      } catch (error) {
+        this.logger.warn({
+          event: 'woovi_reconcile_failed',
+          intentId: intent.id,
+          reason: error instanceof Error ? error.message : 'unknown',
+        });
+      }
+    }
+  }
+
+  private reconcileIntent(
+    intent: PaymentIntent,
+  ): Promise<WooviReconcileResult> {
+    return intent.kind === 'plan' && intent.cycle === 'monthly'
+      ? this.reconcileContract(intent)
+      : this.reconcileCharge(intent);
+  }
+
+  /** Single charges (avulso and the annual plan): same outcome as CHARGE_COMPLETED / CHARGE_EXPIRED. */
+  private async reconcileCharge(
+    intent: PaymentIntent,
+  ): Promise<WooviReconcileResult> {
+    const charge = await this.client.getCharge(intent.providerRef);
+    if (charge.status === 'COMPLETED') {
+      if (charge.value !== intent.amountCents) {
+        this.logger.warn({
+          event: 'woovi_unconfirmed_payment',
+          ref: intent.providerRef,
+          status: charge.status,
+        });
+        return 'unconfirmed';
+      }
+      await this.settle(intent, () => this.fulfillment.apply(intent));
+      return 'paid';
+    }
+    if (charge.status === 'EXPIRED') {
+      await this.expire(intent);
+      return 'expired';
+    }
+    return 'still_pending';
+  }
+
+  /**
+   * Monthly Pix Automático (journey PAYMENT_ON_APPROVAL: the payer approves the mandate by paying the
+   * first charge). The plan is released by the first paid cycle, not by the authorization alone, so an
+   * APPROVED contract gets the same cycle row and activation as a CHARGE_COMPLETED would give it. Woovi's
+   * subscription answer carries no charge id, hence the synthetic ref (see firstCycleAlreadyReconciled).
+   */
+  private async reconcileContract(
+    contract: PaymentIntent,
+  ): Promise<WooviReconcileResult> {
+    const sub = await this.client.getSubscription(
+      contract.checkout?.providerId ?? contract.providerRef,
+    );
+    switch (sub.pixRecurringStatus) {
+      case 'APPROVED':
+        await this.activateCycle(contract, firstCycleRef(contract.providerRef));
+        return 'authorized';
+      case 'REJECTED':
+        await this.applyContractStatus(contract, 'rejected');
+        return 'rejected';
+      case 'CANCELED':
+      case 'CANCELLED':
+        await this.applyContractStatus(contract, 'cancelled');
+        return 'cancelled';
+      default:
+        return 'still_pending';
+    }
   }
 
   private announce(

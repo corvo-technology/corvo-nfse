@@ -61,6 +61,16 @@ export abstract class PaymentIntentStore {
   ): Promise<PaymentIntent | null>;
   /** The tenant's Pix Automático contracts that can still charge (waiting authorization, or active), newest first. */
   abstract findLiveSubscriptions(tenantId: string): Promise<PaymentIntent[]>;
+  /** The contract whose provider-side id (`checkout.providerId`, Woovi globalID) is this one. */
+  abstract findByProviderId(
+    provider: PaymentIntent['provider'],
+    providerId: string,
+  ): Promise<PaymentIntent | null>;
+  /** Pending intents of a provider created since `since`, oldest first (what a reconciler re-checks). */
+  abstract findPendingSince(
+    provider: PaymentIntent['provider'],
+    since: Date,
+  ): Promise<PaymentIntent[]>;
   /** Paid payments of the tenant, newest first. */
   abstract listPaid(tenantId: string, limit: number): Promise<PaymentIntent[]>;
   /** Throws an error with code '23505' on a duplicate (provider, providerRef). */

@@ -217,6 +217,25 @@ export class WooviClient {
     };
   }
 
+  /** What Woovi holds for a contract; `pixRecurringStatus` is the payer's authorization (CREATED, APPROVED, REJECTED, CANCELED). */
+  async getSubscription(id: string): Promise<{
+    status: string;
+    pixRecurringStatus: string | null;
+    journey: string | null;
+  }> {
+    const { subscription } = await this.call<{
+      subscription: {
+        status?: string;
+        pixRecurring?: { status?: string; journey?: string };
+      };
+    }>('GET', `/subscriptions/${encodeURIComponent(id)}`);
+    return {
+      status: subscription.status ?? '',
+      pixRecurringStatus: subscription.pixRecurring?.status ?? null,
+      journey: subscription.pixRecurring?.journey ?? null,
+    };
+  }
+
   async cancelSubscription(id: string): Promise<void> {
     await this.call('PUT', `/subscriptions/${encodeURIComponent(id)}/cancel`);
   }
