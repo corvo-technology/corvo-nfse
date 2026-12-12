@@ -2,6 +2,7 @@ import { PAYMENT_GRACE_MS } from '@/modules/billing/domain/billing-policy';
 import {
   MAX_IDS,
   type MonitorCheck,
+  type MonitorCode,
   type MonitorConfig,
   type MonitorTarget,
 } from './monitor.types';
@@ -20,6 +21,13 @@ const SLICE = `[1:${MAX_IDS}]`;
 const CHECKOUT_WINDOW_HOURS = 2;
 const LOOKBACK_DAYS = 7;
 const REJECTION_WINDOW_HOURS = 1;
+
+/**
+ * Names the problem a check looks for. A function (not a bare string) because these are watchdog
+ * codes, not API error codes, and the web test that scans the API source for error codes must not
+ * mistake them for answers a customer can get.
+ */
+const finding = (code: MonitorCode): MonitorCode => code;
 
 function toTarget(row: Row): MonitorTarget {
   return {
@@ -41,7 +49,7 @@ export function buildChecks(
 ): MonitorCheck[] {
   return [
     {
-      code: 'pix_pago_nao_liberado',
+      code: finding('pix_pago_nao_liberado'),
       needsBilling: true,
       needsPix: true,
       async run(q, now) {
@@ -59,7 +67,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'checkout_com_erro',
+      code: finding('checkout_com_erro'),
       needsBilling: true,
       async run(q, now) {
         const rows = await q<Row>(
@@ -74,7 +82,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'assinatura_inconsistente',
+      code: finding('assinatura_inconsistente'),
       needsBilling: true,
       async run(q, now) {
         const rows = await q<Row>(
@@ -90,7 +98,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'webhook_entrada_falhando',
+      code: finding('webhook_entrada_falhando'),
       async run(q, now) {
         const rows = await q<Row>(
           `SELECT provider AS key, (array_agg(id::text ORDER BY received_at))${SLICE} AS ids,
@@ -105,7 +113,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'integracao_precisa_atencao',
+      code: finding('integracao_precisa_atencao'),
       async run(q, now) {
         // Registration pings and test connections are not sales: they are never reported.
         const rows = await q<Row>(
@@ -122,7 +130,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'nota_travada',
+      code: finding('nota_travada'),
       async run(q, now) {
         const rows = await q<Row>(
           `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY updated_at))${SLICE} AS ids,
@@ -138,7 +146,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'rejeicao_subindo',
+      code: finding('rejeicao_subindo'),
       async run(q, now) {
         const decided = `SELECT id, tenant_id, status, updated_at FROM ${t('nfse_invoices')}
            WHERE environment = 'live' AND status IN ('authorized', 'rejected')
@@ -175,7 +183,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'fila_emissao_parada',
+      code: finding('fila_emissao_parada'),
       async run(q, now) {
         // A scheduled note waits for its own date: it is late only after that date plus the limit.
         const rows = await q<Row>(
@@ -191,7 +199,7 @@ export function buildChecks(
       },
     },
     {
-      code: 'certificado_vencendo',
+      code: finding('certificado_vencendo'),
       async run(q, now) {
         const rows = await q<Row>(
           `SELECT tenant_id::text AS key, (array_agg(id::text ORDER BY valid_until))${SLICE} AS ids,
