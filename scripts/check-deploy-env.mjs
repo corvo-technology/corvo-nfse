@@ -22,8 +22,10 @@ if (emailProvider === 'smtp') {
   }
 } else if (emailProvider === 'resend') {
   required.push('RESEND_API_KEY');
+} else if (emailProvider === 'graph') {
+  required.push('GRAPH_TENANT_ID', 'GRAPH_CLIENT_ID', 'GRAPH_CLIENT_SECRET', 'GRAPH_SENDER');
 } else {
-  errors.push('EMAIL_PROVIDER must be resend or smtp.');
+  errors.push('EMAIL_PROVIDER must be resend, smtp or graph.');
 }
 // Stripe is only needed where billing is on (cloud, the default).
 if (config.DEPLOYMENT_MODE !== 'self_hosted') required.push('STRIPE_SECRET_KEY', 'STRIPE_PLATFORM_WEBHOOK_SECRET');

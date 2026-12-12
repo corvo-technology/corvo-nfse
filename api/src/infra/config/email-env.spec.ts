@@ -111,4 +111,18 @@ describe('email environment configuration', () => {
       }),
     ).toThrow();
   });
+  it('accepts Microsoft Graph with its four settings and names a missing one', () => {
+    const graph = {
+      NODE_ENV: 'test',
+      EMAIL_PROVIDER: 'graph',
+      GRAPH_TENANT_ID: 'tenant-fixture',
+      GRAPH_CLIENT_ID: 'client-fixture',
+      GRAPH_CLIENT_SECRET: 'secret-fixture',
+      GRAPH_SENDER: 'sender@example.test',
+    };
+    expect(parseEnvConfig(graph).EMAIL_PROVIDER).toBe('graph');
+    expect(() => parseEnvConfig({ ...graph, GRAPH_SENDER: undefined })).toThrow(
+      'GRAPH_SENDER',
+    );
+  });
 });

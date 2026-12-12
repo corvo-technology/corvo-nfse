@@ -70,6 +70,19 @@ EMAIL_FROM=Corvo <noreply@yourdomain.com>
 
 Use `smtp://` for required STARTTLS (default port 587) or `smtps://` for implicit TLS (default port 465). Percent-encode special characters in the username and password. Omit both credentials if your relay accepts unauthenticated connections. SMTP may deliver another copy if the connection drops after the relay accepts the message and Corvo retries.
 
+**Microsoft Graph (Exchange Online).** Set `EMAIL_PROVIDER=graph` to send from a Microsoft 365 mailbox through an Entra ID app registration (OAuth2 client credentials, no SMTP AUTH).
+
+```dotenv
+EMAIL_PROVIDER=graph
+GRAPH_TENANT_ID=your_tenant_id
+GRAPH_CLIENT_ID=your_client_id
+GRAPH_CLIENT_SECRET=your_client_secret
+GRAPH_SENDER=noreply@yourdomain.com
+EMAIL_FROM=Corvo <noreply@yourdomain.com>
+```
+
+Grant the app the **Mail.Send** application permission with admin consent, and restrict it to the sender mailbox with an Exchange application access policy (`New-ApplicationAccessPolicy -AccessRight RestrictAccess`). Messages always leave from `GRAPH_SENDER`; the display name from `EMAIL_FROM` (or the issuing company's name) is kept, and a different sender address becomes the reply-to. Graph accepts only custom headers starting with `X-`, so `List-Unsubscribe` is not sent. A single request carries at most about 3 MB of attachments. `GRAPH_LOGIN_URL` and `GRAPH_BASE_URL` change the endpoints for national clouds.
+
 In `self_hosted` mode there is no billing to test. The Stripe placeholder values are ignored.
 
 Rerun `up` after changing an env file. With Yarn, the shortcuts are `yarn local:up`, `yarn local:logs`, and `yarn local:down`.
@@ -86,7 +99,7 @@ Edit `deploy/.env` using [the production example](deploy/.env.example).
 | `STORAGE_S3_ENDPOINT` | External HTTPS endpoint for your S3 service. |
 | `STORAGE_S3_REGION` | Region expected by your S3 service. |
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | Credentials that can access the bucket. |
-| `EMAIL_PROVIDER` / `EMAIL_FROM` | Choose a transport and its authorized sender in [Email and billing](#email-and-billing). |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` | Choose a transport (`resend`, `smtp` or `graph`) and its authorized sender in [Email and billing](#email-and-billing). |
 | `DEPLOYMENT_MODE` | `self_hosted` (written by setup) turns billing, credits and plan limits off, so `STRIPE_*` is not needed. `cloud` is the paid service; going back to `cloud` is not supported. |
 | `PLATFORM_ADMIN_EMAILS` | Comma-separated, lowercase e-mails that become platform admins; empty = nobody. The e-mail must be verified. In self-hosted mode the credit grant does not exist. |
 | `AUTH_SIGNUP_MODE` | Who can create a **new** account: `closed` (default when self-hosted: only `PLATFORM_ADMIN_EMAILS` and e-mails with an open invitation **sent by a platform admin**; an invitation sent by any other member only works for people who already have an account), `allowlist` (also the e-mails or `@domains` in `AUTH_SIGNUP_ALLOWLIST`) or `open` (anyone who proves an e-mail, by code or Google/GitHub). People who already have an account always sign in. A refused person sees "new accounts are not open" and nothing is created. In `cloud` mode the default is `open`. |

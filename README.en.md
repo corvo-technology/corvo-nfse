@@ -179,7 +179,7 @@ After running the setup, edit `deploy/.env` using [deploy/.env.example](deploy/.
 | --- | --- |
 | Public HTTPS URLs | `APP_ORIGIN`, `PUBLIC_API_URL` |
 | S3 storage | `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` |
-| Email delivery and login codes | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM` |
+| Email delivery and login codes | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER`, `EMAIL_FROM` |
 | Stripe billing | Only with `DEPLOYMENT_MODE=cloud`: `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET` |
 | Tax calculator | Nothing to fill in; built from the pinned GitHub version (or set a prebuilt `RTC_IMAGE`) |
 

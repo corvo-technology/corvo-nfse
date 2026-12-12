@@ -62,8 +62,19 @@ export const envSchema = z
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
-    EMAIL_PROVIDER: z.enum(['resend', 'smtp']).default('resend'),
+    EMAIL_PROVIDER: z.enum(['resend', 'smtp', 'graph']).default('resend'),
     SMTP_URL: optionalNonEmptyString(),
+    /** Microsoft Graph (EMAIL_PROVIDER=graph): app registration with Mail.Send, client credentials. */
+    GRAPH_TENANT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_SECRET: optionalNonEmptyString(),
+    /** Mailbox the messages leave from (user principal name or address). */
+    GRAPH_SENDER: optionalNonEmptyString(),
+    GRAPH_LOGIN_URL: z
+      .string()
+      .url()
+      .default('https://login.microsoftonline.com'),
+    GRAPH_BASE_URL: z.string().url().default('https://graph.microsoft.com'),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
@@ -774,6 +785,22 @@ export const envSchema = z
           ? 'SMTP_URL must be an smtp:// or smtps:// server URL'
           : 'SMTP_URL is required when EMAIL_PROVIDER=smtp',
       });
+    }
+    if (env.EMAIL_PROVIDER === 'graph') {
+      for (const key of [
+        'GRAPH_TENANT_ID',
+        'GRAPH_CLIENT_ID',
+        'GRAPH_CLIENT_SECRET',
+        'GRAPH_SENDER',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when EMAIL_PROVIDER=graph`,
+          });
+        }
+      }
     }
     if (env.NODE_ENV === 'production') {
       const requiredKeys = [
