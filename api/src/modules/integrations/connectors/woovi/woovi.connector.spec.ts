@@ -573,3 +573,175 @@ describe('A paid Woovi sale from a company with a CNPJ and no e-mail', () => {
     }
   });
 });
+
+describe('WooviConnector Pix Automático installments', () => {
+  const { connector } = setup();
+  const file = 'pix-automatic-cobr-completed.json';
+  const delivery: OperationDelivery = {
+    kind: 'operation',
+    deliveryId: 'd',
+    externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+  };
+  const normalize = (body: string) =>
+    connector.normalize({ connection, payload: body, delivery });
+  const plan = (op: Awaited<ReturnType<typeof normalize>>) =>
+    planEmission({
+      tenantId: 't',
+      provider: 'woovi',
+      connection: {
+        id: 'c',
+        companyId: 'co',
+        state: 'active',
+        activeFrom: null,
+        environment: 'live',
+        externalAccountId: 'woovi:abc',
+      },
+      operation: { snapshot: op, commercialState: op.commercialState },
+      rules: [
+        {
+          id: 'r',
+          tenantId: 't',
+          connectionId: 'c',
+          externalProductId: null,
+          service: {},
+          sendEmail: false,
+          allowAnonymousCustomer: false,
+          cancelOnRefund: true,
+        },
+      ],
+    });
+
+  it('a paid installment is an operation with a stable id, so a redelivery is the same delivery', () => {
+    const parsed = connector.parse(req(fixture(file)));
+    expect(parsed).toEqual({
+      kind: 'operation',
+      deliveryId:
+        'PIX_AUTOMATIC_COBR_COMPLETED:UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+      externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+    });
+    expect(connector.parse(req(fixture(file)))).toEqual(parsed);
+  });
+
+  it('each installment has its own operation key (one installment, one invoice)', async () => {
+    const next = JSON.parse(fixture(file)) as { globalID: string };
+    next.globalID = 'another-installment';
+    const first = await normalize(fixture(file));
+    const second = await normalize(JSON.stringify(next));
+    expect(first.operationKey).not.toBe(second.operationKey);
+    expect((await normalize(fixture(file))).operationKey).toBe(
+      first.operationKey,
+    );
+  });
+
+  it('falls back to the cobr identifier when the payload has no globalID', () => {
+    const body = JSON.parse(fixture(file)) as Record<string, unknown>;
+    delete body.globalID;
+    expect(connector.parse(req(JSON.stringify(body)))).toMatchObject({
+      deliveryId: 'PIX_AUTOMATIC_COBR_COMPLETED:cobr-identifier-1',
+    });
+  });
+
+  it('an installment with no identifier is unreadable', () => {
+    expect(() =>
+      connector.parse(
+        req(
+          JSON.stringify({ event: 'PIX_AUTOMATIC_COBR_COMPLETED', value: 1 }),
+        ),
+      ),
+    ).toThrow(ConnectorDataError);
+  });
+
+  it('maps value, date and references; the payload names no payer, so no customer is invented', async () => {
+    await expect(normalize(fixture(file))).resolves.toMatchObject({
+      operationKey: 'installment:UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+      commercialState: 'paid',
+      amountCents: 5990,
+      currency: 'BRL',
+      paidAt: new Date('2026-11-29T12:00:00.000Z'),
+      customer: null,
+      externalRefs: {
+        installmentId: 'UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+        subscriptionId: 'UGF5bWVudFN1YnNjcmlwdGlvbjpzdWItMQ==',
+        pixEndToEndId: 'E00000000202611291200INSTALLMENT01',
+      },
+    });
+  });
+
+  it('reads the installment nested under `installment`', async () => {
+    const op = await normalize(
+      JSON.stringify({
+        event: 'PIX_AUTOMATIC_COBR_COMPLETED',
+        installment: { globalID: 'inst-9', value: 1500 },
+        cobr: { endToEndId: 'E1' },
+      }),
+    );
+    expect(op).toMatchObject({
+      operationKey: 'installment:inst-9',
+      amountCents: 1500,
+    });
+  });
+
+  it('a value that is not whole cents is unreadable', async () => {
+    const body = JSON.parse(fixture(file)) as { value: unknown };
+    body.value = '59,90';
+    await expect(normalize(JSON.stringify(body))).rejects.toThrow(
+      ConnectorDataError,
+    );
+  });
+
+  it('with the buyer data it issues; without CPF/CNPJ it goes to the pending path', async () => {
+    expect(plan(await normalize(fixture(file)))).toMatchObject({
+      kind: 'needs_attention',
+    });
+    const body = JSON.parse(fixture(file)) as Record<string, unknown>;
+    body.customer = {
+      name: 'Joao Pagador',
+      email: 'joao@example.com',
+      taxID: { taxID: '11144477735', type: 'BR:CPF' },
+    };
+    const full = plan(await normalize(JSON.stringify(body)));
+    expect(full.kind).toBe('issue');
+    if (full.kind === 'issue') expect(full.request.amount).toBe(59.9);
+  });
+
+  it('the refund of the installment finds the sale through the Pix end-to-end id', async () => {
+    const sale = await normalize(fixture(file));
+    const refund = JSON.parse(fixture('refund-sent-confirmed.json')) as {
+      originalTransaction: { endToEndId: string };
+    };
+    refund.originalTransaction.endToEndId =
+      'E00000000202611291200INSTALLMENT01';
+    const op = await connector.normalize({
+      connection,
+      payload: JSON.stringify(refund),
+      delivery: {
+        ...delivery,
+        externalType: 'PIX_TRANSACTION_REFUND_SENT_CONFIRMED',
+      },
+    });
+    expect(op.refersTo).toEqual({
+      ref: 'pixEndToEndId',
+      value: sale.externalRefs.pixEndToEndId,
+    });
+  });
+
+  it.each([
+    'PIX_AUTOMATIC_COBR_CREATED',
+    'PIX_AUTOMATIC_COBR_APPROVED',
+    'PIX_AUTOMATIC_COBR_REJECTED',
+    'PIX_AUTOMATIC_APPROVED',
+    'PIX_AUTOMATIC_REJECTED',
+  ])('%s stays ignored', (event) => {
+    expect(connector.parse(req(JSON.stringify({ event, value: 1 })))).toEqual({
+      kind: 'ignored',
+      externalType: event,
+    });
+  });
+
+  it('the setup instructions list the installment event in both languages', () => {
+    for (const lang of ['pt', 'en'] as const)
+      expect(connector.manifest.webhookInstructions[lang]).toContain(
+        'PIX_AUTOMATIC_COBR_COMPLETED',
+      );
+  });
+});
