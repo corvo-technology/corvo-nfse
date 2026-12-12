@@ -424,12 +424,14 @@ describe('WooviPaymentsService.handleEvent', () => {
       target: { type: 'payment' },
       metadata: { provider: 'woovi', method: 'pix', kind: 'plan' },
     });
-    const notices = f.eventBus.publishBestEffort.mock.calls.filter(
-      ([e]) =>
-        (e as { notice: { kind: string } }).notice.kind === 'plan-activated',
-    );
+    const events = (
+      f.eventBus.publishBestEffort.mock.calls as unknown as Array<
+        [{ notice: { kind: string } }]
+      >
+    ).map(([e]) => e);
+    const notices = events.filter((e) => e.notice.kind === 'plan-activated');
     expect(notices).toHaveLength(1);
-    expect(notices[0][0]).toMatchObject({
+    expect(notices[0]).toMatchObject({
       notice: { method: 'pix-automatico', amountCents: 5990, cycle: 'monthly' },
     });
   });

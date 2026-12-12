@@ -90,7 +90,7 @@ describe('AccountNoticeListener', () => {
         [unknown, { subject: string; html: string }]
       >
     )[0];
-    expect(message.subject).toBe('Seu plano Solo está ativo');
+    expect(message.subject).toBe('Seu plano Solo já está ativo');
     expect(message.html).toContain('https://corvo.tech/app/billing');
   });
 

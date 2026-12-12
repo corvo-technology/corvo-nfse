@@ -481,55 +481,56 @@ const brDate = (date: Date): string =>
     year: 'numeric',
   }).format(date);
 
-export const PLAN_PAYMENT_METHOD_LABEL = {
-  pix: 'Pix',
-  'pix-automatico': 'Pix Automático',
-  card: 'Cartão',
-} as const;
-
-/** A paid plan just started (or changed). Says what it includes, what was paid and when it renews. */
+/** A paid plan just started (or changed), told in a few calm sentences. */
 export function planActivatedEmail(input: {
   planName: string;
   monthlyAllowance: number;
   /** Null when the plan has no limit of companies. */
   maxActiveCompanies: number | null;
-  /** Price of a note beyond the plan, in cents. Zero or null: not shown. */
+  /** Price of a note beyond the plan, in cents. Zero or null: not mentioned. */
   extraNoteCents: number | null;
   cycle: 'monthly' | 'annual';
   /** Null when the payment provider did not tell the amount. */
   amountCents: number | null;
   renewsAt: Date;
-  method: keyof typeof PLAN_PAYMENT_METHOD_LABEL;
+  method: 'pix' | 'pix-automatico' | 'card';
   billingUrl: string;
 }): RenderedEmail {
-  const rows: Array<[string, string]> = [
-    ['Plano', input.planName],
-    [
-      'Notas por mês',
-      `${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'}`,
-    ],
-    [
-      'Empresas ativas',
+  const name = input.planName;
+  const limits = [
+    `No ${name} você tem ${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'} por mês e ${
       input.maxActiveCompanies === null
-        ? 'sem limite'
-        : String(input.maxActiveCompanies),
-    ],
+        ? 'pode cadastrar quantas empresas precisar'
+        : `pode ter até ${input.maxActiveCompanies} ${input.maxActiveCompanies === 1 ? 'empresa ativa' : 'empresas ativas'}`
+    }.`,
   ];
   if (input.extraNoteCents)
-    rows.push(['Nota acima do plano', brl(input.extraNoteCents)]);
-  rows.push(['Ciclo', input.cycle === 'annual' ? 'Anual' : 'Mensal']);
-  if (input.amountCents !== null)
-    rows.push(['Valor pago', brl(input.amountCents)]);
-  rows.push(
-    ['Forma de pagamento', PLAN_PAYMENT_METHOD_LABEL[input.method]],
-    ['Próxima renovação', brDate(input.renewsAt)],
-  );
-  return emailLayout(`Seu plano ${input.planName} está ativo`, [
+    limits.push(
+      `Se passar das ${input.monthlyAllowance}, cada nota a mais sai por ${brl(input.extraNoteCents)}.`,
+    );
+  const date = brDate(input.renewsAt);
+  // Pix Automático and a monthly card subscription charge by themselves; a single Pix or a prepaid
+  // annual card payment does not, and promising it would be wrong.
+  const automatic =
+    input.method === 'pix-automatico' ||
+    (input.method === 'card' && input.cycle === 'monthly');
+  const where = input.method === 'card' ? 'no cartão' : 'no Pix Automático';
+  let renewal: string;
+  if (!automatic)
+    renewal = `O plano vale até ${date}. Para renovar, é só pagar de novo pela página do plano.`;
+  else if (input.amountCents === null)
+    renewal = `A próxima renovação é em ${date}. Você não precisa fazer nada, ela acontece sozinha.`;
+  else
+    renewal = `${input.cycle === 'annual' ? 'A renovação anual' : 'A próxima cobrança'}, de ${brl(input.amountCents)}, cai em ${date} ${where}. Você não precisa fazer nada, ela acontece sozinha.`;
+  return emailLayout(`Seu plano ${name} já está ativo`, [
+    paragraph('Oi,'),
     paragraph(
-      `O pagamento foi confirmado e o plano ${input.planName} já está ativo na sua conta.`,
+      `Recebemos seu pagamento e o plano ${name} já está ativo na sua conta. Pode seguir emitindo normalmente.`,
     ),
-    details(rows),
+    paragraph(limits.join(' ')),
+    paragraph(renewal),
     button(input.billingUrl, 'Ver meu plano'),
+    paragraph('Equipe Corvo'),
   ]);
 }
 
