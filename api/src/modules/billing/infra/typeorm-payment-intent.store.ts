@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { In, IsNull, Not, type Repository } from 'typeorm';
+import { In, IsNull, MoreThanOrEqual, Not, type Repository } from 'typeorm';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import {
   PaymentIntentStore,
@@ -49,6 +49,24 @@ export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
         status: In(['pending', 'authorized']),
       },
       order: { createdAt: 'DESC' },
+    });
+    return rows.map(toDomain);
+  }
+  async findByProviderId(
+    provider: PaymentIntent['provider'],
+    providerId: string,
+  ) {
+    const row = await this.repo
+      .createQueryBuilder('p')
+      .where('p.provider = :provider', { provider })
+      .andWhere("p.checkout ->> 'providerId' = :providerId", { providerId })
+      .getOne();
+    return row ? toDomain(row) : null;
+  }
+  async findPendingSince(provider: PaymentIntent['provider'], since: Date) {
+    const rows = await this.repo.find({
+      where: { provider, status: 'pending', createdAt: MoreThanOrEqual(since) },
+      order: { createdAt: 'ASC' },
     });
     return rows.map(toDomain);
   }

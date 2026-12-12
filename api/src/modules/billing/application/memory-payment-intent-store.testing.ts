@@ -50,6 +50,23 @@ export class MemoryPaymentIntentStore extends PaymentIntentStore {
         .reverse(),
     );
   }
+  findByProviderId(provider: PaymentIntent['provider'], providerId: string) {
+    return Promise.resolve(
+      this.rows.find(
+        (r) => r.provider === provider && r.checkout?.providerId === providerId,
+      ) ?? null,
+    );
+  }
+  findPendingSince(provider: PaymentIntent['provider'], since: Date) {
+    return Promise.resolve(
+      this.rows.filter(
+        (r) =>
+          r.provider === provider &&
+          r.status === 'pending' &&
+          r.createdAt >= since,
+      ),
+    );
+  }
   listPaid(tenantId: string, limit: number) {
     return Promise.resolve(
       this.rows
