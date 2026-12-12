@@ -435,13 +435,16 @@ export class WooviPaymentsService {
       }
     }
     const row = cycle;
-    await this.settle(row, () =>
-      this.fulfillment.activatePlan(
+    await this.settle(row, async () => {
+      await this.fulfillment.activatePlan(
         contract.tenantId,
         contract.planSlug!,
         'monthly',
-      ),
-    );
+        { amountCents: contract.amountCents, method: 'pix-automatico' },
+      );
+      // apply() audits the confirmation of every other payment; this path skipped it.
+      await this.fulfillment.confirmed(row);
+    });
     // The first paid charge is the approval: the contract is now active. Marked after the release so
     // a failed release leaves the contract pending and a retry (webhook or reconciler) finishes it.
     await this.intents.setStatus(contract.id, 'authorized', ['pending']);

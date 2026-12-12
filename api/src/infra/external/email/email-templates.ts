@@ -470,6 +470,70 @@ export function creditsAddedEmail(input: {
   ]);
 }
 
+const brl = (cents: number): string =>
+  `R$ ${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+
+const brDate = (date: Date): string =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+
+/** A paid plan just started (or changed), told in a few calm sentences. */
+export function planActivatedEmail(input: {
+  planName: string;
+  monthlyAllowance: number;
+  /** Null when the plan has no limit of companies. */
+  maxActiveCompanies: number | null;
+  /** Price of a note beyond the plan, in cents. Zero or null: not mentioned. */
+  extraNoteCents: number | null;
+  cycle: 'monthly' | 'annual';
+  /** Null when the payment provider did not tell the amount. */
+  amountCents: number | null;
+  renewsAt: Date;
+  method: 'pix' | 'pix-automatico' | 'card';
+  billingUrl: string;
+}): RenderedEmail {
+  const name = input.planName;
+  const limits = [
+    `No ${name} você tem ${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'} por mês e ${
+      input.maxActiveCompanies === null
+        ? 'pode cadastrar quantas empresas precisar'
+        : `pode ter até ${input.maxActiveCompanies} ${input.maxActiveCompanies === 1 ? 'empresa ativa' : 'empresas ativas'}`
+    }.`,
+  ];
+  if (input.extraNoteCents)
+    limits.push(
+      `Se passar das ${input.monthlyAllowance}, cada nota a mais sai por ${brl(input.extraNoteCents)}.`,
+    );
+  const date = brDate(input.renewsAt);
+  // Pix Automático and a monthly card subscription charge by themselves; a single Pix or a prepaid
+  // annual card payment does not, and promising it would be wrong.
+  const automatic =
+    input.method === 'pix-automatico' ||
+    (input.method === 'card' && input.cycle === 'monthly');
+  const where = input.method === 'card' ? 'no cartão' : 'no Pix Automático';
+  let renewal: string;
+  if (!automatic)
+    renewal = `O plano vale até ${date}. Para renovar, é só pagar de novo pela página do plano.`;
+  else if (input.amountCents === null)
+    renewal = `A próxima renovação é em ${date}. Você não precisa fazer nada, ela acontece sozinha.`;
+  else
+    renewal = `${input.cycle === 'annual' ? 'A renovação anual' : 'A próxima cobrança'}, de ${brl(input.amountCents)}, cai em ${date} ${where}. Você não precisa fazer nada, ela acontece sozinha.`;
+  return emailLayout(`Seu plano ${name} já está ativo`, [
+    paragraph('Oi,'),
+    paragraph(
+      `Recebemos seu pagamento e o plano ${name} já está ativo na sua conta. Pode seguir emitindo normalmente.`,
+    ),
+    paragraph(limits.join(' ')),
+    paragraph(renewal),
+    button(input.billingUrl, 'Ver meu plano'),
+    paragraph('Equipe Corvo'),
+  ]);
+}
+
 export function invoiceRejectedEmail(input: {
   reason: string;
   invoiceUrl: string;

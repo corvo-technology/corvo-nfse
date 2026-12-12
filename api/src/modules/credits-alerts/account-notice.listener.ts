@@ -26,6 +26,7 @@ import {
   invoiceRejectedByTakerEmail,
   nfceContingencyDeadlineEmail,
   creditsAddedEmail,
+  planActivatedEmail,
   creditsExhaustedEmail,
   memberInvitedEmail,
   memberJoinedEmail,
@@ -167,6 +168,20 @@ export class AccountNoticeListener {
       case 'credits-added':
         message = creditsAddedEmail({
           units: notice.units,
+          billingUrl: this.page('billing'),
+        });
+        to = await this.recipients.emailsFor(tenantId);
+        break;
+      case 'plan-activated':
+        message = planActivatedEmail({
+          planName: notice.planName,
+          monthlyAllowance: notice.monthlyAllowance,
+          maxActiveCompanies: notice.maxActiveCompanies,
+          extraNoteCents: notice.extraNoteCents,
+          cycle: notice.cycle,
+          amountCents: notice.amountCents,
+          renewsAt: notice.renewsAt,
+          method: notice.method,
           billingUrl: this.page('billing'),
         });
         to = await this.recipients.emailsFor(tenantId);

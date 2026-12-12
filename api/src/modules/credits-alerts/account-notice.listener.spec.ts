@@ -68,6 +68,32 @@ describe('AccountNoticeListener', () => {
     ).toBe('Créditos adicionados');
   });
 
+  it('tells admin and billing members that the plan is active', async () => {
+    const { listener, email, recipients } = build();
+    await listener.handle(
+      accountNotice('t1', {
+        kind: 'plan-activated',
+        planSlug: 'solo',
+        planName: 'Solo',
+        monthlyAllowance: 100,
+        maxActiveCompanies: null,
+        extraNoteCents: 99,
+        cycle: 'monthly',
+        amountCents: 5990,
+        renewsAt: new Date('2026-07-10T15:00:00Z'),
+        method: 'pix-automatico',
+      }),
+    );
+    expect(recipients.emailsFor).toHaveBeenCalledWith('t1');
+    const [, message] = (
+      email.enqueueNotice.mock.calls as unknown as Array<
+        [unknown, { subject: string; html: string }]
+      >
+    )[0];
+    expect(message.subject).toBe('Seu plano Solo já está ativo');
+    expect(message.html).toContain('https://corvo.tech/app/billing');
+  });
+
   it('sends security notices to admins only', async () => {
     const { listener, email, recipients } = build();
     await listener.handle(

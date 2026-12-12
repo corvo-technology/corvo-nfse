@@ -8,6 +8,7 @@ import {
   BillingProvider,
   type ProviderSubscription,
 } from '../domain/billing-provider.port';
+import { planActivatedNotice } from '../domain/plan-activated-notice';
 import { subscriptionDecision } from '../domain/subscription-policy';
 import { hasPaidAccess } from '../domain/billing-policy';
 import { BillingRuleError } from '../domain/billing-period';
@@ -283,6 +284,9 @@ export class BillingService {
         await this.applySubscription(
           tenantId,
           await this.provider.subscription(event.subscriptionId),
+          event.type === 'invoice.paid'
+            ? (event.invoice?.amountCents ?? null)
+            : null,
         );
         if (event.type === 'invoice.paid' && event.invoice)
           await this.payments?.recordSubscriptionInvoice(
@@ -318,7 +322,12 @@ export class BillingService {
   }
 
   /** Verified provider state, never browser parameters or an unverified event payload. */
-  private async applySubscription(tenantId: string, sub: ProviderSubscription) {
+  private async applySubscription(
+    tenantId: string,
+    sub: ProviderSubscription,
+    /** What the paid invoice charged, when the event that brought us here says it. */
+    paidCents: number | null = null,
+  ) {
     const billing = await this.repository.billing(tenantId);
     if (!billing || billing.stripeCustomerId !== sub.customerId) return;
     if (
@@ -375,6 +384,20 @@ export class BillingService {
         },
         metadata: { from: tenant.plan.slug, to: entitledPlan.slug },
       });
+    // One e-mail per move onto a paid plan. planChanged is read under the tenant lock against the plan
+    // already assigned, so the hourly sync, a redelivered event and a renewal (same plan) never repeat it.
+    if (entitledPlan && planChanged && entitledPlan.slug !== 'free')
+      this.eventBus?.publishBestEffort(
+        accountNotice(
+          tenantId,
+          planActivatedNotice(entitledPlan, {
+            cycle: 'monthly',
+            amountCents: paidCents,
+            renewsAt: sub.paidUntil ?? sub.periodEnd,
+            method: 'card',
+          }),
+        ),
+      );
     // Snapshot the purchased allowance once. Later catalog changes do not reprice past use.
     if (decision.purchased) {
       const { period } = await this.repository.current(tenantId);
