@@ -124,10 +124,6 @@ export class StripeBillingAdapter extends BillingProvider {
         mode: 'subscription',
         ui_mode: 'hosted_page',
         customer: customerId,
-        // Collect CPF/CNPJ so the NFS-e Corvo issues on this sale has the taker's document.
-        tax_id_collection: { enabled: true, required: 'if_supported' },
-        // Stripe requires this when tax_id_collection is used with an existing customer.
-        customer_update: { name: 'auto' },
         client_reference_id: tenantId,
         metadata: { tenant_id: tenantId, intent_id: intentId },
         subscription_data: { metadata: { tenant_id: tenantId } },
@@ -162,10 +158,6 @@ export class StripeBillingAdapter extends BillingProvider {
         mode: 'payment',
         ui_mode: 'hosted_page',
         customer: customerId,
-        // Collect CPF/CNPJ so the NFS-e Corvo issues on this sale has the taker's document.
-        tax_id_collection: { enabled: true, required: 'if_supported' },
-        // Stripe requires this when tax_id_collection is used with an existing customer.
-        customer_update: { name: 'auto' },
         client_reference_id: tenantId,
         metadata: { tenant_id: tenantId, intent_id: input.intentId },
         allowed_payment_method_types: ['card'],
