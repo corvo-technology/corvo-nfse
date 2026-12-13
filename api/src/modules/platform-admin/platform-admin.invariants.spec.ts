@@ -53,7 +53,7 @@ describe('platform-admin invariants (source scan)', () => {
     const method =
       /^ {2}(?!private\b|protected\b|constructor\b)(?:public\s+)?(?:async\s+)?(\w+)\s*\(/gm;
     const classes = readSources.filter((f) => /ReadRepository/.test(code(f)));
-    expect(classes.length).toBe(4);
+    expect(classes.length).toBe(6);
     for (const file of classes) {
       const text = code(file).split('\nexport class ')[1] ?? '';
       const names = [...text.matchAll(method)].map((m) => m[1]);

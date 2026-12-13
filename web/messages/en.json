@@ -765,7 +765,7 @@
     "payments": {
       "title": "Payments",
       "card": {
-        "title": "Card (Stripe)",
+        "title": "Card",
         "available": "Manage your card, invoices and receipts in the Stripe portal."
       },
       "pix": {
@@ -4584,7 +4584,90 @@
       "overview": "Overview",
       "users": "Users",
       "attention": "Needs attention",
-      "audit": "History"
+      "audit": "History",
+      "health": "Health"
+    },
+    "business": {
+      "title": "This month's numbers",
+      "subscribers": "Active paid subscribers",
+      "byPlan": "By plan",
+      "byMethod": "By payment method",
+      "card": "Card",
+      "pix": "Pix",
+      "mrr": "Monthly recurring revenue",
+      "mrrNote": "Sum of the monthly price of active plans. An annual plan counts its price divided by 12.",
+      "newMonth": "New this month",
+      "canceled": "Canceled this month",
+      "revenue": "Revenue this month",
+      "abandoned": "Abandoned checkouts",
+      "abandonedNote": "Payments opened this month that were not completed.",
+      "docs": "Invoices issued this month",
+      "nfse": "NFS-e",
+      "nfe": "NF-e",
+      "nfce": "NFC-e",
+      "authorized": "Authorized",
+      "rejected": "Rejected",
+      "noPlan": "No active paid subscribers.",
+      "loadFailed": "Could not load this month's numbers."
+    },
+    "health": {
+      "title": "Health",
+      "off": "The watchdog is off",
+      "offHelp": "To have it look for problems and send e-mail alerts, set MONITOR_ENABLED=true on the worker.",
+      "open": "Open problems",
+      "none": "No open problems",
+      "noneHelp": "The watchdog found nothing wrong in its last check.",
+      "resolved": "Resolved in the last 24 hours",
+      "noneResolved": "Nothing was resolved in the last 24 hours.",
+      "since": "Since {date}",
+      "lastSeen": "Last seen {date}",
+      "resolvedAt": "Resolved {date}",
+      "target": "Target",
+      "targetGlobal": "Whole platform",
+      "targetWorkspace": "Workspace {id}",
+      "targetProvider": "Provider {id}",
+      "records": "{count} records",
+      "ids": "Ids: {ids}",
+      "unknownCode": "Unrecognized problem ({code})",
+      "loadFailed": "Could not load the problems. Try again.",
+      "codes": {
+        "pix_pago_nao_liberado": {
+          "title": "Paid Pix that did not unlock the plan",
+          "help": "A Pix charge stayed pending for too long. Check whether the customer paid and the payment was recognized."
+        },
+        "checkout_com_erro": {
+          "title": "Payment failed to open",
+          "help": "The payment did not open for the customer (card or Pix). Check whether the provider is down."
+        },
+        "assinatura_inconsistente": {
+          "title": "Active subscription with an overdue payment",
+          "help": "The plan is still active but the paid period has ended. The renewal may not have been recognized."
+        },
+        "webhook_entrada_falhando": {
+          "title": "Payment notices failing",
+          "help": "Notices sent by the payment provider are not being processed."
+        },
+        "integracao_precisa_atencao": {
+          "title": "Integration needs attention",
+          "help": "Events from a sales integration were left unhandled."
+        },
+        "nota_travada": {
+          "title": "Stuck invoice",
+          "help": "Production invoices have been stuck in review or retry for too long."
+        },
+        "rejeicao_subindo": {
+          "title": "Many invoices rejected",
+          "help": "The rejection rate in the last hour is above the limit."
+        },
+        "fila_emissao_parada": {
+          "title": "Issuing queue stalled",
+          "help": "Invoices have been waiting in the queue for too long. Processing may have stopped."
+        },
+        "certificado_vencendo": {
+          "title": "Certificate expiring",
+          "help": "Company certificates expire soon or have already expired."
+        }
+      }
     },
     "common": {
       "loadFailed": "Could not load. Try again.",
