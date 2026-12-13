@@ -505,6 +505,8 @@ export const envSchema = z
     SENTRY_RELEASE: z.string().min(1).optional(),
     SENTRY_ERROR_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
     SENTRY_DEBUG: booleanFromEnv.default(false),
+    /** Sentry Cron Monitor slug for the hourly job heartbeat. Empty = no check-in. */
+    SENTRY_CRON_MONITOR_SLUG: z.string().trim().optional(),
     /** Lifecycle e-mails to the workspace owners. The master switch turns all off; each kind has its own. */
     LIFECYCLE_EMAILS_ENABLED: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_FIRST_INVOICE: booleanFromEnv.default(true),
