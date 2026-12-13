@@ -37,6 +37,7 @@ interface WooviCustomer {
 }
 interface WooviWebhook {
   event?: string;
+  evento?: string;
   charge?: {
     value?: unknown;
     correlationID?: string;
@@ -210,6 +211,9 @@ export class WooviConnector implements Connector {
 
   parse(req: InboundRequest): ParsedDelivery {
     const body = readBody(req.rawBody);
+    // The test Woovi sends when a webhook is registered carries a real event name
+    // (any of them) next to `evento: 'teste_webhook'`; it is not a sale.
+    if (body.evento === 'teste_webhook') return { kind: 'test' };
     if (typeof body.event !== 'string') return { kind: 'test' };
     if (body.event === REFUND_SENT || body.event === REFUND_LEGACY)
       return this.parseRefund(body.event, body);

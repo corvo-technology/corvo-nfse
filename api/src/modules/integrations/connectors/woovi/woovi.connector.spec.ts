@@ -235,6 +235,24 @@ describe('WooviConnector.parse', () => {
     ).toEqual({ kind: 'test' });
     expect(connector.parse(req('{}'))).toEqual({ kind: 'test' });
   });
+  it.each([
+    'PIX_TRANSACTION_REFUND_SENT_CONFIRMED',
+    'OPENPIX:CHARGE_COMPLETED',
+    'PIX_AUTOMATIC_COBR_COMPLETED',
+  ])('the registration test of %s is a test, not an operation', (event) => {
+    const body = {
+      ...(JSON.parse(fixture('webhook-test.json')) as object),
+      event,
+    };
+    expect(connector.parse(req(JSON.stringify(body)))).toEqual({
+      kind: 'test',
+    });
+  });
+  it('the real registration test body is a test', () => {
+    expect(connector.parse(req(fixture('webhook-test.json')))).toEqual({
+      kind: 'test',
+    });
+  });
   it('a completed event without a charge is unreadable', () => {
     expect(() =>
       connector.parse(
