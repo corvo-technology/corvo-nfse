@@ -166,6 +166,18 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
       ]);
   });
 
+  it('MEI (CRT 4): CSOSN 300 and 900, valid for a MEI but not built by Corvo, stay CSOSN_NOT_SUPPORTED', async () => {
+    for (const csosn of ['300', '900'])
+      expect(
+        await run({ items: [item({ tax: { csosn } })] }, { crt: 4 }),
+      ).toEqual([
+        expect.objectContaining({
+          field: 'items[0].tax.csosn',
+          code: 'CSOSN_NOT_SUPPORTED',
+        }),
+      ]);
+  });
+
   describe('text charset (Review Focus 3)', () => {
     it('refuses an emoji and names the field', async () => {
       const issues = await run({ items: [item({ description: 'Caneca 😀' })] });

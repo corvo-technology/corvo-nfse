@@ -5,9 +5,10 @@ import type { NfeDraft } from '../nfe-draft';
 const SUPPORTED = ['102', '101', '400', '500'];
 
 /**
- * MEI (CRT 4): the SEFAZ only takes CSOSN 102, 300, 400 and 900 on a NF-e and 102 and 300 on a
- * NFC-e, and refuses any other with rejection 782 ("CSOSN inválido para emitente MEI"). Of the
- * CSOSN supported above, that leaves 102 and 400 on a NF-e and 102 on a NFC-e.
+ * MEI (CRT 4), NT 2024.001 rules 782_N12a-80 (NF-e) and 782_N12a-81 (NFC-e): the SEFAZ only takes
+ * CSOSN 102, 300, 400 and 900 on a NF-e and 102 and 300 on a NFC-e, and refuses any other with
+ * rejection 782 ("CSOSN inválido para emitente MEI"). Of the CSOSN supported above, that leaves 102
+ * and 400 on a NF-e and 102 on a NFC-e; 300 and 900 stay CSOSN_NOT_SUPPORTED until the XML builds them.
  */
 const MEI_CSOSN: Record<NfeDraft['model'], readonly string[]> = {
   55: ['102', '400'],
