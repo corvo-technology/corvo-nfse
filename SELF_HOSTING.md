@@ -8,7 +8,7 @@ Run Corvo on your own infrastructure with Docker Compose. Use the local stack to
 | --- | --- | --- | --- |
 | Production | `deploy/docker-compose.yml` | `deploy/.env` | External S3 bucket |
 | Production on Dokploy | `deploy/docker-compose.dokploy.yml` | `deploy/.env` (pasted in Dokploy) | External S3 bucket |
-| Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | LocalStack |
+| Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | Local S3 on disk (VersityGW, `s3data` volume) |
 
 Production and local stacks use separate project names and volumes: `corvo-nfse` and `corvo-nfse-local`. Both publish web and API on the same default host ports, so run one at a time or change the ports for one stack.
 
@@ -45,7 +45,9 @@ docker compose --env-file deploy/.env.local \
 
 Open the dashboard at `http://localhost:4000` and the API reference at `http://localhost:4000/en/docs`. The API listens at `http://localhost:3000/v1`.
 
-The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and LocalStack. LocalStack creates the `corvo-nfse` bucket automatically. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
+The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and a local S3 (VersityGW). The S3 service creates the `corvo-nfse` bucket automatically and keeps the documents (XML and PDF) on disk in the `s3data` volume, so they survive restarts of the container, of Docker and of the machine, like the database. Only removing the volumes (`down -v`) deletes them. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
+
+To copy the stored documents out of the local stack (for a backup, for example): `docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml cp s3:/data/gw/corvo-nfse ./documents`.
 
 ### Email and billing
 
@@ -156,7 +158,7 @@ The preflight reports missing variable names without printing secret values. Wit
 
 PostgreSQL and Redis stay inside the Compose network. The API and worker use a restricted runtime database role, separate from the schema owner used by migrations.
 
-Production uses an external S3 bucket. The endpoint must also be reachable by clients receiving signed download URLs. LocalStack is only defined in the local override.
+Production uses an external S3 bucket. The endpoint must also be reachable by clients receiving signed download URLs. The local S3 is only defined in the local override.
 
 ### HTTPS with another hosting proxy
 
