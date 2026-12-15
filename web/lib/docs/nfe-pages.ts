@@ -299,7 +299,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`INVOICE_OPERATION_NOT_SUPPORTED`", l("The operation does not exist for this type of note.", "A operação não existe para esse tipo de nota.")],
           ["`NFE_INVALID_STATE`", l("The action does not apply to the current state of the note.", "A ação não vale para a situação atual da nota.")],
           ["`COMPANY_MISMATCH`", l("The company of a rejected note cannot be changed on resubmission.", "Não dá para trocar a empresa de uma nota rejeitada ao reenviar.")],
-          ["`TAX_ID_INVALID`, `RECIPIENT_IE_INVALID`, `NCM_INVALID`, `CFOP_DESTINATION_MISMATCH`, `CSOSN_NOT_SUPPORTED`, `PAYMENTS_TOTAL_MISMATCH`, `TEXT_CHARSET_INVALID`, `OUT_OF_PHASE1_SCOPE`", l("Issues of `details`, each on its field.", "Itens de `details`, cada um no seu campo.")],
+          ["`TAX_ID_INVALID`, `RECIPIENT_IE_INVALID`, `NCM_INVALID`, `CFOP_DESTINATION_MISMATCH`, `CSOSN_NOT_SUPPORTED`, `CSOSN_INVALID_FOR_MEI`, `PAYMENTS_TOTAL_MISMATCH`, `TEXT_CHARSET_INVALID`, `OUT_OF_PHASE1_SCOPE`", l("Issues of `details`, each on its field.", "Itens de `details`, cada um no seu campo.")],
           ["`SEFAZ_NO_ANSWER` · `SEFAZ_UNAVAILABLE`", l("Communication: Corvo checks or sends again by itself.", "Comunicação: a Corvo confere ou envia de novo sozinha.")],
         ],
       },

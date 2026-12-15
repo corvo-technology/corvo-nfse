@@ -2418,6 +2418,7 @@
     "ibpt_table_expired": "The IBPT table has expired; the rates of the last version were used.",
     "ibs_cbs_not_supported": "The IBS/CBS group is required on this date, but Corvo does not calculate it for products yet.",
     "csosn_not_supported": "Only CSOSN 102, 101, 400 and 500 are accepted.",
+    "csosn_invalid_for_mei": "A MEI issues only with CSOSN 102 or 400 on a NF-e and 102 on a NFC-e; the SEFAZ refuses the others (rejection 782).",
     "payments_total_mismatch": "The payments minus the change must equal the invoice total.",
     "text_charset_invalid": "Some characters are not accepted by the SEFAZ (emoji, line breaks or special symbols). Use only letters, digits and common punctuation.",
     "out_of_phase1_scope": "This invoice is not accepted yet: for now only normal NF-e from Simples Nacional or MEI companies.",

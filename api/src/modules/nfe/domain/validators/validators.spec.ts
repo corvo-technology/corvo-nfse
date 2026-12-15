@@ -153,6 +153,19 @@ describe('NFE_PRE_SEND_VALIDATORS', () => {
     ]);
   });
 
+  it('MEI (CRT 4): accepts CSOSN 102 and 400 and refuses 101 and 500 (SEFAZ rejection 782)', async () => {
+    const mei = { crt: 4 };
+    for (const csosn of ['102', '400'])
+      expect(await run({ items: [item({ tax: { csosn } })] }, mei)).toEqual([]);
+    for (const csosn of ['101', '500'])
+      expect(await run({ items: [item({ tax: { csosn } })] }, mei)).toEqual([
+        expect.objectContaining({
+          field: 'items[0].tax.csosn',
+          code: 'CSOSN_INVALID_FOR_MEI',
+        }),
+      ]);
+  });
+
   describe('text charset (Review Focus 3)', () => {
     it('refuses an emoji and names the field', async () => {
       const issues = await run({ items: [item({ description: 'Caneca 😀' })] });
