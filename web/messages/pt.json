@@ -1682,7 +1682,7 @@
       "reference": "Evita emissão duplicada. Gerada automaticamente se vazia.",
       "email": "Recebe o PDF e o XML da nota após a autorização.",
       "serviceCode": "Busque pelo nome do serviço ou digite o código.",
-      "nbsCode": "Opcional. 9 dígitos, o mesmo do NFS-e Mobile (ex.: 122051900). Fica lembrado para este código de serviço.",
+      "nbsCode": "Opcional. 9 dígitos, o mesmo do NFS-e Mobile (ex.: 122051900). Vazio, vale o NBS do perfil da empresa, se houver. O último usado por esta empresa com este código de serviço volta preenchido.",
       "municipalityCode": "7 dígitos do IBGE, ex.: 3550308",
       "serviceCodeDefault": "Padrão da empresa: {code}. Deixe vazio para usar este código ou escolha outro para esta nota.",
       "municipalityDefault": "Município da empresa: {code}. Deixe vazio para usá-lo ou informe outro local de prestação para esta nota.",

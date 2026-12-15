@@ -57,19 +57,21 @@ function SummaryRow({ label, value, mono }: { label: string; value?: string; mon
   );
 }
 
-const NBS_KEY = (serviceCode: string) => `corvo:nbs:${serviceCode}`;
+// Kept per company and service code: the same code can take another NBS in another company.
+const NBS_KEY = (companyId: string, serviceCode: string) => `corvo:nbs:${companyId}:${serviceCode}`;
 
-/** The NBS last issued with this service code, kept in this browser. */
-function recalledNbs(serviceCode: string): string {
+/** The NBS last issued by this company with this service code, kept in this browser. */
+function recalledNbs(companyId: string, serviceCode: string): string {
+  if (!companyId) return "";
   try {
-    const value = window.localStorage.getItem(NBS_KEY(serviceCode)) ?? "";
+    const value = window.localStorage.getItem(NBS_KEY(companyId, serviceCode)) ?? "";
     return /^\d{9}$/.test(value) ? value : "";
   } catch { return ""; }
 }
 
-function rememberNbs(serviceCode: string, nbsCode: string): void {
-  if (!/^\d{6}$/.test(serviceCode) || !/^\d{9}$/.test(nbsCode)) return;
-  try { window.localStorage.setItem(NBS_KEY(serviceCode), nbsCode); } catch { /* private mode */ }
+function rememberNbs(companyId: string, serviceCode: string, nbsCode: string): void {
+  if (!companyId || !/^\d{6}$/.test(serviceCode) || !/^\d{9}$/.test(nbsCode)) return;
+  try { window.localStorage.setItem(NBS_KEY(companyId, serviceCode), nbsCode); } catch { /* private mode */ }
 }
 
 export default function NewInvoicePage() {
@@ -356,7 +358,7 @@ export default function NewInvoicePage() {
         });
       }
       clearInvoiceDraft();
-      rememberNbs(serviceCode, nbsCode);
+      rememberNbs(form.companyId, serviceCode, nbsCode);
       router.push(`/app/invoices/${created.id}`);
     } catch (err: unknown) {
       if (err instanceof ApiError && [0, 409, 502, 503].includes(err.status)) setUncertain(true);
@@ -380,9 +382,10 @@ export default function NewInvoicePage() {
 
   const company = companies.find((c) => c.id === form.companyId && c.environment === fiscalEnvironment);
   const serviceCode = form.serviceCode || company?.defaultServiceCode || DEFAULT_SERVICE_CODE;
-  // The NBS last issued with this service code fills itself in (as the NFS-e Mobile app does) until the
-  // person edits the field; read only after loading, so the server render and the first client render match.
-  const nbsCode = nbsEdited || form.nbsCode ? form.nbsCode : loading ? "" : recalledNbs(serviceCode);
+  // The NBS last issued by this company with this service code fills itself in (as the NFS-e Mobile app
+  // does) until the person edits the field; changing the company or the code recalls it again. Read only
+  // after loading, so the server render and the first client render match.
+  const nbsCode = nbsEdited || form.nbsCode ? form.nbsCode : loading ? "" : recalledNbs(form.companyId, serviceCode);
   const municipalityCode = form.municipalityCode || company?.municipalityCode || "";
   const amountNumber = parseCurrency(form.amount);
   const hasAmount = form.amount !== "" && amountNumber > 0;
@@ -442,7 +445,7 @@ export default function NewInvoicePage() {
           <div className="dash-in dash-in-1 flex flex-col gap-3">
               <Field label={t("fields.company")} error={fieldErrors.companyId || undefined} required>
                 {(c) => (
-                  <Select {...c} value={form.companyId} onChange={(event) => { setForm((previous) => ({ ...previous, companyId: event.target.value, serviceCode: "", municipalityCode: "" })); setFieldErrors({}); }} disabled={loading} required>
+                  <Select {...c} value={form.companyId} onChange={(event) => { setForm((previous) => ({ ...previous, companyId: event.target.value, serviceCode: "", municipalityCode: "", nbsCode: "" })); setNbsEdited(false); setFieldErrors({}); }} disabled={loading} required>
                     {loading && <option value="">{t("fields.loadingCompanies")}</option>}
                     {!loading && companies.length === 0 && <option value="">{t("fields.noCompanies")}</option>}
                     {companies.map((item) => (
@@ -602,7 +605,7 @@ export default function NewInvoicePage() {
             <div className="mt-5 flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("fields.serviceCode")} error={fieldErrors.serviceCode || undefined} optionalLabel={t("fields.optional")} hint={company?.defaultServiceCode ? t("hints.serviceCodeDefault", { code: company.defaultServiceCode }) : t("hints.serviceCodeFallback", { code: DEFAULT_SERVICE_CODE })}>
-                {(c) => <ServiceCodeCombobox id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} value={form.serviceCode} onChange={(code) => { setForm((f) => ({ ...f, serviceCode: code })); setFieldErrors((previous) => ({ ...previous, serviceCode: "" })); }} placeholder={company?.defaultServiceCode ?? DEFAULT_SERVICE_CODE} />}
+                {(c) => <ServiceCodeCombobox id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} value={form.serviceCode} onChange={(code) => { setForm((f) => ({ ...f, serviceCode: code, nbsCode: "" })); setNbsEdited(false); setFieldErrors((previous) => ({ ...previous, serviceCode: "" })); }} placeholder={company?.defaultServiceCode ?? DEFAULT_SERVICE_CODE} />}
               </Field>
               <Field label={t("fields.nbsCode")} error={fieldErrors.nbsCode || undefined} optionalLabel={t("fields.optional")} hint={t("hints.nbsCode")}>
                 {(c) => <input {...c} type="text" inputMode="numeric" className="field font-mono tabular-nums" placeholder="122051900" value={nbsCode} onChange={(e) => { setNbsEdited(true); set("nbsCode", maskDigits(9))(e); }} pattern="[0-9]{9}" maxLength={9} autoComplete="off" />}

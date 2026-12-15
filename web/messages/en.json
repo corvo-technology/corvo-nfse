@@ -1682,7 +1682,7 @@
       "reference": "Prevents duplicate issuance. Auto-generated if empty.",
       "email": "Receives the invoice PDF and XML after authorization.",
       "serviceCode": "Search by service name or type the code.",
-      "nbsCode": "Optional. 9 digits (e.g. 122051900). Remembered for this service code.",
+      "nbsCode": "Optional. 9 digits (e.g. 122051900). Left empty, the NBS of the company profile applies, if any. The last one this company used with this service code comes back filled in.",
       "municipalityCode": "7-digit IBGE code, e.g. 3550308",
       "serviceCodeDefault": "Company default: {code}. Leave empty to use it, or choose another code for this invoice.",
       "municipalityDefault": "Company municipality: {code}. Leave empty to use it, or enter another service location for this invoice.",
