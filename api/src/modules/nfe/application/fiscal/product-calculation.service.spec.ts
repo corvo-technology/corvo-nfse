@@ -236,11 +236,13 @@ describe('ProductCalculationService', () => {
         });
     });
 
-    it('refuses 101 and 500 on a NF-e, and 400 on a NFC-e', async () => {
+    it('refuses 101 and 500 on a NF-e, and 101, 400 and 500 on a NFC-e', async () => {
       for (const [type, csosn] of [
         ['nfe', '101'],
         ['nfe', '500'],
+        ['nfce', '101'],
         ['nfce', '400'],
+        ['nfce', '500'],
       ] as const)
         await expect(run(type, csosn)).rejects.toMatchObject(
           refused('CSOSN_INVALID_FOR_MEI'),
