@@ -14,6 +14,8 @@ This directory contains the Dockerfiles for the API, worker, and web application
 
 From the repository root, run `node scripts/setup-env.mjs` to generate the env files. Follow [the self-hosting guide](../SELF_HOSTING.md) to start either environment.
 
+There is no Compose file for [Floo](https://getfloo.com): it is a managed platform (hosting, managed Postgres, secrets/env, logs) that your agent operates through its remote MCP server, so `web`, `api`, and `worker` are deployed as separate Floo apps from the Dockerfiles above, with Redis, the S3 bucket, and the RTC calculator kept external or private. See [Floo in the self-hosting guide](../SELF_HOSTING.md#floo) for the service-by-service mapping.
+
 ## Platform admin
 
 `OPS_ALERT_EMAILS` (in `.env`, comma-separated) lists who is e-mailed when the servers cannot reach the government NFS-e portal. Every minute the worker opens a TLS connection to `sefin.nfse.gov.br`, `adn.nfse.gov.br`, `www.gov.br` and a control host outside the government (`PORTAL_PROBE_CONTROL_HOST`, default `1.1.1.1`); it only checks it can connect, with no certificate and no request. Three bad checks in a row open the alert, two good ones close it; each incident sends one "down" e-mail and one "recovered" e-mail. Real emissions that fail to connect (`OPS_ALERT_EMISSION_FAILURES` in 10 minutes, default 10, 0 = off) raise the same alert. The worker uses the configured [email transport](../SELF_HOSTING.md#email-and-billing). Turn it all off with `PORTAL_PROBE_ENABLED=false`.
