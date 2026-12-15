@@ -484,7 +484,7 @@ export interface Invoice {
   /** Deduction from the ISS base declared by the issuer. */
   deduction?: number;
   serviceDescription: string; customerSnapshot: CreateInvoiceInput["customer"] | null;
-  serviceSnapshot: Required<Omit<CreateInvoiceInput["service"], "foreignTrade">> & { foreignTrade?: ForeignTrade } & { purchaseOrder?: string; notes?: string }; competenceDate: string;
+  serviceSnapshot: Required<Omit<CreateInvoiceInput["service"], "foreignTrade" | "fiscal">> & { foreignTrade?: ForeignTrade; fiscal?: { nbsCode?: string } } & { purchaseOrder?: string; notes?: string }; competenceDate: string;
   lastErrorCode?: string | null; lastErrorMessage?: string | null;
   authorizedAt?: string | null; scheduledFor?: string | null; createdAt: string; updatedAt: string;
   cancellationReason?: CancellationReasonCode | null; cancellationDescription?: string | null; cancelledAt?: string | null;
@@ -498,7 +498,7 @@ export type CreateInvoiceInput = ({ companyTaxId: string; companyId?: string } |
   /** Omit it for an invoice without tomador. When sent, `taxId` (CPF or CNPJ) is required. */
   customer?: { taxId?: string; name?: string; email?: string; address?: { zip?: string; street?: string; number?: string; district?: string; complement?: string; city?: string; state?: string; cityCode?: string; municipalityCode?: string; country?: string }; /** Present on an invoice issued through the API for a customer outside Brazil; `taxId` is then empty. */ foreign?: ForeignCustomer };
   /** Omit code/municipalityCode to inherit the company defaults (code falls back to 100901). The description is optional. */
-  service: { description?: string; code?: string; municipalityCode?: string; /** Required by the API when the customer is abroad (DPS comExt group). */ foreignTrade?: ForeignTrade };
+  service: { description?: string; code?: string; municipalityCode?: string; /** NBS (9 digits), printed as "Código da NBS". */ fiscal?: { nbsCode?: string }; /** Required by the API when the customer is abroad (DPS comExt group). */ foreignTrade?: ForeignTrade };
   amount: number; competenceDate: string;
   /** Customer purchase order printed on the invoice (DPS xPed, up to 60 characters). Changes no tax. */
   purchaseOrder?: string;

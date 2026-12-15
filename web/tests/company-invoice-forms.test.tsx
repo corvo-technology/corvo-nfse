@@ -213,6 +213,22 @@ describe("Invoice company defaults", () => {
     fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce()); expect(mocks.create.mock.calls[0][0].service).toMatchObject({ code: "010201", municipalityCode: "3304557" });
   });
+  it("sends the NBS code and fills it in again the next time the same service code is used", async () => {
+    window.localStorage.clear();
+    await prepareInvoice(); fill("NBS code", "122051900");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0].service).toEqual({ description: "Software development", fiscal: { nbsCode: "122051900" } });
+    cleanup(); mocks.create.mockClear();
+    await prepareInvoice();
+    await waitFor(() => expect(field("NBS code").value).toBe("122051900"));
+    // The person can still clear it, and then nothing is sent.
+    fill("NBS code", "");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0].service).not.toHaveProperty("fiscal");
+    window.localStorage.clear();
+  });
   it("falls back to LC 116 item 10.09 (100901) when the company has no default service code", async () => {
     mocks.list.mockResolvedValue({ items: [{ ...company, defaultServiceCode: undefined }], hasMore: false, nextCursor: null });
     await prepareInvoice();
