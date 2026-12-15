@@ -80,6 +80,50 @@ describe('NfeEmailService', () => {
     expect(mail.text).toContain('em anexo');
   });
 
+  it('attaches the DANFCE and the XML of a NFC-e, with its own names', async () => {
+    const files = {
+      read: jest.fn((_id: string, _t: string, _e: string, format: string) =>
+        Promise.resolve({
+          body: Buffer.from(format),
+          fileName: `nfce-31.${format}`,
+        }),
+      ),
+    };
+    const { service, mailer, links } = build(
+      readyDocument('maria@example.com', { model: 65 }),
+      'http://localhost:3000',
+      files,
+    );
+    await run(service);
+    expect(links.urlsFor).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'nfce' }),
+    );
+    const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
+      subject: string;
+      text: string;
+      attachments?: Array<{ filename: string }>;
+    };
+    expect(mail.subject).toContain('NFC-e');
+    expect(mail.attachments?.map((a) => a.filename)).toEqual([
+      'nfce-31.pdf',
+      'nfce-31.xml',
+    ]);
+    expect(mail.text).toContain('em anexo');
+  });
+
+  it('does not send while the files cannot be read, so the job tries again', async () => {
+    const files = {
+      read: jest.fn().mockRejectedValue(new Error('DOCUMENTS_NOT_READY')),
+    };
+    const { service, mailer } = build(
+      readyDocument('maria@example.com'),
+      'http://localhost:3000',
+      files,
+    );
+    await expect(run(service)).rejects.toThrow('DOCUMENTS_NOT_READY');
+    expect(mailer.send).not.toHaveBeenCalled();
+  });
+
   it('keeps the links and reads no file for a public address', async () => {
     const files = { read: jest.fn() };
     const { service, mailer } = build(

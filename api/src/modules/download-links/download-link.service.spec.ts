@@ -136,6 +136,8 @@ describe('linksAreLocalOnly', () => {
     'http://api.localhost:3000/d/t/pdf',
     'http://127.0.0.1:3000/d/t/pdf',
     'http://[::1]:3000/d/t/pdf',
+    'http://0.0.0.0:3000/d/t/pdf',
+    'http://host.docker.internal:3000/d/t/pdf',
   ])('%s only opens on this machine', (pdf) => {
     expect(linksAreLocalOnly({ pdf })).toBe(true);
   });
@@ -197,5 +199,12 @@ describe('linksOrAttachments', () => {
       attachments: [],
       tooLarge: false,
     });
+  });
+
+  it('lets a failure to read the files through, so the e-mail job tries again later', async () => {
+    const load = () => Promise.reject(new Error('DOCUMENTS_NOT_READY'));
+    await expect(linksOrAttachments(local, load)).rejects.toThrow(
+      'DOCUMENTS_NOT_READY',
+    );
   });
 });

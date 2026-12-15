@@ -225,9 +225,10 @@ export class NfeEmailService {
         : null,
     );
     if (tooLarge)
-      this.logger.warn(
+      // The links only open on this machine, so the customer gets a note they cannot download.
+      this.logger.error(
         { documentId: doc.id },
-        'NF-e e-mail: DANFE and XML too large to attach, sending the links',
+        'NF-e e-mail: DANFE and XML too large to attach, sending links that only open on this machine',
       );
     return { links, attachments };
   }

@@ -38,6 +38,8 @@ export function linksAreLocalOnly(
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     host === '::1' ||
+    host === '0.0.0.0' ||
+    host === 'host.docker.internal' ||
     /^127\.\d+\.\d+\.\d+$/.test(host)
   );
 }

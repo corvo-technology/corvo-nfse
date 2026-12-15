@@ -204,9 +204,10 @@ export class NfseEmailProcessor extends WorkerHost {
         : null,
     );
     if (result.tooLarge)
-      this.logger.warn(
+      // The links only open on this machine, so the customer gets a note they cannot download.
+      this.logger.error(
         { invoiceId },
-        'NfseEmailProcessor: PDF and XML too large to attach, sending the links',
+        'NfseEmailProcessor: PDF and XML too large to attach, sending links that only open on this machine',
       );
     // No files: no attachments key at all, as before.
     return {
