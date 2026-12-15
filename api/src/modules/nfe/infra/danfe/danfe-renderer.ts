@@ -178,20 +178,45 @@ function drawHeader(doc: Doc, view: DanfeView, y: number): number {
   doc.text('IDENTIFICAÇÃO DO EMITENTE', cm(LEFT) + cm(PAD), cm(y) + 2.2, {
     lineBreak: false,
   });
-  doc.fillColor(INK).font('bold').fontSize(10);
-  const nameBottom = doc.y;
-  doc.text(view.emitter.name, cm(LEFT) + cm(PAD), nameBottom + 5, {
-    width: cm(emitW) - 2 * cm(PAD),
-    height: cm(1.1),
+  // Name and address centered in the box; the nome fantasia, when there is one, in large type with the
+  // razão social (which identifies the issuer and must stay) right below it.
+  const boxX = cm(LEFT) + cm(PAD);
+  const boxW = cm(emitW) - 2 * cm(PAD);
+  const centered = {
+    width: boxW,
+    align: 'center' as const,
+    lineBreak: false,
+    ellipsis: true,
+  };
+  const nameTop = doc.y + 4;
+  const { tradeName } = view.emitter;
+  let addressTop: number;
+  if (tradeName && tradeName !== view.emitter.name) {
+    doc.fillColor(INK).font('bold').fontSize(15);
+    doc.text(tradeName, boxX, nameTop, { ...centered, height: cm(0.7) });
+    doc.font('regular').fontSize(8);
+    doc.text(view.emitter.name, boxX, nameTop + cm(0.68), {
+      ...centered,
+      height: cm(0.4),
+    });
+    addressTop = nameTop + cm(1.15);
+  } else {
+    doc.fillColor(INK).font('bold').fontSize(11);
+    doc.text(view.emitter.name, boxX, nameTop + 2, {
+      width: boxW,
+      align: 'center',
+      height: cm(1.1),
+      ellipsis: true,
+    });
+    addressTop = cm(y) + cm(1.55);
+  }
+  doc.font('regular').fontSize(7.5);
+  doc.text(view.emitter.addressLines.join('\n'), boxX, addressTop, {
+    width: boxW,
+    align: 'center',
+    height: cm(y + h) - addressTop - cm(PAD),
     ellipsis: true,
   });
-  doc.font('regular').fontSize(7.5);
-  doc.text(
-    view.emitter.addressLines.join('\n'),
-    cm(LEFT) + cm(PAD),
-    cm(y) + cm(1.55),
-    { width: cm(emitW) - 2 * cm(PAD), height: cm(1.6), ellipsis: true },
-  );
 
   const titleX = LEFT + emitW;
   doc.rect(cm(titleX), cm(y), cm(titleW), cm(h)).stroke(LINE);
