@@ -47,6 +47,16 @@ Open the dashboard at `http://localhost:4000` and the API reference at `http://l
 
 The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and a local S3 (VersityGW). The S3 service creates the `corvo-nfse` bucket automatically and keeps the documents (XML and PDF) on disk in the `s3data` volume, so they survive restarts of the container, of Docker and of the machine, like the database. Only removing the volumes (`down -v`) deletes them. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
 
+**Upgrading a local stack that still runs LocalStack:** the S3 service is now called `s3` instead of `localstack`. Start it once with `--remove-orphans` (`yarn local:up` already passes it), or the old `localstack` container keeps `127.0.0.1:4566` and `s3` fails to start:
+
+```bash
+docker compose --env-file deploy/.env.local \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \
+  up -d --build --remove-orphans --wait --wait-timeout 180
+```
+
+The old `corvo-nfse-local_localstackdata` volume did not hold the S3 objects (LocalStack's free edition keeps S3 in memory) and can be removed with `docker volume rm corvo-nfse-local_localstackdata`.
+
 To copy the stored documents out of the local stack (for a backup, for example): `docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml cp s3:/data/gw/corvo-nfse ./documents`.
 
 ### Email and billing
