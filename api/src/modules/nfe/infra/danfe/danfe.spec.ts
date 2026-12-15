@@ -180,6 +180,23 @@ describe('DanfeRenderer', () => {
     expect(header.filter((l) => l === 'Empresa Teste LTDA')).toHaveLength(1);
   });
 
+  it('keeps a long razão social whole under a long nome fantasia, on one page, with a four-line address', async () => {
+    const legal = 'MARIA APARECIDA DOS SANTOS OLIVEIRA DE SOUZA 11222333000181';
+    const trade = 'Perfumaria e Cosméticos Importados Exemplo';
+    const long = xml
+      .replace(/<xNome>Empresa Teste LTDA<\/xNome>/, `<xNome>${legal}</xNome>`)
+      .replace(/<xFant>[^<]*<\/xFant>/, `<xFant>${trade}</xFant>`)
+      .replace(/<\/enderEmit>/, '<fone>1133334444</fone></enderEmit>');
+    const view = toDanfeView(long);
+    expect(view.emitter.addressLines).toHaveLength(4);
+    const { pdf, text } = await render(long);
+    expect(pages(pdf)).toBe(1);
+    const lines = text.split('\n');
+    // Handed whole to the renderer, which wraps it in two lines instead of cutting it at one.
+    expect(lines[lines.indexOf(trade) + 1]).toBe(legal);
+    expect(text).toContain(view.emitter.addressLines.join('\n'));
+  });
+
   it('prints the protocol with its date and time, as the SEFAZ answers', async () => {
     const protocol = xml.replace(
       /<dhRecbto>[^<]*<\/dhRecbto>/,
