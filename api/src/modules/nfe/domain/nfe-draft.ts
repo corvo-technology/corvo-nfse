@@ -164,9 +164,17 @@ export function buildDraftBody(
 export const NON_PRESENTIAL_IND_PRES = [2, 3, 4, 9] as const;
 
 /**
+ * `indPres` with which an intermediary (`indIntermed` 1) may go: NT 2020.006 rule B25c-20 refuses it
+ * with any other (rejection 435), that is, with 5 (in person outside the store) and 0.
+ */
+export const INTERMEDIARY_IND_PRES = [1, 2, 3, 4, 9] as const;
+
+/**
  * `indIntermed`/`infIntermed` of the sale. A non-presential sale always says whether there is an
- * intermediary (0 or 1). A presential one carries none, but an intermediary sent with it is kept so the
- * validator can refuse the combination instead of dropping the data silently.
+ * intermediary (0 or 1). A presential one (`indPres` 1) carries `indIntermed` only with an intermediary:
+ * rule B25c-10 asks for it on every outgoing normal NF-e with `indPres` 1 too, but the SEFAZ-SP
+ * authorizes a presential NF-e without it, and leaving it out keeps the XML of today's notes. An
+ * intermediary sent with `indPres` 5 is kept so the validator refuses it instead of dropping it silently.
  */
 export function intermediaryOf(
   indPres: number,

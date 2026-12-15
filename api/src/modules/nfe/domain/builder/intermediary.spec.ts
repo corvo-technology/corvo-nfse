@@ -73,9 +73,19 @@ describe('NF-e indPres and intermediary (NT 2020.006)', () => {
     expect(await issuesOf(inputFixture({ indPres: 9 }))).toEqual([]);
   });
 
-  it('refuses an intermediary on a presential sale', async () => {
+  it('takes an intermediary on a presential sale (indPres 1), as rule B25c-20 allows', async () => {
+    const input = inputFixture({ indPres: 1, intermediary: MARKETPLACE });
+    expect(await issuesOf(input)).toEqual([]);
+    const xml = xmlOf(input);
+    expect(xml).toContain(
+      '<indPres>1</indPres><indIntermed>1</indIntermed><procEmi>',
+    );
+    expect(xml).toContain('<infIntermed><CNPJ>11222333000181</CNPJ>');
+  });
+
+  it('refuses an intermediary in person outside the store (indPres 5, rule B25c-20)', async () => {
     const issues = await issuesOf(
-      inputFixture({ indPres: 1, intermediary: MARKETPLACE }),
+      inputFixture({ indPres: 5, intermediary: MARKETPLACE }),
     );
     expect(issues).toEqual([
       expect.objectContaining({
@@ -83,6 +93,9 @@ describe('NF-e indPres and intermediary (NT 2020.006)', () => {
         code: 'NFE_INTERMEDIARY_INVALID',
       }),
     ]);
+    // Without an intermediary, indPres 5 carries no indIntermed, like indPres 1.
+    expect(await issuesOf(inputFixture({ indPres: 5 }))).toEqual([]);
+    expect(xmlOf(inputFixture({ indPres: 5 }))).not.toContain('indIntermed');
   });
 
   it('refuses an invalid platform CNPJ', async () => {

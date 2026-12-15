@@ -417,7 +417,7 @@ export class NfeRequestDto {
   @ApiPropertyOptional({
     enum: [1, 2, 3, 4, 5, 9],
     description:
-      'Buyer presence (`indPres`): 1 in person, 2 internet, 3 phone, 4 delivery, 5 in person outside the store, 9 other non-presential. Defaults to 2 with an `intermediary`, else 1. A non-presential sale (2, 3, 4, 9) carries `indIntermed`: 1 with an `intermediary`, else 0 (own site or channel).',
+      'Buyer presence (`indPres`): 1 in person, 2 internet, 3 phone, 4 delivery, 5 in person outside the store, 9 other non-presential. Defaults to 2 with an `intermediary`, else 1. A non-presential sale (2, 3, 4, 9) carries `indIntermed`: 1 with an `intermediary`, else 0 (own site or channel). `indPres` 0 (NF-e that is not a sale, such as an adjustment) is not supported.',
   })
   @IsOptional()
   @NumericOption('indPres', [1, 2, 3, 4, 5, 9])
@@ -427,7 +427,7 @@ export class NfeRequestDto {
     type: NfeIntermediaryDto,
     nullable: true,
     description:
-      'Sale made on a third-party platform (marketplace such as TikTok Shop): `indIntermed` 1 and `infIntermed` with the CNPJ of the platform and the id of the seller there. Only on a non-presential sale.',
+      'Sale made on a third-party platform (marketplace such as TikTok Shop): `indIntermed` 1 and `infIntermed` with the CNPJ of the platform and the id of the seller there. Not with `indPres` 5 (rule B25c-20).',
   })
   @IsOptional()
   @IsObject()
