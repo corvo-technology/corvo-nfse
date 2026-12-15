@@ -2492,6 +2492,7 @@
     "recipient_ie_invalid": "A inscrição estadual do destinatário não combina com o tipo de contribuinte informado.",
     "ncm_invalid": "O NCM precisa ter 8 dígitos.",
     "cfop_destination_mismatch": "O CFOP não combina com o destino: use 5xxx dentro do estado e 6xxx para outro estado.",
+    "nfe_intermediary_invalid": "Intermediador inválido: venda presencial (indPres 1 ou 5) não leva intermediador; venda não presencial (2, 3, 4 ou 9) pelo marketplace precisa do CNPJ válido da plataforma e do identificador do vendedor nela (2 a 60 caracteres).",
     "product_regime_unsupported": "O cálculo de produto atende só empresas do Simples Nacional ou MEI.",
     "pcred_sn_required": "O CSOSN 101 precisa da alíquota de crédito (pCredSN): informe nas configurações de NF-e da empresa ou no item.",
     "icms_500_incomplete": "No CSOSN 500, envie vBCSTRet, pST e vICMSSTRet juntos.",

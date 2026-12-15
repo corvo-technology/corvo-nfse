@@ -2492,6 +2492,7 @@
     "recipient_ie_invalid": "The recipient's state registration does not match the taxpayer type.",
     "ncm_invalid": "The NCM must have 8 digits.",
     "cfop_destination_mismatch": "The CFOP does not match the destination: use 5xxx inside the state and 6xxx for another state.",
+    "nfe_intermediary_invalid": "Invalid intermediary: an in-person sale (indPres 1 or 5) has no intermediary; a non-presential sale (2, 3, 4 or 9) through a marketplace needs the platform's valid CNPJ and the seller's id there (2 to 60 characters).",
     "product_regime_unsupported": "The product tax calculation is only for Simples Nacional or MEI companies.",
     "pcred_sn_required": "CSOSN 101 needs the credit rate (pCredSN): set it in the company NF-e settings or in the item.",
     "icms_500_incomplete": "For CSOSN 500, send vBCSTRet, pST and vICMSSTRet together.",

@@ -2,7 +2,12 @@ import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { Decimal } from '@/shared/types/money';
 import { paymentCard } from './card';
-import type { NfceCard, NfeAddress, NfeRecipient } from './nfe-document';
+import type {
+  NfceCard,
+  NfeAddress,
+  NfeIntermediary,
+  NfeRecipient,
+} from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
 import type { NfeInput } from './nfe-input';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
@@ -62,6 +67,8 @@ export interface NfeDraft {
   finNfe: number;
   tpImp: number;
   indPres: number;
+  /** `indIntermed` and `infIntermed`; null on a presential sale (see `intermediaryOf`). */
+  intermediary: NfeIntermediary | null;
   indFinal: number;
   idDest: 1 | 2;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
@@ -153,6 +160,29 @@ export function buildDraftBody(
   };
 }
 
+/** `indPres` with which the layout asks for `indIntermed` (NT 2020.006). */
+export const NON_PRESENTIAL_IND_PRES = [2, 3, 4, 9] as const;
+
+/**
+ * `indIntermed`/`infIntermed` of the sale. A non-presential sale always says whether there is an
+ * intermediary (0 or 1). A presential one carries none, but an intermediary sent with it is kept so the
+ * validator can refuse the combination instead of dropping the data silently.
+ */
+export function intermediaryOf(
+  indPres: number,
+  input: NfeInput['intermediary'],
+): NfeIntermediary | null {
+  if (input)
+    return {
+      indIntermed: 1,
+      cnpj: input.cnpj.replace(/[.\s/-]/g, '').toUpperCase(),
+      idCadIntTran: input.id.trim(),
+    };
+  return (NON_PRESENTIAL_IND_PRES as readonly number[]).includes(indPres)
+    ? { indIntermed: 0, cnpj: null, idCadIntTran: null }
+    : null;
+}
+
 export function buildDraft(
   input: NfeInput,
   issuer: NfeIssuer,
@@ -162,6 +192,7 @@ export function buildDraft(
   const address = input.recipient.address;
   const recipientUf = clean(address.state).toUpperCase();
   const indIeDest = input.recipient.indIeDest as 1 | 2 | 9;
+  const indPres = input.indPres ?? (input.intermediary ? 2 : 1);
   return {
     ...buildDraftBody(input, settings),
     model: 55,
@@ -169,7 +200,8 @@ export function buildDraft(
     issuer,
     finNfe: input.finNfe ?? 1,
     tpImp: input.tpImp ?? 1,
-    indPres: 1,
+    indPres,
+    intermediary: intermediaryOf(indPres, input.intermediary),
     // A contributor buys for resale or use (0); anyone else is a final consumer (1).
     indFinal: indIeDest === 1 ? 0 : 1,
     idDest: deriveIdDest(issuer.uf, recipientUf),

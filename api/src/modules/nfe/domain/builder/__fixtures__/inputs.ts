@@ -84,12 +84,22 @@ export const TEXTO_ESPECIAL: NfeInput = inputFixture({
   additionalInfo: 'Obs: pedido #77 & "urgente" <ok> à vista',
 });
 
+/** Sale on the issuer's own site: indPres 2 and indIntermed 0, no infIntermed. */
+export const INTERNET_SITE_PROPRIO: NfeInput = inputFixture({ indPres: 2 });
+
+/** Marketplace sale (e.g. TikTok Shop): indPres 2, indIntermed 1 and infIntermed. */
+export const MARKETPLACE: NfeInput = inputFixture({
+  intermediary: { cnpj: '11.222.333/0001-81', id: 'loja-exemplo' },
+});
+
 export const ALL_FIXTURES: Record<string, NfeInput> = {
   'simples-102': SIMPLES_102,
   'simples-400': SIMPLES_400,
   interestadual: INTERESTADUAL,
   'cpf-consumidor-final': CPF_CONSUMIDOR_FINAL,
   'texto-especial': TEXTO_ESPECIAL,
+  'internet-site-proprio': INTERNET_SITE_PROPRIO,
+  marketplace: MARKETPLACE,
 };
 
 const NFCE_BASE: NfceInput = {
