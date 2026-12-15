@@ -201,6 +201,59 @@ describe('ProductCalculationService', () => {
     });
   });
 
+  describe('MEI (CRT 4), as the emission and the SEFAZ (rejection 782)', () => {
+    const run = (type: 'nfe' | 'nfce' | undefined, csosn: string) =>
+      new ProductCalculationService(
+        {
+          findById: jest.fn().mockResolvedValue({ addressState: 'SP' }),
+        } as unknown as CompanyService,
+        {
+          find: jest.fn().mockResolvedValue(settings({ crt: 4 })),
+        } as unknown as ICompanyNfeSettingsRepository,
+        new ProductFiscalService(fixtureIbptTable()),
+      ).calculate('t1', 'test', {
+        companyId: 'c1',
+        ...(type ? { type } : {}),
+        items: [item({ tax: { csosn } })] as never,
+      });
+    const refused = (code: string) => ({
+      response: {
+        details: [
+          expect.objectContaining({ field: 'items[0].tax.csosn', code }),
+        ],
+      },
+    });
+
+    it('calculates NF-e 102 and 400 and NFC-e 102', async () => {
+      for (const [type, csosn] of [
+        ['nfe', '102'],
+        ['nfe', '400'],
+        [undefined, '400'],
+        ['nfce', '102'],
+      ] as const)
+        await expect(run(type, csosn)).resolves.toMatchObject({
+          items: [{ icmsSn: { csosn } }],
+        });
+    });
+
+    it('refuses 101 and 500 on a NF-e, and 400 on a NFC-e', async () => {
+      for (const [type, csosn] of [
+        ['nfe', '101'],
+        ['nfe', '500'],
+        ['nfce', '400'],
+      ] as const)
+        await expect(run(type, csosn)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+    });
+
+    it('keeps CSOSN 300 as not supported', async () => {
+      await expect(run('nfe', '300')).rejects.toMatchObject(
+        refused('CSOSN_NOT_SUPPORTED'),
+      );
+    });
+  });
+
   it('an NCM that is not in the table: warning on the item, no vTotTrib, no rate guessed', async () => {
     const result = await setup()([item(), item({ ncm: '99999999' })]);
     expect(result.items[1]).toMatchObject({

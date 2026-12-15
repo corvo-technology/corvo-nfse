@@ -2,14 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { isUf } from '@/infra/external/nfe/sefaz/uf';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
-import {
-  NFE_CSOSN_VALUES,
-  NFE_SETTINGS_DEFAULTS,
-} from '@/modules/company/domain/nfe-settings';
+import { NFE_SETTINGS_DEFAULTS } from '@/modules/company/domain/nfe-settings';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { NfeItemInput } from '../../domain/nfe-input';
 import type { NfeDraft } from '../../domain/nfe-draft';
 import { applyTaxDefaults } from '../../domain/tax-defaults';
+import { csosnIssue } from '../../domain/validators/csosn.validator';
 import { ncmValidator } from '../../domain/validators/ncm.validator';
 import { centsToString, computeTotals } from '../../domain/totals';
 import { nfeConfigurationError, nfeValidationFailed } from '../nfe-errors';
@@ -116,6 +114,22 @@ function nonContributorWarning(
   ];
 }
 
+/** The same CSOSN rules as the emission, the MEI ones included (rejection 782). */
+function csosnIssues(
+  taxes: readonly { csosn: string }[],
+  crt: number | null,
+  type: ProductCalculationInput['type'],
+) {
+  const issuer = {
+    crt,
+    model: type === 'nfce' ? (65 as const) : (55 as const),
+  };
+  return taxes.flatMap((tax, index) => {
+    const issue = csosnIssue(tax.csosn, `items[${index}].tax.csosn`, issuer);
+    return issue ? [issue] : [];
+  });
+}
+
 /**
  * `POST /v1/invoices/calculate` with `type: "nfe"` or `"nfce"`: the same engine the emission runs,
  * on the items as they stand, without numbering, charging or writing anything. It is a preview, so
@@ -164,23 +178,14 @@ export class ProductCalculationService {
       ...NFE_SETTINGS_DEFAULTS,
       ...(settings ?? {}),
     });
-    const unsupported = taxes.flatMap((tax, index) =>
-      (NFE_CSOSN_VALUES as readonly string[]).includes(tax.csosn)
-        ? []
-        : [
-            {
-              field: `items[${index}].tax.csosn`,
-              code: 'CSOSN_NOT_SUPPORTED',
-              message: 'Only CSOSN 102, 101, 400 and 500 are supported',
-            },
-          ],
-    );
+    const crt = settings?.crt ?? null;
+    const unsupported = csosnIssues(taxes, crt, input.type);
     if (unsupported.length > 0) throw nfeValidationFailed(unsupported);
 
     const totals = computeTotals(items);
     const result = await this.productFiscal.run({
       uf,
-      crt: settings?.crt ?? null,
+      crt,
       companyPCredSN: settings?.pCredSN ?? null,
       items: items.map((item, index) => ({
         nItem: index + 1,

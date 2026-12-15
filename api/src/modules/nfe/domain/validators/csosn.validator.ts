@@ -15,29 +15,40 @@ const MEI_CSOSN: Record<NfeDraft['model'], readonly string[]> = {
   65: ['102'],
 };
 
+/**
+ * The issue of one item's CSOSN, or null when it can go: shared by the pre-send validator and the
+ * tax preview (`POST /v1/invoices/calculate`), so both refuse the same CSOSN.
+ */
+export function csosnIssue(
+  csosn: string,
+  field: string,
+  issuer: { crt: number | null; model: NfeDraft['model'] },
+): { field: string; code: string; message: string } | null {
+  if (!SUPPORTED.includes(csosn))
+    return {
+      field,
+      code: 'CSOSN_NOT_SUPPORTED',
+      message: 'Only CSOSN 102, 101, 400 and 500 are supported',
+    };
+  const mei = issuer.crt === 4 ? MEI_CSOSN[issuer.model] : null;
+  if (mei && !mei.includes(csosn))
+    return {
+      field,
+      code: 'CSOSN_INVALID_FOR_MEI',
+      message: `A MEI (CRT 4) issues this document only with CSOSN ${mei.join(' or ')}; the SEFAZ refuses CSOSN ${csosn} (rejection 782)`,
+    };
+  return null;
+}
+
 export const csosnValidator: PreSendValidator<NfeDraft> = {
   name: 'csosn',
   validate(draft) {
-    const mei = draft.issuer.crt === 4 ? MEI_CSOSN[draft.model] : null;
     return draft.items.flatMap((item, index) => {
-      const field = `items[${index}].tax.csosn`;
-      if (!SUPPORTED.includes(item.tax.csosn))
-        return [
-          {
-            field,
-            code: 'CSOSN_NOT_SUPPORTED',
-            message: 'Only CSOSN 102, 101, 400 and 500 are supported',
-          },
-        ];
-      if (mei && !mei.includes(item.tax.csosn))
-        return [
-          {
-            field,
-            code: 'CSOSN_INVALID_FOR_MEI',
-            message: `A MEI (CRT 4) issues this document only with CSOSN ${mei.join(' or ')}; the SEFAZ refuses CSOSN ${item.tax.csosn} (rejection 782)`,
-          },
-        ];
-      return [];
+      const issue = csosnIssue(item.tax.csosn, `items[${index}].tax.csosn`, {
+        crt: draft.issuer.crt,
+        model: draft.model,
+      });
+      return issue ? [issue] : [];
     });
   },
 };
