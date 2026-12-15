@@ -8,7 +8,11 @@ import {
   type EmailProvider,
   PermanentEmailError,
 } from '@/infra/external/email/email-provider';
-import { DownloadLinkService } from '@/modules/download-links/download-link.service';
+import {
+  DownloadLinkService,
+  linksOrAttachments,
+} from '@/modules/download-links/download-link.service';
+import { NfeFilesService } from './nfe-files.service';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { FiscalWebhookPublisher } from '@/modules/fiscal-core/application/fiscal-webhook.publisher';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
@@ -46,6 +50,8 @@ export class NfeEmailService {
     private readonly webhooks: FiscalWebhookPublisher,
     // Only the worker has the provider (its module is registered there).
     @Optional() @Inject(EMAIL_PROVIDER) private readonly mailer?: EmailProvider,
+    // Reads the DANFE and the XML when they go attached (left out only by tests that build it by hand).
+    @Optional() private readonly files?: NfeFilesService,
   ) {}
 
   /**
@@ -153,13 +159,7 @@ export class NfeEmailService {
     if (!this.mailer) throw new Error('The e-mail provider is not available');
     const s = doc.toSnapshot();
     const isNfce = s.model === 65;
-    // The e-mail carries the permanent link of the note instead of the files.
-    const links = await this.downloadLinks.urlsFor({
-      tenantId: doc.tenantId,
-      environment: doc.environment,
-      kind: isNfce ? 'nfce' : 'nfe',
-      invoiceId: doc.id,
-    });
+    const { links, attachments } = await this.linksOrFiles(doc, isNfce);
     const company = await this.companies.findByIdAndTenantId(
       s.companyId,
       s.tenantId,
@@ -184,9 +184,52 @@ export class NfeEmailService {
       subject,
       html,
       text,
+      ...(attachments.length ? { attachments } : {}),
       idempotencyKey: `${isNfce ? 'nfce' : 'nfe'}-email-${doc.id}${emailId ? `-${emailId}` : ''}`,
     });
     return new Date();
+  }
+
+  /**
+   * The permanent link of the note goes in the e-mail instead of the files, unless it only opens on
+   * the issuer's machine: then the DANFE and the XML go attached.
+   */
+  private async linksOrFiles(doc: NfeDocument, isNfce: boolean) {
+    const urls = await this.downloadLinks.urlsFor({
+      tenantId: doc.tenantId,
+      environment: doc.environment,
+      kind: isNfce ? 'nfce' : 'nfe',
+      invoiceId: doc.id,
+    });
+    const files = this.files;
+    const { links, attachments, tooLarge } = await linksOrAttachments(
+      urls,
+      files
+        ? () =>
+            Promise.all(
+              (['pdf', 'xml'] as const).map(async (format) => {
+                const file = await files.read(
+                  doc.id,
+                  doc.tenantId,
+                  doc.environment,
+                  format,
+                );
+                return {
+                  filename: file.fileName,
+                  content: file.body,
+                  contentType:
+                    format === 'pdf' ? 'application/pdf' : 'application/xml',
+                };
+              }),
+            )
+        : null,
+    );
+    if (tooLarge)
+      this.logger.warn(
+        { documentId: doc.id },
+        'NF-e e-mail: DANFE and XML too large to attach, sending the links',
+      );
+    return { links, attachments };
   }
 
   private publish(

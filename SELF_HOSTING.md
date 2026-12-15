@@ -51,6 +51,8 @@ The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and Lo
 
 Local services can start with the generated configuration. To send login codes and invoice emails, configure a transport in `deploy/.env.local` for local testing or `deploy/.env` for production. Use a sender authorized by your provider.
 
+Invoice emails (NFS-e, NF-e and NFC-e) carry download links built from `PUBLIC_API_URL`. When that address only opens on your own machine (`localhost`, `*.localhost`, `127.x` or `::1`), as in a local install, the customer could not open the links, so the email attaches the PDF and the XML instead and says so. Above 10 MB for the two files together, it keeps the links and logs a warning.
+
 **Resend-compatible HTTP API (default).** This example uses MillionSend.
 
 ```dotenv

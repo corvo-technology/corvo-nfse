@@ -1,6 +1,12 @@
 import type { ConfigService } from '@nestjs/config';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
-import { DownloadLinkService, type NoteRef } from './download-link.service';
+import {
+  DownloadLinkService,
+  MAX_INVOICE_ATTACHMENTS_BYTES,
+  linksAreLocalOnly,
+  linksOrAttachments,
+  type NoteRef,
+} from './download-link.service';
 import { hashDownloadToken } from './download-token';
 import type {
   DownloadLinkRecord,
@@ -121,5 +127,75 @@ describe('DownloadLinkService', () => {
   it('needs PUBLIC_API_URL to build the addresses', async () => {
     const { service } = build(null);
     await expect(service.urlsFor(ref)).rejects.toThrow('PUBLIC_API_URL');
+  });
+});
+
+describe('linksAreLocalOnly', () => {
+  it.each([
+    'http://localhost:3000/d/t/pdf',
+    'http://api.localhost:3000/d/t/pdf',
+    'http://127.0.0.1:3000/d/t/pdf',
+    'http://[::1]:3000/d/t/pdf',
+  ])('%s only opens on this machine', (pdf) => {
+    expect(linksAreLocalOnly({ pdf })).toBe(true);
+  });
+
+  it.each([
+    'https://api.corvo.tech/d/t/pdf',
+    'http://192.168.0.10:3000/d/t/pdf',
+    'not a url',
+  ])('%s is not local', (pdf) => {
+    expect(linksAreLocalOnly({ pdf })).toBe(false);
+  });
+});
+
+describe('linksOrAttachments', () => {
+  const local = {
+    page: 'http://localhost:3000/d/t',
+    pdf: 'http://localhost:3000/d/t/pdf',
+    xml: 'http://localhost:3000/d/t/xml',
+  };
+  const remote = {
+    page: 'https://api.corvo.tech/d/t',
+    pdf: 'https://api.corvo.tech/d/t/pdf',
+    xml: 'https://api.corvo.tech/d/t/xml',
+  };
+  const file = (bytes: number) => ({
+    filename: 'nota.pdf',
+    content: Buffer.alloc(bytes),
+    contentType: 'application/pdf',
+  });
+
+  it('keeps the links of a public address and reads no file', async () => {
+    const load = jest.fn();
+    expect(await linksOrAttachments(remote, load)).toEqual({
+      links: remote,
+      attachments: [],
+      tooLarge: false,
+    });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('attaches the files instead of links that only open on this machine', async () => {
+    const files = [file(1000), file(200)];
+    expect(await linksOrAttachments(local, async () => files)).toEqual({
+      links: null,
+      attachments: files,
+      tooLarge: false,
+    });
+  });
+
+  it('keeps the links when the files are over the limit or cannot be read', async () => {
+    const big = async () => [file(MAX_INVOICE_ATTACHMENTS_BYTES), file(1)];
+    expect(await linksOrAttachments(local, big)).toEqual({
+      links: local,
+      attachments: [],
+      tooLarge: true,
+    });
+    expect(await linksOrAttachments(local, null)).toEqual({
+      links: local,
+      attachments: [],
+      tooLarge: false,
+    });
   });
 });

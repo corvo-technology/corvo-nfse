@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { SendEmailInput } from '@/infra/external/email/email-provider';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import {
@@ -18,6 +19,67 @@ export interface DownloadLinkUrls {
   page: string;
   pdf: string;
   xml: string;
+}
+
+/**
+ * Whether the links only open on the issuer's own machine: PUBLIC_API_URL on localhost, *.localhost,
+ * ::1 or 127.x. That is a self-hosted install on a PC; the reader of the e-mail could never open them.
+ */
+export function linksAreLocalOnly(
+  links: Pick<DownloadLinkUrls, 'pdf'>,
+): boolean {
+  let host: string;
+  try {
+    host = new URL(links.pdf).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return false;
+  }
+  return (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host === '::1' ||
+    /^127\.\d+\.\d+\.\d+$/.test(host)
+  );
+}
+
+export type InvoiceEmailAttachment = NonNullable<
+  SendEmailInput['attachments']
+>[number];
+
+/**
+ * The most the PDF and the XML of one note may weigh together to go attached. Attachments travel in
+ * base64 (about a third bigger), so 10 MB stays well under what the providers take (25 MB on Gmail
+ * SMTP, 40 MB on Resend). A note is usually some tens of KB.
+ */
+export const MAX_INVOICE_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
+
+/**
+ * What an invoice e-mail carries. The links, as always; when they only open on the issuer's machine,
+ * the PDF and the XML attached instead (`links` null). Files over MAX_INVOICE_ATTACHMENTS_BYTES, or
+ * no way to read them, keep the links (`tooLarge` tells the caller to log it).
+ */
+export async function linksOrAttachments(
+  urls: DownloadLinkUrls,
+  load: (() => Promise<InvoiceEmailAttachment[]>) | null,
+): Promise<{
+  links: DownloadLinkUrls | null;
+  attachments: InvoiceEmailAttachment[];
+  tooLarge: boolean;
+}> {
+  if (!load || !linksAreLocalOnly(urls))
+    return { links: urls, attachments: [], tooLarge: false };
+  const attachments = await load();
+  const bytes = attachments.reduce(
+    (sum, a) =>
+      sum +
+      (typeof a.content === 'string'
+        ? Buffer.byteLength(a.content, 'base64')
+        : a.content.length),
+    0,
+  );
+  return bytes > MAX_INVOICE_ATTACHMENTS_BYTES
+    ? { links: urls, attachments: [], tooLarge: true }
+    : { links: null, attachments, tooLarge: false };
 }
 
 export interface NoteRef {
