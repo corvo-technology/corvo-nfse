@@ -205,6 +205,9 @@ Where each part lives:
 | **NF-e** | | | | |
 | `companies_getNfeSettings` | GET | `/companies/{id}/nfe-settings` | 0.4.0 | Get the NF-e settings of the company |
 | `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |
+| `nfeMarketplaces_delete` | DELETE | `/companies/{companyId}/nfe-marketplaces/{marketplaceId}` | 0.6.0 | Remove a marketplace of the company |
+| `nfeMarketplaces_list` | GET | `/companies/{companyId}/nfe-marketplaces` | 0.6.0 | List the marketplaces of a company (NF-e intermediary) |
+| `nfeMarketplaces_save` | POST | `/companies/{companyId}/nfe-marketplaces` | 0.6.0 | Save a marketplace for the company; the same CNPJ updates it |
 | **Health** | | | | |
 | `health_live` | GET | `/health/live` | 0.3.0 | Liveness check |
 

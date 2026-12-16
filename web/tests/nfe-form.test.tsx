@@ -9,12 +9,12 @@ import type { NfeDocument } from "@/lib/nfe";
 import type { Company } from "@/lib/types";
 import messages from "@/messages/en.json";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), validate: vi.fn(), resubmit: vi.fn(), push: vi.fn(), schedule: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), validate: vi.fn(), resubmit: vi.fn(), push: vi.fn(), schedule: vi.fn(), marketplaces: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 const auth = vi.hoisted(() => ({ env: "test" as "test" | "live", nfeProduction: false }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ fiscalEnvironment: auth.env, features: { nfeProduction: auth.nfeProduction } }) }));
 beforeEach(() => { auth.env = "test"; auth.nfeProduction = false; });
-vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), schedules: { createNfe: mocks.schedule } }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), schedules: { createNfe: mocks.schedule }, nfeMarketplaces: { list: mocks.marketplaces } }));
 vi.mock("@/lib/nfe", async (original) => ({ ...(await original<typeof import("@/lib/nfe")>()), createNfe: mocks.create, validateNfe: mocks.validate, resubmitNfe: mocks.resubmit }));
 
 const companies = [{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme" }] as Company[];
@@ -35,6 +35,7 @@ beforeEach(() => {
   mocks.create.mockResolvedValue({ type: "nfe", id: "n9", status: "queued" });
   mocks.resubmit.mockResolvedValue({ type: "nfe", id: "n1", status: "queued" });
   mocks.validate.mockResolvedValue({ valid: true, accessKeyPreview: "3525" + "1".repeat(40) });
+  mocks.marketplaces.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -173,6 +174,77 @@ describe("form helpers", () => {
     expect(form.items[0]).toMatchObject({ quantity: "2", unitPrice: "10,00", csosn: "102", cfopManual: true });
     expect(form.payments).toEqual([{ tPag: "17", amount: "20,00" }]);
     expect(toCreateInput(form).recipient.address.complement).toBeUndefined();
+    expect(form).toMatchObject({ indPres: "1", marketplace: false, intermediaryCnpj: "", intermediaryId: "" });
+  });
+
+  it("fills back the way of the sale and the marketplace of a note", () => {
+    const doc = {
+      companyId: "c1", natOp: "Venda", additionalInfo: null, indPres: 2, intermediary: { cnpj: "11222333000181", id: "minha-loja" },
+      recipient: null, items: [], payment: { payments: [], change: "0.00" },
+    } as unknown as NfeDocument;
+    const form = fromDocument(doc);
+    expect(form).toMatchObject({ indPres: "2", marketplace: true, intermediaryCnpj: "11.222.333/0001-81", intermediaryId: "minha-loja" });
+    expect(toCreateInput(form)).toMatchObject({ indPres: 2, intermediary: { cnpj: "11.222.333/0001-81", id: "minha-loja" } });
+    expect(fromDocument({ ...doc, indPres: 3, intermediary: { cnpj: null, id: null } } as unknown as NfeDocument)).toMatchObject({ indPres: "3", marketplace: false });
+  });
+});
+
+describe("NF-e form: how the sale was made and the marketplace", () => {
+  const tiktok = { id: "m1", companyId: "c1", name: "TikTok Shop", cnpj: "11222333000181", storeId: "minha-loja", createdAt: "2026-12-01T00:00:00Z" };
+  const shopee = { id: "m2", companyId: "c1", name: "Shopee", cnpj: "27125453000109", storeId: "loja-shopee", createdAt: "2026-12-01T00:00:00Z" };
+  const marketplaceBox = () => screen.getByLabelText(messages.Nfe.form.marketplace) as HTMLInputElement;
+
+  it("an in-person sale sends neither indPres nor intermediary, as before", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Issue NF-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    const [input] = mocks.create.mock.calls[0];
+    expect(input).not.toHaveProperty("indPres");
+    expect(input).not.toHaveProperty("intermediary");
+  });
+
+  it("with only one marketplace saved, ticking the box fills its CNPJ and store id", async () => {
+    mocks.marketplaces.mockResolvedValue([tiktok]);
+    renderForm();
+    await waitFor(() => expect(mocks.marketplaces).toHaveBeenCalledWith("c1", expect.anything()));
+    fireEvent.change(screen.getByLabelText(messages.Nfe.form.indPres), { target: { value: "2" } });
+    fireEvent.click(marketplaceBox());
+    await waitFor(() => expect((screen.getByLabelText(/^Marketplace CNPJ/) as HTMLInputElement).value).toBe("11.222.333/0001-81"));
+    expect((screen.getByLabelText(/^Your store on the marketplace/) as HTMLInputElement).value).toBe("minha-loja");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NF-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({ indPres: 2, intermediary: { cnpj: "11.222.333/0001-81", id: "minha-loja" } });
+  });
+
+  it("picks one of the saved marketplaces, and an in-person sale through it keeps indPres 1", async () => {
+    mocks.marketplaces.mockResolvedValue([tiktok, shopee]);
+    renderForm();
+    await waitFor(() => expect(mocks.marketplaces).toHaveBeenCalled());
+    fireEvent.click(marketplaceBox());
+    fireEvent.change(await screen.findByLabelText(messages.Nfe.form.marketplacePick), { target: { value: "m2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Issue NF-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({ indPres: 1, intermediary: { cnpj: "27.125.453/0001-09", id: "loja-shopee" } });
+  });
+
+  it("in person outside the store (5) has no marketplace, and drops one already ticked", async () => {
+    renderForm();
+    fireEvent.click(marketplaceBox());
+    fireEvent.change(screen.getByLabelText(messages.Nfe.form.indPres), { target: { value: "5" } });
+    expect(screen.queryByLabelText(messages.Nfe.form.marketplace)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Issue NF-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({ indPres: 5 });
+    expect(mocks.create.mock.calls[0][0]).not.toHaveProperty("intermediary");
+  });
+
+  it("shows the API error of the intermediary on its field", async () => {
+    mocks.validate.mockRejectedValue(new ApiError(422, "invalid", "NFE_VALIDATION_FAILED", undefined, [{ field: "intermediary", code: "NFE_INTERMEDIARY_INVALID", message: "bad" }]));
+    renderForm();
+    fireEvent.change(screen.getByLabelText(messages.Nfe.form.indPres), { target: { value: "2" } });
+    fireEvent.click(marketplaceBox());
+    fireEvent.click(screen.getByRole("button", { name: "Validate" }));
+    await waitFor(() => expect(screen.getByLabelText(/^Marketplace CNPJ/).getAttribute("aria-invalid")).toBe("true"));
   });
 });
 

@@ -1424,6 +1424,19 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     createdAt: dateTime(),
   }),
 
+  NfeMarketplace: obj({
+    id: uuid(),
+    companyId: uuid(),
+    name: str({ description: 'How you call it, e.g. "TikTok Shop".' }),
+    cnpj: str({
+      description: 'CNPJ of the platform, 14 characters without punctuation.',
+    }),
+    storeId: str({
+      description: 'Your store id on the platform (NF-e `idCadIntTran`).',
+    }),
+    createdAt: dateTime(),
+  }),
+
   // --- Schedules (snake_case) ---------------------------------------------
   // ScheduleResponseDto and ScheduleRunResponseDto are DTO classes.
 

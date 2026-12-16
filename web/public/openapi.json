@@ -1705,6 +1705,265 @@
         ]
       }
     },
+    "/companies/{companyId}/nfe-marketplaces": {
+      "get": {
+        "description": "The marketplaces (TikTok Shop, Mercado Livre...) the company sells on, saved to fill the NF-e `intermediary`: the platform CNPJ and the store id there (`idCadIntTran`). Permission: `nfe.documents.view`.\n\nPermission: `nfe.documents.view`.",
+        "operationId": "nfeMarketplaces_list",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/NfeMarketplace"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List the marketplaces of a company (NF-e intermediary)",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.view"
+        ]
+      },
+      "post": {
+        "description": "Saves a marketplace for the company: `name`, `cnpj` (punctuation accepted, alphanumeric CNPJ too) and `storeId` (2 to 60 characters). The same CNPJ updates the saved one. Up to 30 per company. An invalid CNPJ answers `422 MARKETPLACE_CNPJ_INVALID`; above the limit, `409 MARKETPLACES_LIMIT`. Permission: `nfe.documents.issue`.\n\nPermission: `nfe.documents.issue`.",
+        "operationId": "nfeMarketplaces_save",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveNfeMarketplace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NfeMarketplace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Save a marketplace for the company; the same CNPJ updates it",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.issue"
+        ]
+      }
+    },
+    "/companies/{companyId}/nfe-marketplaces/{marketplaceId}": {
+      "delete": {
+        "description": "Removes a saved marketplace. Issued NF-e keep their intermediary. Permission: `nfe.documents.issue`.\n\nPermission: `nfe.documents.issue`.",
+        "operationId": "nfeMarketplaces_delete",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "marketplaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Deleted"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Remove a marketplace of the company",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.issue"
+        ]
+      }
+    },
     "/companies/{companyId}/service-favorites": {
       "get": {
         "description": "The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default). Permission: `nfse.invoices.view` or `nfe.documents.view`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
@@ -17392,6 +17651,43 @@
         },
         "type": "object"
       },
+      "NfeMarketplace": {
+        "properties": {
+          "cnpj": {
+            "description": "CNPJ of the platform, 14 characters without punctuation.",
+            "type": "string"
+          },
+          "companyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "How you call it, e.g. \"TikTok Shop\".",
+            "type": "string"
+          },
+          "storeId": {
+            "description": "Your store id on the platform (NF-e `idCadIntTran`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "name",
+          "cnpj",
+          "storeId",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "NfeNumberGap": {
         "properties": {
           "companyId": {
@@ -19112,6 +19408,36 @@
           "street",
           "number",
           "district"
+        ],
+        "type": "object"
+      },
+      "SaveNfeMarketplace": {
+        "properties": {
+          "cnpj": {
+            "description": "CNPJ of the platform; punctuation is accepted.",
+            "example": "11.222.333/0001-81",
+            "maxLength": 18,
+            "minLength": 14,
+            "type": "string"
+          },
+          "name": {
+            "example": "TikTok Shop",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "storeId": {
+            "description": "Your store id on the platform (idCadIntTran).",
+            "example": "minha-loja",
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cnpj",
+          "storeId"
         ],
         "type": "object"
       },
