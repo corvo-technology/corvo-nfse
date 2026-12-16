@@ -4,7 +4,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Marketplaces a company sells on (NT 2020.006 intermediary): name, CNPJ of the platform and the
  * company's store id there, saved once and picked in the new NF-e form. One row per CNPJ.
  */
-export class CreateNfeMarketplaces1795000000000 implements MigrationInterface {
+export class CreateNfeMarketplaces1796000000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(
