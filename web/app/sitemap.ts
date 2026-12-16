@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { DOC_SLUGS } from "@/lib/docs/registry";
 import { BLOG_LOCALE, POSTS } from "@/lib/blog/registry";
 import { BLOG_PATH, postPath } from "@/lib/blog/seo";
@@ -27,9 +28,18 @@ export const LAST_MODIFIED = {
 export const PAGES: SitemapPage[] = [
   { path: "", changeFrequency: "weekly", priority: 1, lastModified: LAST_MODIFIED.marketing },
   { path: "/start", changeFrequency: "monthly", priority: 0.9, lastModified: LAST_MODIFIED.marketing },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-15" },
   { path: "/integrations", changeFrequency: "monthly", priority: 0.8, lastModified: LAST_MODIFIED.products },
+  ...LIVE_INTEGRATIONS.map((platform) => ({
+    path: `/integrations/${platform.id}`,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+    lastModified: "2026-12-15",
+  })),
   { path: "/nf-e", changeFrequency: "monthly", priority: 0.7, lastModified: LAST_MODIFIED.products },
   { path: "/nfc-e", changeFrequency: "monthly", priority: 0.7, lastModified: LAST_MODIFIED.products },
+  { path: "/ai", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
+  { path: "/accountants", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
   { path: "/docs", changeFrequency: "weekly", priority: 0.9, lastModified: LAST_MODIFIED.docs },
   { path: "/api-docs", changeFrequency: "weekly", priority: 0.9, lastModified: LAST_MODIFIED.docs },
   ...DOC_SLUGS.map((slug) => ({

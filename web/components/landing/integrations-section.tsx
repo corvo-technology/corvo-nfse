@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Check, FileText, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
-import { INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
+import { INTEGRATION_PLATFORMS, LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 
 const PLATFORMS = [
   { id: "woovi", name: "Woovi", logo: "/integrations/woovi.png", width: 800, height: 250 },
@@ -12,8 +12,11 @@ const PLATFORMS = [
 
 const STEPS = ["connect", "webhook", "done"] as const;
 
-/** Platforms listed on the integrations page beyond the two drawn here and the three named in the link. */
-const MORE_PLATFORMS = INTEGRATION_PLATFORMS.length - PLATFORMS.length - 3;
+/** Live platforms beyond the two drawn here and the two named in the link. */
+const MORE_PLATFORMS = LIVE_INTEGRATIONS.length - PLATFORMS.length - 2;
+
+/** Connectors still in development, named in the description so the section never promises them as available. */
+const SOON_NAMES = INTEGRATION_PLATFORMS.filter((platform) => platform.status === "soon").map((platform) => platform.name);
 
 /** Dark tiles, like the rest of the page: Woovi's green works as it is and AbacatePay's logo is the white version. */
 function PlatformTile({ id, name, logo, width, height }: (typeof PLATFORMS)[number]) {
@@ -90,7 +93,7 @@ export function IntegrationsSection() {
         <div className="relative grid items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:gap-14">
           <div className="min-w-0">
             <h2 className="max-w-[480px] text-balance text-[clamp(32px,4.4vw,56px)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">{t("title")}</h2>
-            <p className="mt-5 max-w-[460px] text-[16px] leading-relaxed text-ink-2 text-pretty">{t("description", { count: INTEGRATION_PLATFORMS.length })}</p>
+            <p className="mt-5 max-w-[460px] text-[16px] leading-relaxed text-ink-2 text-pretty">{t("description", { count: LIVE_INTEGRATIONS.length, soon: new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(SOON_NAMES) })}</p>
 
             <ol className="mt-8 flex flex-col gap-4">
               {STEPS.map((step, index) => (

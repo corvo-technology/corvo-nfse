@@ -14,6 +14,11 @@ export interface CatalogCard {
   extra: string;
   note: string;
   connect: string;
+  /** Set when the connector is not live yet: the card shows this badge instead of the connect button. */
+  soon?: string;
+  /** Live cards link to their own page. */
+  detailsHref?: string;
+  detailsLabel?: string;
 }
 
 export interface CatalogGroup {
@@ -84,12 +89,23 @@ export function IntegrationsCatalog({ filters, groups, groupLabel, connectHref }
                   ))}
                 </ul>
                 <p className="mt-auto w-fit rounded-full border border-ink/25 px-2.5 py-1 font-mono text-[11.5px] text-ink-2">{card.note}</p>
-                <Link
-                  href={connectHref}
-                  className="inline-flex items-center justify-center rounded-[6px] bg-ink px-4 py-2.5 text-[14px] font-medium text-paper transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
-                >
-                  {card.connect}
-                </Link>
+                {card.soon ? (
+                  <p className="inline-flex items-center justify-center rounded-[6px] border border-ink/25 px-4 py-2.5 text-[14px] font-medium text-ink-2">{card.soon}</p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      href={connectHref}
+                      className="inline-flex items-center justify-center rounded-[6px] bg-ink px-4 py-2.5 text-[14px] font-medium text-paper transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
+                    >
+                      {card.connect}
+                    </Link>
+                    {card.detailsHref ? (
+                      <Link href={card.detailsHref} className="inline-flex items-center justify-center rounded-[6px] border border-ink/30 px-4 py-2.5 text-[14px] font-medium text-ink transition-colors hover:border-ink/60">
+                        {card.detailsLabel}
+                      </Link>
+                    ) : null}
+                  </div>
+                )}
               </article>
             ))}
           </div>

@@ -68,6 +68,20 @@ export interface NfePaymentSnapshot {
 
 export type NfeErrorType = 'communication' | 'validation' | 'configuration';
 
+/**
+ * Intermediary of a non-presential sale (NT 2020.006): `indIntermed` 0 is a sale on the issuer's own
+ * site or channel; 1 is a sale on a third-party platform (marketplace such as TikTok Shop), which then
+ * names the platform (`infIntermed`: its CNPJ and the seller's id there). Null on a presential sale
+ * (`indPres` 1 or 5), where the layout carries neither.
+ */
+export interface NfeIntermediary {
+  indIntermed: 0 | 1;
+  /** CNPJ of the platform, digits; only with `indIntermed` 1. */
+  cnpj: string | null;
+  /** `idCadIntTran`: the seller's name or id registered on the platform; only with `indIntermed` 1. */
+  idCadIntTran: string | null;
+}
+
 export interface NfeDocumentProps {
   id: string;
   tenantId: string;
@@ -85,6 +99,7 @@ export interface NfeDocumentProps {
   idDest: number;
   indFinal: number;
   indPres: number;
+  intermediary: NfeIntermediary | null;
   finNfe: number;
   tpImp: number;
   status: NfeStatus;
@@ -145,6 +160,7 @@ export interface CreateNfeDocumentParams {
   idDest: number;
   indFinal: number;
   indPres: number;
+  intermediary?: NfeIntermediary | null;
   finNfe: number;
   tpImp: number;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
@@ -190,6 +206,7 @@ export interface NfeContent {
   idDest: number;
   indFinal: number;
   indPres: number;
+  intermediary: NfeIntermediary | null;
   finNfe: number;
   tpImp: number;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
@@ -241,6 +258,7 @@ export class NfeDocument {
       idDest: params.idDest,
       indFinal: params.indFinal,
       indPres: params.indPres,
+      intermediary: params.intermediary ?? null,
       finNfe: params.finNfe,
       tpImp: params.tpImp,
       status: 'queued',

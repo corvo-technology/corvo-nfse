@@ -35,6 +35,28 @@ describe('NfeRequestDto', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('takes indPres 1, 2, 3, 4, 5 or 9 and an intermediary with a 2 to 60 character id', async () => {
+    for (const indPres of [1, 2, 3, 4, 5, 9])
+      expect(await problems({ ...valid(), indPres })).toEqual([]);
+    for (const indPres of [0, 6, 7, 8, 2.5])
+      expect(await problems({ ...valid(), indPres })).toContain('indPres');
+    const intermediary = (id: string, cnpj = '11.222.333/0001-81') => ({
+      ...valid(),
+      intermediary: { cnpj, id },
+    });
+    expect(await problems(intermediary('lo'))).toEqual([]);
+    expect(await problems(intermediary('x'.repeat(60)))).toEqual([]);
+    expect(await problems(intermediary('x'))).toContain('intermediary.id');
+    expect(await problems(intermediary('x'.repeat(61)))).toContain(
+      'intermediary.id',
+    );
+    // The DTO only bounds the size; the check digit is the validator's (422, NFE_INTERMEDIARY_INVALID).
+    expect(await problems(intermediary('loja', '123'))).toContain(
+      'intermediary.cnpj',
+    );
+    expect(await problems(intermediary('loja', '11222333000100'))).toEqual([]);
+  });
+
   it('wants at least one item and one payment, and at most 990 items', async () => {
     expect(await problems({ ...valid(), items: [] })).toContain('items');
     expect(await problems({ ...valid(), payments: [] })).toContain('payments');

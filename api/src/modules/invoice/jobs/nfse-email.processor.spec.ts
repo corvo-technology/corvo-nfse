@@ -173,6 +173,43 @@ describe('NfseEmailProcessor', () => {
       expect(call.text).not.toContain('Ver a nota');
     });
 
+    it('attaches the PDF and the XML instead of links that only open on this machine', async () => {
+      (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(
+        buildInvoice({ customerEmail: 'cliente@example.com' }),
+      );
+      fakeLinks.urlsFor.mockResolvedValue({
+        page: 'http://localhost:3000/d/tok',
+        pdf: 'http://localhost:3000/d/tok/pdf',
+        xml: 'http://localhost:3000/d/tok/xml',
+      });
+      const storage = {
+        getPdf: jest.fn().mockResolvedValue(Buffer.from('%PDF')),
+        getXml: jest.fn().mockResolvedValue('<NFSe/>'),
+      };
+      const local = new NfseEmailProcessor(
+        fakeLock,
+        fakeLinks as never,
+        fakeInvoiceRepo as IInvoiceRepository,
+        fakeCompanyRepo as any,
+        fakeEmailProvider as EmailProvider,
+        fakeConfig as any,
+        fakeWorkflow as any,
+        storage as never,
+      );
+      await local.process(makeJob());
+
+      const call = jest.mocked(fakeEmailProvider.send!).mock.calls[0][0];
+      expect(call.attachments?.map((a) => [a.filename, a.contentType])).toEqual(
+        [
+          ['nfse-42.pdf', 'application/pdf'],
+          ['nfse-42.xml', 'application/xml'],
+        ],
+      );
+      expect(call.html).not.toContain('localhost');
+      expect(call.text).not.toContain('localhost');
+      expect(call.text).toContain('em anexo');
+    });
+
     it('sends to the edited address when the job carries toEmail', async () => {
       (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue(
         buildInvoice({ customerEmail: 'cliente@example.com' }),

@@ -22,7 +22,10 @@ export interface DanfeView {
   /** "135260000000001 - 26/11/2026 10:00:05", or "-" while the NF-e has no protocol. */
   protocol: string;
   emitter: {
+    /** Razão social (`xNome`). */
     name: string;
+    /** Nome fantasia (`xFant`), or null when the NF-e has none. */
+    tradeName: string | null;
     addressLines: string[];
     ie: string;
     ieSt: string;
@@ -204,6 +207,7 @@ function emitterOf(emit: Node): DanfeView['emitter'] {
   if (phone !== DASH) lines.push(`Fone: ${phone}`);
   return {
     name: dash(text(emit.xNome)),
+    tradeName: text(emit.xFant) || null,
     addressLines: lines,
     ie: dash(text(emit.IE)),
     ieSt: dash(text(emit.IEST)),

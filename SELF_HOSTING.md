@@ -8,7 +8,7 @@ Run Corvo on your own infrastructure with Docker Compose. Use the local stack to
 | --- | --- | --- | --- |
 | Production | `deploy/docker-compose.yml` | `deploy/.env` | External S3 bucket |
 | Production on Dokploy | `deploy/docker-compose.dokploy.yml` | `deploy/.env` (pasted in Dokploy) | External S3 bucket |
-| Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | LocalStack |
+| Local testing | Main file + `deploy/docker-compose.local.yml` | `deploy/.env.local` | Local S3 on disk (VersityGW, `s3data` volume) |
 
 Production and local stacks use separate project names and volumes: `corvo-nfse` and `corvo-nfse-local`. Both publish web and API on the same default host ports, so run one at a time or change the ports for one stack.
 
@@ -45,11 +45,25 @@ docker compose --env-file deploy/.env.local \
 
 Open the dashboard at `http://localhost:4000` and the API reference at `http://localhost:4000/en/docs`. The API listens at `http://localhost:3000/v1`.
 
-The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and LocalStack. LocalStack creates the `corvo-nfse` bucket automatically. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
+The stack includes web, API, worker, a migrations job, PostgreSQL, Redis, and a local S3 (VersityGW). The S3 service creates the `corvo-nfse` bucket automatically and keeps the documents (XML and PDF) on disk in the `s3data` volume, so they survive restarts of the container, of Docker and of the machine, like the database. Only removing the volumes (`down -v`) deletes them. Its endpoint is `http://s3.localhost.localstack.cloud:4566`; the Compose network provides that hostname as an alias, and it resolves to localhost from the host.
+
+**Upgrading a local stack that still runs LocalStack:** the S3 service is now called `s3` instead of `localstack`. Start it once with `--remove-orphans` (`yarn local:up` already passes it), or the old `localstack` container keeps `127.0.0.1:4566` and `s3` fails to start:
+
+```bash
+docker compose --env-file deploy/.env.local \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml \
+  up -d --build --remove-orphans --wait --wait-timeout 180
+```
+
+The old `corvo-nfse-local_localstackdata` volume did not hold the S3 objects (LocalStack's free edition keeps S3 in memory) and can be removed with `docker volume rm corvo-nfse-local_localstackdata`.
+
+To copy the stored documents out of the local stack (for a backup, for example): `docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml cp s3:/data/gw/corvo-nfse ./documents`.
 
 ### Email and billing
 
 Local services can start with the generated configuration. To send login codes and invoice emails, configure a transport in `deploy/.env.local` for local testing or `deploy/.env` for production. Use a sender authorized by your provider.
+
+Invoice emails (NFS-e, NF-e and NFC-e) carry download links built from `PUBLIC_API_URL`. When that address only opens on your own machine (`localhost`, `*.localhost`, `127.x`, `::1`, `0.0.0.0` or `host.docker.internal`), as in a local install, the customer could not open the links, so the email attaches the PDF and the XML instead and says so. A LAN address such as `192.168.x.x` counts as public and keeps the links. Above 10 MB for the two files together, it keeps the links and logs an error, since the customer cannot open them: put the API on a public address in that case.
 
 **Resend-compatible HTTP API (default).** This example uses MillionSend.
 
@@ -156,7 +170,7 @@ The preflight reports missing variable names without printing secret values. Wit
 
 PostgreSQL and Redis stay inside the Compose network. The API and worker use a restricted runtime database role, separate from the schema owner used by migrations.
 
-Production uses an external S3 bucket. The endpoint must also be reachable by clients receiving signed download URLs. LocalStack is only defined in the local override.
+Production uses an external S3 bucket. The endpoint must also be reachable by clients receiving signed download URLs. The local S3 is only defined in the local override.
 
 ### HTTPS with another hosting proxy
 

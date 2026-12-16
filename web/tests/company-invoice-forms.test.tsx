@@ -213,6 +213,47 @@ describe("Invoice company defaults", () => {
     fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce()); expect(mocks.create.mock.calls[0][0].service).toMatchObject({ code: "010201", municipalityCode: "3304557" });
   });
+  it("sends the NBS code and fills it in again the next time the same service code is used", async () => {
+    window.localStorage.clear();
+    await prepareInvoice(); fill("NBS code", "122051900");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0].service).toEqual({ description: "Software development", fiscal: { nbsCode: "122051900" } });
+    cleanup(); mocks.create.mockClear();
+    await prepareInvoice();
+    await waitFor(() => expect(field("NBS code").value).toBe("122051900"));
+    // The person can still clear it, and then nothing is sent.
+    fill("NBS code", "");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0].service).not.toHaveProperty("fiscal");
+    window.localStorage.clear();
+  });
+  it("remembers the NBS per company: the same service code in another company does not bring it", async () => {
+    window.localStorage.clear();
+    const other: Company = { ...company, id: "company-2", legalName: "Other LTDA", taxId: "27125453000109" };
+    mocks.list.mockResolvedValue({ items: [company, other], hasMore: false, nextCursor: null });
+    await prepareInvoice(); fill("NBS code", "122051900");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    cleanup(); mocks.create.mockClear();
+    await prepareInvoice();
+    await waitFor(() => expect(field("NBS code").value).toBe("122051900"));
+    // Another company with the same default service code (010101): nothing recalled, and nothing sent.
+    fireEvent.change(screen.getByLabelText(/^Issuing company/i), { target: { value: "company-2" } });
+    expect(field("NBS code").value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    expect(mocks.create.mock.calls[0][0].service).not.toHaveProperty("fiscal");
+    window.localStorage.clear();
+  });
+  it("shows the API error on the NBS field", async () => {
+    window.localStorage.clear();
+    mocks.create.mockRejectedValue(new ApiError(422, "Request validation failed", "ERROR_VALIDATION", undefined, [{ field: "service.fiscal.nbsCode", code: "INVALID", message: "nbsCode must be 9 digits" }]));
+    await prepareInvoice(); fill("NBS code", "122051900");
+    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await waitFor(() => expect(field("NBS code").getAttribute("aria-invalid")).toBe("true"));
+  });
   it("falls back to LC 116 item 10.09 (100901) when the company has no default service code", async () => {
     mocks.list.mockResolvedValue({ items: [{ ...company, defaultServiceCode: undefined }], hasMore: false, nextCursor: null });
     await prepareInvoice();

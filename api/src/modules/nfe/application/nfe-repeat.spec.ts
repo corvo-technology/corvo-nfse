@@ -47,6 +47,33 @@ describe('repeatRequest (NF-e)', () => {
     });
   });
 
+  it('keeps indPres and the marketplace of a non-presential sale', () => {
+    const body = repeatRequest(
+      authorized({
+        indPres: 2,
+        intermediary: {
+          indIntermed: 1,
+          cnpj: '11222333000181',
+          idCadIntTran: 'loja-exemplo',
+        },
+      }),
+    );
+    expect(body).toMatchObject({
+      indPres: 2,
+      intermediary: { cnpj: '11222333000181', id: 'loja-exemplo' },
+    });
+    const ownSite = repeatRequest(
+      authorized({
+        indPres: 2,
+        intermediary: { indIntermed: 0, cnpj: null, idCadIntTran: null },
+      }),
+    );
+    expect(ownSite).toMatchObject({ indPres: 2 });
+    expect(
+      (ownSite as { intermediary?: unknown }).intermediary,
+    ).toBeUndefined();
+  });
+
   it('never carries the number, key, protocol, date or external id', () => {
     const body = repeatRequest(authorized());
     expect(JSON.stringify(body)).not.toContain('K'.repeat(44));

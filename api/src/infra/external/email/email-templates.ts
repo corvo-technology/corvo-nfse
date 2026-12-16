@@ -252,20 +252,29 @@ function truncate(value: string, max: number): string {
 
 export type InvoiceEmailRow = { label: string; value: string };
 
-/** The permanent addresses the invoice e-mails carry instead of attachments. */
+/**
+ * The permanent addresses the invoice e-mails carry instead of attachments. The e-mails take `null`
+ * instead when the links would only open on the issuer's own machine (a local install): the files
+ * then go attached.
+ */
 export type DownloadLinksInput = { pdf: string; xml: string };
 
-/** "Baixar PDF" and "Baixar XML" buttons; each one downloads the file straight away. */
+const ATTACHED_TEXT = 'O PDF e o XML da nota estão em anexo neste e-mail.';
+
+/** "Baixar PDF" and "Baixar XML" buttons; each one downloads the file straight away. Without links, says the files are attached. */
 function downloadButtonsHtml(
-  links: DownloadLinksInput,
+  links: DownloadLinksInput | null,
   color: string = GREEN,
 ): string {
+  if (!links)
+    return `<p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#3f3f46">${escapeHtml(ATTACHED_TEXT)}</p>`;
   const style = (primary: boolean) =>
     `display:inline-block;padding:12px 22px;margin:0 8px 8px 0;font-size:15px;font-weight:600;border-radius:10px;text-decoration:none;${primary ? `color:#ffffff;background:${color}` : `color:${color};background:#ffffff;border:1px solid ${color}`}`;
   return `<p style="margin:20px 0 0"><a href="${escapeHtml(links.pdf)}" style="${style(true)}">Baixar PDF</a><a href="${escapeHtml(links.xml)}" style="${style(false)}">Baixar XML</a></p>`;
 }
 
-function downloadLinksText(links: DownloadLinksInput): string {
+function downloadLinksText(links: DownloadLinksInput | null): string {
+  if (!links) return ATTACHED_TEXT;
   return [`Baixar PDF: ${links.pdf}`, `Baixar XML: ${links.xml}`].join('\n');
 }
 
@@ -282,7 +291,7 @@ function invoiceEmailLayout(input: {
   headline: string;
   rows: InvoiceEmailRow[];
   service: { description: string; amount: string };
-  links: DownloadLinksInput;
+  links: DownloadLinksInput | null;
   footer: string;
 }): RenderedEmail {
   const rowsHtml = input.rows
@@ -337,7 +346,8 @@ export function nfseDocumentsReadyEmail(input: {
   description: string;
   /** Authorization protocol, shown only when we have one. */
   protocol?: string | null;
-  links: DownloadLinksInput;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
   isTest: boolean;
 }): RenderedEmail {
   const company = senderDisplayName(input.companyName);
@@ -373,7 +383,8 @@ export function nfeAuthorizedEmail(input: {
   series: string;
   issueDate: string;
   accessKey: string;
-  links: DownloadLinksInput;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
   isTest: boolean;
 }): RenderedEmail {
   const subject = `Sua nota fiscal eletrônica nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
@@ -392,9 +403,9 @@ export function nfeAuthorizedEmail(input: {
         ['Chave de acesso', input.accessKey],
       ]),
       paragraph(
-        'Baixe o DANFE em PDF e o XML da nota pelos botões abaixo. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
+        `${input.links ? 'Baixe o DANFE em PDF e o XML da nota pelos botões abaixo.' : 'O DANFE em PDF e o XML da nota estão em anexo neste e-mail.'} Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.`,
       ),
-      downloadBlock(input.links),
+      ...(input.links ? [downloadBlock(input.links)] : []),
       ...(input.isTest
         ? [
             note(
@@ -420,7 +431,8 @@ export function nfceAuthorizedEmail(input: {
   series: string;
   issueDate: string;
   accessKey: string;
-  links: DownloadLinksInput;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
   isTest: boolean;
 }): RenderedEmail {
   const subject = `Sua NFC-e nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
@@ -439,9 +451,9 @@ export function nfceAuthorizedEmail(input: {
         ['Chave de acesso', input.accessKey],
       ]),
       paragraph(
-        'Baixe o cupom (DANFCE) em PDF e o XML da nota pelos botões abaixo. Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.',
+        `${input.links ? 'Baixe o cupom (DANFCE) em PDF e o XML da nota pelos botões abaixo.' : 'O cupom (DANFCE) em PDF e o XML da nota estão em anexo neste e-mail.'} Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.`,
       ),
-      downloadBlock(input.links),
+      ...(input.links ? [downloadBlock(input.links)] : []),
       ...(input.isTest
         ? [
             note(

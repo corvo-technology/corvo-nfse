@@ -96,7 +96,7 @@ docker compose --env-file deploy/.env.local \
   up -d --build --wait --wait-timeout 180
 ```
 
-Com o Yarn instalado, `yarn local:up` faz o mesmo. Isso sobe o painel, a API, o worker, o PostgreSQL, o Redis, o LocalStack e a calculadora de tributos. A imagem da calculadora é construída a partir do repositório oficial de código aberto no GitHub, numa versão fixa (veja [deploy/README.md](deploy/README.md)); não precisa configurar nada. As migrações do banco rodam antes de as aplicações iniciarem.
+Com o Yarn instalado, `yarn local:up` faz o mesmo. Isso sobe o painel, a API, o worker, o PostgreSQL, o Redis, um S3 local (que guarda os documentos em disco) e a calculadora de tributos. A imagem da calculadora é construída a partir do repositório oficial de código aberto no GitHub, numa versão fixa (veja [deploy/README.md](deploy/README.md)); não precisa configurar nada. As migrações do banco rodam antes de as aplicações iniciarem.
 
 | Abra | Endereço |
 | --- | --- |
@@ -171,7 +171,7 @@ A pessoa entra, escolhe o workspace e escolhe **teste** ou **produção** na tel
 
 ## Deploy em produção
 
-A produção usa o `deploy/.env` e o arquivo principal do Compose. Roda com `NODE_ENV=production` e guarda os documentos num **bucket S3 externo**. O LocalStack pertence só ao ambiente local.
+A produção usa o `deploy/.env` e o arquivo principal do Compose. Roda com `NODE_ENV=production` e guarda os documentos num **bucket S3 externo**. O S3 local pertence só ao ambiente local.
 
 Depois de rodar o setup, edite o `deploy/.env` com base no [deploy/.env.example](deploy/.env.example):
 

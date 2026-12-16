@@ -37,11 +37,11 @@ describe("landing integrations", () => {
 
   it("replaces the dashed box with a link to all integrations, in both languages", () => {
     wrap("pt", <IntegrationsSection />);
-    const link = screen.getByRole("link", { name: /Mercado Pago, Stripe, Hotmart e mais 6\..*Ver todas as integrações/ });
+    const link = screen.getByRole("link", { name: /Stripe, Hotmart e mais 2\..*Ver todas as integrações/ });
     expect(link.getAttribute("href")).toBe("/pt/integrations");
     cleanup();
     wrap("en", <IntegrationsSection />);
-    expect(screen.getByRole("link", { name: /Hotmart and 6 more\..*See all integrations/ }).getAttribute("href")).toBe("/en/integrations");
+    expect(screen.getByRole("link", { name: /Hotmart and 2 more\..*See all integrations/ }).getAttribute("href")).toBe("/en/integrations");
   });
 
   it("is the section that used to be the header link target, and explains the three steps", () => {

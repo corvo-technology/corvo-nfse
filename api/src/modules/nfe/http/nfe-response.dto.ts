@@ -63,6 +63,12 @@ export function toNfeResponse(doc: NfeDocument) {
     cancelReason: s.cancelReason,
     cancelRequestedAt: s.cancelRequestedAt,
     natOp: s.natOp,
+    indPres: s.indPres,
+    // NF-e only: the marketplace of a non-presential sale (`indIntermed` 1); null otherwise.
+    intermediary:
+      s.intermediary?.indIntermed === 1
+        ? { cnpj: s.intermediary.cnpj, id: s.intermediary.idCadIntTran }
+        : null,
     recipient: s.recipient,
     items: s.items.map((item) => ({
       nItem: item.nItem,

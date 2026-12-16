@@ -11,7 +11,7 @@ yarn setup      # installs api/ and web/ and creates the env files
 yarn local:up   # builds and starts the whole stack in Docker
 ```
 
-The local stack uses `deploy/.env.local`, its own volumes, and LocalStack. Env files are ignored by Git; example files are versioned. Configure your email provider to test email-code sign-in.
+The local stack uses `deploy/.env.local`, its own volumes, and a local S3 on disk (VersityGW). Env files are ignored by Git; example files are versioned. Configure your email provider to test email-code sign-in.
 
 For development watchers outside Docker, start the infrastructure with `yarn infra:up` (PostgreSQL, Redis and LocalStack from `api/docker-compose.yml`), configure `api/.env` and `web/.env.local`, run `yarn migration:run`, and prepare the runtime role with `api/scripts/provision-runtime-role.sql`. Then run `yarn dev`. Use different ports if you run this alongside the complete Docker stack. Details are in [api/README.md](api/README.md) and [web/README.md](web/README.md).
 

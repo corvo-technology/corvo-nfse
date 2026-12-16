@@ -5,7 +5,7 @@ This directory contains the Dockerfiles for the API, worker, and web application
 | File | Purpose |
 | --- | --- |
 | `docker-compose.yml` | Production stack with external S3 storage. |
-| `docker-compose.local.yml` | Local override that adds LocalStack for testing. |
+| `docker-compose.local.yml` | Local override that adds a local S3 for testing (VersityGW, documents kept on disk in the `s3data` volume). |
 | `docker-compose.dokploy.yml` | Production stack for Dokploy: no Caddy and no published ports (Dokploy routes the domains). Keep it in sync with `docker-compose.yml`. |
 | `.env.example` | Production configuration template. Sets `DEPLOYMENT_MODE=self_hosted` (billing off). |
 | `.env.local.example` | Local configuration template. |

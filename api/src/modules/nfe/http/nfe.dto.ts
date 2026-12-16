@@ -360,6 +360,30 @@ export class NfePaymentDto {
   card?: NfceCardDto;
 }
 
+/** The platform of a marketplace sale (`infIntermed`, NT 2020.006). */
+export class NfeIntermediaryDto {
+  @ApiProperty({
+    example: '00.000.000/0001-91',
+    description: 'CNPJ of the platform (marketplace) where the sale was made.',
+  })
+  @IsString()
+  @MinLength(14)
+  @MaxLength(18)
+  cnpj!: string;
+
+  @ApiProperty({
+    minLength: 2,
+    maxLength: 60,
+    example: 'minhaloja',
+    description:
+      '`idCadIntTran`: the name or id of the seller registered on the platform.',
+  })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  id!: string;
+}
+
 /** Body of `POST /v1/invoices/validate` (and, later, `POST /v1/invoices` (`type: "nfe"`)). */
 export class NfeRequestDto {
   @ApiProperty({ format: 'uuid' })
@@ -389,6 +413,27 @@ export class NfeRequestDto {
   @IsOptional()
   @NumericOption('tpImp', [1, 2])
   tpImp?: number;
+
+  @ApiPropertyOptional({
+    enum: [1, 2, 3, 4, 5, 9],
+    description:
+      'Buyer presence (`indPres`): 1 in person, 2 internet, 3 phone, 4 delivery, 5 in person outside the store, 9 other non-presential. Defaults to 2 with an `intermediary`, else 1. A non-presential sale (2, 3, 4, 9) carries `indIntermed`: 1 with an `intermediary`, else 0 (own site or channel). `indPres` 0 (NF-e that is not a sale, such as an adjustment) is not supported.',
+  })
+  @IsOptional()
+  @NumericOption('indPres', [1, 2, 3, 4, 5, 9])
+  indPres?: number;
+
+  @ApiPropertyOptional({
+    type: NfeIntermediaryDto,
+    nullable: true,
+    description:
+      'Sale made on a third-party platform (marketplace such as TikTok Shop): `indIntermed` 1 and `infIntermed` with the CNPJ of the platform and the id of the seller there. Not with `indPres` 5 (rule B25c-20).',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NfeIntermediaryDto)
+  intermediary?: NfeIntermediaryDto | null;
 
   @ApiProperty({ type: NfeRecipientDto })
   @IsObject()
