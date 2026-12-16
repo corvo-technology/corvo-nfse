@@ -393,6 +393,32 @@ describe('email templates', () => {
     expect(test.text).toContain('não tem valor fiscal');
   });
 
+  it('says the files are attached, with no download buttons, when there are no links', () => {
+    const note = {
+      companyName: 'Acme',
+      customerName: 'Ana',
+      amount: 'R$ 20,00',
+      number: '31',
+      series: '1',
+      issueDate: '26/11/2026',
+      accessKey: '35261111222333000181650010000000311123456780',
+      links: null,
+      isTest: false,
+    };
+    const emails = [
+      nfseDocumentsReadyEmail({ ...nfse, links: null, isTest: false }),
+      nfeAuthorizedEmail(note),
+      nfceAuthorizedEmail(note),
+    ];
+    for (const email of emails) {
+      expect(email.text).toContain('em anexo neste e-mail');
+      expect(email.html).toContain('em anexo neste e-mail');
+      expect(email.text).not.toContain('Baixar PDF');
+      expect(email.html).not.toContain('Baixar PDF');
+      expect(email.text).not.toContain('pelos botões');
+    }
+  });
+
   it('keeps the NF-e and NFC-e subjects on one line, whatever the company name has', () => {
     const base = {
       companyName: 'Acme\r\nBcc: x@y.com',

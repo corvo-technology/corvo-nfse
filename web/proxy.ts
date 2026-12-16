@@ -62,12 +62,15 @@ const publicPaths = new Set([
   "/accept-invite",
   "/unsubscribe",
   "/docs",
+  "/accountants",
+  "/ai",
   "/api-docs",
   "/brand",
   "/dpa",
   "/integrations",
   "/nf-e",
   "/nfc-e",
+  "/pricing",
   "/privacy",
   "/security",
   "/start",
@@ -108,6 +111,7 @@ const isPublicPath = (logicalPath: string) =>
   logicalPath.startsWith("/app") ||
   logicalPath === "/docs" ||
   logicalPath.startsWith("/docs/") ||
+  logicalPath.startsWith("/integrations/") ||
   logicalPath === "/blog" ||
   logicalPath.startsWith("/blog/");
 

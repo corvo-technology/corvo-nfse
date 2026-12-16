@@ -29,9 +29,9 @@ export interface SiteCopy {
 
 export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
   en: {
-    title: "Corvo — Brazilian NFS-e API for MEI and Simples Nacional",
+    title: "Corvo — Brazilian invoice API: NFS-e, NF-e and NFC-e",
     description:
-      "REST API to issue Brazilian NFS-e: MEI and Simples Nacional, tax calculation, multi-company, webhooks and AI agents (MCP). The first 5 invoices are free.",
+      "Issue Brazilian invoices (NFS-e, NF-e and NFC-e) by API or AI agent (MCP) for MEI and Simples Nacional companies. The first 5 invoices are free.",
     ogAlt: "Corvo — Brazilian NFS-e API for developers",
     tagline:
       "REST API and MCP server to issue Brazilian service invoices (NFS-e) for MEI and Simples Nacional companies.",
@@ -49,9 +49,9 @@ export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
     ],
   },
   pt: {
-    title: "Corvo — API de NFS-e para MEI e Simples Nacional",
+    title: "Corvo — API de nota fiscal: NFS-e, NF-e e NFC-e",
     description:
-      "API REST para emitir NFS-e: MEI e Simples Nacional, cálculo de tributos, multiempresa, webhooks e agentes de IA (MCP). As 5 primeiras notas são grátis.",
+      "Emita nota fiscal (NFS-e, NF-e e NFC-e) por API ou agente de IA (MCP) para MEI e Simples Nacional. As 5 primeiras notas são grátis.",
     ogAlt: "Corvo — API de NFS-e para desenvolvedores",
     tagline:
       "API REST e servidor MCP para emitir notas fiscais de serviço (NFS-e) de empresas MEI e do Simples Nacional.",

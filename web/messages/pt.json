@@ -1111,6 +1111,88 @@
       "avulsoCompanies": "Sem plano: 1 empresa. Os planos recorrentes têm empresas ilimitadas."
     }
   },
+  "PricingPage": {
+    "meta": {
+      "title": "Preço da API de NFS-e e nota fiscal: planos",
+      "description": "Preço da API de nota fiscal (NFS-e, NF-e, NFC-e): planos de {from} a {to} por mês, notas avulsas a {unit} e 5 notas grátis. Cartão ou Pix."
+    },
+    "crumb": "Preços",
+    "hero": {
+      "eyebrow": "PREÇOS",
+      "title": "Preço da API de nota fiscal da Corvo",
+      "lead": "Escolha um plano mensal ou anual, ou compre só as notas que usar. NFS-e, NF-e e NFC-e usam o mesmo crédito. As 5 primeiras notas são grátis.",
+      "cta": "Começar grátis",
+      "docs": "Ver a documentação"
+    },
+    "plans": {
+      "title": "Planos",
+      "lead": "Planos de {from} a {to} por mês. No plano anual você paga 12 meses de uma vez e tem 30% de desconto.",
+      "notes": "{count} notas por mês",
+      "monthly": "{price} por mês",
+      "annual": "{price} por mês no plano anual",
+      "annualTotal": "{total} cobrados uma vez por ano",
+      "listLabel": "Planos da Corvo"
+    },
+    "extras": {
+      "title": "Notas grátis, avulsas e de teste",
+      "items": {
+        "free": {
+          "title": "5 notas grátis",
+          "body": "Cada pessoa recebe 5 notas de produção, uma única vez, sem cartão e sem plano."
+        },
+        "avulso": {
+          "title": "Notas avulsas",
+          "body": "Sem plano e sem mensalidade: {price} por nota, a partir de {min} notas. As notas não expiram."
+        },
+        "test": {
+          "title": "Ambiente de teste",
+          "body": "As notas de teste (homologação) são grátis, sem limite e não usam notas."
+        }
+      }
+    },
+    "counts": {
+      "title": "O que conta como uma nota",
+      "body": "Cada NFS-e, NF-e ou NFC-e autorizada em produção usa uma nota. Se a emissão for rejeitada ou falhar, a nota volta para o saldo. Cancelar uma nota já emitida não devolve a nota."
+    },
+    "payment": {
+      "title": "Como pagar",
+      "body": "Com cartão ou Pix. O plano mensal renova sozinho, no cartão ou no Pix Automático. O plano anual e as notas avulsas são pagos uma vez, no cartão ou no Pix. O plano só ativa depois que o pagamento é confirmado."
+    },
+    "faq": {
+      "title": "Perguntas sobre preços",
+      "items": {
+        "cost": {
+          "q": "Quanto custa emitir nota fiscal pela Corvo?",
+          "a": "Os planos custam de {from} a {to} por mês e incluem de {minNotes} a {maxNotes} notas por mês. Sem plano, cada nota avulsa custa {unit}, a partir de {min} notas. As 5 primeiras notas são grátis, sem cartão. Não há cobrança de excedente."
+        },
+        "counts": {
+          "q": "O que conta como uma nota?",
+          "a": "Cada NFS-e, NF-e ou NFC-e autorizada em produção usa uma nota. Se a emissão for rejeitada ou falhar, a nota volta para o saldo. Cancelar uma nota já emitida não devolve a nota."
+        },
+        "test": {
+          "q": "As notas de teste contam?",
+          "a": "Não. O ambiente de teste (homologação) é grátis, sem limite e não usa notas. As notas de teste não têm valor fiscal."
+        },
+        "limit": {
+          "q": "O que acontece se acabar o limite?",
+          "a": "A emissão é bloqueada até o plano renovar, você trocar de plano ou comprar notas avulsas. Nada é cobrado a mais por conta própria. As notas do plano não passam para o mês seguinte. As avulsas não expiram e são usadas depois das notas do plano."
+        },
+        "cancel": {
+          "q": "Posso cancelar?",
+          "a": "Sim. O cancelamento vale ao final do período já pago, sem ajuste proporcional, e você mantém o plano até lá. No Pix Automático, cancelar pelo painel interrompe as próximas cobranças."
+        },
+        "pay": {
+          "q": "Como posso pagar?",
+          "a": "Com cartão ou Pix. O plano mensal renova sozinho, no cartão ou no Pix Automático. O plano anual (30% de desconto) e as notas avulsas são pagos uma vez, por Pix ou cartão."
+        }
+      }
+    },
+    "cta": {
+      "title": "Comece com 5 notas grátis",
+      "body": "Crie a conta, cadastre a empresa e emita sem cartão. Quando precisar de mais, escolha um plano ou compre notas avulsas.",
+      "button": "Começar grátis"
+    }
+  },
   "Flow": {
     "eyebrow": "COMO FUNCIONA",
     "title": "Da sua aplicação à nota fiscal.",
@@ -1201,6 +1283,8 @@
     "integrations": "Integrações",
     "nfe": "NF-e",
     "nfce": "NFC-e",
+    "ai": "Nota fiscal com IA",
+    "accountants": "Contadores",
     "license": "Código aberto · AGPL-3.0"
   },
   "CookieConsent": {
@@ -1555,6 +1639,7 @@
       "state": "UF",
       "description": "Descrição do serviço",
       "serviceCode": "Código de tributação",
+      "nbsCode": "Código NBS",
       "competence": "Data de competência",
       "amount": "Valor total",
       "loadingCompanies": "Carregando...",
@@ -1597,6 +1682,7 @@
       "reference": "Evita emissão duplicada. Gerada automaticamente se vazia.",
       "email": "Recebe o PDF e o XML da nota após a autorização.",
       "serviceCode": "Busque pelo nome do serviço ou digite o código.",
+      "nbsCode": "Opcional. 9 dígitos, o mesmo do NFS-e Mobile (ex.: 122051900). Vazio, vale o NBS do perfil da empresa, se houver. O último usado por esta empresa com este código de serviço volta preenchido.",
       "municipalityCode": "7 dígitos do IBGE, ex.: 3550308",
       "serviceCodeDefault": "Padrão da empresa: {code}. Deixe vazio para usar este código ou escolha outro para esta nota.",
       "municipalityDefault": "Município da empresa: {code}. Deixe vazio para usá-lo ou informe outro local de prestação para esta nota.",
@@ -2408,6 +2494,7 @@
     "recipient_ie_invalid": "A inscrição estadual do destinatário não combina com o tipo de contribuinte informado.",
     "ncm_invalid": "O NCM precisa ter 8 dígitos.",
     "cfop_destination_mismatch": "O CFOP não combina com o destino: use 5xxx dentro do estado e 6xxx para outro estado.",
+    "nfe_intermediary_invalid": "Intermediador inválido: a venda presencial fora do estabelecimento (indPres 5) não leva intermediador, e a venda por marketplace precisa do CNPJ válido da plataforma e do identificador do vendedor nela (2 a 60 caracteres).",
     "product_regime_unsupported": "O cálculo de produto atende só empresas do Simples Nacional ou MEI.",
     "pcred_sn_required": "O CSOSN 101 precisa da alíquota de crédito (pCredSN): informe nas configurações de NF-e da empresa ou no item.",
     "icms_500_incomplete": "No CSOSN 500, envie vBCSTRet, pST e vICMSSTRet juntos.",
@@ -3567,7 +3654,7 @@
   },
   "LandingIntegrations": {
     "title": "Vendeu online? A nota sai sozinha.",
-    "description": "São {count} plataformas, de Mercado Pago e Stripe a Hotmart e Kiwify. Conecte a sua e a Corvo emite a NFS-e de cada pagamento aprovado, com os dados do cliente e do produto. Sem código e sem planilha.",
+    "description": "São {count} plataformas, de Stripe a Hotmart e Kiwify. Conecte a sua e a Corvo emite a NFS-e de cada pagamento aprovado, com os dados do cliente e do produto. Sem código e sem planilha. {soon} em breve.",
     "steps": {
       "connect": {
         "title": "Conecte a plataforma",
@@ -3585,7 +3672,7 @@
     "platforms": {
       "woovi": "Cobranças Pix",
       "abacatepay": "Pix, cartão e boleto",
-      "moreLead": "+ Mercado Pago, Stripe, Hotmart e mais {count}.",
+      "moreLead": "+ Stripe, Hotmart e mais {count}.",
       "moreCta": "Ver todas as integrações"
     },
     "invoice": {
@@ -3630,7 +3717,7 @@
       },
       "payments": {
         "q": "Com quais plataformas de pagamento a Corvo se integra?",
-        "a": "A Corvo se integra com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay (pagamentos), e com Hotmart, Kiwify, Eduzz e Monetizze (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código. Se houver reembolso, a nota pode ser cancelada sozinha, se você ativar essa regra.",
+        "a": "A Corvo se integra com Stripe, Woovi, AbacatePay e PushinPay (pagamentos), e com Hotmart e Kiwify (infoprodutos). Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze chegam em breve. Cada pagamento aprovado vira uma NFS-e sozinho, sem código. Se houver reembolso, a nota pode ser cancelada sozinha, se você ativar essa regra.",
         "link": "Ver como conectar"
       },
       "sdks": {
@@ -4843,11 +4930,11 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay, PushinPay, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela."
+      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Hotmart ou Kiwify. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze em breve."
     },
     "crumb": "Integrações",
     "hero": {
-      "eyebrow": "Integrações · {count} plataformas",
+      "eyebrow": "Integrações · {count} no ar, {soon} em breve",
       "title": "Conecte onde você recebe. A nota sai a cada venda paga.",
       "lead": "Copie um endereço, cole na sua plataforma e pronto. Pagou, a Corvo emite. Reembolsou, a Corvo cancela, se você ligar essa regra.",
       "cta": "Conectar minha plataforma",
@@ -4857,7 +4944,9 @@
       "title": "Todas as integrações",
       "groupLabel": "Filtrar por tipo",
       "connect": "Conectar {name}",
-      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão."
+      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão. As integrações marcadas como \"Em breve\" ainda não estão no ar.",
+    "soon": "Em breve",
+    "details": "Ver como funciona"
     },
     "filters": {
       "all": "Todas ({count})",
@@ -4979,7 +5068,7 @@
         },
         "dispute": {
           "title": "Chargeback e disputa",
-          "body": "Na maioria das plataformas a venda só fica marcada e você decide. Na Hotmart e na Eduzz, o chargeback conta como reembolso."
+          "body": "Na maioria das plataformas a venda só fica marcada e você decide. Na Hotmart, o chargeback conta como reembolso."
         },
         "pending": {
           "title": "Faltou CPF ou CNPJ",
@@ -4987,7 +5076,7 @@
         },
         "share": {
           "title": "Total ou só a sua parte",
-          "body": "Em Hotmart, Kiwify, Eduzz e Monetizze você escolhe: nota pelo valor total ou só pela sua parte."
+          "body": "Na Hotmart e na Kiwify você escolhe: nota pelo valor total ou só pela sua parte."
         },
         "once": {
           "title": "Nunca em dobro",
@@ -5004,7 +5093,7 @@
       "steps": {
         "copy": {
           "title": "Copie um conector parecido",
-          "body": "Hotmart e Kiwify para infoprodutos; Stripe e Mercado Pago para pagamentos."
+          "body": "Hotmart e Kiwify para infoprodutos; Stripe para pagamentos."
         },
         "test": {
           "title": "Teste com os exemplos da documentação",
@@ -5022,6 +5111,125 @@
       "api": "Ver a API",
       "request": "Pedir uma integração",
       "subject": "Quero uma integração na Corvo"
+    }
+  },
+  "IntegrationPage": {
+    "hero": {
+      "eyebrow": "Integração · {name}",
+      "cta": "Conectar {name}",
+      "docs": "Ver na documentação"
+    },
+    "who": {
+      "title": "Para quem é"
+    },
+    "how": {
+      "title": "Como funciona",
+      "steps": {
+        "connect": {
+          "title": "Conecte {name}"
+        },
+        "paid": {
+          "title": "A venda é paga",
+          "body": "{emit}. A Corvo monta a NFS-e, assina com o certificado A1 da empresa e envia à Receita."
+        },
+        "refund": {
+          "title": "Reembolso",
+          "body": "{cancel}. O cancelamento automático é uma regra que você liga em cada conexão."
+        }
+      }
+    },
+    "events": {
+      "title": "O que a Corvo faz em cada aviso",
+      "emit": "Emite a nota",
+      "cancel": "Cancela ou marca",
+      "extra": "Bom saber",
+      "verify": "Como o aviso é conferido"
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "items": {
+        "certificate": {
+          "q": "Preciso de certificado digital para emitir a nota das vendas da {name}?",
+          "a": "Sim. A Corvo assina cada NFS-e com o certificado A1 da empresa, que você envia uma vez. A Corvo não emite a nota sem ele."
+        },
+        "refund": {
+          "q": "E se a venda for reembolsada?",
+          "a": "{cancel}. O cancelamento automático é uma regra que você liga em cada conexão."
+        },
+        "mei": {
+          "q": "Funciona para MEI?",
+          "a": "Sim. A Corvo atende empresas MEI e Simples Nacional."
+        },
+        "pending": {
+          "q": "E se faltar o CPF ou o CNPJ do cliente?",
+          "a": "A venda espera em Vendas pendentes até você completar os dados. Depois, a nota sai."
+        },
+        "twice": {
+          "q": "A nota pode sair em dobro?",
+          "a": "Não. O mesmo aviso chegando duas vezes gera uma nota só."
+        },
+        "verify": {
+          "q": "Como a Corvo sabe que o aviso é mesmo da {name}?",
+          "a": "{verify}"
+        }
+      }
+    },
+    "cta": {
+      "title": "Conecte {name} e pare de emitir nota na mão",
+      "body": "Crie a conta, escolha a empresa e cole o endereço do webhook. As 5 primeiras notas são grátis.",
+      "start": "Começar agora",
+      "docs": "Documentação das integrações",
+      "back": "Ver todas as integrações"
+    },
+    "platforms": {
+      "stripe": {
+        "title": "Nota fiscal automática no Stripe",
+        "desc": "Conecte o Stripe à Corvo e emita a NFS-e de cada cobrança paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte o Stripe e a Corvo emite a NFS-e de cada cobrança paga. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem recebe pelo Stripe e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha o Stripe e a empresa. Copie o endereço do webhook e cadastre no Stripe, em Desenvolvedores > Webhooks, com os eventos charge.succeeded, charge.refunded e charge.dispute.created. Cole na Corvo o segredo de assinatura (whsec). A chave restrita é opcional: só de leitura, serve para buscar CPF/CNPJ, e-mail e itens.",
+        "verify": "A Corvo confere a assinatura do Stripe (cabeçalho Stripe-Signature, com o segredo whsec) e o segredo que vai no endereço do webhook. Aviso sem assinatura válida é recusado."
+      },
+      "woovi": {
+        "title": "Nota fiscal automática na Woovi",
+        "desc": "Conecte a Woovi à Corvo e emita a NFS-e de cada cobrança Pix paga, sem código. Devolução total do Pix cancela a nota. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Woovi e a Corvo emite a NFS-e de cada cobrança Pix paga. Devolveu o Pix inteiro, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem cobra por Pix pela Woovi, inclusive no Pix Automático (assinaturas), e precisa emitir NFS-e.",
+        "connect": "Na Corvo, escolha a Woovi e a empresa. Na Woovi, crie um webhook com o endereço da conexão e o evento de cobrança paga (OPENPIX:CHARGE_COMPLETED). Para cancelar a nota na devolução, marque PIX_TRANSACTION_REFUND_SENT_CONFIRMED; no Pix Automático, marque PIX_AUTOMATIC_COBR_COMPLETED. Adicione o cabeçalho Authorization com o token que a Corvo mostra.",
+        "verify": "A Corvo confere o token do cabeçalho Authorization e, quando a Woovi manda, a assinatura digital do aviso com a chave pública da Woovi."
+      },
+      "abacatepay": {
+        "title": "Nota fiscal automática na AbacatePay",
+        "desc": "Conecte a AbacatePay à Corvo e emita a NFS-e de cada pagamento concluído em Pix, cartão ou boleto, sem código. Reembolso cancela a nota. MEI e Simples.",
+        "lead": "Conecte a AbacatePay e a Corvo emite a NFS-e de cada pagamento concluído. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem recebe por Pix, cartão ou boleto na AbacatePay, no checkout ou na cobrança transparente, e precisa emitir NFS-e.",
+        "connect": "Na Corvo, escolha a AbacatePay e a empresa. Se quiser o CPF/CNPJ completo e o nome dos produtos, cole a chave de API. Na AbacatePay, em Integração, crie um webhook com o endereço da conexão e o Secret que a Corvo gera, e marque checkout.completed e transparent.completed. Para reembolso e contestação chegarem à Corvo, marque também checkout.refunded, transparent.refunded, checkout.disputed e transparent.disputed.",
+        "verify": "A Corvo confere o segredo que vai no endereço do webhook e a assinatura do aviso. Aviso sem assinatura válida é recusado."
+      },
+      "pushinpay": {
+        "title": "Nota fiscal automática na PushinPay",
+        "desc": "Conecte a PushinPay à Corvo e emita a NFS-e de cada cobrança paga em Pix, boleto ou Pix recorrente, sem código. Para MEI e Simples Nacional.",
+        "lead": "Conecte a PushinPay e a Corvo emite a NFS-e de cada cobrança paga. Se a cobrança for cancelada depois de paga, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem cobra por Pix, boleto ou Pix recorrente na PushinPay e precisa emitir NFS-e.",
+        "connect": "Na Corvo, escolha a PushinPay e a empresa. A Corvo gera o endereço do webhook e um token, mostrado uma única vez. Passe o endereço como webhook_url ao criar cada cobrança e, no painel da PushinPay, configure o cabeçalho x-corvo-token com esse token.",
+        "verify": "A PushinPay não assina os avisos. A Corvo confere o segredo que vai no endereço do webhook e o token do cabeçalho x-corvo-token."
+      },
+      "hotmart": {
+        "title": "Nota fiscal automática na Hotmart",
+        "desc": "Conecte a Hotmart à Corvo e emita a NFS-e de cada compra aprovada, sem código. Reembolso ou chargeback cancela a nota. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Hotmart e a Corvo emite a NFS-e de cada compra aprovada. Reembolso ou chargeback, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores que vendem na Hotmart e emitem a nota das próprias vendas. Se a Hotmart é quem emite a nota da venda, a Corvo não emite: a venda fica bloqueada.",
+        "connect": "Na Corvo, escolha a Hotmart e a empresa. Na Hotmart, em Ferramentas > Webhook, cadastre o endereço da conexão para todos os produtos e marque compra aprovada, compra completa, reembolso, chargeback e protesto. Copie o hottok e cole na Corvo. Depois, envie um teste pela Hotmart.",
+        "verify": "A Hotmart não assina o aviso. A Corvo confere o hottok (cabeçalho X-HOTMART-HOTTOK) e o segredo que vai no endereço do webhook."
+      },
+      "kiwify": {
+        "title": "Nota fiscal automática na Kiwify",
+        "desc": "Conecte a Kiwify à Corvo e emita a NFS-e de cada compra aprovada, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Kiwify e a Corvo emite a NFS-e de cada compra aprovada. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
+        "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      }
     }
   },
   "NfePage": {
@@ -5340,6 +5548,328 @@
       "body": "O governo recusou porque o certificado usado não está autorizado a emitir por esta empresa. No Portal de Serviços da Receita, a empresa precisa cadastrar uma procuração para o titular do certificado com o serviço NFS-e. Ou suba o certificado próprio da empresa.",
       "retry": "Depois, emita a nota de novo (use Duplicar).",
       "link": "Ver o certificado da empresa"
+    }
+  },
+  "AiPage": {
+    "meta": {
+      "title": "Emitir nota fiscal com IA (MCP)",
+      "description": "Peça a NFS-e numa conversa com Claude Code, Cursor ou outro cliente MCP. Você confere os dados e confirma antes de emitir. Comece no ambiente de teste."
+    },
+    "crumb": "Nota fiscal com IA",
+    "hero": {
+      "eyebrow": "IA · MCP · NFS-e",
+      "title": "Peça a nota fiscal numa conversa com a IA.",
+      "lead": "Conecte um assistente à Corvo uma vez. Depois, escreva o que precisa e confira os dados antes de a nota sair.",
+      "cta": "Começar grátis",
+      "docs": "Ler a documentação do MCP",
+      "docsPath": "/docs/mcp",
+      "note": "Funciona com Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. Cada conexão fica em um ambiente: teste (sem valor fiscal) ou produção."
+    },
+    "example": {
+      "label": "Exemplo de conversa (ilustrativo)",
+      "caption": "Os nomes das ferramentas são os do servidor MCP da Corvo. As respostas variam de acordo com a sua empresa e com o assistente.",
+      "roles": {
+        "user": "Você:",
+        "assistant": "Assistente:",
+        "tool": "Ferramenta:"
+      },
+      "lines": {
+        "u1": "Liste minhas empresas na Corvo e emita uma NFS-e de teste de R$ 100.",
+        "t1": "company_list",
+        "a1": "Achei a sua empresa. Vou emitir uma nota de R$ 100,00 no ambiente de teste. Posso emitir?",
+        "u2": "Pode.",
+        "t2": "nfse_issue → status: queued",
+        "a2": "A nota entrou na fila. Consulto de novo em instantes para ver se foi autorizada."
+      }
+    },
+    "who": {
+      "title": "Para quem é",
+      "body": "Para quem emite NFS-e de empresa MEI ou do Simples Nacional e prefere pedir em uma conversa a abrir o painel. Também para quem programa e quer que o agente de IA da equipe emita, consulte e baixe notas pela Corvo, sem escrever uma integração."
+    },
+    "steps": {
+      "title": "Como funciona",
+      "items": {
+        "connect": {
+          "title": "Conecte o servidor",
+          "body": "Adicione o servidor MCP da Corvo no seu assistente, com o endereço https://api.corvo.tech/mcp. No Claude Desktop, é em Configurações, Conectores."
+        },
+        "approve": {
+          "title": "Aprove no navegador",
+          "body": "O navegador abre na Corvo. Você entra, escolhe o workspace, o ambiente (teste ou produção) e as permissões. Nenhuma chave de API é copiada."
+        },
+        "ask": {
+          "title": "Peça a nota",
+          "body": "Escreva o pedido em português. O assistente procura a empresa, monta os dados e emite pela ferramenta da Corvo."
+        },
+        "confirm": {
+          "title": "Confira e acompanhe",
+          "body": "Peça para ele mostrar os dados antes de emitir. A nota entra na fila e é autorizada depois; o assistente consulta o status quando você pedir."
+        }
+      }
+    },
+    "can": {
+      "title": "O que o assistente consegue fazer",
+      "items": {
+        "issue": {
+          "title": "Emitir NFS-e",
+          "body": "Emite uma nota de serviço, ou várias de uma vez. Também emite NF-e e NFC-e, que usam as mesmas ferramentas e o mesmo crédito."
+        },
+        "consult": {
+          "title": "Consultar e baixar",
+          "body": "Lista as suas notas, mostra o status de cada uma e baixa o PDF. Pode calcular os tributos sem emitir."
+        },
+        "setup": {
+          "title": "Preparar a empresa",
+          "body": "Busca os dados públicos do CNPJ, cadastra a empresa e acompanha se ela já está pronta para emitir."
+        },
+        "batch": {
+          "title": "Lotes, agendas e planilhas",
+          "body": "Emite lotes, agenda notas e emite as linhas de uma planilha importada. Lote, cancelamento e substituição mostram uma prévia e só seguem depois da sua confirmação."
+        },
+        "credits": {
+          "title": "Créditos",
+          "body": "Mostra o saldo e, quando acabar, gera o Pix ou o link do cartão. O pagamento é sempre feito por você."
+        },
+        "manage": {
+          "title": "Cuidar do dia a dia",
+          "body": "Cancela ou substitui uma nota, reenvia o e-mail, cuida de clientes salvos e revisa uma nota em revisão manual."
+        }
+      }
+    },
+    "cannot": {
+      "title": "O que ele não faz",
+      "items": {
+        "pay": {
+          "title": "Não paga por você",
+          "body": "A Corvo só entrega o QR Code ou o link. Quem conclui o pagamento é você."
+        },
+        "decide": {
+          "title": "Não decide por você",
+          "body": "Confira a empresa, o código do serviço e o regime tributário. O assistente não substitui o seu contador. Para emitir uma nota, peça para ele mostrar os dados antes."
+        },
+        "scope": {
+          "title": "Só faz o que você permitir",
+          "body": "Você escolhe as permissões ao aprovar. Enviar certificado e gerar cobrança são permissões opcionais, desmarcadas por padrão."
+        },
+        "clients": {
+          "title": "Nem todo cliente foi testado",
+          "body": "A Corvo documenta Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. Os formatos de VS Code, Codex, Windsurf e Claude Desktop seguem a documentação de cada um e ainda não foram verificados com o login da Corvo."
+        },
+        "mei": {
+          "title": "Só MEI e Simples Nacional",
+          "body": "Outros regimes tributários não são atendidos. A Corvo também não gera a guia DAS."
+        }
+      }
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "items": {
+        "possible": {
+          "q": "Dá para emitir nota fiscal com inteligência artificial?",
+          "a": "Dá. Você conecta um assistente como o Claude à Corvo, aprova o acesso no navegador e pede a nota numa conversa. A nota sai pela sua conta, com a sua empresa."
+        },
+        "chatgpt": {
+          "q": "Funciona com o ChatGPT?",
+          "a": "A documentação da Corvo lista Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. O ChatGPT não está na lista, então não prometemos que funcione."
+        },
+        "alone": {
+          "q": "A IA pode emitir uma nota de verdade sem eu perceber?",
+          "a": "Só se você conectar no ambiente de produção e permitir a emissão. No ambiente de teste, as notas não têm valor fiscal. Peça sempre para o assistente mostrar os dados e esperar a sua confirmação."
+        },
+        "password": {
+          "q": "Preciso passar a senha ou o certificado para a IA?",
+          "a": "A conexão usa login e aprovação no navegador, sem copiar chave. Enviar o certificado é uma permissão opcional, que você pode deixar desmarcada. Se enviar, a senha fica no cofre do agente, e a Corvo guarda criptografada e nunca devolve."
+        },
+        "price": {
+          "q": "Quanto custa?",
+          "a": "Cada nota emitida em produção usa um crédito, como no painel. As 5 primeiras notas são grátis, sem plano e sem cartão, e o ambiente de teste é sempre grátis."
+        },
+        "code": {
+          "q": "Preciso saber programar?",
+          "a": "Não. No Claude Desktop, basta adicionar um conector personalizado com o endereço do servidor e aprovar o acesso. Para quem programa, a documentação traz os comandos de cada ferramenta."
+        }
+      }
+    },
+    "links": {
+      "title": "Para ir mais fundo",
+      "items": {
+        "mcp": {
+          "title": "Documentação do MCP",
+          "body": "Como conectar cada cliente, as permissões e todas as ferramentas."
+        },
+        "llms": {
+          "title": "Integrar com IA (llms.txt)",
+          "body": "Entregue a documentação ao seu agente de código para ele escrever a integração."
+        },
+        "blog": {
+          "title": "Guia: emitir nota com o Claude",
+          "body": "Passo a passo em linguagem simples, com dicas de segurança. Em português."
+        },
+        "accountants": {
+          "title": "Para escritórios de contabilidade",
+          "body": "Um certificado de procurador para emitir NFS-e dos seus clientes."
+        }
+      }
+    },
+    "cta": {
+      "title": "Comece pelo ambiente de teste.",
+      "body": "Crie a conta, conecte o assistente e emita uma nota de teste. As 5 primeiras notas são grátis."
+    }
+  },
+  "AccountantsPage": {
+    "meta": {
+      "title": "Emitir NFS-e para clientes com procuração",
+      "description": "Modo escritório da Corvo: um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica. Por painel, API ou IA."
+    },
+    "crumb": "Para contadores",
+    "hero": {
+      "eyebrow": "Contadores · modo escritório · NFS-e",
+      "title": "Um certificado, a NFS-e de vários clientes.",
+      "lead": "Seus clientes dão a procuração eletrônica na Receita. Você sobe o certificado uma vez, cadastra as empresas pelo CNPJ e emite as notas de todas.",
+      "cta": "Começar grátis",
+      "docs": "Ler a documentação do modo escritório",
+      "docsPath": "/docs/office",
+      "note": "O modo escritório vem desligado e é só para NFS-e. Um administrador do workspace liga em Configurações, quando a instalação oferece o recurso."
+    },
+    "example": {
+      "label": "Do cliente à nota",
+      "caption": "Nas rotas da API. No painel e no MCP são os mesmos passos.",
+      "lines": {
+        "p1": "Cliente: procuração eletrônica no Portal da Receita, serviço NFS-e",
+        "p2": "PATCH /v1/settings  { proxyMode: true }",
+        "p3": "POST /v1/certificates  (certificado do procurador)",
+        "p4": "POST /v1/companies/batch  { certificateId, items: [{ cnpj }, ...] }",
+        "p5": "POST /v1/invoices  (como sempre, uma nota por empresa)"
+      }
+    },
+    "who": {
+      "title": "Para quem é",
+      "body": "Para escritórios de contabilidade e contadores que emitem NFS-e para muitas empresas MEI e do Simples Nacional. Serve quando os clientes já deram, ou podem dar, a procuração eletrônica para o titular do certificado no serviço NFS-e do Portal da Receita."
+    },
+    "steps": {
+      "title": "Como funciona",
+      "items": {
+        "mode": {
+          "title": "Ligue o modo escritório",
+          "body": "Um administrador liga o modo em Configurações, no painel, ou pela API. Ele vem desligado em todo workspace."
+        },
+        "certificate": {
+          "title": "Suba o certificado do procurador",
+          "body": "Envie o certificado A1 do contador (e-CPF) ou do escritório (e-CNPJ). Ele não é de uma empresa só."
+        },
+        "batch": {
+          "title": "Cadastre as empresas em lote",
+          "body": "Informe os CNPJs, até 100 por vez. Nome, endereço e município vêm da consulta pública de CNPJ, e todas passam a emitir com esse certificado."
+        },
+        "issue": {
+          "title": "Emita como sempre",
+          "body": "Cada empresa continua com CNPJ, série, numeração e notas próprios. O status de procuração de cada uma mostra se deu certo ou se há problema."
+        }
+      }
+    },
+    "can": {
+      "title": "O que o modo escritório faz",
+      "items": {
+        "one": {
+          "title": "Um certificado para várias empresas",
+          "body": "O certificado do procurador assina as notas de todas as empresas que deram a procuração, sem subir um certificado por cliente."
+        },
+        "separate": {
+          "title": "Cada cliente é uma empresa à parte",
+          "body": "O que se compartilha é só o certificado. CNPJ, série, numeração e notas continuam separados por empresa."
+        },
+        "batch": {
+          "title": "Cadastro em lote",
+          "body": "Até 100 CNPJs por chamada. Uma linha com erro não para as outras: cada uma responde criada, já existente ou com o motivo do erro."
+        },
+        "status": {
+          "title": "Acompanha as procurações",
+          "body": "Cada empresa mostra se a procuração foi vista funcionando, e dá para filtrar só as que tiveram problema."
+        },
+        "channels": {
+          "title": "Painel, API e IA",
+          "body": "Tudo isso está no painel, na API e nas ferramentas do MCP, para o assistente fazer o cadastro e a emissão em uma conversa."
+        }
+      }
+    },
+    "cannot": {
+      "title": "O que ele não faz",
+      "items": {
+        "nfeOnly": {
+          "title": "Só NFS-e",
+          "body": "NF-e e NFC-e exigem o certificado próprio de cada empresa, porque a SEFAZ só aceita o certificado de quem emite. Uma empresa pode ter os dois."
+        },
+        "off": {
+          "title": "Vem desligado",
+          "body": "Um administrador precisa ligar. Se a instalação ainda não liberou o recurso, a Corvo responde que ele está indisponível e não dá para ligar."
+        },
+        "check": {
+          "title": "Não confere a procuração antes",
+          "body": "Quem confere é o governo, na hora de emitir. Emitir com certificado de procurador está em validação com o ambiente nacional, então teste no ambiente de teste antes de contar com isso em produção."
+        },
+        "grant": {
+          "title": "Não dá a procuração por você",
+          "body": "A procuração eletrônica é cadastrada pelo cliente no Portal da Receita, para o titular do certificado, com o serviço NFS-e."
+        },
+        "simples": {
+          "title": "Só MEI e Simples Nacional",
+          "body": "Empresa do Simples Nacional precisa informar a alíquota efetiva no cadastro. A Corvo não gera a guia DAS."
+        }
+      }
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "items": {
+        "proxy": {
+          "q": "Posso emitir NFS-e dos meus clientes com a minha procuração?",
+          "a": "Pode, se o cliente deu a procuração eletrônica no Portal da Receita para o titular do certificado, com o serviço NFS-e. A Corvo não confere isso antes: o governo confere na hora de emitir."
+        },
+        "own": {
+          "q": "Preciso do certificado de cada cliente?",
+          "a": "Para NFS-e, não: basta o certificado do procurador. Para NF-e e NFC-e, sim, cada empresa precisa do próprio certificado."
+        },
+        "missing": {
+          "q": "O que acontece se o cliente não deu a procuração?",
+          "a": "A nota é recusada com o código NFSE_PROXY_NOT_AUTHORIZED, o crédito volta e a empresa fica marcada com problema de procuração. Cadastre a procuração na Receita ou suba o certificado próprio da empresa e emita de novo."
+        },
+        "enable": {
+          "q": "Como ligo o modo escritório?",
+          "a": "Um administrador liga em Configurações, no painel, ou pela API. Se a instalação não oferece o recurso, a Corvo responde que ele está indisponível, e é o operador da instalação que precisa liberar."
+        },
+        "batch": {
+          "q": "Quantas empresas posso cadastrar de uma vez?",
+          "a": "Até 100 CNPJs por chamada, com limite de 5 chamadas por minuto. Para empresa do Simples Nacional, informe a alíquota efetiva de cada uma."
+        },
+        "ai": {
+          "q": "Dá para fazer isso pelo assistente de IA?",
+          "a": "Dá. O MCP tem ferramentas para ligar o modo, subir o certificado, cadastrar empresas em lote e filtrar as que têm problema. Veja a página de nota fiscal com IA."
+        }
+      }
+    },
+    "links": {
+      "title": "Para ir mais fundo",
+      "items": {
+        "office": {
+          "title": "Documentação do modo escritório",
+          "body": "Rotas, erros, ferramentas do MCP e limites."
+        },
+        "mcp": {
+          "title": "Documentação do MCP",
+          "body": "Como conectar um assistente de IA à Corvo."
+        },
+        "llms": {
+          "title": "Integrar com IA (llms.txt)",
+          "body": "Entregue a documentação ao seu agente de código."
+        },
+        "ai": {
+          "title": "Nota fiscal com IA",
+          "body": "Peça a nota numa conversa com o assistente."
+        }
+      }
+    },
+    "cta": {
+      "title": "Teste com uma empresa antes.",
+      "body": "Crie a conta e emita as primeiras notas no ambiente de teste. As 5 primeiras notas são grátis."
     }
   }
 }

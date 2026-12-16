@@ -4,6 +4,11 @@ import { DOC_GROUPS, getDocsTree } from "@/lib/docs/registry";
 import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { faqMarkdown } from "@/lib/landing-faq";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
+import { PRICING_PATH, brl } from "@/lib/pricing-page";
+import en from "@/messages/en.json";
+import pt from "@/messages/pt.json";
+import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { SITE_COPY, SITE_URL, type SeoLocale, pageUrl } from "@/lib/seo";
 
 /**
@@ -127,13 +132,33 @@ const LABELS: Record<SeoLocale, Labels> = {
   },
 };
 
+/** One line about the pricing page, with the plans read from the same catalog the page shows. */
+function pricingLine(locale: SeoLocale): string {
+  const pt = locale === "pt";
+  const plans = PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} ${brl(plan.monthlyCents)}/${pt ? "mês" : "month"} (${plan.credits} ${pt ? "notas" : "invoices"})`).join(", ");
+  const url = pageUrl(locale, PRICING_PATH);
+  return pt
+    ? `- [Preços](${url}): planos ${plans}; 30% de desconto no anual; notas avulsas a ${brl(AVULSO_UNIT_CENTS)} (mínimo ${AVULSO_MIN_UNITS}); as 5 primeiras notas são grátis.`
+    : `- [Pricing](${url}): plans ${plans}; 30% off annually; single invoices at ${brl(AVULSO_UNIT_CENTS)} (minimum ${AVULSO_MIN_UNITS}); the first 5 invoices are free.`;
+}
+
 export const LLMS_PATHS: Record<SeoLocale, { index: string; full: string }> = {
   en: { index: `${SITE_URL}/llms.txt`, full: `${SITE_URL}/llms-full.txt` },
   pt: { index: `${SITE_URL}/pt/llms.txt`, full: `${SITE_URL}/pt/llms-full.txt` },
 };
 
+const MESSAGES = { en, pt };
 const allSlugs = () => DOC_GROUPS.flatMap((group) => group.slugs);
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** One line per live integration page (the title and description are the ones the page shows in search). */
+function integrationPages(locale: SeoLocale): string[] {
+  const messages = (MESSAGES[locale] as unknown as { IntegrationPage: { platforms: Record<string, { title: string; desc: string }> } }).IntegrationPage;
+  return LIVE_INTEGRATIONS.map((platform) => {
+    const page = messages.platforms[platform.id];
+    return `- [${page.title}](${pageUrl(locale, `/integrations/${platform.id}`)}): ${oneLine(page.desc)}`;
+  });
+}
 
 /** One line per blog post, plus the index. The blog is written in Portuguese for both llms.txt files. */
 function blogGuides(locale: SeoLocale): string[] {
@@ -145,12 +170,26 @@ function blogGuides(locale: SeoLocale): string[] {
   ];
 }
 
+/** Landing pages for two searches: invoices through an AI assistant and NFS-e for an accounting firm's clients. */
+function productPages(locale: SeoLocale): string[] {
+  return locale === "en"
+    ? [
+        `- [Issue invoices with AI (MCP)](${pageUrl(locale, "/ai")}): connect Claude Code, Cursor or another MCP client and ask for an NFS-e in a chat; you check the data and confirm.`,
+        `- [For accountants (office mode)](${pageUrl(locale, "/accountants")}): one procurator certificate issues NFS-e for many client companies that granted an electronic power of attorney; NFS-e only, off by default.`,
+      ]
+    : [
+        `- [Nota fiscal com IA (MCP)](${pageUrl(locale, "/ai")}): conecte o Claude Code, o Cursor ou outro cliente MCP e peça a NFS-e numa conversa; você confere os dados e confirma.`,
+        `- [Para contadores (modo escritório)](${pageUrl(locale, "/accountants")}): um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica; só NFS-e, desligado por padrão.`,
+      ];
+}
+
 export function buildLlmsTxt(locale: SeoLocale): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
   const docs = [
     `- [${labels.intro}](${pageUrl(locale, "/docs")})`,
+    pricingLine(locale),
     ...allSlugs().map((slug) => {
       const page = tree.pages[slug];
       const description = page.description ? `: ${oneLine(page.description)}` : "";
@@ -166,6 +205,8 @@ export function buildLlmsTxt(locale: SeoLocale): string {
   return [
     (locale === "en" ? enIntro : ptIntro)(nfeProductionEnabled()),
     `## ${labels.docs}\n\n${docs.join("\n")}`,
+    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${productPages(locale).join("\n")}`,
+    `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,
     `## ${labels.optional}\n\n${optional.join("\n")}`,

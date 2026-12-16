@@ -6,6 +6,7 @@ const content = (): NfeContent => ({
   idDest: 1,
   indFinal: 1,
   indPres: 1,
+  intermediary: null,
   finNfe: 1,
   tpImp: 4,
   recipient: null,

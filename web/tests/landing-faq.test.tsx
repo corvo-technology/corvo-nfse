@@ -54,7 +54,8 @@ describe("landing FAQ", () => {
     for (const part of ["certificado A1", "e-mail", "MEI e Simples Nacional"]) expect(issues).toContain(part);
     const companies = screen.getByText(/empresas ilimitadas/).textContent!;
     expect(companies).toContain("Só com notas avulsas, sem plano, a conta tem 1 empresa");
-    for (const platform of ["Mercado Pago", "Stripe", "Woovi", "AbacatePay", "Hotmart", "Monetizze"]) expect(screen.getByText(/Mercado Pago, Stripe, Asaas/).textContent).toContain(platform);
+    for (const platform of ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify"]) expect(screen.getByText(/A Corvo se integra com Stripe/).textContent).toContain(platform);
+    expect(screen.getByText(/A Corvo se integra com Stripe/).textContent).toMatch(/Mercado Pago, Asaas, Pagar\.me, Eduzz e Monetizze chegam em breve/);
   });
 
   it.each(["pt", "en"] as const)("the invoice types answer names NFS-e, NF-e and NFC-e, says NF-e and NFC-e are in test, and links to both pages in %s", (locale) => {
