@@ -2,7 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { isUf } from '@/infra/external/nfe/sefaz/uf';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
-import { NFE_SETTINGS_DEFAULTS } from '@/modules/company/domain/nfe-settings';
+import {
+  NFE_SETTINGS_DEFAULTS,
+  crtForRegime,
+} from '@/modules/company/domain/nfe-settings';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { NfeItemInput } from '../../domain/nfe-input';
 import type { NfeDraft } from '../../domain/nfe-draft';
@@ -178,7 +181,14 @@ export class ProductCalculationService {
       ...NFE_SETTINGS_DEFAULTS,
       ...(settings ?? {}),
     });
-    const crt = settings?.crt ?? null;
+    // A preview made before the NF-e settings (or with no CRT stored) takes the CRT of the tax
+    // regime, as the stored settings do, so the MEI rules apply to a MEI company all the same.
+    const crt =
+      settings?.crt ??
+      crtForRegime(
+        (await this.companies.currentRegime(input.companyId, tenantId))
+          .taxRegime,
+      );
     const unsupported = csosnIssues(taxes, crt, input.type);
     if (unsupported.length > 0) throw nfeValidationFailed(unsupported);
 

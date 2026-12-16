@@ -24,7 +24,11 @@ const settings = (overrides: Partial<NfeSettings> = {}): NfeSettings => ({
 });
 
 function setup(
-  options: { settings?: NfeSettings | null; state?: string | null } = {},
+  options: {
+    settings?: NfeSettings | null;
+    state?: string | null;
+    regime?: string | null;
+  } = {},
 ) {
   const stored = options.settings === undefined ? settings() : options.settings;
   const service = new ProductCalculationService(
@@ -32,6 +36,9 @@ function setup(
       findById: jest.fn().mockResolvedValue({
         addressState: options.state === undefined ? 'SP' : options.state,
       }),
+      currentRegime: jest
+        .fn()
+        .mockResolvedValue({ taxRegime: options.regime ?? null }),
     } as unknown as CompanyService,
     {
       find: jest.fn().mockResolvedValue(stored),
@@ -202,13 +209,18 @@ describe('ProductCalculationService', () => {
   });
 
   describe('MEI (CRT 4), as the emission and the SEFAZ (rejection 782)', () => {
-    const run = (type: 'nfe' | 'nfce' | undefined, csosn: string) =>
+    const run = (
+      type: 'nfe' | 'nfce' | undefined,
+      csosn: string,
+      stored: NfeSettings | null = settings({ crt: 4 }),
+    ) =>
       new ProductCalculationService(
         {
           findById: jest.fn().mockResolvedValue({ addressState: 'SP' }),
+          currentRegime: jest.fn().mockResolvedValue({ taxRegime: 'MEI' }),
         } as unknown as CompanyService,
         {
-          find: jest.fn().mockResolvedValue(settings({ crt: 4 })),
+          find: jest.fn().mockResolvedValue(stored),
         } as unknown as ICompanyNfeSettingsRepository,
         new ProductFiscalService(fixtureIbptTable()),
       ).calculate('t1', 'test', {
@@ -247,6 +259,29 @@ describe('ProductCalculationService', () => {
         await expect(run(type, csosn)).rejects.toMatchObject(
           refused('CSOSN_INVALID_FOR_MEI'),
         );
+    });
+
+    it('a MEI company with no CRT stored (or no settings) takes CRT 4 from its regime', async () => {
+      for (const stored of [settings({ crt: null }), null]) {
+        await expect(run('nfce', '500', stored)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+        // Not the missing credit rate: the MEI refusal comes first for CSOSN 101.
+        await expect(run('nfe', '101', stored)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+        await expect(run('nfe', '102', stored)).resolves.toMatchObject({
+          items: [{ icmsSn: { csosn: '102' } }],
+        });
+      }
+    });
+
+    it('a Simples company with no CRT stored still takes CSOSN 101/500', async () => {
+      await expect(
+        setup({ settings: settings({ crt: null }), regime: 'Simples Nacional' })([
+          item({ tax: { csosn: '500' } }),
+        ]),
+      ).resolves.toBeDefined();
     });
 
     it('keeps CSOSN 300 as not supported', async () => {
