@@ -18,6 +18,7 @@ export class SaveNfeMarketplaceDto {
     example: '11.222.333/0001-81',
     description: 'CNPJ of the platform; punctuation is accepted.',
   })
+  @Transform(trimmed)
   @IsString()
   @MinLength(14)
   @MaxLength(18)

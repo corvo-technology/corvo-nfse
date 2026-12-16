@@ -89,6 +89,9 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     const chosen = marketplaces.find((m) => m.id === id);
     setForm((current) => ({ ...current, intermediaryCnpj: chosen ? maskTaxId(chosen.cnpj) : "", intermediaryId: chosen ? chosen.storeId : "" }));
   };
+  // A store id belongs to one company: one picked from the saved list is cleared when the company changes.
+  const changeCompany = (companyId: string) =>
+    setForm({ ...form, companyId, ...(pickedMarketplace ? { intermediaryCnpj: "", intermediaryId: "" } : {}) });
   const toggleMarketplace = (marketplace: boolean) => {
     // Only one saved and nothing typed yet: it is the one.
     const only = marketplace && marketplaces.length === 1 && !form.intermediaryCnpj && !form.intermediaryId ? marketplaces[0] : null;
@@ -177,7 +180,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         <h2 className="font-medium sm:col-span-2">{t("issuer")}</h2>
         <Field label={t("company")} error={err("companyId")} required>
           {(c) => (
-            <Select {...c} value={form.companyId} disabled={resubmitId !== undefined} onChange={(e) => setForm({ ...form, companyId: e.target.value })}>
+            <Select {...c} value={form.companyId} disabled={resubmitId !== undefined} onChange={(e) => changeCompany(e.target.value)}>
               <option value="">{t("companyChoose")}</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
             </Select>

@@ -112,8 +112,8 @@ const DELIVERY_PARAMS: Schema[] = [
 ];
 
 /**
- * Operations added after 0.5.0, for the next contract version: the marketplaces of a company (NF-e
- * intermediary). Used by the route table of docs/openapi/README.md.
+ * Operations added in 0.6.0: the marketplaces of a company (NF-e intermediary). Used by the route
+ * table of docs/openapi/README.md.
  */
 export const ADDED_IN_0_6_0: ReadonlySet<string> = new Set([
   'GET /companies/{companyId}/nfe-marketplaces',

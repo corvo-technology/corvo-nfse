@@ -36,4 +36,13 @@ describe('SaveNfeMarketplaceDto', () => {
       'cnpj',
     ]);
   });
+
+  it('trims the CNPJ before checking its size', async () => {
+    const dto = plainToInstance(SaveNfeMarketplaceDto, {
+      ...valid,
+      cnpj: '  11.222.333/0001-81  ',
+    });
+    expect(dto.cnpj).toBe('11.222.333/0001-81');
+    expect(await validate(dto)).toEqual([]);
+  });
 });

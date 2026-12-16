@@ -227,6 +227,28 @@ describe("NF-e form: how the sale was made and the marketplace", () => {
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ indPres: 1, intermediary: { cnpj: "27.125.453/0001-09", id: "loja-shopee" } });
   });
 
+  it("changing the company clears a marketplace picked from the old company's list, but keeps one typed by hand", async () => {
+    const other = { id: "m3", companyId: "c2", name: "TikTok Shop", cnpj: "11222333000181", storeId: "outra-loja", createdAt: "2026-12-01T00:00:00Z" };
+    mocks.marketplaces.mockImplementation((companyId: string) => Promise.resolve(companyId === "c1" ? [tiktok, shopee] : [other]));
+    const two = [...companies, { id: "c2", legalName: "Beta Ltda", tradeName: "Beta" }] as Company[];
+    render(<NextIntlClientProvider locale="en" messages={messages}><NfeForm companies={two} initial={filled()} /></NextIntlClientProvider>);
+    await waitFor(() => expect(mocks.marketplaces).toHaveBeenCalledWith("c1", expect.anything()));
+    fireEvent.click(marketplaceBox());
+    fireEvent.change(await screen.findByLabelText(messages.Nfe.form.marketplacePick), { target: { value: "m2" } });
+    const cnpj = () => (screen.getByLabelText(/^Marketplace CNPJ/) as HTMLInputElement).value;
+    const store = () => (screen.getByLabelText(/^Your store on the marketplace/) as HTMLInputElement).value;
+    expect(store()).toBe("loja-shopee");
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Nfe.form.company}`)), { target: { value: "c2" } });
+    expect(cnpj()).toBe("");
+    expect(store()).toBe("");
+    await waitFor(() => expect(mocks.marketplaces).toHaveBeenCalledWith("c2", expect.anything()));
+    fireEvent.change(screen.getByLabelText(/^Marketplace CNPJ/), { target: { value: "27125453000109" } });
+    fireEvent.change(screen.getByLabelText(/^Your store on the marketplace/), { target: { value: "loja-digitada" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Nfe.form.company}`)), { target: { value: "c1" } });
+    expect(cnpj()).toBe("27.125.453/0001-09");
+    expect(store()).toBe("loja-digitada");
+  });
+
   it("in person outside the store (5) has no marketplace, and drops one already ticked", async () => {
     renderForm();
     fireEvent.click(marketplaceBox());

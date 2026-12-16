@@ -6,7 +6,6 @@ import type {
 import {
   MAX_MARKETPLACES_PER_COMPANY,
   NfeMarketplacesService,
-  normalizeCnpj,
 } from './nfe-marketplaces.service';
 
 class MemoryRepository extends INfeMarketplaceRepository {
@@ -115,7 +114,13 @@ describe('NfeMarketplacesService', () => {
     });
   });
 
-  it('normalizes the alphanumeric CNPJ to upper case', () => {
-    expect(normalizeCnpj('12.abc.345/01de-35')).toBe('12ABC34501DE35');
+  it('saves the alphanumeric CNPJ in upper case', async () => {
+    const { service } = setup();
+    const saved = await service.save('c1', 't1', {
+      name: 'Loja',
+      cnpj: '12.abc.345/01de-35',
+      storeId: 'loja-1',
+    });
+    expect(saved.cnpj).toBe('12ABC34501DE35');
   });
 });

@@ -4,7 +4,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { isValidCnpj } from '@/shared/fiscal/cnpj';
+import { isValidCnpj, normalizeCnpj } from '@/shared/fiscal/cnpj';
 import { INfeMarketplaceRepository } from '../domain/nfe-marketplace';
 import type {
   NewNfeMarketplace,
@@ -12,11 +12,6 @@ import type {
 } from '../domain/nfe-marketplace';
 
 export const MAX_MARKETPLACES_PER_COMPANY = 30;
-
-/** "11.222.333/0001-81" -> "11222333000181" (the alphanumeric CNPJ keeps its letters, upper case). */
-export function normalizeCnpj(value: string): string {
-  return value.replace(/[.\s/-]/g, '').toUpperCase();
-}
 
 @Injectable()
 export class NfeMarketplacesService {
@@ -37,6 +32,8 @@ export class NfeMarketplacesService {
         code: 'MARKETPLACE_CNPJ_INVALID',
         message: 'The CNPJ of the marketplace is not valid',
       });
+    // The limit is a read followed by the insert, as in the service favorites: two saves at the same
+    // time can go a little past 30. The limit only keeps the list short, so that is accepted.
     const existing = await this.marketplaces.list(companyId, tenantId);
     const isNew = !existing.some((m) => m.cnpj === cnpj);
     if (isNew && existing.length >= MAX_MARKETPLACES_PER_COMPANY)
