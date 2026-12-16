@@ -1,3 +1,4 @@
+import { ABOUT_PATH } from "@/lib/about";
 import { POSTS, postToMarkdown } from "@/lib/blog/registry";
 import { blogUrl, postUrl } from "@/lib/blog/seo";
 import { DOC_GROUPS, getDocsTree } from "@/lib/docs/registry";
@@ -175,11 +176,13 @@ function blogGuides(locale: SeoLocale): string[] {
 function productPages(locale: SeoLocale): string[] {
   return locale === "en"
     ? [
+        `- [About Corvo: official facts](${pageUrl(locale, ABOUT_PATH)}): what Corvo is, supported documents, who it is and is not for, integration, license, company and pricing.`,
         `- [Issue invoices with AI (MCP)](${pageUrl(locale, "/ai")}): connect Claude Code, Cursor or another MCP client and ask for an NFS-e in a chat; you check the data and confirm.`,
         `- [FAQ: frequently asked questions about Corvo](${pageUrl(locale, FAQ_PATH)}): direct answers on what Corvo is, who it is for, pricing, NFS-e, NF-e, NFC-e, AI (MCP), the API and the tax reform.`,
         `- [For accountants (office mode)](${pageUrl(locale, "/accountants")}): one procurator certificate issues NFS-e for many client companies that granted an electronic power of attorney; NFS-e only, off by default.`,
       ]
     : [
+        `- [Sobre a Corvo: fatos oficiais](${pageUrl(locale, ABOUT_PATH)}): o que é a Corvo, documentos suportados, para quem é e para quem não é, integração, licença, empresa e preços.`,
         `- [Nota fiscal com IA (MCP)](${pageUrl(locale, "/ai")}): conecte o Claude Code, o Cursor ou outro cliente MCP e peça a NFS-e numa conversa; você confere os dados e confirma.`,
         `- [Perguntas frequentes sobre a Corvo](${pageUrl(locale, FAQ_PATH)}): respostas diretas sobre o que é a Corvo, para quem é, preço, NFS-e, NF-e, NFC-e, IA (MCP), API e reforma tributária.`,
         `- [Para contadores (modo escritório)](${pageUrl(locale, "/accountants")}): um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica; só NFS-e, desligado por padrão.`,

@@ -62,6 +62,7 @@ const publicPaths = new Set([
   "/accept-invite",
   "/unsubscribe",
   "/docs",
+  "/about",
   "/accountants",
   "/ai",
   "/api-docs",

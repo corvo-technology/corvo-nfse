@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ABOUT_PATH, ABOUT_UPDATED_AT } from "@/lib/about";
 import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { DOC_SLUGS } from "@/lib/docs/registry";
 import { BLOG_LOCALE, POSTS } from "@/lib/blog/registry";
@@ -41,6 +42,7 @@ export const PAGES: SitemapPage[] = [
   { path: "/ai", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
   { path: "/accountants", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
   { path: "/faq", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-16" },
+  { path: ABOUT_PATH, changeFrequency: "monthly", priority: 0.7, lastModified: ABOUT_UPDATED_AT },
   { path: "/docs", changeFrequency: "weekly", priority: 0.9, lastModified: LAST_MODIFIED.docs },
   { path: "/api-docs", changeFrequency: "weekly", priority: 0.9, lastModified: LAST_MODIFIED.docs },
   ...DOC_SLUGS.map((slug) => ({

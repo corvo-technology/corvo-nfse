@@ -1,3 +1,4 @@
+import { COMPANY_NAME, COMPANY_TAX_ID } from "@/lib/company";
 import municipalities from "@/lib/docs/data/nfse-municipios.json";
 import { INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
@@ -114,8 +115,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "quem-esta-por-tras",
           q: { pt: "Quem está por trás da Corvo?", en: "Who is behind Corvo?" },
           a: {
-            pt: "A Corvo é operada pela Greenflow Desenvolvimento de Software LTDA (CNPJ 61.469.487/0001-40), conforme os Termos de uso. O código é público no GitHub, na organização corvo-technology, e o contato é contato@corvo.tech.",
-            en: "Corvo is operated by Greenflow Desenvolvimento de Software LTDA (CNPJ 61.469.487/0001-40), as stated in the Terms of service. The code is public on GitHub, in the corvo-technology organization, and the contact is contato@corvo.tech.",
+            pt: `A Corvo é operada pela ${COMPANY_NAME} (CNPJ ${COMPANY_TAX_ID}), conforme os Termos de uso. O código é público no GitHub, na organização corvo-technology, e o contato é contato@corvo.tech.`,
+            en: `Corvo is operated by ${COMPANY_NAME} (CNPJ ${COMPANY_TAX_ID}), as stated in the Terms of service. The code is public on GitHub, in the corvo-technology organization, and the contact is contato@corvo.tech.`,
           },
           link: { path: "/terms", label: { pt: "Ler os Termos de uso", en: "Read the Terms of service" } },
         },
