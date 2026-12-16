@@ -3306,7 +3306,54 @@
     "star": "Dar uma estrela no GitHub",
     "starHint": "Issues e pull requests são bem-vindos. Se a Corvo te poupa tempo, uma estrela ajuda outros desenvolvedores a encontrar o projeto.",
     "codeLabel": "Quer testar no seu computador?",
-    "requirements": "Precisa de Docker Compose v2 e Node.js 24."
+    "requirements": "Precisa de Docker Compose v2 e Node.js 24.",
+    "compare": "Comparar Cloud e self-hosted"
+  },
+  "OpenSourcePage": {
+    "meta": {
+      "title": "Corvo é open source: na nuvem ou no seu servidor?",
+      "description": "A Corvo é open source (AGPL-3.0): use a nuvem em corvo.tech ou hospede no seu servidor com Docker Compose. Compare quem opera, custos e requisitos."
+    },
+    "crumb": "Open source",
+    "hero": {
+      "eyebrow": "CÓDIGO ABERTO",
+      "title": "Corvo na nuvem ou no seu servidor?",
+      "lead": "A Corvo é open source? Posso rodar no meu servidor? Sim: o código é público no GitHub sob a licença AGPL-3.0, e você pode hospedar a Corvo por conta própria com Docker Compose.",
+      "github": "Ver o código no GitHub",
+      "guide": "Guia de self-hosting (em inglês)"
+    },
+    "table": {
+      "title": "Corvo Cloud ou self-hosted",
+      "caption": "Comparação entre a Corvo Cloud (corvo.tech) e a instalação no seu servidor",
+      "topic": "Item",
+      "cloud": "Corvo Cloud (corvo.tech)",
+      "self": "Self-hosted",
+      "rows": {
+        "where": { "label": "Onde roda", "cloud": "Em corvo.tech, operada pela Corvo.", "self": "No seu servidor, com Docker Compose (também há um arquivo para Dokploy)." },
+        "infra": { "label": "Infraestrutura", "cloud": "A Corvo cuida do servidor, do banco e do armazenamento de documentos.", "self": "Você opera o servidor, o PostgreSQL, o Redis, o armazenamento S3, os domínios e o HTTPS." },
+        "updates": { "label": "Atualizações", "cloud": "Automáticas.", "self": "Você aplica cada versão nova, com as migrações do banco." },
+        "backups": { "label": "Backups", "cloud": "Você não opera o banco nem o armazenamento.", "self": "Você faz o backup do PostgreSQL, dos documentos no S3 e das chaves de criptografia." },
+        "keys": { "label": "Certificado A1 e chaves", "cloud": "O certificado e a senha ficam guardados com criptografia AES-256-GCM.", "self": "Ficam no seu servidor. O setup gera as chaves de criptografia: guarde com os backups, porque os certificados armazenados dependem delas." },
+        "billing": { "label": "Cobrança", "cloud": "As 5 primeiras notas são grátis. Depois, planos a partir de {from}/mês ou notas avulsas a {unit} (mínimo de {min}).", "self": "Sem cobrança, créditos nem limite de plano, e sem Stripe. Você paga o seu servidor e os serviços externos que usar." },
+        "signup": { "label": "Novas contas", "cloud": "Cadastro aberto.", "self": "Fechado por padrão: entram os administradores da plataforma e quem eles convidarem. Dá para liberar uma lista ou abrir o cadastro." },
+        "invoices": { "label": "NF-e e NFC-e em produção", "cloud": "Disponíveis para MEI e Simples Nacional.", "self": "Vêm desligadas: ligue com NFE_PRODUCTION_ENABLED=true." },
+        "api": { "label": "API e SDKs", "cloud": "api.corvo.tech, o padrão dos SDKs e da CLI.", "self": "O seu domínio de API: aponte os SDKs e a CLI com CORVO_BASE_URL." },
+        "requirements": { "label": "Requisitos", "cloud": "Uma conta. Para emitir notas reais, o certificado A1 da empresa.", "self": "Docker com Compose v2 e Node.js 24. Em produção, bucket S3 externo, provedor de e-mail e certificado A1 da empresa." },
+        "support": { "label": "Suporte", "cloud": "Por e-mail.", "self": "Comunidade, no GitHub." },
+        "license": { "label": "Licença", "cloud": "Roda o mesmo projeto, publicado sob AGPL-3.0.", "self": "AGPL-3.0, com o código completo." }
+      }
+    },
+    "choose": {
+      "title": "Quando escolher cada um",
+      "cloud": { "title": "Corvo Cloud", "items": { "a": "Você quer emitir sem operar servidor, banco e armazenamento.", "b": "Você prefere que as atualizações sejam automáticas.", "c": "Você quer suporte por e-mail." } },
+      "self": { "title": "Self-hosted", "items": { "a": "Você quer certificados e dados no seu próprio servidor.", "b": "Você tem quem cuide de servidor, backups e atualizações.", "c": "Você quer modificar e rodar o código por conta própria." } }
+    },
+    "license": {
+      "title": "O que a AGPL-3.0 implica",
+      "body": "Se você modificar a Corvo e oferecer essa versão como serviço pela rede, a AGPL-3.0 exige que o código das modificações fique disponível para quem usa o serviço.",
+      "link": "Ler a licença"
+    },
+    "links": { "title": "Continue por aqui", "github": "Código no GitHub", "guide": "Guia de self-hosting (em inglês)", "pricing": "Preços da Corvo Cloud", "faq": "Perguntas frequentes" }
   },
   "LandingSdks": {
     "eyebrow": "SDKS",
