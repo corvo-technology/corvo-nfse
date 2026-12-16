@@ -35,6 +35,12 @@ export function Footer() {
               {t("integrations")}
             </Link>
             <Link
+              href={`/${locale}/nfs-e`}
+              className="hover:text-text-2 transition-colors"
+            >
+              {t("nfse")}
+            </Link>
+            <Link
               href={`/${locale}/nf-e`}
               className="hover:text-text-2 transition-colors"
             >

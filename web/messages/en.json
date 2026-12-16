@@ -1281,6 +1281,7 @@
     "blog": "Blog",
     "github": "GitHub",
     "integrations": "Integrations",
+    "nfse": "NFS-e",
     "nfe": "NF-e",
     "nfce": "NFC-e",
     "ai": "Invoices with AI",
@@ -5231,6 +5232,102 @@
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
       }
+    }
+  },
+  "NfsePage": {
+    "meta": {
+      "title": "Issue NFS-e by API and MCP on the national standard",
+      "description": "Issue NFS-e on the Brazilian national standard with Corvo, by REST API, MCP or dashboard, for MEI and Simples Nacional companies. Open source, can be self-hosted."
+    },
+    "crumb": "NFS-e",
+    "hero": {
+      "eyebrow": "NFS-e · national standard",
+      "title": "National standard NFS-e by API and MCP.",
+      "lead": "With Corvo you issue the Brazilian service invoice (NFS-e) on the national standard by calling a REST API or asking an AI agent through MCP. It is for MEI and Simples Nacional companies.",
+      "cta": "Start free",
+      "docs": "Read the quickstart",
+      "scope": "Each issuer company needs its own active A1 digital certificate."
+    },
+    "code": {
+      "label": "API call example",
+      "result": "status: queued"
+    },
+    "how": {
+      "title": "How issuing works",
+      "hint": "On POST /v1/invoices, a request without the \"type\" field is an NFS-e. AI agents issue with the MCP tool nfse_issue, at https://api.corvo.tech/mcp.",
+      "steps": {
+        "send": {
+          "title": "Send the sale",
+          "body": "Give the issuer company, the amount and the service description, with no \"type\" field."
+        },
+        "accepted": {
+          "title": "Get the 202",
+          "body": "Issuing is asynchronous: the response arrives with status queued before the invoice is authorized."
+        },
+        "result": {
+          "title": "Follow the result",
+          "body": "Read the invoice or receive the nfse.invoice.authorized or nfse.invoice.rejected webhook."
+        },
+        "retry": {
+          "title": "Retry safely",
+          "body": "Send the Idempotency-Key header, the same one on every attempt. Without it, repeating the call can issue a second invoice."
+        }
+      }
+    },
+    "facts": {
+      "title": "NFS-e on Corvo at a glance",
+      "caption": "Facts about issuing NFS-e with Corvo",
+      "head": {
+        "what": "Item",
+        "how": "On Corvo"
+      },
+      "rows": {
+        "standard": {
+          "label": "Standard",
+          "value": "NFS-e on the national standard, issued through the Receita Federal's national environment."
+        },
+        "city": {
+          "label": "Municipalities",
+          "value": "Those in the national environment. The Receita decides whether it accepts each invoice."
+        },
+        "who": {
+          "label": "Who can issue",
+          "value": "MEI companies and ME or EPP companies in Simples Nacional. Lucro Presumido and Lucro Real are not supported."
+        },
+        "issue": {
+          "label": "How to issue",
+          "value": "Dashboard, REST API, AI agent (MCP), spreadsheet, schedule or payment-platform integration."
+        },
+        "cancel": {
+          "label": "Cancellation",
+          "value": "From the dashboard, MCP or POST /v1/invoices/:id/cancel. An issued invoice needs a description of 15 to 255 characters, and cancelling does not give the credit back."
+        },
+        "price": {
+          "label": "Price",
+          "value": "See plans and single invoices"
+        }
+      }
+    },
+    "links": {
+      "title": "Documentation and related pages",
+      "items": {
+        "quickstart": "API quickstart",
+        "invoices": "Invoices reference",
+        "async": "Asynchronous issuance",
+        "certificates": "A1 digital certificate",
+        "municipalities": "Municipalities on the national standard",
+        "mcp": "Connect an AI agent (MCP)",
+        "pricing": "Pricing",
+        "faq": "Frequently asked questions",
+        "nfe": "NF-e: goods invoice",
+        "nfce": "NFC-e: retail receipt"
+      }
+    },
+    "open": {
+      "title": "Open source, host it where you want",
+      "body": "Corvo's API, worker and dashboard are public under the AGPL-3.0 license and can be self-hosted with Docker Compose.",
+      "repo": "See the code on GitHub",
+      "guide": "Self-hosting guide"
     }
   },
   "NfePage": {

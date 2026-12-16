@@ -175,11 +175,13 @@ function blogGuides(locale: SeoLocale): string[] {
 function productPages(locale: SeoLocale): string[] {
   return locale === "en"
     ? [
+        `- [NFS-e by API and MCP](${pageUrl(locale, "/nfs-e")}): service invoices on the national standard for MEI and Simples Nacional; how asynchronous issuance, webhooks and cancellation work.`,
         `- [Issue invoices with AI (MCP)](${pageUrl(locale, "/ai")}): connect Claude Code, Cursor or another MCP client and ask for an NFS-e in a chat; you check the data and confirm.`,
         `- [FAQ: frequently asked questions about Corvo](${pageUrl(locale, FAQ_PATH)}): direct answers on what Corvo is, who it is for, pricing, NFS-e, NF-e, NFC-e, AI (MCP), the API and the tax reform.`,
         `- [For accountants (office mode)](${pageUrl(locale, "/accountants")}): one procurator certificate issues NFS-e for many client companies that granted an electronic power of attorney; NFS-e only, off by default.`,
       ]
     : [
+        `- [NFS-e por API e MCP](${pageUrl(locale, "/nfs-e")}): nota de serviço no padrão nacional para MEI e Simples Nacional; como funcionam a emissão assíncrona, os webhooks e o cancelamento.`,
         `- [Nota fiscal com IA (MCP)](${pageUrl(locale, "/ai")}): conecte o Claude Code, o Cursor ou outro cliente MCP e peça a NFS-e numa conversa; você confere os dados e confirma.`,
         `- [Perguntas frequentes sobre a Corvo](${pageUrl(locale, FAQ_PATH)}): respostas diretas sobre o que é a Corvo, para quem é, preço, NFS-e, NF-e, NFC-e, IA (MCP), API e reforma tributária.`,
         `- [Para contadores (modo escritório)](${pageUrl(locale, "/accountants")}): um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica; só NFS-e, desligado por padrão.`,
