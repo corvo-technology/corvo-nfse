@@ -30,7 +30,7 @@ export class CreateIbptRates1795000000000 implements MigrationInterface {
         chave varchar(20),
         fonte varchar(100),
         fetched_at timestamptz NOT NULL DEFAULT now(),
-        CONSTRAINT uq_ibpt_rates_ncm_ex_uf UNIQUE (ncm, ex, uf)
+        PRIMARY KEY (ncm, ex, uf)
       )
     `);
     await runner.query(

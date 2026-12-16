@@ -111,6 +111,7 @@ describePostgres('NFC-e model 65 migrations', () => {
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
+    await db.undoLastMigration();
     expect(await columns('tenants')).toContain('nfce_enabled_at');
     expect(await columns('tenants')).toContain('nfe_enabled_at');
     await db.undoLastMigration();

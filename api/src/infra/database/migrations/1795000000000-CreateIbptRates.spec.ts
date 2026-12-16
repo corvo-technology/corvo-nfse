@@ -17,12 +17,12 @@ function fakeRunner() {
 }
 
 describe('CreateIbptRates', () => {
-  it('cria a tabela de plataforma, única por NCM, ex e UF, sem RLS', async () => {
+  it('cria a tabela de plataforma, com chave primária NCM, ex e UF, sem RLS', async () => {
     const { runner, queries } = fakeRunner();
     await new CreateIbptRates1795000000000().up(runner);
     const sql = queries.join('\n');
     expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS "corvo"\.ibpt_rates/);
-    expect(sql).toMatch(/UNIQUE \(ncm, ex, uf\)/);
+    expect(sql).toMatch(/PRIMARY KEY \(ncm, ex, uf\)/);
     expect(sql).not.toMatch(/ROW LEVEL SECURITY/i);
     expect(sql).not.toMatch(/REFERENCES/i);
   });
