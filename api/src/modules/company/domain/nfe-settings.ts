@@ -14,11 +14,12 @@ export const NFE_CSOSN_VALUES: readonly NfeCsosn[] = [
 
 /**
  * The CRT that follows the company's tax regime (its fiscal profile): MEI is 4 and Simples
- * Nacional is 1. Any other regime has no NF-e CRT in phase 1, so the answer is null.
+ * Nacional is 1 (the profile kind or the legacy company label). Any other regime has no NF-e CRT in phase 1, so the answer is null.
  */
 export function crtForRegime(taxRegime: string | null | undefined): Crt | null {
   if (taxRegime === 'MEI') return 4;
-  if (taxRegime === 'SIMPLES_NACIONAL') return 1;
+  if (taxRegime === 'SIMPLES_NACIONAL' || taxRegime === 'Simples Nacional')
+    return 1;
   return null;
 }
 
