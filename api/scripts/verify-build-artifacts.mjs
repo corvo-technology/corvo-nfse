@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- command-line tool */
 /**
  * Verifies that build artifacts are present and valid.
  * Runs after TypeScript compilation and path alias resolution.
@@ -49,7 +50,9 @@ for (const asset of FONT_ASSETS) {
 // still ship, but it must be loud: without them no note carries vTotTrib.
 const ibptDir = join(DIST_DIR, 'modules/nfe/infra/ibpt/data');
 const ibptFiles = existsSync(ibptDir)
-  ? readdirSync(ibptDir).filter((name) => /^ibpt-[A-Z]{2}\.json\.gz$/.test(name))
+  ? readdirSync(ibptDir).filter((name) =>
+      /^ibpt-[A-Z]{2}\.json\.gz$/.test(name),
+    )
   : [];
 if (ibptFiles.length === 0) {
   console.warn(
