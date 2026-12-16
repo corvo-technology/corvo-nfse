@@ -73,6 +73,8 @@ export class IbptTable implements IIbptTable, OnModuleInit {
    * `IBPT_TABLE_UNAVAILABLE`, and a production without `vTotTrib` went unnoticed.
    */
   async onModuleInit(): Promise<void> {
+    // With the IBPT API configured the rates are fetched on demand; files are optional.
+    if (process.env.IBPT_API_TOKEN && process.env.IBPT_CNPJ) return;
     const files = await readdir(this.dir).catch(() => [] as string[]);
     if (!files.some((name) => /^ibpt-[A-Z]{2}\.json\.gz$/.test(name)))
       this.logger.warn(

@@ -164,7 +164,9 @@ NF-e and NFC-e are open to every workspace in test (homologação), with nothing
 
 #### IBPT tables (`vTotTrib`)
 
-The approximate taxes of the note come from the IBPT "De Olho no Imposto" table of the issuer's state. The image carries no table by default: without it the note goes out without `vTotTrib` and the answer warns `IBPT_TABLE_UNAVAILABLE` (the API also logs `No IBPT table in ...` at startup, and the build prints a warning). Tables are valid for about six months (`IBPT_TABLE_EXPIRED` after that).
+The approximate taxes of the note come from the IBPT "De Olho no Imposto" rates of the issuer's state. The simplest way is the official API: create a free account at https://deolhonoimposto.ibpt.org.br, then set `IBPT_API_TOKEN` (the token) and `IBPT_CNPJ` (the 14 digits of the CNPJ registered there) on the api and the worker. Corvo then fetches the rate of each NCM by itself on the first note that uses it, keeps it in the database (table `ibpt_rates`) and the worker refreshes, once a day, the rates that expire within 7 days. Nobody downloads CSVs, and the local files below become optional (when a valid file has the NCM, it is used first). Without both variables nothing changes: only the files are read. If the API fails (timeout, invalid token) the note still goes out, with the same warnings as before.
+
+Without the API, the tables come from files. The image carries no table by default: without it the note goes out without `vTotTrib` and the answer warns `IBPT_TABLE_UNAVAILABLE` (the API also logs `No IBPT table in ...` at startup, and the build prints a warning). Tables are valid for about six months (`IBPT_TABLE_EXPIRED` after that).
 
 1. Register for free at https://deolhonoimposto.ibpt.org.br and download the CSV of each state you issue from (`TabelaIBPTaxSP26.2.A.csv`).
 2. Run `node scripts/update-ibpt.mjs <csv> [<csv> ...]`. It writes `ibpt-<UF>.json.gz` into `api/src/modules/nfe/infra/ibpt/data`; the build copies them to the image.

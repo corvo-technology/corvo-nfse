@@ -62,6 +62,12 @@ export const envSchema = z
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
+    /**
+     * IBPT "De Olho no Imposto" API (approximate taxes, Lei 12.741). Both set = Corvo fetches the rates
+     * of each NCM by itself; either missing = only the local tables are used.
+     */
+    IBPT_API_TOKEN: optionalNonEmptyString(),
+    IBPT_CNPJ: optionalNonEmptyString(),
     EMAIL_PROVIDER: z.enum(['resend', 'smtp', 'graph']).default('resend'),
     SMTP_URL: optionalNonEmptyString(),
     /** Microsoft Graph (EMAIL_PROVIDER=graph): app registration with Mail.Send, client credentials. */
