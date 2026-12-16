@@ -11859,6 +11859,7 @@
           "usage": {
             "properties": {
               "active_companies": {
+                "description": "Live (production) companies that were not deleted; test companies are not counted.",
                 "type": "integer"
               },
               "avulso_balance": {
@@ -11884,6 +11885,7 @@
                 "type": "integer"
               },
               "max_active_companies": {
+                "description": "Live companies the plan allows (999999 means no limit); informative, it blocks no emission.",
                 "type": "integer"
               },
               "monthly_allowance": {
@@ -18719,6 +18721,7 @@
       "QuotaStatus": {
         "properties": {
           "activeCompanies": {
+            "description": "Companies of the workspace in the live (production) environment that were not deleted. Test (homologação) companies are not counted, whatever their status. It is informative: it does not block an emission.",
             "type": "integer"
           },
           "avulsoBalance": {
@@ -18744,6 +18747,7 @@
             "type": "integer"
           },
           "maxActiveCompanies": {
+            "description": "Live companies the plan allows (999999 means no limit). The plan of a workspace with only avulso credits is the free one (1). It is informative: no emission is refused for exceeding it.",
             "type": "integer"
           },
           "monthlyAllowance": {
