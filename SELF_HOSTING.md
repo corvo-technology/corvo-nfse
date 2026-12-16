@@ -162,6 +162,15 @@ Recommended for a self-hosted instance that emits test notes on the Sefin: `FISC
 
 NF-e and NFC-e are open to every workspace in test (homologação), with nothing to release. `NFE_PRODUCTION_ENABLED=false` (the default) keeps production blocked; turn it on only when you are ready for live notes. `NFE_ENABLED` no longer exists. `NFE_TEST_PROVIDER` (`sefaz`, the default, sends test notes to the SEFAZ homologation; `fake` simulates them in-process) and `NFE_SEFAZ_TIMEOUT_MS` tune the homologation transport. Items use CSOSN 102, 101, 400 or 500; the credit of CSOSN 101 and the approximate taxes (`vTotTrib`, from the IBPT table, which may be unavailable) are calculated by Corvo. Compose passes `NFE_PRODUCTION_ENABLED` to the api, the worker and the web (the web reads it at runtime, no rebuild).
 
+#### IBPT tables (`vTotTrib`)
+
+The approximate taxes of the note come from the IBPT "De Olho no Imposto" table of the issuer's state. The image carries no table by default: without it the note goes out without `vTotTrib` and the answer warns `IBPT_TABLE_UNAVAILABLE` (the API also logs `No IBPT table in ...` at startup, and the build prints a warning). Tables are valid for about six months (`IBPT_TABLE_EXPIRED` after that).
+
+1. Register for free at https://deolhonoimposto.ibpt.org.br and download the CSV of each state you issue from (`TabelaIBPTaxSP26.2.A.csv`).
+2. Run `node scripts/update-ibpt.mjs <csv> [<csv> ...]`. It writes `ibpt-<UF>.json.gz` into `api/src/modules/nfe/infra/ibpt/data`; the build copies them to the image.
+3. Commit the files and deploy. Or, without a rebuild, mount a folder with the same files and set `IBPT_DATA_DIR` to it.
+4. `node scripts/check-ibpt-tables.mjs` lists the versioned tables and fails when one is missing or expires within 30 days; the `ibpt-tables` workflow runs it weekly and opens an issue.
+
 ### Worker settings
 
 Worker settings are optional and already have defaults, all listed in `deploy/.env.example`: `DATA_RETENTION_ENABLED` (daily purge of old outbox rows, webhook deliveries, platform notices and test-environment invoices; `false` only counts and logs), `TEST_INVOICE_RETENTION_DAYS` (days a finished test invoice is kept before the purge deletes it with its files; default 30), `TEST_QUEUE_CONCURRENCY`, `GOV_RATE_LIMIT_*` and `OUTBOX_*`/`WEBHOOK_RETRY_INTERVAL_MS`. After updating an existing server, clean old Redis jobs once with the commands in [deploy/README.md](deploy/README.md#data-cleanup).
