@@ -29,7 +29,8 @@ import {
   INUTILIZATION_MAX_AHEAD,
   INUTILIZATION_MAX_RANGE,
 } from '@/modules/nfe/application/nfe-sefaz-access';
-import { McpNfe, type McpGoodsType } from './nfe-access';
+import { assertNfeCancellable } from '@/modules/nfe/application/nfe-errors';
+import { McpNfe, describeHttpError, type McpGoodsType } from './nfe-access';
 import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
 import { invalidInput } from './tool-input-errors';
@@ -448,6 +449,12 @@ export function createNfeCancelHandler(
           kind,
         ),
       );
+      // The preview refuses what the confirmation would refuse (a rejected or already cancelled note).
+      try {
+        assertNfeCancellable(target.status);
+      } catch (error) {
+        throw describeHttpError(error);
+      }
       return previewResult({
         action: 'cancel',
         type: kind,

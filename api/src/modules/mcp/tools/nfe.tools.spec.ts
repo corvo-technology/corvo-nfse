@@ -181,6 +181,38 @@ describe('byType', () => {
   });
 });
 
+describe('prévia de cancelamento', () => {
+  it('recusa a nota que não está autorizada, como o confirm faria (NFE_INVALID_STATE)', async () => {
+    for (const kind of ['nfe', 'nfce'] as const)
+      for (const status of ['rejected', 'cancelled', 'queued']) {
+        const { nfe, routes } = build({
+          routes: {
+            get: jest.fn().mockResolvedValue({ data: { id: ID, status } }),
+          },
+        });
+        await expect(
+          createNfeCancelHandler(nfe, kind)(
+            { invoice_id: ID, description: 'cancelamento de teste ok' },
+            ctx,
+          ),
+        ).rejects.toThrow(
+          `NFE_INVALID_STATE: An NF-e in the state '${status}' cannot be cancelled`,
+        );
+        expect(routes.cancel).not.toHaveBeenCalled();
+      }
+  });
+
+  it('a nota autorizada continua com a prévia normal', async () => {
+    const { nfe } = build();
+    await expect(
+      createNfeCancelHandler(nfe)(
+        { invoice_id: ID, description: 'cancelamento de teste ok' },
+        ctx,
+      ),
+    ).resolves.toMatchObject({ status: 'preview', done: false });
+  });
+});
+
 describe('permissão', () => {
   it('papel sem nfe.documents.manage não cancela, corrige nem inutiliza', async () => {
     const { nfe, routes } = build({ role: 'billing' });
