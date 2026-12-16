@@ -1761,8 +1761,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         monthly_allowance: int(),
         daily_usage: int(),
         daily_limit: nullable(int()),
-        active_companies: int(),
-        max_active_companies: int(),
+        active_companies: int({
+          description:
+            'Live (production) companies that were not deleted; test companies are not counted.',
+        }),
+        max_active_companies: int({
+          description:
+            'Live companies the plan allows (999999 means no limit); informative, it blocks no emission.',
+        }),
         period_start: dateTime(),
         period_end: dateTime(),
       },
@@ -1788,8 +1794,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       monthlyAllowance: int(),
       dailyUsage: int(),
       dailyLimit: nullable(int()),
-      activeCompanies: int(),
-      maxActiveCompanies: int(),
+      activeCompanies: int({
+        description:
+          'Companies of the workspace in the live (production) environment that were not deleted. Test (homologação) companies are not counted, whatever their status. It is informative: it does not block an emission.',
+      }),
+      maxActiveCompanies: int({
+        description:
+          'Live companies the plan allows (999999 means no limit). The plan of a workspace with only avulso credits is the free one (1). It is informative: no emission is refused for exceeding it.',
+      }),
       periodStart: nullable(dateTime()),
       periodEnd: nullable(dateTime()),
     },
