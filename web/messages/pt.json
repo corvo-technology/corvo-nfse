@@ -1285,6 +1285,7 @@
     "nfce": "NFC-e",
     "ai": "Nota fiscal com IA",
     "accountants": "Contadores",
+    "faq": "Perguntas frequentes",
     "license": "Código aberto · AGPL-3.0"
   },
   "CookieConsent": {
@@ -5870,6 +5871,28 @@
     "cta": {
       "title": "Teste com uma empresa antes.",
       "body": "Crie a conta e emita as primeiras notas no ambiente de teste. As 5 primeiras notas são grátis."
+    }
+  },
+  "SiteFaqPage": {
+    "meta": {
+      "title": "Perguntas frequentes sobre a Corvo — API de nota fiscal (NFS-e, NF-e, NFC-e)",
+      "description": "A Corvo é uma API de nota fiscal (NFS-e, NF-e e NFC-e) para MEI e Simples Nacional, por API ou IA (MCP). As 5 primeiras notas são grátis. Veja as respostas."
+    },
+    "crumb": "Perguntas frequentes",
+    "hero": {
+      "eyebrow": "Perguntas frequentes",
+      "title": "Perguntas frequentes sobre a Corvo",
+      "lead": "A Corvo é uma API de nota fiscal para o Brasil: emite NFS-e, NF-e e NFC-e de empresas MEI e do Simples Nacional, por API, painel ou assistente de IA. Aqui estão respostas diretas sobre o que ela faz, para quem é, quanto custa e o que ela não faz.",
+      "cta": "Começar grátis",
+      "docs": "Ver a documentação"
+    },
+    "toc": "Nesta página",
+    "anchor": "Link direto para esta pergunta",
+    "more": "Não achou a sua pergunta?",
+    "moreBody": "Veja a documentação ou escreva para contato@corvo.tech.",
+    "cta": {
+      "title": "Comece com 5 notas grátis.",
+      "body": "Crie a conta, cadastre a empresa e emita sem cartão. O ambiente de teste é sempre grátis."
     }
   }
 }

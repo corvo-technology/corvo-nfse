@@ -1285,6 +1285,7 @@
     "nfce": "NFC-e",
     "ai": "Invoices with AI",
     "accountants": "Accountants",
+    "faq": "FAQ",
     "license": "Open source · AGPL-3.0"
   },
   "CookieConsent": {
@@ -5870,6 +5871,28 @@
     "cta": {
       "title": "Try it with one company first.",
       "body": "Create the account and issue your first invoices in the test environment. The first 5 invoices are free."
+    }
+  },
+  "SiteFaqPage": {
+    "meta": {
+      "title": "Frequently asked questions about Corvo — invoice API (NFS-e, NF-e, NFC-e)",
+      "description": "Corvo is a Brazilian invoice API (NFS-e, NF-e and NFC-e) for MEI and Simples Nacional, by API or AI (MCP). The first 5 invoices are free. Read the answers."
+    },
+    "crumb": "FAQ",
+    "hero": {
+      "eyebrow": "FAQ",
+      "title": "Frequently asked questions about Corvo",
+      "lead": "Corvo is an invoice API for Brazil: it issues NFS-e, NF-e and NFC-e for MEI and Simples Nacional companies, by API, dashboard or AI assistant. Here are direct answers about what it does, who it is for, what it costs and what it does not do.",
+      "cta": "Start free",
+      "docs": "Read the documentation"
+    },
+    "toc": "On this page",
+    "anchor": "Direct link to this question",
+    "more": "Did not find your question?",
+    "moreBody": "Read the documentation or write to contato@corvo.tech.",
+    "cta": {
+      "title": "Start with 5 free invoices.",
+      "body": "Create the account, register the company and issue with no card. The test environment is always free."
     }
   }
 }

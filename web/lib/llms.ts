@@ -3,6 +3,7 @@ import { blogUrl, postUrl } from "@/lib/blog/seo";
 import { DOC_GROUPS, getDocsTree } from "@/lib/docs/registry";
 import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { faqMarkdown } from "@/lib/landing-faq";
+import { FAQ_PATH, siteFaqMarkdown } from "@/lib/site-faq";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
 import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
 import { PRICING_PATH, brl } from "@/lib/pricing-page";
@@ -175,12 +176,21 @@ function productPages(locale: SeoLocale): string[] {
   return locale === "en"
     ? [
         `- [Issue invoices with AI (MCP)](${pageUrl(locale, "/ai")}): connect Claude Code, Cursor or another MCP client and ask for an NFS-e in a chat; you check the data and confirm.`,
+        `- [FAQ: frequently asked questions about Corvo](${pageUrl(locale, FAQ_PATH)}): direct answers on what Corvo is, who it is for, pricing, NFS-e, NF-e, NFC-e, AI (MCP), the API and the tax reform.`,
         `- [For accountants (office mode)](${pageUrl(locale, "/accountants")}): one procurator certificate issues NFS-e for many client companies that granted an electronic power of attorney; NFS-e only, off by default.`,
       ]
     : [
         `- [Nota fiscal com IA (MCP)](${pageUrl(locale, "/ai")}): conecte o Claude Code, o Cursor ou outro cliente MCP e peça a NFS-e numa conversa; você confere os dados e confirma.`,
+        `- [Perguntas frequentes sobre a Corvo](${pageUrl(locale, FAQ_PATH)}): respostas diretas sobre o que é a Corvo, para quem é, preço, NFS-e, NF-e, NFC-e, IA (MCP), API e reforma tributária.`,
         `- [Para contadores (modo escritório)](${pageUrl(locale, "/accountants")}): um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica; só NFS-e, desligado por padrão.`,
       ];
+}
+
+/** The full site FAQ (the /faq page), grouped by topic, under one heading that links to the page. */
+function siteFaqBlock(locale: SeoLocale): string {
+  const title = locale === "en" ? "Corvo FAQ: direct answers" : "FAQ da Corvo: respostas diretas";
+  const page = pageUrl(locale, FAQ_PATH);
+  return `## ${title}\n\n${locale === "en" ? "The same questions and answers as the page" : "As mesmas perguntas e respostas da página"} ${page}\n\n${siteFaqMarkdown(locale)}`;
 }
 
 export function buildLlmsTxt(locale: SeoLocale): string {
@@ -209,6 +219,7 @@ export function buildLlmsTxt(locale: SeoLocale): string {
     `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,
+    siteFaqBlock(locale),
     `## ${labels.optional}\n\n${optional.join("\n")}`,
   ].join("\n\n") + "\n";
 }
@@ -219,6 +230,7 @@ export function buildLlmsFull(locale: SeoLocale): string {
     `# ${LABELS[locale].title}\n\n> ${SITE_COPY[locale].tagline}\n\nBase URL: https://api.corvo.tech/v1 · MCP: https://api.corvo.tech/mcp · Site: ${pageUrl(locale)}`,
     sectionToMarkdown(tree.home, 2),
     `## ${LABELS[locale].faq}\n\n${faqMarkdown(locale)}`,
+    siteFaqBlock(locale),
     ...allSlugs().map((slug) => `${sectionToMarkdown(tree.pages[slug], 2)}\n\nSource: ${pageUrl(locale, `/docs/${slug}`)}`),
     ...POSTS.map((post) => postToMarkdown(post, postUrl(post.slug))),
   ].join("\n\n---\n\n");

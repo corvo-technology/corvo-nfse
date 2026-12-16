@@ -59,6 +59,12 @@ export function Footer() {
               {t("accountants")}
             </Link>
             <Link
+              href={`/${locale}/faq`}
+              className="hover:text-text-2 transition-colors"
+            >
+              {t("faq")}
+            </Link>
+            <Link
               href={`/${locale}/docs`}
               className="hover:text-text-2 transition-colors"
             >
