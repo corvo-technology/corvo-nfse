@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { IbptApiClient } from './ibpt-api.client';
 
-const TOKEN = 'tok-secret-0123456789';
+const TOKEN = 'token-de-teste';
 const CNPJ = '00000000000191';
 
 const config = (env: Record<string, string | undefined>) =>
