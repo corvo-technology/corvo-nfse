@@ -278,9 +278,10 @@ describe('ProductCalculationService', () => {
 
     it('a Simples company with no CRT stored still takes CSOSN 101/500', async () => {
       await expect(
-        setup({ settings: settings({ crt: null }), regime: 'Simples Nacional' })([
-          item({ tax: { csosn: '500' } }),
-        ]),
+        setup({
+          settings: settings({ crt: null }),
+          regime: 'Simples Nacional',
+        })([item({ tax: { csosn: '500' } })]),
       ).resolves.toBeDefined();
     });
 
