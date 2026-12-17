@@ -41,7 +41,7 @@ describe("schema.org", () => {
     expect(faq).toMatchObject({ "@id": `${SITE_URL}/${locale}#faq`, inLanguage: locale === "pt" ? "pt-BR" : "en", isPartOf: { "@id": `${SITE_URL}/#website` } });
     const entities = faq.mainEntity as { "@type": string; name: string; acceptedAnswer: { "@type": string; text: string; url: string } }[];
     expect(entities).toHaveLength(7);
-    const known = new Set(sitemap().map((entry) => entry.url));
+    const known = new Set((await sitemap()).map((entry) => entry.url));
     for (const entity of entities) {
       expect(entity["@type"]).toBe("Question");
       expect(entity.name.endsWith("?")).toBe(true);

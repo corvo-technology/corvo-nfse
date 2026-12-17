@@ -70,10 +70,10 @@ describe("pricing page", () => {
     }
   });
 
-  it("is in the sitemap right after /start, in both languages", () => {
+  it("is in the sitemap right after /start, in both languages", async () => {
     const paths = PAGES.map((page) => page.path);
     expect(paths.indexOf("/pricing")).toBe(paths.indexOf("/start") + 1);
-    const urls = sitemap().map((entry) => entry.url);
+    const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/pt/pricing");
     expect(urls).toContain("https://www.corvo.tech/en/pricing");
   });

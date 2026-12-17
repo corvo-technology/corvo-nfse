@@ -75,6 +75,53 @@
     "description": "See what was issued, what is in the queue and how much of your plan you have used.",
     "alt": "Corvo dashboard showing issued tax invoices, status and plan consumption"
   },
+  "Roadmap": {
+    "title": "Roadmap",
+    "subtitle": "What Corvo has planned, what is being built and what already shipped. Like what matters most to you.",
+    "suggest": "Suggest a feature",
+    "columns": {
+      "idea": "Ideas",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "launched": "Launched"
+    },
+    "columnCount": "{count} items",
+    "emptyColumn": "Nothing here yet.",
+    "launchedIn": "Launched in {date}",
+    "like": "Like: {title}",
+    "unlike": "Remove your like: {title}",
+    "likesCount": "{count, plural, one {# like} other {# likes}}",
+    "loadFailed": "Could not load the roadmap right now.",
+    "likeFailed": "Could not save your like.",
+    "mine": {
+      "title": "Your suggestions",
+      "empty": "You have not suggested anything yet. Use \"Suggest a feature\" to tell us what is missing.",
+      "status": {
+        "pending": "Under review",
+        "idea": "Approved",
+        "planned": "Approved",
+        "in_progress": "Approved",
+        "launched": "Launched",
+        "declined": "Declined"
+      }
+    },
+    "dialog": {
+      "title": "Suggest a feature",
+      "intro": "Tell us what you miss. The suggestion is reviewed before it shows on the roadmap, and your name is never shown.",
+      "titleLabel": "Title",
+      "titleHint": "3 to 80 characters.",
+      "descriptionLabel": "Description",
+      "descriptionHint": "10 to 1000 characters. Plain text.",
+      "submit": "Send suggestion",
+      "sending": "Sending...",
+      "cancel": "Cancel",
+      "success": "We got your suggestion. It shows under \"Your suggestions\" while it is under review.",
+      "close": "Close",
+      "titleInvalid": "The title needs 3 to 80 characters.",
+      "descriptionInvalid": "The description needs 10 to 1000 characters.",
+      "failed": "Could not send the suggestion."
+    }
+  },
   "Sidebar": {
     "nav": {
       "overview": "Overview",
@@ -93,6 +140,7 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e)",
+      "roadmap": "Roadmap",
       "admin": "Admin"
     },
     "selfHosted": "Self-hosted",
@@ -1287,6 +1335,7 @@
     "ai": "Invoices with AI",
     "accountants": "Accountants",
     "faq": "FAQ",
+    "roadmap": "Roadmap",
     "about": "About",
     "license": "Open source · AGPL-3.0"
   },
@@ -4769,7 +4818,8 @@
       "users": "Users",
       "attention": "Needs attention",
       "audit": "History",
-      "health": "Health"
+      "health": "Health",
+      "roadmap": "Roadmap"
     },
     "business": {
       "title": "This month's numbers",
@@ -4998,10 +5048,66 @@
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
         "nfce_access_set": "Changed NFC-e release",
-        "svc_forced_exit": "Left the SVC contingency"
+        "svc_forced_exit": "Left the SVC contingency",
+        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" }
       },
       "success": "Done",
       "failure": "Failed"
+    },
+    "roadmap": {
+      "title": "Roadmap",
+      "subtitle": "Moderate the suggestions and keep the public list.",
+      "queueTitle": "Suggestions to review",
+      "queueEmpty": "No suggestion waiting.",
+      "approve": "Approve",
+      "decline": "Decline",
+      "listTitle": "All items",
+      "create": "New item",
+      "filterLabel": "Filter by status",
+      "filterAll": "All",
+      "status": {
+        "pending": "Under review",
+        "idea": "Idea",
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "launched": "Launched",
+        "declined": "Declined"
+      },
+      "columns": {
+        "title": "Title",
+        "status": "Status",
+        "likes": "Likes",
+        "workspaces": "Workspaces",
+        "paying": "Paying",
+        "actions": "Actions"
+      },
+      "suggested": "From a customer",
+      "changeStatus": "Change status of {title}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteBlocked": "An item with likes cannot be deleted. Decline it or change its status.",
+      "deleteConfirm": "Delete \"{title}\" for good?",
+      "empty": "No item in this filter.",
+      "loadFailed": "Could not load the roadmap.",
+      "actionFailed": "Could not complete the action.",
+      "form": {
+        "createTitle": "New item",
+        "editTitle": "Edit item",
+        "approveTitle": "Approve suggestion",
+        "approveHint": "Adjust the text if you want. When saved, the item becomes \"Idea\" and shows to everyone.",
+        "status": "Status",
+        "titlePt": "Title (Portuguese)",
+        "descriptionPt": "Description (Portuguese)",
+        "titleEn": "Title (English)",
+        "descriptionEn": "Description (English)",
+        "optional": "optional",
+        "enHint": "Without the English text, the English page shows the Portuguese one.",
+        "save": "Save",
+        "saving": "Saving...",
+        "cancel": "Cancel",
+        "titleInvalid": "The title needs 3 to 80 characters.",
+        "descriptionInvalid": "The description needs 10 to 1000 characters."
+      }
     },
     "svc": {
       "title": "NF-e in contingency (SVC)",
@@ -6084,6 +6190,23 @@
     "cta": {
       "title": "Start with 5 free invoices.",
       "body": "Create the account, register the company and issue with no card. The test environment is always free."
+    }
+  },
+  "SiteRoadmapPage": {
+    "meta": {
+      "title": "Corvo roadmap: what is coming next",
+      "description": "See what Corvo has planned, what is in progress and what already shipped. Customers like and suggest features inside the dashboard."
+    },
+    "crumb": "Roadmap",
+    "hero": {
+      "eyebrow": "Roadmap",
+      "title": "What Corvo has planned, what is being built and what already shipped",
+      "lead": "This is the public list of what is coming. People with an account like what matters most and suggest features inside the dashboard.",
+      "cta": "Sign in to like or suggest"
+    },
+    "unavailable": {
+      "title": "Roadmap unavailable right now",
+      "body": "We could not load the list at the moment. Please try again in a few minutes."
     }
   }
 }

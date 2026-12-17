@@ -4,6 +4,8 @@ import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { DOC_SLUGS } from "@/lib/docs/registry";
 import { BLOG_LOCALE, POSTS } from "@/lib/blog/registry";
 import { BLOG_PATH, postPath } from "@/lib/blog/seo";
+import { fetchDeploymentConfig } from "@/lib/deployment-config";
+import { ROADMAP_PATH } from "@/lib/roadmap";
 import { DEFAULT_SEO_LOCALE, SEO_LOCALES, type SeoLocale, pageUrl } from "@/lib/seo";
 
 type Frequency = "weekly" | "monthly" | "yearly";
@@ -61,6 +63,9 @@ export const PAGES: SitemapPage[] = [
   { path: "/dpa", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
 ];
 
+/** The public roadmap exists only in the cloud (a self-hosted instance answers 404 there), so only then it is listed. */
+export const ROADMAP_PAGE: SitemapPage = { path: ROADMAP_PATH, changeFrequency: "weekly", priority: 0.6, lastModified: "2026-12-17" };
+
 /**
  * The blog index and every post, in Portuguese only. `lastModified` is the date the content
  * really changed (`updatedAt`), and the index moves with its newest post.
@@ -81,8 +86,9 @@ export function blogPages(): SitemapPage[] {
 }
 
 /** One entry per language the page exists in, each listing its translations (hreflang). */
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [...PAGES, ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const cloud = (await fetchDeploymentConfig()).deploymentMode === "cloud";
+  return [...PAGES, ...(cloud ? [ROADMAP_PAGE] : []), ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
     locales.map((locale) => ({
       url: pageUrl(locale, path),
       lastModified,

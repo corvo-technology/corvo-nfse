@@ -401,6 +401,21 @@ export const productFavorites = {
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
 
+/** The roadmap, as the dashboard member sees it (no author, no workspace: the API never sends them). */
+export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export interface RoadmapItem {
+  id: string; status: "idea" | "planned" | "in_progress" | "launched";
+  titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;
+  likes: number; launchedAt: string | null; likedByMe: boolean;
+}
+export interface RoadmapSuggestion { id: string; title: string; status: RoadmapStatus; createdAt: string }
+export const roadmap = {
+  list: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ items: RoadmapItem[]; mySuggestions: RoadmapSuggestion[] }>>("/roadmap", { signal })),
+  like: async (id: string) => unwrap(await request<Envelope<{ likes: number; likedByMe: true }>>(`/roadmap/items/${idPath(id)}/like`, { method: "PUT" })),
+  unlike: async (id: string) => unwrap(await request<Envelope<{ likes: number; likedByMe: false }>>(`/roadmap/items/${idPath(id)}/like`, { method: "DELETE" })),
+  suggest: async (input: { title: string; description: string }) => unwrap(await request<Envelope<RoadmapSuggestion>>("/roadmap/suggestions", json(input))),
+};
+
 /** A marketplace the company sells on (NF-e intermediary): its CNPJ and the store id there. */
 export interface NfeMarketplace { id: string; companyId: string; name: string; cnpj: string; storeId: string; createdAt: string }
 export interface NfeMarketplaceInput { name: string; cnpj: string; storeId: string }

@@ -11,6 +11,9 @@ import { PRICING_PATH, brl } from "@/lib/pricing-page";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
+import { fetchDeploymentConfig } from "@/lib/deployment-config";
+import { ROADMAP_PATH } from "@/lib/roadmap";
+import { fetchPublicRoadmap, roadmapTitles } from "@/lib/roadmap-public";
 import { SITE_COPY, SITE_URL, type SeoLocale, pageUrl } from "@/lib/seo";
 
 /**
@@ -200,7 +203,25 @@ function siteFaqBlock(locale: SeoLocale): string {
   return `## ${title}\n\n${locale === "en" ? "The same questions and answers as the page" : "As mesmas perguntas e respostas da página"} ${page}\n\n${siteFaqMarkdown(locale)}`;
 }
 
-export function buildLlmsTxt(locale: SeoLocale): string {
+/** What Corvo is building: the titles of "planned" and "in progress", under one heading that links to the page. */
+export interface RoadmapForLlms {
+  planned: string[];
+  inProgress: string[];
+}
+
+function roadmapBlock(locale: SeoLocale, roadmap: RoadmapForLlms): string {
+  const pt = locale === "pt";
+  const list = (titles: string[]) => (titles.length > 0 ? titles.map((title) => `- ${oneLine(title)}`).join("\n") : `- ${pt ? "(nada por enquanto)" : "(nothing for now)"}`);
+  return [
+    "## Roadmap",
+    `${pt ? "O que a Corvo planejou e está fazendo, como na página" : "What Corvo has planned and is building, as on the page"} ${pageUrl(locale, ROADMAP_PATH)}`,
+    `### ${pt ? "Planejado" : "Planned"}\n\n${list(roadmap.planned)}`,
+    `### ${pt ? "Em andamento" : "In progress"}\n\n${list(roadmap.inProgress)}`,
+  ].join("\n\n");
+}
+
+/** `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no roadmap. */
+export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
@@ -227,6 +248,7 @@ export function buildLlmsTxt(locale: SeoLocale): string {
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,
     siteFaqBlock(locale),
+    ...(roadmap ? [roadmapBlock(locale, roadmap)] : []),
     `## ${labels.optional}\n\n${optional.join("\n")}`,
   ].join("\n\n") + "\n";
 }
@@ -242,6 +264,18 @@ export function buildLlmsFull(locale: SeoLocale): string {
     ...POSTS.map((post) => postToMarkdown(post, postUrl(post.slug))),
   ].join("\n\n---\n\n");
   return `${body}\n`;
+}
+
+/**
+ * The roadmap block of llms.txt: only in the cloud and only when the public list could be read
+ * (an unreachable API leaves the section out rather than failing the file).
+ */
+export async function loadRoadmapForLlms(locale: SeoLocale): Promise<RoadmapForLlms | null> {
+  if ((await fetchDeploymentConfig()).deploymentMode !== "cloud") return null;
+  const items = await fetchPublicRoadmap();
+  if (!items) return null;
+  const { planned, inProgress } = roadmapTitles(items, locale);
+  return { planned, inProgress };
 }
 
 export function markdownResponse(body: string): Response {

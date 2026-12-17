@@ -106,8 +106,8 @@ describe("/accountants page", () => {
 });
 
 describe("sitemap and llms.txt", () => {
-  it("lists both pages right after /nfc-e, in both languages", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("lists both pages right after /nfc-e, in both languages", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const locale of ["pt", "en"]) {
       const start = urls.indexOf(`https://www.corvo.tech/${locale}/nfc-e`);
       expect(start).toBeGreaterThan(-1);

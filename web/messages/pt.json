@@ -75,6 +75,53 @@
     "description": "Veja o que foi emitido, o que está na fila e quanto do plano você já usou.",
     "alt": "Painel da Corvo mostrando as notas emitidas, o status e o consumo do plano"
   },
+  "Roadmap": {
+    "title": "Roadmap",
+    "subtitle": "O que a Corvo planejou, o que está sendo feito e o que já saiu. Curta o que mais importa para você.",
+    "suggest": "Sugerir funcionalidade",
+    "columns": {
+      "idea": "Ideias",
+      "planned": "Planejado",
+      "in_progress": "Em andamento",
+      "launched": "Lançado"
+    },
+    "columnCount": "{count} itens",
+    "emptyColumn": "Nada por aqui ainda.",
+    "launchedIn": "Lançado em {date}",
+    "like": "Curtir: {title}",
+    "unlike": "Tirar a curtida: {title}",
+    "likesCount": "{count, plural, one {# curtida} other {# curtidas}}",
+    "loadFailed": "Não foi possível carregar o roadmap agora.",
+    "likeFailed": "Não foi possível registrar sua curtida.",
+    "mine": {
+      "title": "Suas sugestões",
+      "empty": "Você ainda não sugeriu nada. Use \"Sugerir funcionalidade\" para contar o que falta.",
+      "status": {
+        "pending": "Em análise",
+        "idea": "Aprovada",
+        "planned": "Aprovada",
+        "in_progress": "Aprovada",
+        "launched": "Lançada",
+        "declined": "Recusada"
+      }
+    },
+    "dialog": {
+      "title": "Sugerir funcionalidade",
+      "intro": "Conte o que você sente falta. A sugestão passa por análise antes de aparecer no roadmap e o seu nome nunca é mostrado.",
+      "titleLabel": "Título",
+      "titleHint": "De 3 a 80 caracteres.",
+      "descriptionLabel": "Descrição",
+      "descriptionHint": "De 10 a 1000 caracteres. Texto simples.",
+      "submit": "Enviar sugestão",
+      "sending": "Enviando...",
+      "cancel": "Cancelar",
+      "success": "Recebemos sua sugestão. Ela aparece em \"Suas sugestões\" enquanto estiver em análise.",
+      "close": "Fechar",
+      "titleInvalid": "O título precisa ter de 3 a 80 caracteres.",
+      "descriptionInvalid": "A descrição precisa ter de 10 a 1000 caracteres.",
+      "failed": "Não foi possível enviar a sugestão."
+    }
+  },
   "Sidebar": {
     "nav": {
       "overview": "Visão geral",
@@ -93,6 +140,7 @@
       "integrations": "Integrações",
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e)",
+      "roadmap": "Roadmap",
       "admin": "Admin"
     },
     "selfHosted": "Self-hosted",
@@ -1287,6 +1335,7 @@
     "ai": "Nota fiscal com IA",
     "accountants": "Contadores",
     "faq": "Perguntas frequentes",
+    "roadmap": "Roadmap",
     "about": "Sobre",
     "license": "Código aberto · AGPL-3.0"
   },
@@ -4769,7 +4818,8 @@
       "users": "Usuários",
       "attention": "Precisa de atenção",
       "audit": "Histórico",
-      "health": "Saúde"
+      "health": "Saúde",
+      "roadmap": "Roadmap"
     },
     "business": {
       "title": "Números do mês",
@@ -4998,10 +5048,66 @@
         "user_viewed": "Abriu um usuário",
         "nfe_access_changed": "Mudou a liberação da NF-e",
         "nfce_access_set": "Mudou a liberação da NFC-e",
-        "svc_forced_exit": "Saiu da contingência (SVC)"
+        "svc_forced_exit": "Saiu da contingência (SVC)",
+        "roadmap": { "create": "Criou item do roadmap", "update": "Alterou item do roadmap", "delete": "Apagou item do roadmap" }
       },
       "success": "Feito",
       "failure": "Falhou"
+    },
+    "roadmap": {
+      "title": "Roadmap",
+      "subtitle": "Modere as sugestões e cuide da lista pública.",
+      "queueTitle": "Sugestões para analisar",
+      "queueEmpty": "Nenhuma sugestão esperando.",
+      "approve": "Aprovar",
+      "decline": "Recusar",
+      "listTitle": "Todos os itens",
+      "create": "Novo item",
+      "filterLabel": "Filtrar por status",
+      "filterAll": "Todos",
+      "status": {
+        "pending": "Em análise",
+        "idea": "Ideia",
+        "planned": "Planejado",
+        "in_progress": "Em andamento",
+        "launched": "Lançado",
+        "declined": "Recusado"
+      },
+      "columns": {
+        "title": "Título",
+        "status": "Status",
+        "likes": "Curtidas",
+        "workspaces": "Workspaces",
+        "paying": "Pagantes",
+        "actions": "Ações"
+      },
+      "suggested": "Veio de cliente",
+      "changeStatus": "Mudar status de {title}",
+      "edit": "Editar",
+      "delete": "Apagar",
+      "deleteBlocked": "Item com curtidas não pode ser apagado. Recuse-o ou mude o status.",
+      "deleteConfirm": "Apagar \"{title}\" de vez?",
+      "empty": "Nenhum item nesse filtro.",
+      "loadFailed": "Não foi possível carregar o roadmap.",
+      "actionFailed": "Não foi possível concluir a ação.",
+      "form": {
+        "createTitle": "Novo item",
+        "editTitle": "Editar item",
+        "approveTitle": "Aprovar sugestão",
+        "approveHint": "Ajuste o texto se quiser. Ao salvar, o item vira \"Ideia\" e aparece para todos.",
+        "status": "Status",
+        "titlePt": "Título (português)",
+        "descriptionPt": "Descrição (português)",
+        "titleEn": "Título (inglês)",
+        "descriptionEn": "Descrição (inglês)",
+        "optional": "opcional",
+        "enHint": "Sem o texto em inglês, a página em inglês mostra o português.",
+        "save": "Salvar",
+        "saving": "Salvando...",
+        "cancel": "Cancelar",
+        "titleInvalid": "O título precisa ter de 3 a 80 caracteres.",
+        "descriptionInvalid": "A descrição precisa ter de 10 a 1000 caracteres."
+      }
     },
     "svc": {
       "title": "NF-e na contingência (SVC)",
@@ -6084,6 +6190,23 @@
     "cta": {
       "title": "Comece com 5 notas grátis.",
       "body": "Crie a conta, cadastre a empresa e emita sem cartão. O ambiente de teste é sempre grátis."
+    }
+  },
+  "SiteRoadmapPage": {
+    "meta": {
+      "title": "Roadmap da Corvo: o que vem por aí",
+      "description": "Veja o que a Corvo planejou, o que está em andamento e o que já foi lançado. Clientes curtem e sugerem funcionalidades dentro do painel."
+    },
+    "crumb": "Roadmap",
+    "hero": {
+      "eyebrow": "Roadmap",
+      "title": "O que a Corvo planejou, o que está sendo feito e o que já saiu",
+      "lead": "Esta é a lista pública do que vem por aí. Quem tem conta curte o que mais importa e sugere funcionalidades dentro do painel.",
+      "cta": "Entrar para curtir ou sugerir"
+    },
+    "unavailable": {
+      "title": "Roadmap indisponível agora",
+      "body": "Não conseguimos carregar a lista neste momento. Tente de novo em alguns minutos."
     }
   }
 }
