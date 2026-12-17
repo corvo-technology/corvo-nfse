@@ -64,13 +64,13 @@ describe("/open-source page", () => {
     expect(String(metadata.description)).not.toContain("…");
   });
 
-  it.each(LOCALES)("is public, in the sitemap and in llms.txt (%s)", (locale) => {
+  it.each(LOCALES)("is public, in the sitemap and in llms.txt (%s)", async (locale) => {
     const url = `https://www.corvo.tech/${locale}/open-source`;
     const response = proxy(new NextRequest(url));
     expect(response.status).toBeLessThan(300);
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain("__not-found");
-    expect(sitemap().find((entry) => entry.url === url)?.lastModified).toBe("2026-12-16");
+    expect((await sitemap()).find((entry) => entry.url === url)?.lastModified).toBe("2026-12-16");
     expect(buildLlmsTxt(locale)).toContain(url);
   });
 });

@@ -100,8 +100,8 @@ describe("integration landing pages", () => {
     expect(html).toContain('href="/en/start"');
   });
 
-  it("the sitemap lists the six pages in both languages, and none of the soon ones", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("the sitemap lists the six pages in both languages, and none of the soon ones", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const id of LIVE) for (const locale of ["pt", "en"]) expect(urls).toContain(`https://www.corvo.tech/${locale}/integrations/${id}`);
     for (const id of SOON) expect(urls.some((url) => url.endsWith(`/integrations/${id}`))).toBe(false);
   });

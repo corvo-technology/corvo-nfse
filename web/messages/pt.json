@@ -1335,6 +1335,7 @@
     "ai": "Nota fiscal com IA",
     "accountants": "Contadores",
     "faq": "Perguntas frequentes",
+    "roadmap": "Roadmap",
     "about": "Sobre",
     "license": "Código aberto · AGPL-3.0"
   },
@@ -6189,6 +6190,23 @@
     "cta": {
       "title": "Comece com 5 notas grátis.",
       "body": "Crie a conta, cadastre a empresa e emita sem cartão. O ambiente de teste é sempre grátis."
+    }
+  },
+  "SiteRoadmapPage": {
+    "meta": {
+      "title": "Roadmap da Corvo: o que vem por aí",
+      "description": "Veja o que a Corvo planejou, o que está em andamento e o que já foi lançado. Clientes curtem e sugerem funcionalidades dentro do painel."
+    },
+    "crumb": "Roadmap",
+    "hero": {
+      "eyebrow": "Roadmap",
+      "title": "O que a Corvo planejou, o que está sendo feito e o que já saiu",
+      "lead": "Esta é a lista pública do que vem por aí. Quem tem conta curte o que mais importa e sugere funcionalidades dentro do painel.",
+      "cta": "Entrar para curtir ou sugerir"
+    },
+    "unavailable": {
+      "title": "Roadmap indisponível agora",
+      "body": "Não conseguimos carregar a lista neste momento. Tente de novo em alguns minutos."
     }
   }
 }

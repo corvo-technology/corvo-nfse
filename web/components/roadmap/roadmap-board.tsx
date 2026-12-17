@@ -1,5 +1,3 @@
-"use client";
-
 import { Heart } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -37,7 +35,10 @@ interface RoadmapBoardProps {
 }
 
 /**
- * The four columns of the roadmap, shared by the dashboard and the public site. Text is plain and rendered
+ * The four columns of the roadmap, shared by the dashboard and the public site. It has no "use client" on purpose:
+ * the public page renders it on the server (no messages shipped to the browser), the dashboard page (a client
+ * component) pulls it into its own bundle.
+ * Text is plain and rendered
  * as text (React escapes it): no markdown, no links. Each column keeps the order it received.
  */
 export function RoadmapBoard({ items, interactive, onToggleLike, busyIds }: RoadmapBoardProps) {

@@ -1335,6 +1335,7 @@
     "ai": "Invoices with AI",
     "accountants": "Accountants",
     "faq": "FAQ",
+    "roadmap": "Roadmap",
     "about": "About",
     "license": "Open source · AGPL-3.0"
   },
@@ -6189,6 +6190,23 @@
     "cta": {
       "title": "Start with 5 free invoices.",
       "body": "Create the account, register the company and issue with no card. The test environment is always free."
+    }
+  },
+  "SiteRoadmapPage": {
+    "meta": {
+      "title": "Corvo roadmap: what is coming next",
+      "description": "See what Corvo has planned, what is in progress and what already shipped. Customers like and suggest features inside the dashboard."
+    },
+    "crumb": "Roadmap",
+    "hero": {
+      "eyebrow": "Roadmap",
+      "title": "What Corvo has planned, what is being built and what already shipped",
+      "lead": "This is the public list of what is coming. People with an account like what matters most and suggest features inside the dashboard.",
+      "cta": "Sign in to like or suggest"
+    },
+    "unavailable": {
+      "title": "Roadmap unavailable right now",
+      "body": "We could not load the list at the moment. Please try again in a few minutes."
     }
   }
 }
