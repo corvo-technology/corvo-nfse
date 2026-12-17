@@ -3434,6 +3434,24 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`{ id, name, cnpj, store_id, created_at }[]` (use `cnpj` e `store_id` em `intermediary {cnpj, id}`)"
             ],
             [
+              "`roadmap_list`",
+              "`nfse:read`",
+              "—",
+              "`{ items: [{ id, status, title, description, title_en?, description_en?, likes, liked_by_me, launched_at }], my_suggestions }`. Só existe na Corvo Cloud"
+            ],
+            [
+              "`roadmap_suggest`",
+              "`nfse:write`",
+              "`title` (3–80), `description` (10–1000)",
+              "`{ id, title, status: \"pending\", created_at }`; fica em análise até o time da Corvo aprovar. Só existe na Corvo Cloud"
+            ],
+            [
+              "`roadmap_like`",
+              "`nfse:write`",
+              "`item_id`, `liked?` (padrão `true`; `false` descurte)",
+              "`{ likes, liked_by_me }`. Só existe na Corvo Cloud"
+            ],
+            [
               "`service_favorite_list`",
               "`nfse:read`",
               "`company_id`, `kind?` (`service` ou `product`)",

@@ -97,6 +97,10 @@ export function mcpInstructions(selfHosted: boolean): string {
     'If the person asks whether their system got a notice (webhook), use webhook_deliveries_list with the invoice_id; for a failed one, offer webhook_delivery_retry.',
     'If a tool says it lacks permission, ask the person to reconnect and tick that option when authorizing.',
   );
+  if (!selfHosted)
+    lines.push(
+      "To suggest a feature for Corvo or vote on one, use roadmap_list, then roadmap_like or roadmap_suggest; suggestions wait for the Corvo team's approval.",
+    );
   return lines.join('\n');
 }
 

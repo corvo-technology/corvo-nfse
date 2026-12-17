@@ -202,6 +202,15 @@ import {
   createServiceProfileListHandler,
   createServiceProfileUpdateHandler,
 } from './tools/service-profile.tools';
+import { RoadmapService } from '@/modules/roadmap/application/roadmap.service';
+import {
+  ROADMAP_LIKE_TOOL,
+  ROADMAP_LIST_TOOL,
+  ROADMAP_SUGGEST_TOOL,
+  createRoadmapLikeHandler,
+  createRoadmapListHandler,
+  createRoadmapSuggestHandler,
+} from './tools/roadmap.tools';
 import { NfeMarketplacesService } from '@/modules/nfe-marketplaces/application/nfe-marketplaces.service';
 import { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
 import { InvoiceOverviewService } from '@/modules/invoice/application/invoice-overview.service';
@@ -344,6 +353,7 @@ export class McpService {
     private readonly workspaceSettings: WorkspaceSettingsService,
     // Last of the required ones: some specs fill the constructor by position.
     private readonly nfeMarketplaces: NfeMarketplacesService,
+    private readonly roadmap: RoadmapService,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {
     this.server = new McpServer({
@@ -352,6 +362,7 @@ export class McpService {
     this.registerTools();
     this.registerNfeTools();
     this.registerBillingTools();
+    this.registerRoadmapTools();
   }
 
   /**
@@ -898,6 +909,24 @@ export class McpService {
         createNfeSettingsGetHandler(this.nfe),
         'nfse:read',
       ],
+    ] as const)
+      this.server.registerTool(
+        tool,
+        this.wrapWithScopeCheck(handler, scope, toolPermission(tool)),
+      );
+  }
+
+  /** The roadmap exists only in the cloud, so self-hosted never lists these. */
+  private registerRoadmapTools(): void {
+    if (IS_SELF_HOSTED) return;
+    for (const [tool, handler, scope] of [
+      [ROADMAP_LIST_TOOL, createRoadmapListHandler(this.roadmap), 'nfse:read'],
+      [
+        ROADMAP_SUGGEST_TOOL,
+        createRoadmapSuggestHandler(this.roadmap),
+        'nfse:write',
+      ],
+      [ROADMAP_LIKE_TOOL, createRoadmapLikeHandler(this.roadmap), 'nfse:write'],
     ] as const)
       this.server.registerTool(
         tool,
