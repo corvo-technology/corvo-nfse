@@ -1281,6 +1281,7 @@
     "blog": "Blog",
     "github": "GitHub",
     "integrations": "Integrações",
+    "nfse": "NFS-e",
     "nfe": "NF-e",
     "nfce": "NFC-e",
     "ai": "Nota fiscal com IA",
@@ -2615,6 +2616,9 @@
     "service_profile_not_found": "Perfil de serviço não encontrado.",
     "service_favorite_not_found": "Favorito não encontrado.",
     "service_favorites_limit": "Você chegou ao limite de 50 serviços favoritos. Remova algum para salvar outro.",
+    "marketplace_cnpj_invalid": "O CNPJ do marketplace não é válido. Confira os números.",
+    "marketplaces_limit": "Você chegou ao limite de 30 marketplaces. Remova algum para salvar outro.",
+    "marketplace_not_found": "Marketplace não encontrado.",
     "product_favorites_limit": "Você chegou ao limite de 500 produtos salvos. Remova algum para salvar outro.",
     "service_profile_not_effective": "O perfil do serviço não está vigente na data da nota.",
     "service_profile_still_effective": "Este perfil de serviço ainda está vigente e não pode ser removido.",
@@ -3307,7 +3311,54 @@
     "star": "Dar uma estrela no GitHub",
     "starHint": "Issues e pull requests são bem-vindos. Se a Corvo te poupa tempo, uma estrela ajuda outros desenvolvedores a encontrar o projeto.",
     "codeLabel": "Quer testar no seu computador?",
-    "requirements": "Precisa de Docker Compose v2 e Node.js 24."
+    "requirements": "Precisa de Docker Compose v2 e Node.js 24.",
+    "compare": "Comparar Cloud e self-hosted"
+  },
+  "OpenSourcePage": {
+    "meta": {
+      "title": "Corvo é open source: na nuvem ou no seu servidor?",
+      "description": "A Corvo é open source (AGPL-3.0): use a nuvem em corvo.tech ou hospede no seu servidor com Docker Compose. Compare quem opera, custos e requisitos."
+    },
+    "crumb": "Open source",
+    "hero": {
+      "eyebrow": "CÓDIGO ABERTO",
+      "title": "Corvo na nuvem ou no seu servidor?",
+      "lead": "A Corvo é open source? Posso rodar no meu servidor? Sim: o código é público no GitHub sob a licença AGPL-3.0, e você pode hospedar a Corvo por conta própria com Docker Compose.",
+      "github": "Ver o código no GitHub",
+      "guide": "Guia de self-hosting (em inglês)"
+    },
+    "table": {
+      "title": "Corvo Cloud ou self-hosted",
+      "caption": "Comparação entre a Corvo Cloud (corvo.tech) e a instalação no seu servidor",
+      "topic": "Item",
+      "cloud": "Corvo Cloud (corvo.tech)",
+      "self": "Self-hosted",
+      "rows": {
+        "where": { "label": "Onde roda", "cloud": "Em corvo.tech, operada pela Corvo.", "self": "No seu servidor, com Docker Compose (também há um arquivo para Dokploy)." },
+        "infra": { "label": "Infraestrutura", "cloud": "A Corvo cuida do servidor, do banco e do armazenamento de documentos.", "self": "Você opera o servidor, o PostgreSQL, o Redis, o armazenamento S3, os domínios e o HTTPS." },
+        "updates": { "label": "Atualizações", "cloud": "Automáticas.", "self": "Você aplica cada versão nova, com as migrações do banco." },
+        "backups": { "label": "Backups", "cloud": "Você não opera o banco nem o armazenamento.", "self": "Você faz o backup do PostgreSQL, dos documentos no S3 e das chaves de criptografia." },
+        "keys": { "label": "Certificado A1 e chaves", "cloud": "O certificado e a senha ficam guardados com criptografia AES-256-GCM.", "self": "Ficam no seu servidor. O setup gera as chaves de criptografia: guarde com os backups, porque os certificados armazenados dependem delas." },
+        "billing": { "label": "Cobrança", "cloud": "As 5 primeiras notas são grátis. Depois, planos a partir de {from}/mês ou notas avulsas a {unit} (mínimo de {min}).", "self": "Sem cobrança, créditos nem limite de plano, e sem Stripe. Você paga o seu servidor e os serviços externos que usar." },
+        "signup": { "label": "Novas contas", "cloud": "Cadastro aberto.", "self": "Fechado por padrão: entram os administradores da plataforma e quem eles convidarem. Dá para liberar uma lista ou abrir o cadastro." },
+        "invoices": { "label": "NF-e e NFC-e em produção", "cloud": "Disponíveis para MEI e Simples Nacional.", "self": "Vêm desligadas: ligue com NFE_PRODUCTION_ENABLED=true." },
+        "api": { "label": "API e SDKs", "cloud": "api.corvo.tech, o padrão dos SDKs e da CLI.", "self": "O seu domínio de API: aponte os SDKs e a CLI com CORVO_BASE_URL." },
+        "requirements": { "label": "Requisitos", "cloud": "Uma conta. Para emitir notas reais, o certificado A1 da empresa.", "self": "Docker com Compose v2 e Node.js 24. Em produção, bucket S3 externo, provedor de e-mail e certificado A1 da empresa." },
+        "support": { "label": "Suporte", "cloud": "Por e-mail.", "self": "Comunidade, no GitHub." },
+        "license": { "label": "Licença", "cloud": "Roda o mesmo projeto, publicado sob AGPL-3.0.", "self": "AGPL-3.0, com o código completo." }
+      }
+    },
+    "choose": {
+      "title": "Quando escolher cada um",
+      "cloud": { "title": "Corvo Cloud", "items": { "a": "Você quer emitir sem operar servidor, banco e armazenamento.", "b": "Você prefere que as atualizações sejam automáticas.", "c": "Você quer suporte por e-mail." } },
+      "self": { "title": "Self-hosted", "items": { "a": "Você quer certificados e dados no seu próprio servidor.", "b": "Você tem quem cuide de servidor, backups e atualizações.", "c": "Você quer modificar e rodar o código por conta própria." } }
+    },
+    "license": {
+      "title": "O que a AGPL-3.0 implica",
+      "body": "Se você modificar a Corvo e oferecer essa versão como serviço pela rede, a AGPL-3.0 exige que o código das modificações fique disponível para quem usa o serviço.",
+      "link": "Ler a licença"
+    },
+    "links": { "title": "Continue por aqui", "github": "Código no GitHub", "guide": "Guia de self-hosting (em inglês)", "pricing": "Preços da Corvo Cloud", "faq": "Perguntas frequentes" }
   },
   "LandingSdks": {
     "eyebrow": "SDKS",
@@ -4578,6 +4629,24 @@
       "sendEmail": "Enviar o XML e o DANFE ao destinatário por e-mail quando a nota for autorizada",
       "optional": "opcional",
       "natOpPlaceholder": "Venda de mercadoria",
+      "indPres": "Como foi a venda",
+      "indPresHint": "Venda pela internet ou marketplace (TikTok Shop) é \"Internet\".",
+      "indPres1": "Presencial (na loja)",
+      "indPres2": "Internet (site, rede social, marketplace)",
+      "indPres3": "Telefone",
+      "indPres4": "Entrega em domicílio",
+      "indPres5": "Presencial, fora da loja",
+      "indPres9": "Outra não presencial",
+      "marketplace": "Vendida em marketplace (TikTok Shop, Mercado Livre, Shopee...)",
+      "marketplacePick": "Marketplace",
+      "marketplacePickHint": "Os que você cadastrou na página da empresa.",
+      "marketplacePickOther": "Digitar outro",
+      "marketplaceManage": "Cadastrar marketplaces",
+      "intermediaryCnpj": "CNPJ do marketplace",
+      "intermediaryCnpjHint": "O CNPJ da plataforma onde a venda aconteceu (intermediador).",
+      "intermediaryId": "Sua loja no marketplace",
+      "intermediaryIdHint": "Nome ou identificação da sua loja cadastrada na plataforma.",
+      "intermediaryIdPlaceholder": "minhaloja",
       "taxIdPlaceholder": "000.000.000-00 ou 00.000.000/0000-00",
       "namePlaceholder": "Nome da pessoa ou razão social",
       "stateRegistrationPlaceholder": "ex.: {example}",
@@ -4666,6 +4735,24 @@
       "copyTitle": "Copiar venda",
       "copySubtitle": "Os dados vêm da venda copiada. Confira preços e quantidades antes de emitir: a nova nota terá outro número e a data de hoje."
     }
+  },
+  "NfeMarketplaces": {
+    "title": "Marketplaces",
+    "subtitle": "Onde você vende (TikTok Shop, Shopee, Mercado Livre...). Na Nova NF-e, ao marcar \"Vendida em marketplace\", é só escolher um daqui: o CNPJ e o ID da loja entram sozinhos.",
+    "empty": "Nenhum marketplace cadastrado ainda.",
+    "name": "Nome",
+    "namePlaceholder": "TikTok Shop",
+    "cnpj": "CNPJ do marketplace",
+    "storeId": "ID da sua loja nele",
+    "storeIdHint": "Como a plataforma identifica a sua loja (nome de usuário ou ID do vendedor).",
+    "add": "Adicionar marketplace",
+    "remove": "Remover",
+    "saved": "Marketplace salvo.",
+    "loadFailed": "Não foi possível carregar os marketplaces.",
+    "saveFailed": "Não foi possível salvar o marketplace.",
+    "removeFailed": "Não foi possível remover o marketplace.",
+    "readOnly": "Só quem emite NF-e pode alterar os marketplaces.",
+    "store": "Loja: {storeId}"
   },
   "Admin": {
     "title": "Admin",
@@ -5232,6 +5319,102 @@
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
       }
+    }
+  },
+  "NfsePage": {
+    "meta": {
+      "title": "Emitir NFS-e por API e MCP no padrão nacional",
+      "description": "Emita NFS-e no padrão nacional com a Corvo, por API REST, MCP ou painel, para empresas MEI e do Simples Nacional. Código aberto, com opção de self-hosted."
+    },
+    "crumb": "NFS-e",
+    "hero": {
+      "eyebrow": "NFS-e · padrão nacional",
+      "title": "NFS-e do padrão nacional por API e MCP.",
+      "lead": "Com a Corvo, você emite a nota de serviço (NFS-e) no padrão nacional chamando uma API REST ou pedindo a um agente de IA pelo MCP. Vale para empresas MEI e do Simples Nacional.",
+      "cta": "Começar grátis",
+      "docs": "Ler o início rápido",
+      "scope": "Cada empresa emissora precisa do seu certificado digital A1 ativo."
+    },
+    "code": {
+      "label": "Exemplo de chamada da API",
+      "result": "status: queued"
+    },
+    "how": {
+      "title": "Como funciona a emissão",
+      "hint": "Em POST /v1/invoices, uma chamada sem o campo \"type\" é uma NFS-e. Agentes de IA emitem com a ferramenta nfse_issue do MCP, em https://api.corvo.tech/mcp.",
+      "steps": {
+        "send": {
+          "title": "Envie a venda",
+          "body": "Informe a empresa emissora, o valor e a descrição do serviço, sem o campo \"type\"."
+        },
+        "accepted": {
+          "title": "Receba o 202",
+          "body": "A emissão é assíncrona: a resposta chega com status queued antes de a nota ser autorizada."
+        },
+        "result": {
+          "title": "Acompanhe o resultado",
+          "body": "Consulte a nota ou receba o webhook nfse.invoice.authorized ou nfse.invoice.rejected."
+        },
+        "retry": {
+          "title": "Repita com segurança",
+          "body": "Envie o header Idempotency-Key, o mesmo em cada tentativa. Sem ele, repetir a chamada pode emitir uma segunda nota."
+        }
+      }
+    },
+    "facts": {
+      "title": "NFS-e na Corvo em resumo",
+      "caption": "Fatos sobre a emissão de NFS-e com a Corvo",
+      "head": {
+        "what": "Item",
+        "how": "Na Corvo"
+      },
+      "rows": {
+        "standard": {
+          "label": "Padrão",
+          "value": "NFS-e no padrão nacional, emitida pelo ambiente nacional da Receita Federal."
+        },
+        "city": {
+          "label": "Municípios",
+          "value": "Os que estão no ambiente nacional. A Receita decide se aceita cada nota."
+        },
+        "who": {
+          "label": "Quem pode emitir",
+          "value": "Empresas MEI e ME ou EPP do Simples Nacional. Lucro Presumido e Lucro Real não são atendidos."
+        },
+        "issue": {
+          "label": "Como emitir",
+          "value": "Painel, API REST, agente de IA (MCP), planilha, agenda ou integração com plataformas de pagamento."
+        },
+        "cancel": {
+          "label": "Cancelamento",
+          "value": "Pelo painel, pelo MCP ou por POST /v1/invoices/:id/cancel. Nota já emitida exige descrição de 15 a 255 caracteres, e cancelar não devolve o crédito."
+        },
+        "price": {
+          "label": "Preço",
+          "value": "Ver planos e notas avulsas"
+        }
+      }
+    },
+    "links": {
+      "title": "Documentação e páginas relacionadas",
+      "items": {
+        "quickstart": "Início rápido da API",
+        "invoices": "Referência de notas fiscais",
+        "async": "Emissão assíncrona",
+        "certificates": "Certificado digital A1",
+        "municipalities": "Municípios no padrão nacional",
+        "mcp": "Conectar um agente de IA (MCP)",
+        "pricing": "Preços",
+        "faq": "Perguntas frequentes",
+        "nfe": "NF-e: nota de produto",
+        "nfce": "NFC-e: cupom fiscal"
+      }
+    },
+    "open": {
+      "title": "Código aberto, para hospedar onde quiser",
+      "body": "A API, o worker e o painel da Corvo são públicos sob a licença AGPL-3.0 e podem ser hospedados por você (self-hosted) com Docker Compose.",
+      "repo": "Ver o código no GitHub",
+      "guide": "Guia de self-hosting"
     }
   },
   "NfePage": {

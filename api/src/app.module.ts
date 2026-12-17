@@ -21,6 +21,7 @@ import { BillingModule } from '@/modules/billing/billing.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
+import { NfeMarketplacesModule } from '@/modules/nfe-marketplaces/nfe-marketplaces.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { InvoiceScheduleModule } from '@/modules/invoice-schedule/invoice-schedule.module';
@@ -69,6 +70,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CompanyModule,
     MeiLimitModule,
     ServiceFavoritesModule,
+    NfeMarketplacesModule,
     CertificateModule,
     InvoiceModule,
     InvoiceScheduleModule,

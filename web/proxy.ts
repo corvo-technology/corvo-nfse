@@ -72,6 +72,8 @@ const publicPaths = new Set([
   "/integrations",
   "/nf-e",
   "/nfc-e",
+  "/nfs-e",
+  "/open-source",
   "/pricing",
   "/privacy",
   "/security",

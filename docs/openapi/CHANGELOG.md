@@ -4,6 +4,16 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## 0.6.0 (2026-12-16)
+
+Contract `0.6.0` collects what reached `main` after 0.5.0: the NF-e sold through a marketplace (intermediary), the alphanumeric CNPJ and the customer abroad in Clientes. Every change is additive: nothing from 0.5.0 was removed or renamed, and a request valid in 0.5.0 is still valid. Treat `code` and enum values as open strings.
+
+- **NF-e marketplaces (#554):** new operations `nfeMarketplaces_list`, `nfeMarketplaces_save` and `nfeMarketplaces_delete` (`GET`, `POST /companies/{companyId}/nfe-marketplaces` and `DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}`), with the new schema `NfeMarketplace` (`id`, `companyId`, `name`, `cnpj`, `storeId`, `createdAt`). They save the platforms a company sells on, to fill the NF-e `intermediary`. The same CNPJ updates the saved one; up to 30 per company. New error codes: `ERROR_MARKETPLACE_CNPJ_INVALID` (422), `ERROR_MARKETPLACES_LIMIT` (409) and `ERROR_MARKETPLACE_NOT_FOUND` (404).
+- **NF-e sale presence and intermediary (#540):** `NfeRequest` (body of `invoices_create`, `invoices_validate` and `invoices_resubmit` with `type: "nfe"`) gains the optional `indPres` (1, 2, 3, 4, 5 or 9) and `intermediary` (new schema `NfeIntermediary`: `cnpj` of the platform and `id`, the seller id there, `idCadIntTran`). Without them the NF-e is issued as before (`indPres` 1). With an `intermediary` and no `indPres`, `indPres` is 2. New issue code `NFE_INTERMEDIARY_INVALID` in the `details` of `422 NFE_VALIDATION_FAILED` (for example an invalid CNPJ, or an intermediary with `indPres` 5).
+- **Alphanumeric CNPJ (#502):** every CNPJ field and parameter accepts the alphanumeric CNPJ (letters in the first 12 characters, the last 2 are digits), with or without punctuation. The `taxId` of `customers_get`, `customers_update` and `customers_delete` and the `customerTaxId` filter of `invoices_list` have a wider `pattern`.
+- **Customer abroad in Clientes (#504):** a customer abroad is now saved after the invoice is accepted. `SavedCustomer` gains `id` (UUID) and `foreign` (new schema `SavedForeignCustomer`: country, NIF or the reason for not having one, and address); its `taxId` is null for a customer abroad. `customers_get`, `customers_update` and `customers_delete` accept that `id` in the `{taxId}` segment, and `customers_search` also matches the start of the NIF.
+- **Descriptions only:** `billing_getUsage` explains that `activeCompanies` counts only live (production) companies and that the limit is informative (#551).
+
 ## 0.5.0 (2026-12-06)
 
 Contract `0.5.0` adds the **office mode** (an accountant's office issues for many companies with one certificate and the power of attorney each company grants). It is **off by default**: the operator turns it on with `NFSE_PROXY_MODE_ENABLED` and each workspace with `PATCH /settings`. Nothing from 0.4.0 was removed or renamed, and a workspace that does not use the mode sees no change except the new fields below. Treat `code` and enum values as open strings.

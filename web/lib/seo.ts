@@ -29,12 +29,12 @@ export interface SiteCopy {
 
 export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
   en: {
-    title: "Corvo — Brazilian invoice API: NFS-e, NF-e and NFC-e",
+    title: "Corvo: open source Brazil invoice API (NFS-e, NF-e, NFC-e)",
     description:
-      "Issue Brazilian invoices (NFS-e, NF-e and NFC-e) by API or AI agent (MCP) for MEI and Simples Nacional companies. The first 5 invoices are free.",
-    ogAlt: "Corvo — Brazilian NFS-e API for developers",
+      "Issue NFS-e, NF-e and NFC-e for MEI and Simples Nacional by API or MCP. Open source (AGPL-3.0): self-host it or use the cloud, with 5 free invoices.",
+    ogAlt: "Corvo: open source Brazilian invoice API (NFS-e, NF-e and NFC-e)",
     tagline:
-      "REST API and MCP server to issue Brazilian service invoices (NFS-e) for MEI and Simples Nacional companies.",
+      "Open source (AGPL-3.0), self-hostable REST API and MCP server to issue Brazilian invoices (NFS-e, NF-e and NFC-e) for MEI and Simples Nacional companies.",
     keywords: [
       "NFS-e API",
       "Brazilian invoice API",
@@ -49,12 +49,12 @@ export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
     ],
   },
   pt: {
-    title: "Corvo — API de nota fiscal: NFS-e, NF-e e NFC-e",
+    title: "Corvo: API open source de nota fiscal (NFS-e, NF-e, NFC-e)",
     description:
-      "Emita nota fiscal (NFS-e, NF-e e NFC-e) por API ou agente de IA (MCP) para MEI e Simples Nacional. As 5 primeiras notas são grátis.",
-    ogAlt: "Corvo — API de NFS-e para desenvolvedores",
+      "Emita NFS-e, NF-e e NFC-e de MEI e Simples Nacional por API ou MCP. Open source (AGPL-3.0): self-hosted no seu servidor ou na nuvem, com 5 notas grátis.",
+    ogAlt: "Corvo: API open source de nota fiscal (NFS-e, NF-e e NFC-e)",
     tagline:
-      "API REST e servidor MCP para emitir notas fiscais de serviço (NFS-e) de empresas MEI e do Simples Nacional.",
+      "API REST e servidor MCP open source (AGPL-3.0), com opção self-hosted, para emitir notas fiscais (NFS-e, NF-e e NFC-e) de empresas MEI e do Simples Nacional.",
     keywords: [
       "API NFS-e",
       "API de notas fiscais",
@@ -119,10 +119,21 @@ interface PageMetadataInput {
   sharedImage?: boolean;
 }
 
-const TITLE_TAIL: Record<SeoLocale, string> = { en: " — NFS-e API", pt: " — API de NFS-e" };
-const DESCRIPTION_TAIL: Record<SeoLocale, string[]> = {
-  en: [" Corvo is a REST API to issue Brazilian NFS-e for MEI and Simples Nacional.", " The first 5 invoices are free."],
-  pt: [" A Corvo é uma API REST para emitir NFS-e de MEI e Simples Nacional.", " As 5 primeiras notas são grátis."],
+/** Appended to short titles: the first one that stays within the limit wins. */
+const TITLE_TAIL: Record<SeoLocale, string[]> = {
+  en: [" (open source NFS-e, NF-e, NFC-e)", " (NFS-e, NF-e, NFC-e)"],
+  pt: [" (NFS-e, NF-e, NFC-e open source)", " (NFS-e, NF-e, NFC-e)"],
+};
+/** Sentences for short descriptions: the first product one that fits, then the free invoices one. */
+const DESCRIPTION_TAIL: Record<SeoLocale, { product: string[]; free: string }> = {
+  en: {
+    product: [" Corvo is an open source API to issue NFS-e, NF-e and NFC-e for MEI and Simples Nacional.", " Corvo: open source NFS-e, NF-e and NFC-e API."],
+    free: " The first 5 invoices are free.",
+  },
+  pt: {
+    product: [" A Corvo é uma API open source para emitir NFS-e, NF-e e NFC-e de MEI e Simples Nacional.", " Corvo: API open source de NFS-e, NF-e e NFC-e."],
+    free: " As 5 primeiras notas são grátis.",
+  },
 };
 const MIN_TITLE = 30;
 const MAX_TITLE = 60;
@@ -131,17 +142,18 @@ const MAX_DESCRIPTION = 160;
 
 /** Title of at least 30 characters (with " | Corvo"): a short one gets the product tail. */
 export function fitTitle(title: string, locale: SeoLocale, absolute = false): string {
-  const length = absolute ? title.length : `${title} | ${SITE_NAME}`.length;
-  return length < MIN_TITLE ? `${title}${TITLE_TAIL[locale]}` : title;
+  const suffix = absolute ? "" : ` | ${SITE_NAME}`;
+  if (`${title}${suffix}`.length >= MIN_TITLE) return title;
+  const tail = TITLE_TAIL[locale].find((value) => `${title}${value}${suffix}`.length <= MAX_TITLE);
+  return `${title}${tail ?? ""}`;
 }
 
 /** Description between 120 and 160 characters: short ones get product sentences, long ones are cut at a word. */
 export function fitDescription(description: string, locale: SeoLocale): string {
   let text = description.trim();
-  for (const tail of DESCRIPTION_TAIL[locale]) {
-    if (text.length >= MIN_DESCRIPTION) break;
-    if ((text + tail).length <= MAX_DESCRIPTION) text += tail;
-  }
+  const { product, free } = DESCRIPTION_TAIL[locale];
+  if (text.length < MIN_DESCRIPTION) text += product.find((tail) => (text + tail).length <= MAX_DESCRIPTION) ?? "";
+  if (text.length < MIN_DESCRIPTION && (text + free).length <= MAX_DESCRIPTION) text += free;
   if (text.length <= MAX_DESCRIPTION) return text;
   const cut = text.slice(0, MAX_DESCRIPTION - 1);
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.\s]+$/, "")}…`;

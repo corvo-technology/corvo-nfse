@@ -401,6 +401,16 @@ export const productFavorites = {
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
 
+/** A marketplace the company sells on (NF-e intermediary): its CNPJ and the store id there. */
+export interface NfeMarketplace { id: string; companyId: string; name: string; cnpj: string; storeId: string; createdAt: string }
+export interface NfeMarketplaceInput { name: string; cnpj: string; storeId: string }
+export const nfeMarketplaces = {
+  list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfeMarketplace[]>>(`/companies/${idPath(companyId)}/nfe-marketplaces`, { signal })),
+  /** The same CNPJ updates the saved marketplace. */
+  save: async (companyId: string, input: NfeMarketplaceInput) => unwrap(await request<Envelope<NfeMarketplace>>(`/companies/${idPath(companyId)}/nfe-marketplaces`, json(input))),
+  remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/nfe-marketplaces/${idPath(id)}`, { method: "DELETE" }); },
+};
+
 export const customers = {
   list: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<SavedCustomer>> => toPage(await request<ListBody<SavedCustomer>>(`/customers${query(params)}`, { signal })),
   /** Null when the document was never saved (the API answers 404). */

@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { fieldIssues } from "@/lib/api-errors";
-import { schedules as schedulesApi } from "@/lib/api";
+import { nfeMarketplaces, schedules as schedulesApi, type NfeMarketplace } from "@/lib/api";
 import { createNfe, getNfeSettings, resubmitNfe, validateNfe, type NfeSettings } from "@/lib/nfe";
 import { maskCurrency, maskState, maskTaxId, maskZip } from "@/lib/masks";
-import { emptyPayment, ieExample, issueErrors, paidPreview, PAYMENT_MEANS, suggestedCfop, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeItemForm } from "@/lib/nfe-form";
+import { emptyPayment, ieExample, issueErrors, NFE_IND_PRES, paidPreview, PAYMENT_MEANS, suggestedCfop, takesIntermediary, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeIndPresForm, type NfeItemForm } from "@/lib/nfe-form";
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -31,7 +31,7 @@ interface NfeFormProps {
   resubmitId?: string;
 }
 
-const TOP_LEVEL = ["companyId", "natOp", "change", "additionalInfo"];
+const TOP_LEVEL = ["companyId", "natOp", "indPres", "intermediary", "intermediary.cnpj", "intermediary.id", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
 const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || TOP_LEVEL.includes(field);
 
@@ -72,6 +72,31 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     getNfeSettings(form.companyId, abort.signal).then((value) => { if (!abort.signal.aborted) setSettings(value); }).catch(() => undefined);
     return () => abort.abort();
   }, [form.companyId]);
+
+  // The marketplaces saved for the company: picking one fills the intermediary CNPJ and store id. Kept with the
+  // company they belong to, so another company shows none until its own list arrives.
+  const [savedMarketplaces, setSavedMarketplaces] = useState<{ companyId: string; list: NfeMarketplace[] }>({ companyId: "", list: [] });
+  useEffect(() => {
+    if (!form.companyId) return;
+    const abort = new AbortController();
+    const companyId = form.companyId;
+    nfeMarketplaces.list(companyId, abort.signal).then((list) => { if (!abort.signal.aborted) setSavedMarketplaces({ companyId, list }); }).catch(() => undefined);
+    return () => abort.abort();
+  }, [form.companyId]);
+  const marketplaces = savedMarketplaces.companyId === form.companyId ? savedMarketplaces.list : [];
+  const pickedMarketplace = marketplaces.find((m) => m.cnpj === (form.intermediaryCnpj ?? "").replace(/[.\s/-]/g, "").toUpperCase() && m.storeId === (form.intermediaryId ?? "").trim())?.id ?? "";
+  const pickMarketplace = (id: string) => {
+    const chosen = marketplaces.find((m) => m.id === id);
+    setForm((current) => ({ ...current, intermediaryCnpj: chosen ? maskTaxId(chosen.cnpj) : "", intermediaryId: chosen ? chosen.storeId : "" }));
+  };
+  // A store id belongs to one company: one picked from the saved list is cleared when the company changes.
+  const changeCompany = (companyId: string) =>
+    setForm({ ...form, companyId, ...(pickedMarketplace ? { intermediaryCnpj: "", intermediaryId: "" } : {}) });
+  const toggleMarketplace = (marketplace: boolean) => {
+    // Only one saved and nothing typed yet: it is the one.
+    const only = marketplace && marketplaces.length === 1 && !form.intermediaryCnpj && !form.intermediaryId ? marketplaces[0] : null;
+    setForm({ ...form, marketplace, ...(only ? { intermediaryCnpj: maskTaxId(only.cnpj), intermediaryId: only.storeId } : {}) });
+  };
 
   const issuerState = companies.find((company) => company.id === form.companyId)?.address?.state;
   const cfop = suggestedCfop(issuerState, form.recipient.state);
@@ -155,13 +180,45 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         <h2 className="font-medium sm:col-span-2">{t("issuer")}</h2>
         <Field label={t("company")} error={err("companyId")} required>
           {(c) => (
-            <Select {...c} value={form.companyId} disabled={resubmitId !== undefined} onChange={(e) => setForm({ ...form, companyId: e.target.value })}>
+            <Select {...c} value={form.companyId} disabled={resubmitId !== undefined} onChange={(e) => changeCompany(e.target.value)}>
               <option value="">{t("companyChoose")}</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
             </Select>
           )}
         </Field>
         <Field label={t("natOp")} hint={t("natOpHint")} error={err("natOp")}>{(c) => <Input {...c} maxLength={60} placeholder={settings?.defaultNatOp ?? t("natOpPlaceholder")} value={form.natOp} onChange={(e) => setForm({ ...form, natOp: e.target.value })} />}</Field>
+        <Field label={t("indPres")} hint={t("indPresHint")} error={err("indPres")}>
+          {(c) => (
+            <Select {...c} value={form.indPres ?? "1"} onChange={(e) => { const indPres = e.target.value as NfeIndPresForm; setForm({ ...form, indPres, marketplace: takesIntermediary(indPres) ? form.marketplace : false }); }}>
+              {NFE_IND_PRES.map((value) => <option key={value} value={value}>{t(`indPres${value}`)}</option>)}
+            </Select>
+          )}
+        </Field>
+        {takesIntermediary(form.indPres) && (
+          <label className="flex items-center gap-2 text-sm text-text-2 sm:mt-[26px]">
+            <input type="checkbox" checked={form.marketplace ?? false} onChange={(e) => toggleMarketplace(e.target.checked)} />
+            {t("marketplace")}
+          </label>
+        )}
+        {takesIntermediary(form.indPres) && form.marketplace && (
+          <>
+            <Field className="sm:col-span-2" label={t("marketplacePick")} hint={t("marketplacePickHint")}>
+              {(c) => (
+                <div className="flex flex-wrap items-center gap-3">
+                  {marketplaces.length > 0 && (
+                    <Select {...c} className="max-w-sm" value={pickedMarketplace} onChange={(e) => pickMarketplace(e.target.value)}>
+                      <option value="">{t("marketplacePickOther")}</option>
+                      {marketplaces.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.storeId})</option>)}
+                    </Select>
+                  )}
+                  {form.companyId && <a href={`/app/companies/${form.companyId}#marketplaces`} target="_blank" rel="noreferrer" className="text-sm underline">{t("marketplaceManage")}</a>}
+                </div>
+              )}
+            </Field>
+            <Field label={t("intermediaryCnpj")} hint={t("intermediaryCnpjHint")} error={err("intermediary.cnpj") ?? err("intermediary")} required>{(c) => <Input {...c} inputMode="numeric" autoComplete="off" placeholder="00.000.000/0000-00" value={form.intermediaryCnpj ?? ""} onChange={(e) => setForm({ ...form, intermediaryCnpj: maskTaxId(e.target.value) })} />}</Field>
+            <Field label={t("intermediaryId")} hint={t("intermediaryIdHint")} error={err("intermediary.id")} required>{(c) => <Input {...c} maxLength={60} autoComplete="off" placeholder={t("intermediaryIdPlaceholder")} value={form.intermediaryId ?? ""} onChange={(e) => setForm({ ...form, intermediaryId: e.target.value })} />}</Field>
+          </>
+        )}
       </Card>
 
       <Card className="grid items-start gap-4 p-5 sm:grid-cols-6">
