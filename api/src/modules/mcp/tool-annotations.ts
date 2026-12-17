@@ -68,6 +68,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_get: read('Get a schedule'),
   schedule_list: read('List schedules'),
   schedule_runs: read('Schedule runs'),
+  roadmap_list: read('Corvo roadmap'),
   service_favorite_list: read('List favorite services'),
   service_profile_list: read('List service tax profiles'),
   webhook_deliveries_list: read('List webhook deliveries'),
@@ -89,6 +90,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_pause: write('Pause a schedule', { idempotent: true }),
   schedule_resume: write('Resume a schedule', { idempotent: true }),
   schedule_update: write('Update a schedule', { idempotent: true }),
+  roadmap_like: write('Like a roadmap item', { idempotent: true }),
+  roadmap_suggest: write('Suggest a feature'),
   service_favorite_create: write('Create a favorite service'),
   service_profile_create: write('Create a service tax profile'),
   service_profile_update: write('Update a service tax profile', {

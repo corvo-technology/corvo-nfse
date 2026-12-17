@@ -102,6 +102,7 @@ describe('McpService tool registration', () => {
 });
 
 const READ_ONLY = [
+  'roadmap_list',
   'billing_usage',
   'certificate_list',
   'cnpj_lookup',
