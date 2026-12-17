@@ -198,8 +198,8 @@ describe("NFS-e page", () => {
 });
 
 describe("routing", () => {
-  it("lists the product pages in the sitemap in both languages", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("lists the product pages in the sitemap in both languages", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const path of ["integrations", "nfs-e", "nf-e", "nfc-e"]) {
       expect(urls).toContain(`https://www.corvo.tech/pt/${path}`);
       expect(urls).toContain(`https://www.corvo.tech/en/${path}`);

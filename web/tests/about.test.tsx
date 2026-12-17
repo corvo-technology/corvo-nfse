@@ -27,11 +27,11 @@ const NOT_A_PRODUCT_STATE = /em teste|\bbeta\b|homologa|in test mode/i;
 afterEach(() => vi.unstubAllEnvs());
 
 describe("/about facts page", () => {
-  it.each(LOCALES)("is public and in the sitemap (%s)", (locale) => {
+  it.each(LOCALES)("is public and in the sitemap (%s)", async (locale) => {
     const response = proxy(new NextRequest(`https://www.corvo.tech/${locale}/about`));
     expect(response.status).toBeLessThan(300);
     expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain("__not-found");
-    const entry = sitemap().find((item) => item.url === `https://www.corvo.tech/${locale}/about`);
+    const entry = (await sitemap()).find((item) => item.url === `https://www.corvo.tech/${locale}/about`);
     expect(entry?.lastModified).toBe("2026-12-16");
   });
 

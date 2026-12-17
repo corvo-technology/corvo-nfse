@@ -104,13 +104,13 @@ describe("blog discovery", () => {
     expect(feed).not.toMatch(/&(?!amp;|lt;|gt;|quot;)/);
   });
 
-  it("puts the blog in the sitemap in Portuguese only, with matching hreflang", () => {
-    const entries = sitemap().filter((entry) => entry.url.includes("/blog"));
+  it("puts the blog in the sitemap in Portuguese only, with matching hreflang", async () => {
+    const entries = (await sitemap()).filter((entry) => entry.url.includes("/blog"));
     expect(entries).toHaveLength(POSTS.length + 1);
     for (const entry of entries) {
       expect(entry.url).toContain("/pt/blog");
       expect(entry.alternates?.languages).toEqual({ pt: entry.url, "x-default": entry.url });
     }
-    expect(sitemap().some((entry) => entry.url.includes("/en/blog"))).toBe(false);
+    expect((await sitemap()).some((entry) => entry.url.includes("/en/blog"))).toBe(false);
   });
 });

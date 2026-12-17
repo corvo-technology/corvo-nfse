@@ -227,8 +227,8 @@ describe("robots and sitemap", () => {
     `);
   });
 
-  it("publishes only https://www.corvo.tech, with no query string", () => {
-    for (const entry of sitemap()) {
+  it("publishes only https://www.corvo.tech, with no query string", async () => {
+    for (const entry of (await sitemap())) {
       expect(entry.url.startsWith("https://www.corvo.tech/")).toBe(true);
       expect(entry.url.includes("://corvo.tech/")).toBe(false);
       expect(entry.url.includes("?")).toBe(false);
@@ -236,8 +236,8 @@ describe("robots and sitemap", () => {
     expect(robots().sitemap).toBe("https://www.corvo.tech/sitemap.xml");
   });
 
-  it("lists every page in both languages with hreflang alternates", () => {
-    const entries = sitemap();
+  it("lists every page in both languages with hreflang alternates", async () => {
+    const entries = (await sitemap());
     const urls = entries.map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/en");
     expect(urls).toContain("https://www.corvo.tech/pt");
@@ -265,8 +265,8 @@ describe("llms-full", () => {
 });
 
 describe("start page", () => {
-  it("is in the sitemap in both languages, and /login stays blocked", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("is in the sitemap in both languages, and /login stays blocked", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/pt/start");
     expect(urls).toContain("https://www.corvo.tech/en/start");
     for (const rule of [robots().rules].flat() as { disallow: string[] }[]) expect(rule.disallow).toContain("/login");
@@ -279,8 +279,8 @@ describe("sitemap coverage", () => {
     const { join } = await import("node:path");
     const dir = join(__dirname, "..", "app", "[locale]");
     const pages = readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory() && existsSync(join(dir, name, "page.tsx")));
-    const urls = sitemap().map((entry) => entry.url);
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const name of pages) expect(urls).toContain(`https://www.corvo.tech/pt/${name}`);
-    for (const entry of sitemap()) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const entry of (await sitemap())) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { buildLlmsTxt, markdownResponse } from "@/lib/llms";
+import { buildLlmsTxt, loadRoadmapForLlms, markdownResponse } from "@/lib/llms";
 import { isSeoLocale } from "@/lib/seo";
 
 export const dynamic = "force-static";
@@ -15,5 +15,5 @@ export function generateStaticParams() {
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isSeoLocale(locale)) notFound();
-  return markdownResponse(buildLlmsTxt(locale));
+  return markdownResponse(buildLlmsTxt(locale, await loadRoadmapForLlms(locale)));
 }

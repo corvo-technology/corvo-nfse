@@ -75,6 +75,7 @@ const publicPaths = new Set([
   "/nfs-e",
   "/open-source",
   "/pricing",
+  "/roadmap",
   "/privacy",
   "/security",
   "/start",
