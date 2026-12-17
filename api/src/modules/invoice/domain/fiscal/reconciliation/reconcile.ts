@@ -52,6 +52,39 @@ export function reconcile(
   const ibscbs = authorized.infNFSe.IBSCBS;
   const gIbs = ibscbs?.totCIBS.gIBS;
 
+  // Simples/MEI declaration: the DPS carries no IBS/CBS amounts and the Sefin
+  // computes its own (gTribSN), so there is nothing local to compare.
+  const ibsCbsFields: readonly ComparedField[] =
+    local.applicability.ibscbsDeclaration === true
+      ? []
+      : [
+          {
+            field: 'cbs',
+            local: local.taxes.cbs?.amount ?? null,
+            authorized: ibscbs?.totCIBS.gCBS.vCBS ?? null,
+          },
+          {
+            field: 'ibs_total',
+            local: local.taxes.ibsTotal?.amount ?? null,
+            authorized: gIbs?.vIBSTot ?? null,
+          },
+          {
+            field: 'ibs_state',
+            local: local.taxes.ibsState?.amount ?? null,
+            authorized: gIbs?.gIBSUFTot.vIBSUF ?? null,
+          },
+          {
+            field: 'ibs_city',
+            local: local.taxes.ibsCity?.amount ?? null,
+            authorized: gIbs?.gIBSMunTot.vIBSMun ?? null,
+          },
+          {
+            field: 'ibs_cbs_base',
+            local: local.taxableAmounts.ibsCbs ?? null,
+            authorized: ibscbs?.valores.vBC ?? null,
+          },
+        ];
+
   const fields: readonly ComparedField[] = [
     {
       field: 'iss',
@@ -63,31 +96,7 @@ export function reconcile(
       local: local.taxes.iss?.base ?? null,
       authorized: valores.vBC ?? null,
     },
-    {
-      field: 'cbs',
-      local: local.taxes.cbs?.amount ?? null,
-      authorized: ibscbs?.totCIBS.gCBS.vCBS ?? null,
-    },
-    {
-      field: 'ibs_total',
-      local: local.taxes.ibsTotal?.amount ?? null,
-      authorized: gIbs?.vIBSTot ?? null,
-    },
-    {
-      field: 'ibs_state',
-      local: local.taxes.ibsState?.amount ?? null,
-      authorized: gIbs?.gIBSUFTot.vIBSUF ?? null,
-    },
-    {
-      field: 'ibs_city',
-      local: local.taxes.ibsCity?.amount ?? null,
-      authorized: gIbs?.gIBSMunTot.vIBSMun ?? null,
-    },
-    {
-      field: 'ibs_cbs_base',
-      local: local.taxableAmounts.ibsCbs ?? null,
-      authorized: ibscbs?.valores.vBC ?? null,
-    },
+    ...ibsCbsFields,
   ];
 
   const differences: ReconciliationDifference[] = [];

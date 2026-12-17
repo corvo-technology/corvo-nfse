@@ -436,7 +436,8 @@ export class DpsBuilder {
       result.classification;
     const ibscbsRequired =
       result.applicability.cbs.status === 'REQUIRED' ||
-      result.applicability.ibs.status === 'REQUIRED';
+      result.applicability.ibs.status === 'REQUIRED' ||
+      result.applicability.ibscbsDeclaration === true;
     let ibscbs: RtcInfoIbsCbs | undefined;
     // An IBS/CBS-only event without the IBSCBS group would carry no tax at all.
     if (ibscbsRequired || ibsCbsOnlyEvent) {

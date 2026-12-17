@@ -226,8 +226,12 @@ export class TaxApplicabilityStep implements FiscalStep {
       });
     }
 
+    // The Simples/MEI declaration carries no amounts but the same mandatory
+    // classification as a REQUIRED IBS/CBS (CST, cClassTrib, cIndOp, NBS).
     const ibsCbsRequired =
-      plan.cbs.status === 'REQUIRED' || plan.ibs.status === 'REQUIRED';
+      plan.cbs.status === 'REQUIRED' ||
+      plan.ibs.status === 'REQUIRED' ||
+      plan.ibscbsDeclaration === true;
     if (ibsCbsRequired) {
       const missingFields = this.missingClassificationFields(classification);
       if (missingFields.length > 0) {
