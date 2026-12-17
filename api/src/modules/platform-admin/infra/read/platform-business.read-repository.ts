@@ -23,7 +23,7 @@ export function saoPauloMonthStart(now: Date): Date {
 type Row = Record<string, unknown>;
 const num = (v: unknown): number => Number(v ?? 0);
 
-const PAID_SLUGS = ['solo', 'equipe', 'empresa', 'escala'] as const;
+export const PAID_SLUGS = ['solo', 'equipe', 'empresa', 'escala'] as const;
 
 @Injectable()
 export class PlatformBusinessReadRepository {

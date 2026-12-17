@@ -150,6 +150,7 @@ describe('route table invariant', () => {
       'PlatformContingencyController',
       'PlatformCreditGrantController',
       'PlatformOverviewController',
+      'PlatformRoadmapController',
       'PlatformUserDetailController',
       'PlatformUsersController',
     ]);

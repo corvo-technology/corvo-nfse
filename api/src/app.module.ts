@@ -36,6 +36,7 @@ import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmar
 import { PublicConfigModule } from '@/modules/public-config/public-config.module';
 import { McpModule } from '@/modules/mcp/mcp.module';
 import { PlatformAdminModule } from '@/modules/platform-admin/platform-admin.module';
+import { RoadmapModule } from '@/modules/roadmap/roadmap.module';
 import { AccountAuditModule } from '@/modules/account-audit/account-audit.module';
 import { StorageModule } from '@/infra/storage/storage.module';
 import { FiscalCoreModule } from '@/modules/fiscal-core/fiscal-core.module';
@@ -84,6 +85,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     HotmartConnectorModule,
     McpModule,
     PlatformAdminModule,
+    RoadmapModule,
     PublicConfigModule,
     StorageModule.forRoot(),
     FiscalCoreModule,

@@ -184,6 +184,9 @@ export type PlatformAuditEvent = {
   action:
     | 'credit_grant'
     | 'user_viewed'
+    | 'roadmap.create'
+    | 'roadmap.update'
+    | 'roadmap.delete'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'
@@ -201,4 +204,26 @@ export type CreditGrantResult = {
   amount: number;
   balance: number;
   replayed: boolean;
+};
+
+export type RoadmapStatus =
+  'pending' | 'idea' | 'planned' | 'in_progress' | 'launched' | 'declined';
+
+/** An item of the roadmap as the owner sees it. `suggested` tells it came from a customer (who, never). */
+export type PlatformRoadmapItem = {
+  id: string;
+  status: RoadmapStatus;
+  titlePt: string;
+  descriptionPt: string;
+  titleEn: string | null;
+  descriptionEn: string | null;
+  likes: number;
+  /** Distinct workspaces among the likes. */
+  workspaces: number;
+  /** Of those, the ones with a paid plan whose `paid_until` is still in the future (computed on the query). */
+  payingWorkspaces: number;
+  suggested: boolean;
+  launchedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
