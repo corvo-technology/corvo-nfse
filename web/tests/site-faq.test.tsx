@@ -164,8 +164,8 @@ describe("/faq page", () => {
 });
 
 describe("sitemap, proxy and llms.txt", () => {
-  it("lists /pt/faq and /en/faq with hreflang alternates", () => {
-    const entries = sitemap();
+  it("lists /pt/faq and /en/faq with hreflang alternates", async () => {
+    const entries = await sitemap();
     for (const locale of LOCALES) {
       const entry = entries.find((item) => item.url === `https://www.corvo.tech/${locale}${FAQ_PATH}`);
       expect(entry).toBeDefined();
