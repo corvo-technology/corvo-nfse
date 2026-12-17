@@ -34,7 +34,7 @@ export default async function Page({ params }: Props) {
     "@id": `${SITE_URL}/#software`,
     name: "Corvo",
     applicationCategory: "DeveloperApplication",
-    applicationSubCategory: "NFS-e API",
+    applicationSubCategory: "NFS-e, NF-e, NFC-e API",
     operatingSystem: "Web",
     description: copy.tagline,
     url: pageUrl(locale),
@@ -44,19 +44,23 @@ export default async function Page({ params }: Props) {
       locale === "pt"
         ? [
             "Emissão de NFS-e pelo padrão nacional",
+            "Emissão de NF-e (modelo 55) e NFC-e (modelo 65)",
             "MEI e Simples Nacional",
-            "Cálculo de tributos antes de emitir",
+            "Cálculo de tributos da NFS-e antes de emitir",
             "Várias empresas na mesma conta",
             "Webhooks e envio de XML e PDF por e-mail",
             "Agentes de IA via MCP",
+            "Código aberto (AGPL-3.0), com opção self-hosted",
           ]
         : [
             "NFS-e issuance on the national standard",
+            "NF-e (model 55) and NFC-e (model 65) issuance",
             "MEI and Simples Nacional",
-            "Tax calculation before issuing",
+            "NFS-e tax calculation before issuing",
             "Multiple companies in one account",
             "Webhooks and XML/PDF delivery by email",
             "AI agents through MCP",
+            "Open source (AGPL-3.0), self-hostable",
           ],
     offers: [
       {

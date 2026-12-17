@@ -767,6 +767,35 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         { path: `${path}/${created.body.data.id}`, status: 200 },
       );
     });
+
+    it('NF-e marketplaces: save 201, the same CNPJ updates, list, delete', async () => {
+      const path = `/companies/${companyId}/nfe-marketplaces`;
+      const body = {
+        name: 'Loja Online',
+        cnpj: '11.222.333/0001-81',
+        storeId: 'loja-123',
+      };
+      const created = await call(
+        'POST /companies/{companyId}/nfe-marketplaces',
+        { path, body, status: 201 },
+      );
+      expect(created.body.data.cnpj).toBe('11222333000181');
+      await call('POST /companies/{companyId}/nfe-marketplaces', {
+        path,
+        body: { ...body, storeId: 'loja-456' },
+        status: 201,
+      });
+      const list = await call('GET /companies/{companyId}/nfe-marketplaces', {
+        path,
+        status: 200,
+      });
+      expect(list.body.data).toHaveLength(1);
+      expect(list.body.data[0].storeId).toBe('loja-456');
+      await call(
+        'DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}',
+        { path: `${path}/${created.body.data.id}`, status: 200 },
+      );
+    });
   });
 
   describe('imports', () => {

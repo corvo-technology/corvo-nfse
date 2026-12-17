@@ -1,6 +1,6 @@
 import { ArrowUpRight, Star } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Facet } from "@/components/ui/facet";
 import { REPO_URL, SELF_HOSTING_URL } from "@/lib/repo";
 
@@ -21,6 +21,7 @@ const CTA_BASE =
 
 export function OpenSourceSection() {
   const t = useTranslations("LandingOpenSource");
+  const locale = useLocale();
 
   return (
     <section id="open-source" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 py-16 sm:px-10 sm:py-24">
@@ -62,6 +63,12 @@ export function OpenSourceSection() {
           </div>
         ))}
       </div>
+
+      <p className="mt-5 text-[13px]">
+        <Link href={`/${locale}/open-source`} className="text-text-3 underline underline-offset-4 transition-colors hover:text-text">
+          {t("compare")}
+        </Link>
+      </p>
 
       <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="min-w-0">

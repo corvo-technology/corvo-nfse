@@ -2615,6 +2615,9 @@
     "service_profile_not_found": "Service profile not found.",
     "service_favorite_not_found": "Favorite not found.",
     "service_favorites_limit": "You reached the limit of 50 favorite services. Remove one to save another.",
+    "marketplace_cnpj_invalid": "The marketplace CNPJ is not valid. Check the numbers.",
+    "marketplaces_limit": "You reached the limit of 30 marketplaces. Remove one to save another.",
+    "marketplace_not_found": "Marketplace not found.",
     "product_favorites_limit": "You reached the limit of 500 saved products. Remove one to save another.",
     "service_profile_not_effective": "The service profile is not effective on the invoice date.",
     "service_profile_still_effective": "This service profile is still effective and cannot be removed.",
@@ -3307,7 +3310,54 @@
     "star": "Star on GitHub",
     "starHint": "Issues and pull requests are welcome. If Corvo saves you time, a star helps other developers find it.",
     "codeLabel": "Want to try it on your computer?",
-    "requirements": "Needs Docker Compose v2 and Node.js 24."
+    "requirements": "Needs Docker Compose v2 and Node.js 24.",
+    "compare": "Compare Cloud and self-hosted"
+  },
+  "OpenSourcePage": {
+    "meta": {
+      "title": "Corvo is open source: cloud or your own server?",
+      "description": "Corvo is open source (AGPL-3.0): use the cloud at corvo.tech or host it on your own server with Docker Compose. Compare who runs it, costs and needs."
+    },
+    "crumb": "Open source",
+    "hero": {
+      "eyebrow": "OPEN SOURCE",
+      "title": "Corvo in the cloud or on your own server?",
+      "lead": "Is Corvo open source? Can I run it on my own server? Yes: the code is public on GitHub under the AGPL-3.0 license, and you can host Corvo yourself with Docker Compose.",
+      "github": "See the code on GitHub",
+      "guide": "Self-hosting guide"
+    },
+    "table": {
+      "title": "Corvo Cloud or self-hosted",
+      "caption": "Comparison between Corvo Cloud (corvo.tech) and an installation on your own server",
+      "topic": "Item",
+      "cloud": "Corvo Cloud (corvo.tech)",
+      "self": "Self-hosted",
+      "rows": {
+        "where": { "label": "Where it runs", "cloud": "At corvo.tech, operated by Corvo.", "self": "On your server, with Docker Compose (there is also a file for Dokploy)." },
+        "infra": { "label": "Infrastructure", "cloud": "Corvo runs the server, the database and the document storage.", "self": "You run the server, PostgreSQL, Redis, S3 storage, domains and HTTPS." },
+        "updates": { "label": "Updates", "cloud": "Automatic.", "self": "You apply each new version, including database migrations." },
+        "backups": { "label": "Backups", "cloud": "You do not operate the database or the storage.", "self": "You back up PostgreSQL, the S3 documents and the encryption keys." },
+        "keys": { "label": "A1 certificate and keys", "cloud": "The certificate and its password are stored with AES-256-GCM encryption.", "self": "They stay on your server. Setup generates the encryption keys: keep them with your backups, because stored certificates depend on them." },
+        "billing": { "label": "Billing", "cloud": "The first 5 invoices are free. After that, plans from {from}/month or single invoices at {unit} (minimum {min}).", "self": "No billing, credits or plan limits, and no Stripe. You pay for your server and any external services you use." },
+        "signup": { "label": "New accounts", "cloud": "Open sign-up.", "self": "Closed by default: platform administrators and the people they invite get in. You can allow a list or open sign-up." },
+        "invoices": { "label": "NF-e and NFC-e in production", "cloud": "Available for MEI and Simples Nacional.", "self": "Off by default: turn it on with NFE_PRODUCTION_ENABLED=true." },
+        "api": { "label": "API and SDKs", "cloud": "api.corvo.tech, the default of the SDKs and the CLI.", "self": "Your own API domain: point the SDKs and the CLI at it with CORVO_BASE_URL." },
+        "requirements": { "label": "Requirements", "cloud": "An account. To issue real invoices, the company's A1 certificate.", "self": "Docker with Compose v2 and Node.js 24. In production, an external S3 bucket, an email provider and the company's A1 certificate." },
+        "support": { "label": "Support", "cloud": "By email.", "self": "Community, on GitHub." },
+        "license": { "label": "License", "cloud": "Runs the same project, published under AGPL-3.0.", "self": "AGPL-3.0, with the full code." }
+      }
+    },
+    "choose": {
+      "title": "When to choose each",
+      "cloud": { "title": "Corvo Cloud", "items": { "a": "You want to issue invoices without running a server, database and storage.", "b": "You would rather have updates applied automatically.", "c": "You want support by email." } },
+      "self": { "title": "Self-hosted", "items": { "a": "You want certificates and data on your own server.", "b": "You have someone to look after the server, backups and updates.", "c": "You want to modify and run the code yourself." } }
+    },
+    "license": {
+      "title": "What AGPL-3.0 implies",
+      "body": "If you modify Corvo and offer that version as a service over a network, AGPL-3.0 requires the source of your modifications to be available to the people who use the service.",
+      "link": "Read the license"
+    },
+    "links": { "title": "Where to go next", "github": "Code on GitHub", "guide": "Self-hosting guide", "pricing": "Corvo Cloud pricing", "faq": "Frequently asked questions" }
   },
   "LandingSdks": {
     "eyebrow": "SDKS",
@@ -4578,6 +4628,24 @@
       "sendEmail": "Send the XML and the DANFE to the recipient by e-mail when the note is authorized",
       "optional": "optional",
       "natOpPlaceholder": "Sale of goods",
+      "indPres": "How the sale was made",
+      "indPresHint": "A sale on the internet or a marketplace (TikTok Shop) is \"Internet\".",
+      "indPres1": "In person (at the store)",
+      "indPres2": "Internet (site, social network, marketplace)",
+      "indPres3": "Phone",
+      "indPres4": "Home delivery",
+      "indPres5": "In person, outside the store",
+      "indPres9": "Other, not in person",
+      "marketplace": "Sold on a marketplace (TikTok Shop, Mercado Livre, Shopee...)",
+      "marketplacePick": "Marketplace",
+      "marketplacePickHint": "The ones saved on the company page.",
+      "marketplacePickOther": "Type another",
+      "marketplaceManage": "Manage marketplaces",
+      "intermediaryCnpj": "Marketplace CNPJ",
+      "intermediaryCnpjHint": "The CNPJ of the platform where the sale was made (intermediary).",
+      "intermediaryId": "Your store on the marketplace",
+      "intermediaryIdHint": "Name or id of your store registered on the platform.",
+      "intermediaryIdPlaceholder": "mystore",
       "taxIdPlaceholder": "000.000.000-00 or 00.000.000/0000-00",
       "namePlaceholder": "Person's name or company name",
       "stateRegistrationPlaceholder": "e.g. {example}",
@@ -4666,6 +4734,24 @@
       "copyTitle": "Copy sale",
       "copySubtitle": "The data comes from the copied sale. Check prices and quantities before issuing: the new note gets another number and today's date."
     }
+  },
+  "NfeMarketplaces": {
+    "title": "Marketplaces",
+    "subtitle": "Where you sell (TikTok Shop, Shopee, Mercado Livre...). In a new NF-e, tick \"Sold on a marketplace\" and pick one from here: its CNPJ and your store id are filled in.",
+    "empty": "No marketplace yet.",
+    "name": "Name",
+    "namePlaceholder": "TikTok Shop",
+    "cnpj": "Marketplace CNPJ",
+    "storeId": "Your store id there",
+    "storeIdHint": "How the platform identifies your store (user name or seller id).",
+    "add": "Add marketplace",
+    "remove": "Remove",
+    "saved": "Marketplace saved.",
+    "loadFailed": "Could not load the marketplaces.",
+    "saveFailed": "Could not save the marketplace.",
+    "removeFailed": "Could not remove the marketplace.",
+    "readOnly": "Only members who issue NF-e can change the marketplaces.",
+    "store": "Store: {storeId}"
   },
   "Admin": {
     "title": "Admin",

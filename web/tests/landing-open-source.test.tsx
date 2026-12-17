@@ -45,6 +45,14 @@ describe("open source on the landing", () => {
     expect(PLANS.find((plan) => plan.slug === "solo")?.monthlyCents).toBe(5990);
   });
 
+  it.each([
+    ["en", "Compare Cloud and self-hosted"],
+    ["pt", "Comparar Cloud e self-hosted"],
+  ] as const)("links the comparison page in %s", (locale, name) => {
+    wrap(locale, <OpenSourceSection />);
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(`/${locale}/open-source`);
+  });
+
   it("the nav and the footer link to the repository, opening a new tab", () => {
     wrap("en", <Nav />);
     for (const link of screen.getAllByRole("link", { name: "GitHub" })) {

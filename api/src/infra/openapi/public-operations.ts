@@ -112,6 +112,16 @@ const DELIVERY_PARAMS: Schema[] = [
 ];
 
 /**
+ * Operations added in 0.6.0: the marketplaces of a company (NF-e intermediary). Used by the route
+ * table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_6_0: ReadonlySet<string> = new Set([
+  'GET /companies/{companyId}/nfe-marketplaces',
+  'POST /companies/{companyId}/nfe-marketplaces',
+  'DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}',
+]);
+
+/**
  * Operations added in 0.5.0: the office mode (certificates shared by an accountant's office, the
  * workspace settings and the company batch). Used by the route table of docs/openapi/README.md.
  */
@@ -981,6 +991,29 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     tag: 'Service favorites',
     description:
       'Removes a favorite service or product. Issued invoices are not changed.',
+    ok: { 200: data(ref('Deleted')) },
+  },
+
+  // --- NF-e marketplaces ----------------------------------------------------
+  'GET /companies/{companyId}/nfe-marketplaces': {
+    id: 'nfeMarketplaces_list',
+    tag: 'NF-e',
+    description:
+      'The marketplaces (TikTok Shop, Mercado Livre...) the company sells on, saved to fill the NF-e `intermediary`: the platform CNPJ and the store id there (`idCadIntTran`). Permission: `nfe.documents.view`.',
+    ok: { 200: list(ref('NfeMarketplace')) },
+  },
+  'POST /companies/{companyId}/nfe-marketplaces': {
+    id: 'nfeMarketplaces_save',
+    tag: 'NF-e',
+    description:
+      'Saves a marketplace for the company: `name`, `cnpj` (punctuation accepted, alphanumeric CNPJ too) and `storeId` (2 to 60 characters). The same CNPJ updates the saved one. Up to 30 per company. An invalid CNPJ answers `422 MARKETPLACE_CNPJ_INVALID`; above the limit, `409 MARKETPLACES_LIMIT`. Permission: `nfe.documents.issue`.',
+    ok: { 201: data(ref('NfeMarketplace')) },
+  },
+  'DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}': {
+    id: 'nfeMarketplaces_delete',
+    tag: 'NF-e',
+    description:
+      'Removes a saved marketplace. Issued NF-e keep their intermediary. Permission: `nfe.documents.issue`.',
     ok: { 200: data(ref('Deleted')) },
   },
 
