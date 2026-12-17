@@ -53,6 +53,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   import_list: read('List imports'),
   import_rows: read('List import rows'),
   invoices_overview: read('Invoices overview'),
+  nfe_marketplace_list: read('List NF-e marketplaces'),
   nfe_number_gaps: read('NF-e number gaps'),
   nfe_settings_get: read('NF-e settings', true),
   nfe_validate: read('Validate an NF-e or NFC-e'),

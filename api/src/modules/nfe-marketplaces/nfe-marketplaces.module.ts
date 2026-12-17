@@ -17,5 +17,6 @@ import { TypeOrmNfeMarketplaceRepository } from './infra/typeorm-nfe-marketplace
       useClass: TypeOrmNfeMarketplaceRepository,
     },
   ],
+  exports: [NfeMarketplacesService],
 })
 export class NfeMarketplacesModule {}

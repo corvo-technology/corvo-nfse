@@ -101,6 +101,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         'nfse_email_resend',
         'company_update',
         'accountant_package_send',
+        'nfe_marketplace_list',
         'service_favorite_list',
         'service_favorite_create',
         'service_favorite_delete',

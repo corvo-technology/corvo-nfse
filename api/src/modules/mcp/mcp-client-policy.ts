@@ -176,6 +176,7 @@ export const TOOL_MEMBER_PERMISSION: Readonly<
   invoices_overview: NFSE_VIEW,
   nfe_correct: NFE_MANAGE,
   nfe_inutilize: NFE_MANAGE,
+  nfe_marketplace_list: NFE_VIEW,
   nfe_number_gaps: NFE_VIEW,
   nfe_repeat: NFE_ISSUE,
   nfe_settings_get: NFE_VIEW,

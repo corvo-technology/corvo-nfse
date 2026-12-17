@@ -182,6 +182,10 @@ import {
   createAccountantPackageSendHandler,
 } from './tools/accountant-package-send.tool';
 import {
+  NFE_MARKETPLACE_LIST_TOOL,
+  createNfeMarketplaceListHandler,
+} from './tools/nfe-marketplace.tools';
+import {
   SERVICE_FAVORITE_CREATE_TOOL,
   SERVICE_FAVORITE_DELETE_TOOL,
   SERVICE_FAVORITE_LIST_TOOL,
@@ -198,6 +202,7 @@ import {
   createServiceProfileListHandler,
   createServiceProfileUpdateHandler,
 } from './tools/service-profile.tools';
+import { NfeMarketplacesService } from '@/modules/nfe-marketplaces/application/nfe-marketplaces.service';
 import { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
 import { InvoiceOverviewService } from '@/modules/invoice/application/invoice-overview.service';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
@@ -315,6 +320,7 @@ export class McpService {
     private readonly packageLinks: PackageLinkService,
     private readonly accountantPackages: AccountantPackageService,
     private readonly serviceFavorites: ServiceFavoritesService,
+    private readonly nfeMarketplaces: NfeMarketplacesService,
     private readonly invoiceOverview: InvoiceOverviewService,
     private readonly billingUsage: BillingUsageService,
     private readonly credits: CreditsService,
@@ -462,6 +468,17 @@ export class McpService {
         ),
         'nfse:read',
         toolPermission(SERVICE_FAVORITE_LIST_TOOL),
+      ),
+    );
+    this.server.registerTool(
+      NFE_MARKETPLACE_LIST_TOOL,
+      this.wrapWithScopeCheck(
+        createNfeMarketplaceListHandler(
+          this.nfeMarketplaces,
+          this.companyService,
+        ),
+        'nfse:read',
+        toolPermission(NFE_MARKETPLACE_LIST_TOOL),
       ),
     );
     for (const [tool, handler] of [

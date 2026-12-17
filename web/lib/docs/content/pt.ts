@@ -3428,6 +3428,12 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "Sem `confirm: true` só uma prévia `{ month, recipient, note_count }`; com ele, envia e devolve `{ sent, status }`"
             ],
             [
+              "`nfe_marketplace_list`",
+              "`nfse:read`",
+              "`company_id`",
+              "`{ id, name, cnpj, store_id, created_at }[]` (use `cnpj` e `store_id` em `intermediary {cnpj, id}`)"
+            ],
+            [
               "`service_favorite_list`",
               "`nfse:read`",
               "`company_id`, `kind?` (`service` ou `product`)",
