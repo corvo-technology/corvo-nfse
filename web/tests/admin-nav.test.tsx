@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { CLOUD_DEFAULT_CONFIG } from "@/lib/deployment-config";
+import { DeploymentConfigProvider } from "@/lib/deployment-config-context";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 
@@ -17,11 +19,11 @@ function setup(pathname: string) {
 afterEach(cleanup);
 
 describe("AdminNav", () => {
-  it("shows the five sections as links", () => {
+  it("shows the six sections as links", () => {
     setup("/app/admin");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/audit"]);
-    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.audit]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/roadmap", "/app/admin/audit"]);
+    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.roadmap, en.Admin.nav.audit]);
   });
 
   it.each([
@@ -30,6 +32,7 @@ describe("AdminNav", () => {
     ["/app/admin/users/u-1", en.Admin.nav.users],
     ["/app/admin/attention", en.Admin.nav.attention],
     ["/app/admin/saude", en.Admin.nav.health],
+    ["/app/admin/roadmap", en.Admin.nav.roadmap],
     ["/app/admin/audit", en.Admin.nav.audit],
   ])("marks the active tab for %s", (path, label) => {
     setup(path);
@@ -63,5 +66,17 @@ describe("Admin plurals", () => {
 
   it("uses no `one {` plural anywhere in the Admin texts", () => {
     expect(JSON.stringify(pt.Admin) + JSON.stringify(en.Admin)).not.toMatch(/\bone \{/);
+  });
+});
+
+describe("AdminNav on a self-hosted instance", () => {
+  it("hides the roadmap tab (the API has no such route there)", () => {
+    mocks.pathname = "/app/admin";
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <DeploymentConfigProvider config={{ ...CLOUD_DEFAULT_CONFIG, deploymentMode: "self_hosted", billingEnabled: false }}><AdminNav /></DeploymentConfigProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).not.toContain("/app/admin/roadmap");
   });
 });

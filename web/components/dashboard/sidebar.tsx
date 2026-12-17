@@ -10,6 +10,7 @@ import {
   Package,
   KeyRound,
   LayoutDashboard,
+  Lightbulb,
   Plug,
   Settings,
   ShieldCheck,
@@ -25,7 +26,7 @@ import { useAuth } from "@/lib/auth";
 import { canOpenPath } from "@/lib/route-permissions";
 import { billing } from "@/lib/api";
 import type { BillingPlan } from "@/lib/types";
-import { useBillingEnabled } from "@/lib/deployment-config-context";
+import { useBillingEnabled, useDeploymentConfig } from "@/lib/deployment-config-context";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { NotesBalance } from "@/components/dashboard/notes-balance";
 import { SidebarHelp } from "@/components/support/support-contacts";
@@ -51,6 +52,7 @@ const navAccount: NavItem[] = [
   { key: "Sidebar.nav.agents", href: "/app/agents", icon: Bot },
   { key: "Sidebar.nav.billing", href: "/app/billing", icon: CreditCard },
   { key: "Sidebar.nav.members", href: "/app/members", icon: Users },
+  { key: "Sidebar.nav.roadmap", href: "/app/roadmap", icon: Lightbulb },
   { key: "Sidebar.nav.settings", href: "/app/settings", icon: Settings },
 ];
 
@@ -77,6 +79,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
   // `can` changes identity on every session refresh (e.g. each window focus);
   // depend on the boolean so the plan is not refetched each time.
   const billingEnabled = useBillingEnabled();
+  const { deploymentMode } = useDeploymentConfig();
   const canViewBilling = billingEnabled && can("billing.view");
 
   useEffect(() => {
@@ -97,6 +100,8 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
     // Same table as the page guard: the menu never shows a page the member cannot open.
     if (!canOpenPath(href, can)) return null;
     if (!billingEnabled && href === "/app/billing") return null;
+    // The roadmap exists only in the cloud.
+    if (deploymentMode !== "cloud" && href === "/app/roadmap") return null;
     const active = isActive(href);
     return (
       <li key={href}>

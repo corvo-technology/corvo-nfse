@@ -75,6 +75,53 @@
     "description": "See what was issued, what is in the queue and how much of your plan you have used.",
     "alt": "Corvo dashboard showing issued tax invoices, status and plan consumption"
   },
+  "Roadmap": {
+    "title": "Roadmap",
+    "subtitle": "What Corvo has planned, what is being built and what already shipped. Like what matters most to you.",
+    "suggest": "Suggest a feature",
+    "columns": {
+      "idea": "Ideas",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "launched": "Launched"
+    },
+    "columnCount": "{count} items",
+    "emptyColumn": "Nothing here yet.",
+    "launchedIn": "Launched in {date}",
+    "like": "Like: {title}",
+    "unlike": "Remove your like: {title}",
+    "likesCount": "{count, plural, one {# like} other {# likes}}",
+    "loadFailed": "Could not load the roadmap right now.",
+    "likeFailed": "Could not save your like.",
+    "mine": {
+      "title": "Your suggestions",
+      "empty": "You have not suggested anything yet. Use \"Suggest a feature\" to tell us what is missing.",
+      "status": {
+        "pending": "Under review",
+        "idea": "Approved",
+        "planned": "Approved",
+        "in_progress": "Approved",
+        "launched": "Launched",
+        "declined": "Declined"
+      }
+    },
+    "dialog": {
+      "title": "Suggest a feature",
+      "intro": "Tell us what you miss. The suggestion is reviewed before it shows on the roadmap, and your name is never shown.",
+      "titleLabel": "Title",
+      "titleHint": "3 to 80 characters.",
+      "descriptionLabel": "Description",
+      "descriptionHint": "10 to 1000 characters. Plain text.",
+      "submit": "Send suggestion",
+      "sending": "Sending...",
+      "cancel": "Cancel",
+      "success": "We got your suggestion. It shows under \"Your suggestions\" while it is under review.",
+      "close": "Close",
+      "titleInvalid": "The title needs 3 to 80 characters.",
+      "descriptionInvalid": "The description needs 10 to 1000 characters.",
+      "failed": "Could not send the suggestion."
+    }
+  },
   "Sidebar": {
     "nav": {
       "overview": "Overview",
@@ -93,6 +140,7 @@
       "integrations": "Integrations",
       "customers": "Customers",
       "nfe": "Product invoices (NF-e)",
+      "roadmap": "Roadmap",
       "admin": "Admin"
     },
     "selfHosted": "Self-hosted",
@@ -2674,6 +2722,13 @@
     "storage_unavailable": "Document storage is unavailable. Try again.",
     "idempotency_key_invalid": "Invalid idempotency key.",
     "idempotency_key_reused": "This key was already used with different data. Open the form again and retry.",
+    "roadmap_item_not_found": "This roadmap item no longer exists.",
+    "roadmap_item_closed": "This item has already launched and no longer takes likes.",
+    "roadmap_suggestion_limit": "You reached the suggestion limit. Wait for the earlier ones to be reviewed or try again tomorrow.",
+    "roadmap_text_invalid": "Check the text: the title takes 3 to 80 characters and the description 10 to 1000.",
+    "roadmap_item_has_likes": "An item with likes cannot be deleted. Decline it or change its status.",
+    "roadmap_member_required": "The roadmap is only for people logged in to the dashboard.",
+    "roadmap_workspace_required": "Choose a workspace to use the roadmap.",
     "duplicate_idempotency_key_in_batch": "The batch has repeated idempotency keys.",
     "billing_rule": "This operation is not allowed by your plan's rules.",
     "billing_unavailable": "Billing is unavailable right now. Try again later.",
@@ -4762,7 +4817,8 @@
       "users": "Users",
       "attention": "Needs attention",
       "audit": "History",
-      "health": "Health"
+      "health": "Health",
+      "roadmap": "Roadmap"
     },
     "business": {
       "title": "This month's numbers",
@@ -4991,10 +5047,66 @@
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
         "nfce_access_set": "Changed NFC-e release",
-        "svc_forced_exit": "Left the SVC contingency"
+        "svc_forced_exit": "Left the SVC contingency",
+        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" }
       },
       "success": "Done",
       "failure": "Failed"
+    },
+    "roadmap": {
+      "title": "Roadmap",
+      "subtitle": "Moderate the suggestions and keep the public list.",
+      "queueTitle": "Suggestions to review",
+      "queueEmpty": "No suggestion waiting.",
+      "approve": "Approve",
+      "decline": "Decline",
+      "listTitle": "All items",
+      "create": "New item",
+      "filterLabel": "Filter by status",
+      "filterAll": "All",
+      "status": {
+        "pending": "Under review",
+        "idea": "Idea",
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "launched": "Launched",
+        "declined": "Declined"
+      },
+      "columns": {
+        "title": "Title",
+        "status": "Status",
+        "likes": "Likes",
+        "workspaces": "Workspaces",
+        "paying": "Paying",
+        "actions": "Actions"
+      },
+      "suggested": "From a customer",
+      "changeStatus": "Change status of {title}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteBlocked": "An item with likes cannot be deleted. Decline it or change its status.",
+      "deleteConfirm": "Delete \"{title}\" for good?",
+      "empty": "No item in this filter.",
+      "loadFailed": "Could not load the roadmap.",
+      "actionFailed": "Could not complete the action.",
+      "form": {
+        "createTitle": "New item",
+        "editTitle": "Edit item",
+        "approveTitle": "Approve suggestion",
+        "approveHint": "Adjust the text if you want. When saved, the item becomes \"Idea\" and shows to everyone.",
+        "status": "Status",
+        "titlePt": "Title (Portuguese)",
+        "descriptionPt": "Description (Portuguese)",
+        "titleEn": "Title (English)",
+        "descriptionEn": "Description (English)",
+        "optional": "optional",
+        "enHint": "Without the English text, the English page shows the Portuguese one.",
+        "save": "Save",
+        "saving": "Saving...",
+        "cancel": "Cancel",
+        "titleInvalid": "The title needs 3 to 80 characters.",
+        "descriptionInvalid": "The description needs 10 to 1000 characters."
+      }
     },
     "svc": {
       "title": "NF-e in contingency (SVC)",
