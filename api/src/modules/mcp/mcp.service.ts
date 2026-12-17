@@ -320,7 +320,6 @@ export class McpService {
     private readonly packageLinks: PackageLinkService,
     private readonly accountantPackages: AccountantPackageService,
     private readonly serviceFavorites: ServiceFavoritesService,
-    private readonly nfeMarketplaces: NfeMarketplacesService,
     private readonly invoiceOverview: InvoiceOverviewService,
     private readonly billingUsage: BillingUsageService,
     private readonly credits: CreditsService,
@@ -343,6 +342,8 @@ export class McpService {
     private readonly meiLimit: MeiLimitService,
     private readonly companyBatch: CompanyBatchService,
     private readonly workspaceSettings: WorkspaceSettingsService,
+    // Last of the required ones: some specs fill the constructor by position.
+    private readonly nfeMarketplaces: NfeMarketplacesService,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {
     this.server = new McpServer({
