@@ -84,6 +84,8 @@ export const envSchema = z
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
+    /** Nome exibido no cabeçalho e no texto dos e-mails internos (self-hosted); ausente, "Corvo". Lido direto de process.env em email-templates.ts. */
+    EMAIL_BRAND_NAME: optionalNonEmptyString(),
     /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
     WEEKLY_SUMMARY_FROM: z
       .string()
