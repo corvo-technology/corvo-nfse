@@ -74,6 +74,25 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
     return row ? toCustomer(row) : null;
   }
 
+  async findByEmail(
+    scope: CustomerScope,
+    email: string,
+    limit: number,
+  ): Promise<SavedCustomer[]> {
+    const wanted = email.trim().toLowerCase();
+    if (!wanted) return [];
+    const rows = await runWithTenant(scope.tenantId, () =>
+      this.customers()
+        .createQueryBuilder('c')
+        .where('c.tenantId = :tenantId AND c.environment = :environment', scope)
+        .andWhere('lower(btrim(c.email)) = :email', { email: wanted })
+        .orderBy('c.id', 'ASC')
+        .limit(limit)
+        .getMany(),
+    );
+    return rows.map(toCustomer);
+  }
+
   async remember(
     scope: CustomerScope,
     customer: {

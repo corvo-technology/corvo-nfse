@@ -87,7 +87,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /** Every reason the API can give for a sale that was not issued; each has a title and what to do in the messages. */
 export const BLOCK_REASONS = [
   "connection_inactive", "before_active_from", "refunded", "disputed", "not_paid", "unsupported_currency", "invalid_amount", "seller_not_issuer", "no_rule", "ambiguous_rule",
-  "customer_tax_id_missing", "refund_after_invoice", "cancel_requested", "cancel_failed", "quota_exceeded", "company_not_ready", "invoice_rejected", "ignored_by_user",
+  "customer_tax_id_missing", "customer_memory_mismatch", "refund_after_invoice", "cancel_requested", "cancel_failed", "quota_exceeded", "company_not_ready", "invoice_rejected", "ignored_by_user",
 ] as const;
 export type BlockReasonCode = (typeof BLOCK_REASONS)[number];
 export const isBlockReason = (value: string | null | undefined): value is BlockReasonCode => BLOCK_REASONS.includes(value as BlockReasonCode);

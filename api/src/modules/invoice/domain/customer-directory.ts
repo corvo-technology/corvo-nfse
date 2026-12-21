@@ -82,6 +82,13 @@ export abstract class CustomerDirectory {
     key: CustomerKey | string,
   ): Promise<SavedCustomer | null>;
 
+  /** Customers with this e-mail (compared without case and spaces), up to `limit`. */
+  abstract findByEmail(
+    scope: CustomerScope,
+    email: string,
+    limit: number,
+  ): Promise<SavedCustomer[]>;
+
   /**
    * Saves the customer of an accepted invoice. Automatic sources (invoices, imports,
    * schedules, integrations) only create the customer or fill an empty field: a saved name,

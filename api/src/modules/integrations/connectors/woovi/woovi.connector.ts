@@ -163,6 +163,8 @@ function toCustomer(
 /** Pix charges on a Woovi (OpenPix) account. Reads `docs/…/woovi/__fixtures__/README.md` for what is still unconfirmed. */
 @Injectable()
 export class WooviConnector implements Connector {
+  /** The Pix Automático subscription always bills the same payer. */
+  readonly customerRefs = ['subscriptionId'] as const;
   readonly manifest = {
     id: 'woovi',
     name: 'Woovi',

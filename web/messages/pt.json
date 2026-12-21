@@ -3663,6 +3663,10 @@
         "title": "Falta o CPF ou CNPJ do cliente.",
         "action": "Informe o documento do cliente e emita a nota."
       },
+      "customer_memory_mismatch": {
+        "title": "O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura.",
+        "action": "Confira quem pagou e informe o CPF ou CNPJ do cliente para emitir a nota."
+      },
       "refund_after_invoice": {
         "title": "A venda foi reembolsada depois de a nota ser emitida.",
         "action": "Cancele a nota, se for o caso."

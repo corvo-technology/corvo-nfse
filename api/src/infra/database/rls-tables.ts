@@ -31,6 +31,7 @@ export const TENANT_RLS_TABLES = [
   'integration_rules',
   'integration_operations',
   'integration_events',
+  'integration_customer_links',
   'accountant_package_sends',
   'account_audit_events',
   'lifecycle_email_sends',

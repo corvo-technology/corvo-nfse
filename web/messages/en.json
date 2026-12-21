@@ -3663,6 +3663,10 @@
         "title": "The customer's CPF or CNPJ is missing.",
         "action": "Enter the customer's document and issue the invoice."
       },
+      "customer_memory_mismatch": {
+        "title": "This sale's e-mail differs from the e-mail of the customer we remember for this subscription.",
+        "action": "Check who paid and enter the customer's CPF or CNPJ to issue the invoice."
+      },
       "refund_after_invoice": {
         "title": "The sale was refunded after the invoice was issued.",
         "action": "Cancel the invoice if needed."

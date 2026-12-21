@@ -93,6 +93,33 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
     });
   }
 
+  listWaitingForCustomer(input: {
+    tenantId: string;
+    connectionId: string;
+    ref: string;
+    value: string;
+    limit: number;
+  }): Promise<IntegrationOperation[]> {
+    return runWithTenant(input.tenantId, async () => {
+      const rows: Array<Record<string, unknown>> = await this.repo.query(
+        `SELECT * FROM ${this.table()}
+         WHERE tenant_id = $1 AND connection_id = $2
+           AND fiscal_status = 'needs_attention' AND block_reason = 'customer_tax_id_missing'
+           AND invoice_id IS NULL AND emission_request IS NULL
+           AND snapshot #>> ARRAY['externalRefs', $3::text] = $4
+         ORDER BY created_at ASC LIMIT $5`,
+        [
+          input.tenantId,
+          input.connectionId,
+          input.ref,
+          input.value,
+          input.limit,
+        ],
+      );
+      return rows.map((row) => this.fromRow(row));
+    });
+  }
+
   listByConnection(
     connectionId: string,
     tenantId: string,
