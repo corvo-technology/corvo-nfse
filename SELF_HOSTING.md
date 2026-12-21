@@ -99,6 +99,19 @@ Grant the app the **Mail.Send** application permission with admin consent, and r
 
 **Brand name in internal emails.** The login code, invitations and account notices say "Corvo" in the header and text. Set `EMAIL_BRAND_NAME=Your Company` (optional, any transport) to show your own name there instead. It changes only the displayed name: logo, colors and links stay, and invoice emails to your customers keep using the issuing company's name. Unset or empty keeps "Corvo".
 
+**Separate sender for NFS-e emails.** If one installation issues for two businesses, the NFS-e email to the customer can leave through its own SMTP account. Both variables are optional:
+
+```env
+NFSE_SMTP_URL=smtp://user:password@smtp.example.com:587   # smtp:// (STARTTLS) or smtps:// (TLS)
+NFSE_EMAIL_FROM=Fulano Serviços <fulano@example.com>      # full From header
+```
+
+- Only the NFS-e delivery job uses them. NF-e, NFC-e and the internal emails stay on `EMAIL_PROVIDER`.
+- With `NFSE_EMAIL_FROM` set, the From is exactly that value (address and name).
+- With only `NFSE_SMTP_URL`, the sender name stays the issuing company's name and the address is the transport's `EMAIL_FROM`.
+- With only `NFSE_EMAIL_FROM` (no `NFSE_SMTP_URL`), it is applied on the default transport, so that transport must be allowed to send from that address (Resend/MillionSend need a verified domain; Graph always sends from `GRAPH_SENDER` and turns a different address into the reply-to).
+- Neither set: nothing changes.
+
 In `self_hosted` mode there is no billing to test. The Stripe placeholder values are ignored.
 
 Rerun `up` after changing an env file. With Yarn, the shortcuts are `yarn local:up`, `yarn local:logs`, and `yarn local:down`.
@@ -115,7 +128,7 @@ Edit `deploy/.env` using [the production example](deploy/.env.example).
 | `STORAGE_S3_ENDPOINT` | External HTTPS endpoint for your S3 service. |
 | `STORAGE_S3_REGION` | Region expected by your S3 service. |
 | `STORAGE_S3_ACCESS_KEY_ID` / `STORAGE_S3_SECRET_ACCESS_KEY` | Credentials that can access the bucket. |
-| `EMAIL_PROVIDER` / `EMAIL_FROM` / `EMAIL_BRAND_NAME` | Choose a transport (`resend`, `smtp` or `graph`) and its authorized sender in [Email and billing](#email-and-billing). |
+| `EMAIL_PROVIDER` / `EMAIL_FROM` / `EMAIL_BRAND_NAME` / `NFSE_SMTP_URL` / `NFSE_EMAIL_FROM` | Choose a transport (`resend`, `smtp` or `graph`) and its authorized sender in [Email and billing](#email-and-billing). |
 | `DEPLOYMENT_MODE` | `self_hosted` (written by setup) turns billing, credits and plan limits off, so `STRIPE_*` is not needed. `cloud` is the paid service; going back to `cloud` is not supported. |
 | `PLATFORM_ADMIN_EMAILS` | Comma-separated, lowercase e-mails that become platform admins; empty = nobody. The e-mail must be verified. In self-hosted mode the credit grant does not exist. |
 | `AUTH_SIGNUP_MODE` | Who can create a **new** account: `closed` (default when self-hosted: only `PLATFORM_ADMIN_EMAILS` and e-mails with an open invitation **sent by a platform admin**; an invitation sent by any other member only works for people who already have an account), `allowlist` (also the e-mails or `@domains` in `AUTH_SIGNUP_ALLOWLIST`) or `open` (anyone who proves an e-mail, by code or Google/GitHub). People who already have an account always sign in. A refused person sees "new accounts are not open" and nothing is created. In `cloud` mode the default is `open`. |
