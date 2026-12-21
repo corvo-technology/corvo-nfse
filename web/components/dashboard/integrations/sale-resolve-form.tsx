@@ -6,12 +6,14 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
+import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { useToast } from "@/components/ui/toast";
 import { cnpj as cnpjApi, integrations, type IntegrationSaleDetail, type ResolveSaleInput } from "@/lib/api";
 import { cleanTaxId, maskTaxId } from "@/lib/masks";
 import { lookupCep } from "@/lib/viacep";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { useIntegrationErrorText } from "@/lib/use-integration-error";
+import type { SavedCustomer } from "@/lib/types";
 
 const TAX_ID = /^([0-9]{11}|[0-9A-Z]{14})$/;
 
@@ -45,12 +47,31 @@ export function SaleResolveForm({ sale, onChanged }: SaleResolveFormProps) {
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string; invoiceId?: string | null } | null>(null);
   const [ignoring, setIgnoring] = useState(false);
   const [ignoreReason, setIgnoreReason] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
 
   const digits = cleanTaxId(taxId);
   const taxIdOk = TAX_ID.test(digits);
   // City and state go together: the invoice refuses one without the other.
   const addressOk = Boolean(city.trim()) === Boolean(state.trim());
   const canSubmit = taxIdOk && addressOk && !busy;
+
+  /** One click fills the form from a saved customer; everything stays editable. */
+  function pickCustomer(saved: SavedCustomer) {
+    if (!saved.taxId) return;
+    setTaxId(maskTaxId(saved.taxId));
+    setName(saved.name);
+    if (saved.email) setEmail(saved.email);
+    setLookupNote("");
+    const address = saved.address;
+    if (address) {
+      setZip(address.zip);
+      setStreet([address.street, address.number].filter(Boolean).join(", "));
+      setCity(address.city);
+      setState(address.state);
+      setMunicipalityCode(address.cityCode);
+    }
+    setPicked(saved.name);
+  }
 
   async function lookupDocument() {
     setLookupNote("");
@@ -142,6 +163,8 @@ export function SaleResolveForm({ sale, onChanged }: SaleResolveFormProps) {
       <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (canSubmit) void submit(); }}>
         <section className="flex flex-col gap-3" aria-labelledby="sale-customer">
           <h2 id="sale-customer" className="text-[14.5px] font-medium text-text">{t("customerTitle")}</h2>
+          <Field label={t("pickCustomer")} hint={t("pickCustomerHint")}>{(control) => <CustomerPicker id={control.id} onPick={pickCustomer} brazilianOnly />}</Field>
+          {picked && <p role="status" className="text-[13px] text-text-3">{t("pickedNote", { name: picked })}</p>}
           <div className="flex flex-wrap items-end gap-2">
             <Field label={t("taxId")} required error={taxId && !taxIdOk ? t("taxIdInvalid") : undefined} className="min-w-[14rem] flex-1">
               {(control) => <Input {...control} inputMode="text" autoComplete="off" value={taxId} onChange={(e) => setTaxId(maskTaxId(e.target.value))} />}
@@ -152,6 +175,7 @@ export function SaleResolveForm({ sale, onChanged }: SaleResolveFormProps) {
           <Field label={t("name")}>{(control) => <Input {...control} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           <Field label={t("email")} hint={t("emailHint")}>{(control) => <Input {...control} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
           <Toggle checked={sendEmail && Boolean(email.trim())} disabled={!email.trim()} onChange={setSendEmail} label={t("sendEmail")} />
+          {sale.remembersCustomer && <p className="banner" data-testid="remember-note">{t("rememberNote")}</p>}
         </section>
 
         <section className="flex flex-col gap-3" aria-labelledby="sale-address">

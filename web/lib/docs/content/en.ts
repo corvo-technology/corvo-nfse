@@ -3014,7 +3014,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "What to do"],
           rows: [
-            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale and retry issuing from the dashboard."],
+            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale (you can search a saved customer by name, CPF/CNPJ or e-mail and fill the form with one click) and issue from the dashboard. On platforms with subscriptions, Corvo remembers the customer for the next charges."],
             ["`customer_memory_mismatch`", "The sale's e-mail differs from the e-mail of the customer Corvo remembered for that subscription. Check who paid and enter the CPF/CNPJ in the dashboard; the confirmed customer then applies to the next charges."],
             ["`no_rule` / `ambiguous_rule`", "Create or adjust the rules, then retry from the dashboard."],
             ["`invoice_rejected`", "Fiscal validation refused the request. The message names the field; fix it and retry from the dashboard."],

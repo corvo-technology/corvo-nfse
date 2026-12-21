@@ -2443,8 +2443,8 @@
   "CustomerPicker": {
     "noNif": "sem NIF",
     "label": "Cliente salvo",
-    "placeholder": "Buscar por nome ou CPF/CNPJ",
-    "empty": "Nenhum cliente salvo com esse nome ou documento.",
+    "placeholder": "Buscar por nome, CPF/CNPJ ou e-mail",
+    "empty": "Nenhum cliente salvo com esse nome, documento ou e-mail.",
     "searching": "Buscando..."
   },
   "ServiceCode": {
@@ -3749,6 +3749,10 @@
       "serviceCode": "Código do serviço",
       "serviceDescription": "Descrição na nota",
       "serviceHint": "Já vem do que a integração usa. Mude só para esta venda, se precisar.",
+      "pickCustomer": "Buscar no cadastro de clientes",
+      "pickCustomerHint": "Opcional. Escolha um cliente já salvo e o formulário é preenchido; você ainda pode editar tudo ou digitar à mão.",
+      "pickedNote": "Dados preenchidos com o cadastro de {name}. Confira antes de emitir.",
+      "rememberNote": "Ao emitir, a Corvo lembra este cliente para as próximas cobranças desta assinatura: elas saem sozinhas, sem pedir os dados de novo. Se uma cobrança vier com outro e-mail, ela para para você conferir.",
       "emit": "Emitir nota",
       "issued": "Nota emitida.",
       "viewInvoice": "Ver nota",

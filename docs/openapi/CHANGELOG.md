@@ -4,6 +4,13 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## Unreleased
+
+Additive, no version bump yet.
+
+- **Integrations, sale detail:** `IntegrationOperationDetail` (`integrationOperations_get`) gains `remembersCustomer` (boolean): true when the platform names a subscription that always bills the same customer, so confirming the customer on this sale also covers the next charges of that subscription. New `blockReason` `customer_memory_mismatch` (free text field, no schema change): the sale's e-mail differs from the customer remembered for its subscription.
+- **Customers:** the `search` of `customers_search` (and the MCP `customer_list` tool) also matches part of the e-mail.
+
 ## 0.6.0 (2026-12-16)
 
 Contract `0.6.0` collects what reached `main` after 0.5.0: the NF-e sold through a marketplace (intermediary), the alphanumeric CNPJ and the customer abroad in Clientes. Every change is additive: nothing from 0.5.0 was removed or renamed, and a request valid in 0.5.0 is still valid. Treat `code` and enum values as open strings.

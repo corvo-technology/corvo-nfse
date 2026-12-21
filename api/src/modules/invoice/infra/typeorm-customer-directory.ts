@@ -187,8 +187,8 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
         const digits = search.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
         query.andWhere(
           digits
-            ? `(c.name ILIKE :name ESCAPE '\\' OR c.taxId LIKE :taxId ESCAPE '\\' OR UPPER(c.foreignTaxId) LIKE :taxId ESCAPE '\\')`
-            : `c.name ILIKE :name ESCAPE '\\'`,
+            ? `(c.name ILIKE :name ESCAPE '\\' OR c.email ILIKE :name ESCAPE '\\' OR c.taxId LIKE :taxId ESCAPE '\\' OR UPPER(c.foreignTaxId) LIKE :taxId ESCAPE '\\')`
+            : `(c.name ILIKE :name ESCAPE '\\' OR c.email ILIKE :name ESCAPE '\\')`,
           {
             name: `%${escapeLike(search)}%`,
             taxId: `${escapeLike(digits)}%`,

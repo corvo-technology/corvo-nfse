@@ -60,7 +60,7 @@ export interface CustomerScope {
 }
 
 export interface CustomerListFilter {
-  /** Matches the name (any part, case-insensitive) or the start of the document. */
+  /** Matches the name or the e-mail (any part, case-insensitive) or the start of the document. */
   search?: string;
 }
 
