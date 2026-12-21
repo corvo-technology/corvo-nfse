@@ -24,6 +24,7 @@ import { formatBrl } from '@/shared/utils/currency';
 import { nfseDocumentsReadyEmail } from '@/infra/external/email/email-templates';
 import {
   EMAIL_PROVIDER,
+  NFSE_EMAIL_PROVIDER,
   type EmailProvider,
   PermanentEmailError,
 } from '@/infra/external/email/email-provider';
@@ -55,6 +56,10 @@ export class NfseEmailProcessor extends WorkerHost {
     @Optional()
     @Inject(DOCUMENT_STORAGE)
     private readonly storage?: IDocumentStorage,
+    // Second SMTP transport (NFSE_SMTP_URL); null/absent = use the default provider.
+    @Optional()
+    @Inject(NFSE_EMAIL_PROVIDER)
+    private readonly nfseEmailProvider?: EmailProvider | null,
   ) {
     super();
   }
@@ -134,9 +139,11 @@ export class NfseEmailProcessor extends WorkerHost {
         isTest: invoice.environment === 'test',
       });
 
-      await this.emailProvider.send({
+      // NFSE_EMAIL_FROM (when set) is the whole From header; otherwise the issuing company's name is the sender name.
+      const nfseFrom = this.configService.get<string>('NFSE_EMAIL_FROM');
+      await (this.nfseEmailProvider ?? this.emailProvider).send({
         to: [customerEmail],
-        fromName: senderName,
+        ...(nfseFrom ? { from: nfseFrom } : { fromName: senderName }),
         subject,
         html,
         text,
