@@ -3477,7 +3477,8 @@
         }
       },
       "hints": {
-        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\"."
+        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\".",
+        "appId": "Opcional. O AppID da Woovi, criado na área de aplicações (API/Plugins) da sua conta Woovi. A Corvo só o usa para ler quem pagou o Pix de uma parcela do Pix Automático (nome, CPF/CNPJ e e-mail), porque o aviso dessa parcela não traz o pagador. Sem ele, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura."
       },
       "awaitingSecret": {
         "title": "Falta ligar o webhook",

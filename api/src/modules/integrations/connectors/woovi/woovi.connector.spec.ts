@@ -2,6 +2,11 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WooviConnector } from './woovi.connector';
+import { WooviClient } from './woovi.client';
+import {
+  ConnectorAuthError,
+  ConnectorTransientError,
+} from '../../domain/connector';
 import type { WooviPublicKeyProvider } from './woovi-public-key.provider';
 import { planEmission } from '../../domain/emission-planner';
 import {
@@ -188,6 +193,7 @@ describe('WooviConnector.authenticate with the webhook token', () => {
         generate: true,
         revealOnce: true,
       }),
+      expect.objectContaining({ key: 'appId', secret: true, optional: true }),
     ]);
     expect(connector.manifest.webhookInstructions.pt).toContain(
       'Authorization',
@@ -761,5 +767,121 @@ describe('WooviConnector Pix Automático installments', () => {
       expect(connector.manifest.webhookInstructions[lang]).toContain(
         'PIX_AUTOMATIC_COBR_COMPLETED',
       );
+  });
+});
+
+describe('WooviConnector reading the payer of a Pix Automático installment', () => {
+  const file = 'pix-automatic-cobr-completed.json';
+  const delivery: OperationDelivery = {
+    kind: 'operation',
+    deliveryId: 'd',
+    externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+  };
+  const withKey = (appId?: string): ConnectionView => ({
+    ...connection,
+    credentials: appId ? { appId } : {},
+  });
+  function build(answer: jest.Mock) {
+    const client = {
+      getPayerByEndToEndId: answer,
+    } as unknown as WooviClient;
+    const keys = {
+      getKeys: jest.fn().mockResolvedValue([]),
+    } as unknown as WooviPublicKeyProvider;
+    return new WooviConnector(keys, client);
+  }
+  const run = (
+    connector: WooviConnector,
+    conn: ConnectionView,
+    body = fixture(file),
+  ) => connector.normalize({ connection: conn, payload: body, delivery });
+  const payer = {
+    name: 'Cliente Exemplo da Assinatura',
+    email: 'cliente.exemplo@example.test',
+    taxId: '52998224725',
+  };
+
+  it('has an optional secret AppID credential, apart from the generated webhook token', () => {
+    const fields = build(jest.fn()).manifest.credentialFields;
+    expect(fields.find((f) => f.key === 'appId')).toMatchObject({
+      secret: true,
+      optional: true,
+    });
+    expect(fields.find((f) => f.key === 'webhookToken')).toMatchObject({
+      generate: true,
+    });
+  });
+
+  it('with the AppID, the payer of that Pix becomes the customer of the sale', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    const op = await run(build(answer), withKey('app-id-1'));
+    expect(answer).toHaveBeenCalledWith(
+      'app-id-1',
+      'test',
+      'E00000000202611291200INSTALLMENT01',
+    );
+    expect(op.customer).toEqual({ ...payer, taxIdMasked: false });
+    // The subscription reference is untouched, so the memory still keys on it.
+    expect(op.externalRefs.subscriptionId).toBeDefined();
+  });
+
+  it('without an AppID (or a blank one) nothing is asked and the sale is as the notice made it', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    for (const conn of [withKey(), withKey('   ')]) {
+      const op = await run(build(answer), conn);
+      expect(op.customer).toBeNull();
+    }
+    expect(answer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a refused AppID (401)', new ConnectorAuthError('refused')],
+    ['a timeout', new ConnectorTransientError('timeout')],
+    ['an unexpected failure', new Error('boom')],
+  ])('%s never breaks the sale', async (_name, failure) => {
+    const op = await run(
+      build(jest.fn().mockRejectedValue(failure)),
+      withKey('app-id-1'),
+    );
+    expect(op.customer).toBeNull();
+    expect(op.operationKey).toMatch(/^installment:/);
+  });
+
+  it('a payer without a document, an unknown Pix or an invalid document leave the sale as it was', async () => {
+    for (const answer of [
+      null,
+      { ...payer, taxId: null },
+      { ...payer, taxId: '12345678900' },
+    ]) {
+      const op = await run(
+        build(jest.fn().mockResolvedValue(answer)),
+        withKey('app-id-1'),
+      );
+      expect(op.customer).toBeNull();
+    }
+  });
+
+  it('a notice without the Pix end to end id asks nothing', async () => {
+    const body = JSON.parse(fixture(file)) as { cobr: { endToEndId?: string } };
+    delete body.cobr.endToEndId;
+    const answer = jest.fn().mockResolvedValue(payer);
+    const op = await run(
+      build(answer),
+      withKey('app-id-1'),
+      JSON.stringify(body),
+    );
+    expect(answer).not.toHaveBeenCalled();
+    expect(op.customer).toBeNull();
+  });
+
+  it('only installments look the payer up: a paid charge or a refund never does', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    const connector = build(answer);
+    for (const name of [
+      'charge-completed-no-customer.json',
+      'refund-sent-confirmed.json',
+    ])
+      await run(connector, withKey('app-id-1'), fixture(name));
+    expect(answer).not.toHaveBeenCalled();
   });
 });

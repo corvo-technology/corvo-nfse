@@ -2907,9 +2907,10 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Não há credencial para informar. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
+            "Não há credencial obrigatória. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
             "Na Woovi, crie um webhook com o `webhookUrl` da conexão e o evento de cobrança paga (`OPENPIX:CHARGE_COMPLETED`). Em Cabeçalhos HTTP, adicione o cabeçalho `Authorization` com o `webhookToken` no campo Valor.",
             "O tomador da nota é o cliente da cobrança, nunca quem pagou o Pix.",
+            "Credencial opcional: `appId`, o AppID da Woovi (área de aplicações, API/Plugins). A parcela do Pix Automático chega sem o pagador; com o `appId`, a Corvo consulta na API da Woovi (`GET /api/v1/transaction/{endToEndId}`, só leitura) quem pagou aquele Pix e usa o CPF/CNPJ dele, e a venda sai sem pedir dados. Sem o `appId`, ou se a consulta falhar, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura para as próximas parcelas.",
             "Cada cobrança vira uma nota, identificada pelo `correlationID`. A descrição do serviço na nota é o `comment` da cobrança; sem ele, vale o padrão da empresa.",
             "Reembolso: marque também `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` no webhook. A Corvo liga o reembolso à venda pelo `endToEndId` do Pix. Reembolso parcial é ignorado.",
           ],

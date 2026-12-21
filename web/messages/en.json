@@ -3477,7 +3477,8 @@
         }
       },
       "hints": {
-        "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\"."
+        "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\".",
+        "appId": "Optional. The Woovi AppID, created in the applications area (API/Plugins) of your Woovi account. Corvo only uses it to read who paid the Pix of a Pix Automático installment (name, CPF/CNPJ and e-mail), because the notice for that installment does not carry the payer. Without it, the sale waits for the details once and Corvo remembers the subscription customer."
       },
       "awaitingSecret": {
         "title": "Webhook still to connect",
