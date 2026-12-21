@@ -2443,8 +2443,8 @@
   "CustomerPicker": {
     "noNif": "sem NIF",
     "label": "Cliente salvo",
-    "placeholder": "Buscar por nome ou CPF/CNPJ",
-    "empty": "Nenhum cliente salvo com esse nome ou documento.",
+    "placeholder": "Buscar por nome, CPF/CNPJ ou e-mail",
+    "empty": "Nenhum cliente salvo com esse nome, documento ou e-mail.",
     "searching": "Buscando..."
   },
   "ServiceCode": {
@@ -3477,7 +3477,8 @@
         }
       },
       "hints": {
-        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\"."
+        "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\".",
+        "appId": "Opcional. O AppID da Woovi, criado na área de aplicações (API/Plugins) da sua conta Woovi. A Corvo só o usa para ler quem pagou o Pix de uma parcela do Pix Automático (nome, CPF/CNPJ e e-mail), porque o aviso dessa parcela não traz o pagador. Sem ele, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura."
       },
       "awaitingSecret": {
         "title": "Falta ligar o webhook",
@@ -3663,6 +3664,10 @@
         "title": "Falta o CPF ou CNPJ do cliente.",
         "action": "Informe o documento do cliente e emita a nota."
       },
+      "customer_memory_mismatch": {
+        "title": "O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura.",
+        "action": "Confira quem pagou e informe o CPF ou CNPJ do cliente para emitir a nota."
+      },
       "refund_after_invoice": {
         "title": "A venda foi reembolsada depois de a nota ser emitida.",
         "action": "Cancele a nota, se for o caso."
@@ -3744,6 +3749,10 @@
       "serviceCode": "Código do serviço",
       "serviceDescription": "Descrição na nota",
       "serviceHint": "Já vem do que a integração usa. Mude só para esta venda, se precisar.",
+      "pickCustomer": "Buscar no cadastro de clientes",
+      "pickCustomerHint": "Opcional. Escolha um cliente já salvo e o formulário é preenchido; você ainda pode editar tudo ou digitar à mão.",
+      "pickedNote": "Dados preenchidos com o cadastro de {name}. Confira antes de emitir.",
+      "rememberNote": "Ao emitir, a Corvo lembra este cliente para as próximas cobranças desta assinatura: elas saem sozinhas, sem pedir os dados de novo. Se uma cobrança vier com outro e-mail, ela para para você conferir.",
       "emit": "Emitir nota",
       "issued": "Nota emitida.",
       "viewInvoice": "Ver nota",

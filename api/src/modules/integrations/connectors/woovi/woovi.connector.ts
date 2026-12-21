@@ -1,6 +1,6 @@
 import { createHash, createVerify, timingSafeEqual } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
-import { normalizeTaxID } from '@/shared/tax-id';
+import { Injectable, Logger } from '@nestjs/common';
+import { normalizeTaxID, parseCustomerTaxId } from '@/shared/tax-id';
 import {
   ConnectorDataError,
   type Connector,
@@ -13,6 +13,7 @@ import {
   type OperationDelivery,
   type ParsedDelivery,
 } from '../../domain/connector';
+import { WooviClient } from './woovi.client';
 import { WooviPublicKeyProvider } from './woovi-public-key.provider';
 
 const PAID_EVENTS = new Set([
@@ -163,6 +164,8 @@ function toCustomer(
 /** Pix charges on a Woovi (OpenPix) account. Reads `docs/…/woovi/__fixtures__/README.md` for what is still unconfirmed. */
 @Injectable()
 export class WooviConnector implements Connector {
+  /** The Pix Automático subscription always bills the same payer. */
+  readonly customerRefs = ['subscriptionId'] as const;
   readonly manifest = {
     id: 'woovi',
     name: 'Woovi',
@@ -175,15 +178,26 @@ export class WooviConnector implements Connector {
         generate: true,
         revealOnce: true,
       },
+      {
+        key: 'appId',
+        label: 'AppID da Woovi (opcional, só para ler o pagador)',
+        secret: true,
+        optional: true,
+      },
     ],
     webhookInstructions: {
-      pt: 'Na Woovi, crie um webhook com a URL desta conexão e os eventos Cobrança paga (OPENPIX:CHARGE_COMPLETED) e, se você usa Pix Automático (assinaturas), Parcela do Pix Automático paga (PIX_AUTOMATIC_COBR_COMPLETED); para cancelar a nota quando houver reembolso, marque também PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Em Cabeçalhos HTTP, adicione o cabeçalho Authorization e cole o token mostrado aqui no campo Valor.',
-      en: 'In Woovi, create a webhook with this connection URL and the paid charge event (OPENPIX:CHARGE_COMPLETED) and, if you use Pix Automático (subscriptions), the paid installment event (PIX_AUTOMATIC_COBR_COMPLETED); to cancel the invoice on a refund, also select PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Under HTTP headers, add an Authorization header and paste the token shown here in the Value field.',
+      pt: 'Na Woovi, crie um webhook com a URL desta conexão e os eventos Cobrança paga (OPENPIX:CHARGE_COMPLETED) e, se você usa Pix Automático (assinaturas), Parcela do Pix Automático paga (PIX_AUTOMATIC_COBR_COMPLETED); para cancelar a nota quando houver reembolso, marque também PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Em Cabeçalhos HTTP, adicione o cabeçalho Authorization e cole o token mostrado aqui no campo Valor. Opcional: a parcela do Pix Automático chega sem o pagador; para a Corvo ler o CPF/CNPJ dele na API da Woovi, crie um AppID na área de aplicações da Woovi (API/Plugins) e cole no campo AppID. Ele só é usado para ler o pagador do Pix; sem ele, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura.',
+      en: 'In Woovi, create a webhook with this connection URL and the paid charge event (OPENPIX:CHARGE_COMPLETED) and, if you use Pix Automático (subscriptions), the paid installment event (PIX_AUTOMATIC_COBR_COMPLETED); to cancel the invoice on a refund, also select PIX_TRANSACTION_REFUND_SENT_CONFIRMED. Under HTTP headers, add an Authorization header and paste the token shown here in the Value field. Optional: a Pix Automático installment arrives without the payer; for Corvo to read their CPF/CNPJ from the Woovi API, create an AppID in the Woovi applications area (API/Plugins) and paste it in the AppID field. It is only used to read the Pix payer; without it, the sale waits for the details once and Corvo remembers the subscription customer.',
     },
     supportedFlows: ['pix-charge'],
   };
 
-  constructor(private readonly keys: WooviPublicKeyProvider) {}
+  private readonly logger = new Logger(WooviConnector.name);
+
+  constructor(
+    private readonly keys: WooviPublicKeyProvider,
+    private readonly client: WooviClient = new WooviClient(),
+  ) {}
 
   async authenticate(
     req: InboundRequest,
@@ -315,7 +329,57 @@ export class WooviConnector implements Connector {
     delivery: OperationDelivery;
   }): Promise<NormalizedOperation> {
     // Errors must surface as rejections, like any other async connector call.
-    return Promise.resolve().then(() => this.toOperation(input.payload));
+    return Promise.resolve()
+      .then(() => this.toOperation(input.payload))
+      .then((operation) => this.withPayer(operation, input.connection));
+  }
+
+  /**
+   * A Pix Automático installment names no payer. With the client's AppID, Woovi can say who
+   * paid that Pix. Any failure (key refused, timeout, no document) leaves the sale as the
+   * notice made it, so it waits for the details or uses what Corvo remembers.
+   */
+  private async withPayer(
+    operation: NormalizedOperation,
+    connection: ConnectionView,
+  ): Promise<NormalizedOperation> {
+    const appId = connection.credentials.appId?.trim();
+    const endToEndId = operation.externalRefs.pixEndToEndId;
+    if (
+      !appId ||
+      !endToEndId ||
+      !operation.externalRefs.installmentId ||
+      operation.commercialState !== 'paid' ||
+      operation.customer?.taxId
+    )
+      return operation;
+    try {
+      const payer = await this.client.getPayerByEndToEndId(
+        appId,
+        connection.environment,
+        endToEndId,
+      );
+      const taxId = payer?.taxId ? parseCustomerTaxId(payer.taxId) : null;
+      if (!payer || !taxId) return operation;
+      return {
+        ...operation,
+        customer: {
+          name: operation.customer?.name ?? payer.name,
+          email: operation.customer?.email ?? payer.email,
+          taxId: taxId.value,
+          taxIdMasked: false,
+        },
+      };
+    } catch (error) {
+      // Ids and the kind of failure only: never the payer's data.
+      this.logger.warn({
+        event: 'woovi_payer_lookup_failed',
+        connectionId: connection.publicId,
+        operationKey: operation.operationKey,
+        error: error instanceof Error ? error.name : 'unknown',
+      });
+      return operation;
+    }
   }
 
   private toRefund(body: WooviWebhook): NormalizedOperation {

@@ -33,6 +33,17 @@ export abstract class IIntegrationOperationRepository {
     ref: string;
     value: string;
   }): Promise<IntegrationOperation | null>;
+  /**
+   * Sales of the connection that wait only for the customer's document (no invoice, no frozen
+   * request) and carry this external reference. Oldest first.
+   */
+  abstract listWaitingForCustomer(input: {
+    tenantId: string;
+    connectionId: string;
+    ref: string;
+    value: string;
+    limit: number;
+  }): Promise<IntegrationOperation[]>;
   abstract listByConnection(
     connectionId: string,
     tenantId: string,

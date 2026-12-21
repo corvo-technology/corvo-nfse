@@ -74,6 +74,25 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
     return row ? toCustomer(row) : null;
   }
 
+  async findByEmail(
+    scope: CustomerScope,
+    email: string,
+    limit: number,
+  ): Promise<SavedCustomer[]> {
+    const wanted = email.trim().toLowerCase();
+    if (!wanted) return [];
+    const rows = await runWithTenant(scope.tenantId, () =>
+      this.customers()
+        .createQueryBuilder('c')
+        .where('c.tenantId = :tenantId AND c.environment = :environment', scope)
+        .andWhere('lower(btrim(c.email)) = :email', { email: wanted })
+        .orderBy('c.id', 'ASC')
+        .limit(limit)
+        .getMany(),
+    );
+    return rows.map(toCustomer);
+  }
+
   async remember(
     scope: CustomerScope,
     customer: {
@@ -168,8 +187,8 @@ export class TypeOrmCustomerDirectory extends CustomerDirectory {
         const digits = search.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
         query.andWhere(
           digits
-            ? `(c.name ILIKE :name ESCAPE '\\' OR c.taxId LIKE :taxId ESCAPE '\\' OR UPPER(c.foreignTaxId) LIKE :taxId ESCAPE '\\')`
-            : `c.name ILIKE :name ESCAPE '\\'`,
+            ? `(c.name ILIKE :name ESCAPE '\\' OR c.email ILIKE :name ESCAPE '\\' OR c.taxId LIKE :taxId ESCAPE '\\' OR UPPER(c.foreignTaxId) LIKE :taxId ESCAPE '\\')`
+            : `(c.name ILIKE :name ESCAPE '\\' OR c.email ILIKE :name ESCAPE '\\')`,
           {
             name: `%${escapeLike(search)}%`,
             taxId: `${escapeLike(digits)}%`,

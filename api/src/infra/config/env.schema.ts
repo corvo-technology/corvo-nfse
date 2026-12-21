@@ -84,6 +84,14 @@ export const envSchema = z
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
+    /** Nome exibido no cabeçalho e no texto dos e-mails internos (self-hosted); ausente, "Corvo". Lido direto de process.env em email-templates.ts. */
+    EMAIL_BRAND_NAME: optionalNonEmptyString(),
+    /**
+     * Segundo SMTP só para os e-mails de NFS-e (smtp:// ou smtps://). Ausente, a NFS-e usa o transporte de EMAIL_PROVIDER.
+     * NFSE_EMAIL_FROM é o header From completo desses e-mails (endereço e nome), ex.: `Fulano Serviços <fulano@example.com>`.
+     */
+    NFSE_SMTP_URL: optionalNonEmptyString(),
+    NFSE_EMAIL_FROM: optionalNonEmptyString(),
     /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
     WEEKLY_SUMMARY_FROM: z
       .string()
@@ -804,6 +812,13 @@ export const envSchema = z
         code: 'custom',
         path: ['SECRETS_ENCRYPTION_KEY'],
         message: 'SECRETS_ENCRYPTION_KEY is required in non-test environments',
+      });
+    }
+    if (env.NFSE_SMTP_URL && !parseSmtpUrl(env.NFSE_SMTP_URL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['NFSE_SMTP_URL'],
+        message: 'NFSE_SMTP_URL must be an smtp:// or smtps:// server URL',
       });
     }
     if (

@@ -60,7 +60,7 @@ export interface CustomerScope {
 }
 
 export interface CustomerListFilter {
-  /** Matches the name (any part, case-insensitive) or the start of the document. */
+  /** Matches the name or the e-mail (any part, case-insensitive) or the start of the document. */
   search?: string;
 }
 
@@ -81,6 +81,13 @@ export abstract class CustomerDirectory {
     scope: CustomerScope,
     key: CustomerKey | string,
   ): Promise<SavedCustomer | null>;
+
+  /** Customers with this e-mail (compared without case and spaces), up to `limit`. */
+  abstract findByEmail(
+    scope: CustomerScope,
+    email: string,
+    limit: number,
+  ): Promise<SavedCustomer[]>;
 
   /**
    * Saves the customer of an accepted invoice. Automatic sources (invoices, imports,

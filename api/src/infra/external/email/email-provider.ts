@@ -1,6 +1,8 @@
 import { formatFromHeader } from './email-templates';
 
 export const EMAIL_PROVIDER = Symbol('EMAIL_PROVIDER');
+/** Second SMTP transport only for NFS-e e-mails; provided only when NFSE_SMTP_URL is set. */
+export const NFSE_EMAIL_PROVIDER = Symbol('NFSE_EMAIL_PROVIDER');
 
 export type SendEmailInput = {
   to: string[];

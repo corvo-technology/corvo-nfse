@@ -6,6 +6,11 @@ export interface KnownCustomer {
   email: string | null;
 }
 
+/** A saved customer found by e-mail; `taxId` is null for a customer abroad. */
+export interface KnownCustomerByEmail extends KnownCustomer {
+  taxId: string | null;
+}
+
 /** The only way the integrations module asks the customers module about a CPF/CNPJ. */
 export abstract class SavedCustomerPort {
   abstract find(
@@ -13,6 +18,16 @@ export abstract class SavedCustomerPort {
     environment: IntegrationEnvironment,
     taxId: string,
   ): Promise<KnownCustomer | null>;
+
+  /**
+   * The saved customers of the workspace with this e-mail (compared without case and
+   * spaces), at most two: enough to tell "none", "exactly one" and "more than one".
+   */
+  abstract findByEmail(
+    tenantId: string,
+    environment: IntegrationEnvironment,
+    email: string,
+  ): Promise<KnownCustomerByEmail[]>;
 }
 
 /** A name of up to two characters is a typing slip or a placeholder, not a name. */

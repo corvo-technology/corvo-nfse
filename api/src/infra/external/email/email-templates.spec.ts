@@ -593,3 +593,41 @@ describe('planActivatedEmail', () => {
     }
   });
 });
+
+describe('EMAIL_BRAND_NAME', () => {
+  const original = process.env.EMAIL_BRAND_NAME;
+  afterEach(() => {
+    if (original === undefined) delete process.env.EMAIL_BRAND_NAME;
+    else process.env.EMAIL_BRAND_NAME = original;
+  });
+
+  it('keeps "Corvo" when the variable is absent or empty', () => {
+    delete process.env.EMAIL_BRAND_NAME;
+    const email = otpEmail({ code: '123456', expiresInMinutes: 10 });
+    expect(email.subject).toBe('Seu código de acesso ao Corvo');
+    expect(email.text).toContain('entrar no Corvo');
+    expect(email.html).toContain('>Corvo</span>');
+    process.env.EMAIL_BRAND_NAME = '   ';
+    expect(otpEmail({ code: '123456', expiresInMinutes: 10 }).subject).toBe(
+      'Seu código de acesso ao Corvo',
+    );
+  });
+
+  it('shows the configured name in the header and the text', () => {
+    process.env.EMAIL_BRAND_NAME = 'Acme Notas';
+    const email = welcomeEmail({ name: 'Ana', dashboardUrl: 'https://x.test' });
+    expect(email.subject).toBe('Sua conta no Acme Notas está pronta');
+    expect(email.text).toContain('Sua conta no Acme Notas está pronta.');
+    expect(email.text).toContain('Abrir o Acme Notas');
+    expect(email.html).toContain('>Acme Notas</span>');
+    expect(email.html).not.toContain('>Corvo</span>');
+    expect(email.html).toContain('alt="Corvo"');
+  });
+
+  it('escapes the name in the HTML', () => {
+    process.env.EMAIL_BRAND_NAME = 'A&B <script>';
+    const email = otpEmail({ code: '123456', expiresInMinutes: 10 });
+    expect(email.html).toContain('>A&amp;B &lt;script&gt;</span>');
+    expect(email.html).not.toContain('<script>');
+  });
+});
