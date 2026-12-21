@@ -110,6 +110,7 @@ Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município a
 - **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos.
 - **15/12/2026:** prazo do Senado para fixar a alíquota da CBS de 2027. Fonte secundária, a confirmar. Depois disso, ver se a RTC publicou alíquotas.
 - **Calculadora RTC 1.7.3/V0074: não adotar.** Ela aplica alíquotas de 2027 desde 01/11/2026 (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28>). Seguimos na 1.7.2/V0073.
+- **Acordo no STF (19/12/2026, a confirmar, ainda não homologado):** a Fazenda, a AGU e o Comitê Gestor do IBS propuseram adiar o início da **cobrança** da CBS, do IBS e do Imposto Seletivo de 01/01/2027 para 01/03/2027, com a fase de teste até 28/02/2027 e PIS/Cofins/IPI/IOF-Seguros até 28/02/2027 (fontes secundárias, ver `fiscal-dates.json`). Não confundir data de **cobrança** com data de **campos nas notas**: o calendário dos Atos Conjuntos nº 4/2026 e nº 7/2026 (01/01/2027 e 01/03/2027), a tolerância do portal (31/12/2026) e o corte do leiaute 1.02 (`FISCAL_NT009_CUTOVER_AT`) não aparecem no acordo e seguem como estão. Sem homologação vale 01/01/2027. O código ainda usa o calendário original.
 - **2027 em diante (fonte secundária, LC 214, a confirmar):** em 2027 vale a CBS cheia e acabam PIS e COFINS; de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 ICMS e ISS são extintos.
 
 ## 7. NF-e (modelo 55) e NFC-e (modelo 65)
