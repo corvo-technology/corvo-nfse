@@ -4,8 +4,8 @@ import { RULES_VERSION, TAX_RULES } from './rules';
 describe('TaxTransitionPolicy', () => {
   it('constructs from TAX_RULES and exposes the version', () => {
     const policy = new TaxTransitionPolicy();
-    expect(policy.rulesVersion).toBe('2026.11-r1');
-    expect(RULES_VERSION).toBe('2026.11-r1');
+    expect(policy.rulesVersion).toBe('2026.12-r1');
+    expect(RULES_VERSION).toBe('2026.12-r1');
   });
 
   it('selects the 2026 test-phase rule on dates inside its validity', () => {
@@ -19,6 +19,31 @@ describe('TaxTransitionPolicy', () => {
       expect(result.value.parameters.collectionWaived).toBe(true);
       expect(result.value.parameters.excludesSimplesNacional).toBe(true);
     }
+  });
+
+  it('mantém a fase de teste até 28/02/2027 e a encerra em 01/03/2027 (acordo no STF, a confirmar)', () => {
+    const policy = new TaxTransitionPolicy();
+    for (const date of ['2027-01-15', '2027-02-15', '2027-02-28']) {
+      const result = policy.select('ibscbs.test-phase', date);
+      if (!result.ok) throw new Error(result.error.message);
+      expect(result.value.validUntil).toBe('2027-02-28');
+      expect(result.value.parameters.collectionWaived).toBe(true);
+    }
+    const cobranca = policy.select('ibscbs.test-phase', '2027-03-01');
+    expect(cobranca.ok).toBe(false);
+  });
+
+  it('não muda a tolerância do portal (31/12/2026) nem o calendário de campos', () => {
+    const policy = new TaxTransitionPolicy();
+    expect(
+      policy.ibsCbsInformation('060101', '2026-12-31').toleratedBySefin,
+    ).toBe(true);
+    expect(
+      policy.ibsCbsInformation('060101', '2027-01-01').toleratedBySefin,
+    ).toBe(false);
+    expect(policy.ibsCbsInformation('060101', '2027-01-15').phase).toBe(
+      'REQUIRED',
+    );
   });
 
   it('fails with TAX_RULE_NOT_EFFECTIVE when no rule covers the date', () => {
