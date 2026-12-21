@@ -124,6 +124,13 @@ export interface ConnectorManifest {
 
 export interface Connector {
   readonly manifest: ConnectorManifest;
+  /**
+   * The keys of `externalRefs` that always point to the same customer (a subscription id, a
+   * customer id). When a sale of the connection leaves with a valid CPF/CNPJ the integration
+   * remembers it for these references, and the next sale of the same reference without a
+   * document reuses it. Declare only references that never change owner silently.
+   */
+  readonly customerRefs?: readonly string[];
   /** True when the account can stay unidentified (an optional key): a validated connection may then have no account id. */
   readonly accountIdOptional?: boolean;
   /** Refuses credentials before they are stored, by throwing ConnectorCredentialRejected. Must never echo a secret. */

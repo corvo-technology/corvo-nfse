@@ -2922,6 +2922,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Corvo checks the notice's authentication, stores the event and answers right away. Processing happens in the background.",
             "If the payment is confirmed and a service rule exists, the invoice is issued. The competence date is the confirmation date (São Paulo time zone).",
             "The same payment never produces two invoices, even if the platform sends the notice again.",
+            "When the notice carries no CPF/CNPJ (such as Pix Automático installments on Woovi), the sale waits for the details only once: when it is issued, Corvo remembers the customer of that subscription and the following charges go out on their own. If a charge's e-mail differs from the remembered e-mail, the sale stops at `customer_memory_mismatch`. With nothing remembered, Corvo still looks in your customers for the single customer with the same e-mail; with none or more than one, the sale keeps waiting for the details.",
           ],
         },
         { kind: "heading", level: 2, body: "By platform" },
@@ -2929,9 +2930,10 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "There is no credential to provide. Corvo generates an authentication token shown when you create the connection. Copy and save this token. The `test` environment uses the Woovi sandbox and `live` uses the production account.",
+            "There is no required credential. Corvo generates an authentication token shown when you create the connection. Copy and save this token. The `test` environment uses the Woovi sandbox and `live` uses the production account.",
             "In Woovi, create a webhook with the connection `webhookUrl` and the paid charge event (`OPENPIX:CHARGE_COMPLETED`). Under HTTP headers, add an `Authorization` header with the `webhookToken` in the Value field.",
             "The invoice customer is the charge customer, never whoever paid the Pix.",
+            "Optional credential: `appId`, the Woovi AppID (applications area, API/Plugins). A Pix Automático installment arrives without the payer; with the `appId`, Corvo asks the Woovi API (`GET /api/v1/transaction/{endToEndId}`, read-only) who paid that Pix and uses their CPF/CNPJ, so the sale goes out without asking for details. Without the `appId`, or if the lookup fails, the sale waits for the details once and Corvo remembers the subscription customer for the next installments.",
             "Each charge becomes one invoice, identified by its `correlationID`. The service description on the invoice is the charge `comment`; without one, the company default is used.",
             "Refunds: also select `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` in the webhook. Corvo links the refund to the sale by the Pix `endToEndId`. A partial refund is ignored.",
           ],
@@ -3012,7 +3014,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "What to do"],
           rows: [
-            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale and retry issuing from the dashboard."],
+            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale (you can search a saved customer by name, CPF/CNPJ or e-mail and fill the form with one click) and issue from the dashboard. On platforms with subscriptions, Corvo remembers the customer for the next charges."],
+            ["`customer_memory_mismatch`", "The sale's e-mail differs from the e-mail of the customer Corvo remembered for that subscription. Check who paid and enter the CPF/CNPJ in the dashboard; the confirmed customer then applies to the next charges."],
             ["`no_rule` / `ambiguous_rule`", "Create or adjust the rules, then retry from the dashboard."],
             ["`invoice_rejected`", "Fiscal validation refused the request. The message names the field; fix it and retry from the dashboard."],
             ["`quota_exceeded`", "No credits or plan limit reached. After fixing it, retry from the dashboard."],

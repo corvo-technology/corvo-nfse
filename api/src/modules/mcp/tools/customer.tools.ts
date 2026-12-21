@@ -39,7 +39,8 @@ export const CUSTOMER_LIST_TOOL = {
     properties: {
       search: {
         type: 'string',
-        description: 'Part of the name, or the first digits of the CPF/CNPJ',
+        description:
+          'Part of the name or of the e-mail, or the first digits of the CPF/CNPJ',
       },
       limit: { type: 'number', description: '1 to 100 (default 20)' },
       offset: { type: 'number', description: 'Items to skip (default 0)' },
