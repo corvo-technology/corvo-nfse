@@ -23,7 +23,7 @@ const trimmed = ({ value }: { value: unknown }) =>
 export class ListCustomersQuery extends CursorQuery {
   @ApiPropertyOptional({
     description:
-      'Part of the name, or the first digits of the CPF/CNPJ (punctuation is ignored).',
+      'Part of the name or of the e-mail, or the first digits of the CPF/CNPJ (punctuation is ignored).',
   })
   @IsOptional()
   @IsString()

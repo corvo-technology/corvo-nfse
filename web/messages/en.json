@@ -2443,8 +2443,8 @@
   "CustomerPicker": {
     "noNif": "no NIF",
     "label": "Saved customer",
-    "placeholder": "Search by name or CPF/CNPJ",
-    "empty": "No saved customer with that name or document.",
+    "placeholder": "Search by name, CPF/CNPJ or e-mail",
+    "empty": "No saved customer with that name, document or e-mail.",
     "searching": "Searching..."
   },
   "ServiceCode": {
@@ -3749,6 +3749,10 @@
       "serviceCode": "Service code",
       "serviceDescription": "Description on the invoice",
       "serviceHint": "It comes from what the integration uses. Change it only for this sale if needed.",
+      "pickCustomer": "Search saved customers",
+      "pickCustomerHint": "Optional. Pick a saved customer and the form is filled in; you can still edit everything or type by hand.",
+      "pickedNote": "Filled in from the saved customer {name}. Check it before issuing.",
+      "rememberNote": "When you issue, Corvo remembers this customer for the next charges of this subscription: they go out on their own, without asking for the details again. If a charge comes with another e-mail, it stops so you can check.",
       "emit": "Issue invoice",
       "issued": "Invoice issued.",
       "viewInvoice": "View invoice",

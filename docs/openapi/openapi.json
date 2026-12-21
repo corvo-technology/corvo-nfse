@@ -4370,7 +4370,7 @@
     },
     "/customers": {
       "get": {
-        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
+        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or of the e-mail, or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "customers_search",
         "parameters": [
           {
@@ -4394,7 +4394,7 @@
             }
           },
           {
-            "description": "Part of the name, or the first digits of the CPF/CNPJ (punctuation is ignored).",
+            "description": "Part of the name or of the e-mail, or the first digits of the CPF/CNPJ (punctuation is ignored).",
             "in": "query",
             "name": "search",
             "required": false,
@@ -14956,6 +14956,10 @@
             "example": "woovi",
             "type": "string"
           },
+          "remembersCustomer": {
+            "description": "True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.",
+            "type": "boolean"
+          },
           "sendEmail": {
             "description": "Whether the invoice would be e-mailed to the customer.",
             "type": "boolean"
@@ -15000,7 +15004,8 @@
           "updatedAt",
           "service",
           "lastError",
-          "sendEmail"
+          "sendEmail",
+          "remembersCustomer"
         ],
         "type": "object"
       },

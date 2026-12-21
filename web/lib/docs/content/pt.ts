@@ -2991,7 +2991,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "O que fazer"],
           rows: [
-            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda e tente emitir novamente pelo painel."],
+            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura, a Corvo lembra o cliente para as próximas cobranças."],
             ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
             ["`no_rule` / `ambiguous_rule`", "Crie ou ajuste as regras e tente novamente pelo painel."],
             ["`invoice_rejected`", "A validação fiscal recusou o pedido. A mensagem explica o campo; corrija e tente novamente pelo painel."],
