@@ -11,13 +11,14 @@ import type { IntegrationSale, IntegrationSaleDetail } from "@/lib/api";
 import messages from "@/messages/en.json";
 
 const mocks = vi.hoisted(() => ({
-  resolve: vi.fn(), ignore: vi.fn(), pending: vi.fn(), sale: vi.fn(), providers: vi.fn(), lookup: vi.fn(),
+  resolve: vi.fn(), ignore: vi.fn(), pending: vi.fn(), sale: vi.fn(), providers: vi.fn(), lookup: vi.fn(), customers: vi.fn(),
   success: vi.fn(), error: vi.fn(), permissions: new Set<string>(),
 }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   integrations: { resolve: mocks.resolve, ignore: mocks.ignore, pending: mocks.pending, sale: mocks.sale, providers: mocks.providers },
   cnpj: { lookup: mocks.lookup },
+  customers: { list: mocks.customers },
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "s1" }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (p: string) => mocks.permissions.has(p), fiscalEnvironment: "live", tenantId: "t1" }) }));
@@ -97,6 +98,76 @@ describe("SaleResolveForm", () => {
     fireEvent.click(confirm);
     await waitFor(() => expect(mocks.ignore).toHaveBeenCalledWith("s1", "Test sale"));
     expect(onChanged).toHaveBeenCalled();
+  });
+});
+
+describe("SaleResolveForm picking a saved customer", () => {
+  const maria = { id: "c1", taxId: "52998224725", name: "Maria Exemplo", email: "maria@example.test", address: { street: "Rua Exemplo", number: "10", complement: null, district: "Centro", zip: "01001000", cityCode: "3550308", city: "Sao Paulo", state: "SP" }, lastUsedAt: "", createdAt: "", updatedAt: "" };
+  const abroad = { id: "c2", taxId: null, foreign: { taxId: "123456789", country: "US", postalCode: "10001", city: "New York", region: "NY", street: "Main St", number: "1", district: "Midtown" }, name: "Globex Inc", email: null, lastUsedAt: "", createdAt: "", updatedAt: "" };
+  const open = async () => {
+    fireEvent.focus(screen.getByRole("combobox"));
+    return screen.findByRole("option", { name: /Maria Exemplo/ });
+  };
+
+  it("fills the document, name, e-mail and address with one click and issues with them", async () => {
+    mocks.customers.mockResolvedValue({ items: [maria, abroad], hasMore: false, nextCursor: null });
+    mocks.resolve.mockResolvedValue({ outcome: { state: "processed" }, operation: { id: "s1", invoiceId: "inv9" } });
+    wrap(<SaleResolveForm sale={detail({ customer: null })} onChanged={vi.fn()} />);
+    const option = await open();
+    // A customer abroad has no CPF/CNPJ to put on this invoice.
+    expect(screen.queryByRole("option", { name: /Globex/ })).toBeNull();
+    fireEvent.mouseDown(option);
+    expect((screen.getByLabelText(/CPF or CNPJ/) as HTMLInputElement).value).toBe("529.982.247-25");
+    expect((screen.getByLabelText("Name or company name") as HTMLInputElement).value).toBe("Maria Exemplo");
+    expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("maria@example.test");
+    expect((screen.getByLabelText("City") as HTMLInputElement).value).toBe("Sao Paulo");
+    expect((screen.getByLabelText("Street") as HTMLInputElement).value).toBe("Rua Exemplo, 10");
+    expect(screen.getByText(/Filled in from the saved customer Maria Exemplo/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Issue invoice" }));
+    await waitFor(() => expect(mocks.resolve).toHaveBeenCalledTimes(1));
+    expect(mocks.resolve.mock.calls[0][1].customer).toMatchObject({
+      taxId: "52998224725", name: "Maria Exemplo", email: "maria@example.test",
+      address: { zip: "01001000", street: "Rua Exemplo, 10", city: "Sao Paulo", state: "SP", municipalityCode: "3550308" },
+    });
+  });
+
+  it("what was picked can still be edited by hand", async () => {
+    mocks.customers.mockResolvedValue({ items: [maria], hasMore: false, nextCursor: null });
+    wrap(<SaleResolveForm sale={detail({ customer: null })} onChanged={vi.fn()} />);
+    fireEvent.mouseDown(await open());
+    fireEvent.change(screen.getByLabelText(/CPF or CNPJ/), { target: { value: "11.222.333/0001-81" } });
+    fireEvent.change(screen.getByLabelText("Name or company name"), { target: { value: "ACME LTDA" } });
+    expect((screen.getByLabelText(/CPF or CNPJ/) as HTMLInputElement).value).toBe("11.222.333/0001-81");
+    expect((screen.getByRole("button", { name: "Issue invoice" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a failing search leaves the form usable by hand", async () => {
+    mocks.customers.mockRejectedValue(new Error("network"));
+    mocks.resolve.mockResolvedValue({ outcome: { state: "processed" }, operation: { id: "s1", invoiceId: "inv9" } });
+    wrap(<SaleResolveForm sale={detail()} onChanged={vi.fn()} />);
+    fireEvent.focus(screen.getByRole("combobox"));
+    expect(await screen.findByText(/No saved customer with that name, document or e-mail/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/CPF or CNPJ/), { target: { value: "52998224725" } });
+    fireEvent.click(screen.getByRole("button", { name: "Issue invoice" }));
+    await waitFor(() => expect(mocks.resolve).toHaveBeenCalled());
+  });
+
+  it("says Corvo will remember the customer for the next charges only when the sale has a subscription", () => {
+    wrap(<SaleResolveForm sale={detail({ remembersCustomer: true })} onChanged={vi.fn()} />);
+    expect(screen.getByTestId("remember-note").textContent).toMatch(/remembers this customer for the next charges of this subscription/);
+    cleanup();
+    wrap(<SaleResolveForm sale={detail({ remembersCustomer: false })} onChanged={vi.fn()} />);
+    expect(screen.queryByTestId("remember-note")).toBeNull();
+  });
+
+  it("has the same texts in Portuguese", async () => {
+    const pt = (await import("@/messages/pt.json")).default as { Integrations: { resolve: Record<string, string> } };
+    const en = messages as unknown as { Integrations: { resolve: Record<string, string> } };
+    for (const key of ["pickCustomer", "pickCustomerHint", "pickedNote", "rememberNote"]) {
+      expect(pt.Integrations.resolve[key]).toBeTruthy();
+      expect(en.Integrations.resolve[key]).toBeTruthy();
+    }
+    expect(pt.Integrations.resolve.rememberNote).toMatch(/lembra este cliente/);
   });
 });
 

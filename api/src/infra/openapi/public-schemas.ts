@@ -1992,6 +1992,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     sendEmail: bool({
       description: 'Whether the invoice would be e-mailed to the customer.',
     }),
+    remembersCustomer: bool({
+      description:
+        'True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.',
+    }),
   }),
   IntegrationOperationResolved: obj({
     outcome: ref('IntegrationOperationRetry'),

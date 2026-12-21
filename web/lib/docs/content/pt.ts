@@ -2907,9 +2907,10 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Não há credencial para informar. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
+            "Não há credencial obrigatória. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
             "Na Woovi, crie um webhook com o `webhookUrl` da conexão e o evento de cobrança paga (`OPENPIX:CHARGE_COMPLETED`). Em Cabeçalhos HTTP, adicione o cabeçalho `Authorization` com o `webhookToken` no campo Valor.",
             "O tomador da nota é o cliente da cobrança, nunca quem pagou o Pix.",
+            "Credencial opcional: `appId`, o AppID da Woovi (área de aplicações, API/Plugins). A parcela do Pix Automático chega sem o pagador; com o `appId`, a Corvo consulta na API da Woovi (`GET /api/v1/transaction/{endToEndId}`, só leitura) quem pagou aquele Pix e usa o CPF/CNPJ dele, e a venda sai sem pedir dados. Sem o `appId`, ou se a consulta falhar, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura para as próximas parcelas.",
             "Cada cobrança vira uma nota, identificada pelo `correlationID`. A descrição do serviço na nota é o `comment` da cobrança; sem ele, vale o padrão da empresa.",
             "Reembolso: marque também `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` no webhook. A Corvo liga o reembolso à venda pelo `endToEndId` do Pix. Reembolso parcial é ignorado.",
           ],
@@ -2990,7 +2991,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "O que fazer"],
           rows: [
-            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda e tente emitir novamente pelo painel."],
+            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura, a Corvo lembra o cliente para as próximas cobranças."],
             ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
             ["`no_rule` / `ambiguous_rule`", "Crie ou ajuste as regras e tente novamente pelo painel."],
             ["`invoice_rejected`", "A validação fiscal recusou o pedido. A mensagem explica o campo; corrija e tente novamente pelo painel."],
