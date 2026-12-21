@@ -80,7 +80,7 @@ const errorOf = (result: Result<StepOutcome, FiscalError>): FiscalError => {
 };
 
 const TEST_PHASE_REFERENCE =
-  'LC 214/2025 (fase de teste até 28/02/2027, acordo no STF de 19/12/2026, a confirmar)';
+  'LC 214/2025 (fase de teste até 28/02/2027, acordo homologado no STF em 21/12/2026)';
 
 describe('TaxApplicabilityStep', () => {
   it('is a required step named TaxApplicabilityResolver', () => {
@@ -407,7 +407,7 @@ describe('TaxApplicabilityStep', () => {
   });
 
   it.each(['2027-01-15', '2027-02-15', '2027-02-28'])(
-    'inclui a referência da fase de teste (acordo no STF, a confirmar) com competência %s',
+    'inclui a referência da fase de teste (acordo homologado no STF) com competência %s',
     async (competenceDate) => {
       const step = stepOf();
       const outcome = outcomeOf(

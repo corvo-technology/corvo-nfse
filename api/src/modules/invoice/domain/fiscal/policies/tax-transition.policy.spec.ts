@@ -21,7 +21,7 @@ describe('TaxTransitionPolicy', () => {
     }
   });
 
-  it('mantém a fase de teste até 28/02/2027 e a encerra em 01/03/2027 (acordo no STF, a confirmar)', () => {
+  it('mantém a fase de teste até 28/02/2027 e a encerra em 01/03/2027 (acordo homologado no STF)', () => {
     const policy = new TaxTransitionPolicy();
     for (const date of ['2027-01-15', '2027-02-15', '2027-02-28']) {
       const result = policy.select('ibscbs.test-phase', date);

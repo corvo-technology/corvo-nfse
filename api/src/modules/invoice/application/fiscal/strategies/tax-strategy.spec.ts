@@ -180,7 +180,7 @@ describe('strategies', () => {
       iss: { status: 'NOT_APPLICABLE', reason: 'ISS recolhido no DAS' },
       cbs: { status: 'REQUIRED' },
       ibs: { status: 'REQUIRED' },
-      // 01/02/2027 ainda é fase de teste (acordo no STF, a confirmar): dispensa de recolhimento.
+      // 01/02/2027 ainda é fase de teste (acordo homologado no STF): dispensa de recolhimento.
       collectionWaived: true,
     });
   });
@@ -262,7 +262,7 @@ describe('strategies', () => {
   });
 
   it.each(['2027-01-15', '2027-02-15', '2027-02-28'])(
-    'Regular %s: fase de teste (acordo no STF, a confirmar), collectionWaived true',
+    'Regular %s: fase de teste (acordo homologado no STF), collectionWaived true',
     (competenceDate) => {
       const r = plan(
         { taxRegime: 'LUCRO_PRESUMIDO' },

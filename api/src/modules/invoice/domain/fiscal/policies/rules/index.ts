@@ -9,10 +9,10 @@ export const RULES_VERSION = '2026.12-r1';
  * docs/fiscal/rules-verification.md (consulted 2026-10-14):
  * - ibscbs.test-phase: LC 214/2025 arts. 343 (IBS 0,1%), 346 (CBS 0,9%) and
  *   348 § 1º (dispensa de recolhimento) / III, "c" (Simples Nacional excluded).
- *   validUntil 2027-02-28 follows the agreement proposed to the STF on
- *   19/12/2026 (collection of CBS/IBS starts 01/03/2027; PIS/Cofins go on until
- *   28/02/2027). Secondary sources only, to be confirmed against the official
- *   text; this change must only be merged if the STF approves the agreement.
+ *   validUntil 2027-02-28 follows the agreement homologated on 21/12/2026 by
+ *   monocratic decision (collection of CBS/IBS starts 01/03/2027; PIS/Cofins go
+ *   on until 28/02/2027), with referendum by the STF plenary until 22/12/2026.
+ *   Source so far is secondary (press); confirm against the official text.
  *   Collection dates are NOT field dates: nfse.ibscbs-information and
  *   simples.ibscbs-effective below keep the Atos Conjuntos calendar;
  * - nfse.ibscbs-information: Ato Conjunto RFB/CGIBS nº 4/2026 art. 1º, III, as
@@ -41,7 +41,7 @@ export const TAX_RULES: readonly TaxRule[] = [
     validFrom: '2026-01-01',
     validUntil: '2027-02-28',
     legalReference:
-      'LC 214/2025 (fase de teste até 28/02/2027, acordo no STF de 19/12/2026, a confirmar)',
+      'LC 214/2025 (fase de teste até 28/02/2027, acordo homologado no STF em 21/12/2026)',
     sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
     status: 'in_production',
     parameters: {
