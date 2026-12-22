@@ -18,8 +18,20 @@ const publicCache = [{ key: "Cache-Control", value: "public, max-age=0, s-maxage
 
 const staticAssetCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
 
+/** Added by the hosting proxy in front of the Docker image. On Workers nothing sits in front, so the site sends them. */
+const securityHeaders = [
+  { key: "Strict-Transport-Security", value: "max-age=15552000; includeSubDomains; preload" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Standalone is for the Docker image. The Cloudflare Workers build (vite.config.ts) does not use it.
+  output: process.env.CLOUDFLARE_BUILD ? undefined : "standalone",
+  // The public roadmap is rendered per request on Workers: keep its title, canonical and hreflang in <head>,
+  // as in the prerendered page of the Docker build.
+  ...(process.env.CLOUDFLARE_BUILD ? { htmlLimitedBots: /.*/ } : {}),
   // AVIF first, WebP as fallback; the PNG source is only served to browsers without either.
   // Optimized copies are kept for 30 days (the default is 4 hours); the source images rarely change.
   images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 60 * 60 * 24 * 30 },
@@ -38,6 +50,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...(process.env.CLOUDFLARE_BUILD ? [{ source: "/:path*", headers: securityHeaders }] : []),
       // Images and logos in /public: the browser keeps them for 30 days instead of 4 hours.
       { source: "/:dir(dash|integrations|logos|brand)/:file*", headers: staticAssetCache },
       { source: "/app/:path*", headers: noIndex },
@@ -50,7 +63,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-const uploadSourcemaps = Boolean(process.env.POSTHOG_API_KEY && process.env.POSTHOG_PROJECT_ID);
+// Source map upload hooks into `next build` only; the Cloudflare build leaves it off.
+const uploadSourcemaps = Boolean(!process.env.CLOUDFLARE_BUILD && process.env.POSTHOG_API_KEY && process.env.POSTHOG_PROJECT_ID);
 
 // Source maps go to the PostHog app host, not the ingestion host used by the browser SDK.
 export default uploadSourcemaps

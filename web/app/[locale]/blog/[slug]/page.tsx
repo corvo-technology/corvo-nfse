@@ -76,6 +76,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
   return (
     <div className="min-h-screen bg-bg font-sans text-text">
       <JsonLd data={postStructuredData(post)} />
+      {/* vinext (Cloudflare build) does not emit openGraph.section and .tags; React moves these into <head>. */}
+      {process.env.CLOUDFLARE_BUILD && (
+        <>
+          <meta property="article:section" content={CLUSTER_LABEL[post.cluster]} />
+          {post.keywords.map((keyword) => (
+            <meta key={keyword} property="article:tag" content={keyword} />
+          ))}
+        </>
+      )}
       <Nav />
       <main id="content" className="mx-auto w-full max-w-[1120px] px-6 pb-24 pt-10 sm:px-10 sm:pt-14">
         <nav aria-label="Você está em" className="text-[13px] text-text-4">

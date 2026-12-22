@@ -18,3 +18,7 @@ playwright-report
 *.pem
 *.key
 AGENTS.md
+dist
+.vinext
+.cloudflare
+.dev.vars*

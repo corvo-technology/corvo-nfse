@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { ImageResponse } from "next/og";
 import { CLUSTER_LABEL } from "./types";
 import { formatDate, getPost, readingMinutes } from "./registry";
@@ -25,7 +25,9 @@ const titleSize = (title: string) => (title.length > 80 ? 52 : title.length > 56
 export async function renderShareImage(slug: string): Promise<Response> {
   const post = getPost(slug);
   if (!post) return new Response("Not found", { status: 404 });
-  const mark = await readFile(join(process.cwd(), "public", "brand", "corvo-faceted-green.png"));
+  // Keep this exact form (`fs.readFileSync(fileURLToPath(new URL(...)))`): the Cloudflare build inlines
+  // the file only when written like this, and a Worker has no disk to read it from.
+  const mark = fs.readFileSync(fileURLToPath(new URL("../../public/brand/corvo-faceted-green.png", import.meta.url)));
   const markSrc = `data:image/png;base64,${mark.toString("base64")}`;
   const meta = `${CLUSTER_LABEL[post.cluster]} · ${readingMinutes(post)} min de leitura · ${formatDate(post.publishedAt)}`;
 
