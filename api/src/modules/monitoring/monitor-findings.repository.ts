@@ -59,6 +59,15 @@ export class MonitorFindingsRepository {
     return rows.map(toFinding);
   }
 
+  /** Latest notification among these codes, resolved findings included. */
+  async lastNotifiedAt(codes: readonly MonitorCode[]): Promise<Date | null> {
+    const rows = await this.query<{ at: Date | string | null }>(
+      `SELECT max(last_notified_at) AS at FROM ${this.table} WHERE code = ANY($1)`,
+      [codes],
+    );
+    return rows[0]?.at ? new Date(rows[0].at) : null;
+  }
+
   /** Opens a problem. Returns the new row, or null when another worker opened it first. */
   async open(
     code: MonitorCode,

@@ -91,7 +91,7 @@ export function monitorSummary(
   return COPY[input.code].summary(input, cfg);
 }
 
-function dataBlock(input: MonitorMessageInput, resolvedAt?: Date): string {
+function dataOf(input: MonitorMessageInput, resolvedAt?: Date) {
   const data: Record<string, unknown> = {
     codigo: input.code,
     alvo: input.targetKey,
@@ -100,8 +100,10 @@ function dataBlock(input: MonitorMessageInput, resolvedAt?: Date): string {
     desde: input.since.toISOString(),
   };
   if (resolvedAt) data.resolvido_em = resolvedAt.toISOString();
-  return `---dados---\n${JSON.stringify(data)}`;
+  return data;
 }
+
+const dataBlock = (data: unknown) => `---dados---\n${JSON.stringify(data)}`;
 
 const when = (d: Date) =>
   d.toLocaleString('pt-BR', {
@@ -142,7 +144,7 @@ export function renderAlert(
       `Onde ver: ${cfg.appUrl}${MONITOR_ADMIN_PATH}`,
       `O que fazer: ${copy.step}`,
     ],
-    dataBlock(input),
+    dataBlock(dataOf(input)),
   );
 }
 
@@ -162,6 +164,25 @@ export function renderResolved(
       `Durou desde: ${when(input.since)}. Alvo: ${input.targetKey}.`,
       `Onde ver: ${cfg.appUrl}${MONITOR_ADMIN_PATH}`,
     ],
-    dataBlock(input, resolvedAt),
+    dataBlock(dataOf(input, resolvedAt)),
+  );
+}
+
+/** The daily e-mail with the problems that can wait: one short entry per problem. */
+export function renderDigest(
+  inputs: MonitorMessageInput[],
+  cfg: MonitorConfig,
+): RenderedEmail {
+  const subject = `[Corvo][resumo] ${plural(inputs.length, 'problema novo', 'problemas novos')} para ver hoje`;
+  return build(
+    subject,
+    [
+      ...inputs.map((input) => {
+        const copy = COPY[input.code];
+        return `${input.code}: ${copy.summary(input, cfg)}. Alvo: ${input.targetKey}. Próximo passo: ${copy.step}`;
+      }),
+      `Onde ver: ${cfg.appUrl}${MONITOR_ADMIN_PATH}`,
+    ],
+    dataBlock(inputs.map((input) => dataOf(input))),
   );
 }

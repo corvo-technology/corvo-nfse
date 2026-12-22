@@ -428,7 +428,8 @@ export const envSchema = z
     // MONITOR_ALERT_EMAILS (comma-separated; empty = findings are only stored). Off by default.
     MONITOR_ENABLED: booleanFromEnv.default(false),
     MONITOR_ALERT_EMAILS: z.string().optional(),
-    MONITOR_REPEAT_HOURS: z.coerce.number().int().positive().default(6),
+    // Repeats urgent alerts only; 0 = never repeat.
+    MONITOR_REPEAT_HOURS: z.coerce.number().int().nonnegative().default(0),
     MONITOR_PIX_PENDING_MINUTES: z.coerce.number().int().positive().default(60),
     MONITOR_STUCK_INVOICE_MINUTES: z.coerce
       .number()
