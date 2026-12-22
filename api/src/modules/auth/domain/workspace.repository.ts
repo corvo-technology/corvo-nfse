@@ -20,6 +20,7 @@ export interface NewWorkspace {
 }
 
 export interface OwnedPlan {
+  tenantId: string;
   planSlug: string;
   status: string | null;
   paidUntil: Date | null;

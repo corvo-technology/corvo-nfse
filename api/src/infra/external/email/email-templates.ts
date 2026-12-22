@@ -2,6 +2,7 @@
  * Corvo's transactional emails, written as plain TypeScript.
  * One function per email; the layout and blocks below keep them all alike.
  */
+import { DEFAULT_WORKSPACE_NAME } from '@/modules/auth/domain/workspace-name';
 import { formatCnpj } from '@/shared/fiscal/cnpj';
 
 /** E-mail de contato exibido nos e-mails; self-hosted pode trocar via SUPPORT_EMAIL. */
@@ -787,15 +788,17 @@ export function memberInvitedEmail(input: {
   name?: string;
   role: string;
   inviterName?: string;
+  workspaceName?: string | null;
   acceptUrl: string;
 }): RenderedEmail {
+  const workspace = input.workspaceName || DEFAULT_WORKSPACE_NAME;
   const who = input.inviterName
     ? `${input.inviterName} convidou você`
     : 'Você foi convidado';
-  return emailLayout(`Convite para uma conta no ${brandName()}`, [
+  return emailLayout(`Convite para ${workspace} no ${brandName()}`, [
     ...(input.name?.trim() ? [paragraph(`Olá, ${input.name.trim()}.`)] : []),
     paragraph(
-      `${who} para uma conta no ${brandName()} como ${ROLE_LABELS[input.role] ?? input.role}.`,
+      `${who} para o workspace "${workspace}" no ${brandName()} como ${ROLE_LABELS[input.role] ?? input.role}.`,
     ),
     button(input.acceptUrl, 'Aceitar convite'),
     note(

@@ -51,7 +51,10 @@ export function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
-          <p className="text-[13px] text-text-3">{t("createHint")}</p>
+          <div className="flex flex-col gap-1.5 text-[13px] text-text-3">
+            <p>{t("createHint")}</p>
+            <p>{t("ownPlanHint")}</p>
+          </div>
           <Field label={t("nameLabel")}>
             {(c) => (
               <input {...c} type="text" autoFocus required minLength={WORKSPACE_NAME_MIN} maxLength={WORKSPACE_NAME_MAX} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className="field" />

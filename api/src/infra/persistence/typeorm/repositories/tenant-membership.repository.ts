@@ -14,6 +14,7 @@ import {
   TenantMembershipWithEstablishmentName,
 } from '@/modules/auth/domain/tenant-membership.repository';
 import { TenantMembership } from '@/modules/auth/domain/tenant-membership';
+import { workspaceOwnerId } from '@/modules/auth/domain/workspace-owner';
 import { TypeOrmRepositoryHelper } from '../typeorm-repository.helper';
 
 @Injectable()
@@ -133,6 +134,17 @@ export class TypeOrmTenantMembershipRepository implements ITenantMembershipRepos
       ]);
   }
 
+  async workspaceName(tenantId: string): Promise<string | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const tenant = await this.db.repository(TenantOrmEntity).findOne({
+        select: { id: true, name: true },
+        where: { id: tenantId },
+      });
+      return tenant?.name ?? null;
+    });
+  }
+
   async ownerUserId(tenantId: string): Promise<string | null> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
@@ -140,7 +152,7 @@ export class TypeOrmTenantMembershipRepository implements ITenantMembershipRepos
         select: { id: true, ownerUserId: true },
         where: { id: tenantId },
       });
-      return tenant?.ownerUserId ?? null;
+      return tenant ? workspaceOwnerId(tenant) : null;
     });
   }
 

@@ -192,7 +192,12 @@ describePostgres('invitation links with strict RLS', () => {
     const token = await invite('novo@example.invalid');
     const userId = await signUp('novo@example.invalid');
     const preview = await asUser(userId, () => service.preview(userId, token));
-    expect(preview).toEqual({ role: 'admin', invitedBy: 'Dona Maria' });
+    // Nothing else about the workspace; unnamed, the panel shows its own default.
+    expect(preview).toEqual({
+      role: 'admin',
+      invitedBy: 'Dona Maria',
+      workspaceName: '',
+    });
     const result = await asUser(userId, () => service.accept(userId, token));
     expect(result).toEqual({ tenantId: ownerId, role: 'admin' });
     expect(await memberships(userId)).toEqual([

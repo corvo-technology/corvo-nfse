@@ -895,4 +895,80 @@ describeReal('isolation between the workspaces of one account', () => {
       );
     });
   });
+
+  describe('a session whose workspace stopped being available', () => {
+    /** A person with their own workspace (or none) and a session in one they were removed from. */
+    async function removedFrom(withOwn: boolean) {
+      const userId = await newUser('removed');
+      const left = randomUUID();
+      const memberships = app.get(MembershipService);
+      await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [
+        left,
+      ]);
+      if (withOwn) {
+        await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [
+          userId,
+        ]);
+        await memberships.create({
+          authUserId: userId,
+          tenantId: userId,
+          role: 'admin',
+        });
+      }
+      const membership = await memberships.create({
+        authUserId: userId,
+        tenantId: left,
+        role: 'developer',
+      });
+      const call = await signIn(left, userId);
+      expect((await call('GET', 'companies')).status).toBe(200);
+      await runWithTenant(left, () =>
+        memberships.update({ ...membership, isActive: false }, left),
+      );
+      return { userId, left, call };
+    }
+
+    it('refuses the request, then works in the person’s own workspace', async () => {
+      const { userId, left, call } = await removedFrom(true);
+      const refused = await call('POST', 'companies').send({});
+      expect(refused.status).toBe(409);
+      expect(refused.body.code).toBe('ERROR_WORKSPACE_CHANGED');
+      const session = await call('GET', 'auth/session');
+      expect(session.body.data.activeTenantId).toBe(userId);
+      expect((await call('GET', 'companies')).status).toBe(200);
+      const back = await call('POST', 'auth/session/tenant').send({
+        tenantId: left,
+      });
+      expect(back.status).toBe(403);
+    });
+
+    it('answers the session with the own workspace straight away', async () => {
+      const { userId, call } = await removedFrom(true);
+      const session = await call('GET', 'auth/session');
+      expect(session.status).toBe(200);
+      expect(session.body.data.activeTenantId).toBe(userId);
+    });
+
+    it('with no workspace left counts as signed out, and can still sign out', async () => {
+      const { call } = await removedFrom(false);
+      expect((await call('GET', 'auth/session')).status).toBe(401);
+      expect((await call('GET', 'companies')).status).toBe(401);
+      expect((await call('POST', 'auth/session/logout')).status).toBe(204);
+    });
+
+    it('signs out even before anything moved the session', async () => {
+      const { call } = await removedFrom(true);
+      expect((await call('POST', 'auth/session/logout')).status).toBe(204);
+      expect((await call('GET', 'auth/session')).status).toBe(401);
+    });
+
+    it('still asks for the CSRF token to sign out', async () => {
+      const { call } = await removedFrom(true);
+      const forged = await call('POST', 'auth/session/logout').set(
+        'x-csrf-token',
+        'forged',
+      );
+      expect(forged.status).toBe(403);
+    });
+  });
 });

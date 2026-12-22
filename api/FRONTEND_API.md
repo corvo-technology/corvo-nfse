@@ -127,7 +127,12 @@ só pode ser usado uma vez. A solicitação não retorna o código. O worker env
 o e-mail. O primeiro login verificado cria um workspace Free e membership
 admin em transação; contas com membership ativo usam o workspace existente.
 Outros workspaces são criados por `POST /workspaces`; cada um é um tenant próprio, e a
-troca é feita por `POST /auth/session/tenant`.
+troca é feita por `POST /auth/session/tenant`. Se a pessoa deixa de ter acesso ao workspace
+da sessão, a sessão passa para o workspace próprio dela ou, sem ele, para o primeiro de que é
+membro: `GET /auth/session` já responde nele, e as demais rotas respondem uma vez
+`409 ERROR_WORKSPACE_CHANGED` (recarregue a sessão). Sem nenhum workspace, a resposta é `401`;
+`POST /auth/session/logout` funciona sempre. Em `availableTenants`, a sessão informa `isOwner`
+e `planActive` (só para o dono, na nuvem).
 Memberships inativos não são reativados pelo login.
 
 4. Buscar `GET /auth/session`, carregar contexto/permissões e abrir o dashboard.
@@ -189,7 +194,7 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | GET    | `/auth/invitations`                                    | S, `settings.manage`            | Convites pendentes e não expirados                                                 |
 | POST   | `/auth/invitations/{id}/resend`                        | S, `settings.manage`            | Novo link e novos 7 dias; o link anterior deixa de valer; 429 em menos de 1 min    |
 | DELETE | `/auth/invitations/{id}`                               | S, `settings.manage`            | Cancela o convite                                                                  |
-| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel e quem convidou; só para o e-mail convidado                   |
+| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel, quem convidou e `workspaceName` (vazio sem nome); só para o e-mail convidado                   |
 | POST   | `/auth/invitations/accept`                             | S                               | JSON: `token`; cria a membership, avisa o admin principal; devolve `tenantId`      |
 | PATCH  | `/auth/profile`                                        | S                               | JSON: `name` (1 a 100); o nome da própria pessoa. `GET /auth/session` devolve `profile: {name, email}` |
 | POST   | `/workspaces`                                          | S                               | JSON: `name` (2 a 60, sem caracteres de controle); header `Idempotency-Key` obrigatório (8 a 64). Cria um workspace e a sessão passa para ele; sem plano pago ativo responde `403 ERROR_WORKSPACE_PLAN_REQUIRED` |

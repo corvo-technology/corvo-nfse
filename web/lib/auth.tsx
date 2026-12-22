@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { posthogConfigured, withPostHog } from "./posthog";
-import { ApiError, auth, workspaces, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
+import { ApiError, auth, workspaces, onUnauthorized, onWorkspaceChanged, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 interface AuthContextType {
@@ -68,6 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // One-time cleanup of the old identity cache; it is never an auth source.
     try { localStorage.removeItem("corvo_user"); sessionStorage.removeItem("corvo_user"); } catch {}
     const unsubscribe = onUnauthorized(clear);
+    // Same as switching: nothing of the old workspace stays on screen while the new one loads.
+    const unsubscribeWorkspace = onWorkspaceChanged(() => {
+      if (transition.current) return;
+      setStatus("loading");
+      void refreshSession().then(() => channel.current?.postMessage("refresh"));
+    });
     const lifecycle = generation;
     queueMicrotask(() => { void refreshSession(); });
     const onFocus = () => { void refreshSession(); };
@@ -85,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("storage", onEnvironmentChange);
-    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); window.removeEventListener("focus", onFocus); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
+    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); unsubscribeWorkspace(); window.removeEventListener("focus", onFocus); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
   }, [clear, refreshSession]);
   const verifyCode = async (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => {
     if (transition.current) throw new Error("Session update in progress.");

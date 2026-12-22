@@ -24,9 +24,12 @@ import { CookieSessionService } from '../application/cookie-session.service';
 import { CsrfGuard } from '../application/csrf.guard';
 import { SwitchTenantDto } from '../application/auth.dto';
 import { NfeEmissionPreconditions } from '@/modules/fiscal-core/application/nfe-emission-preconditions';
+import { WorkspaceService } from '../application/workspace.service';
 import { PlatformAdminPolicy } from '../application/platform-admin.policy';
 import { ProxyModePolicy } from '../application/proxy-mode.policy';
 import type { AuthSession } from '../domain/auth-session';
+import { resolveSessionContext } from '../application/session-context';
+import { SessionRoute } from '../application/session-route.decorator';
 
 type HttpRequest = Request & {
   headers: Record<string, string | string[] | undefined>;
@@ -47,6 +50,7 @@ export class SessionController {
     private readonly platformAdmin: PlatformAdminPolicy,
     private readonly nfe: NfeEmissionPreconditions,
     private readonly proxyMode: ProxyModePolicy,
+    private readonly workspaces: WorkspaceService,
   ) {}
 
   /**
@@ -72,13 +76,13 @@ export class SessionController {
   }
 
   @Get()
+  @SessionRoute()
   @Header('Cache-Control', 'no-store')
   async getSession(@Req() req: HttpRequest) {
-    const session = await requireSession(req, this.cookies, this.sessions);
-    const context = await this.contexts.buildForAuthUser(
-      session.authUserId,
-      'corvo',
-      session.activeTenantId ?? undefined,
+    const { session, context } = await resolveSessionContext(
+      this.contexts,
+      this.sessions,
+      await requireSession(req, this.cookies, this.sessions),
     );
     return data({
       status: 'authenticated' as const,
@@ -87,7 +91,10 @@ export class SessionController {
       context,
       profile: await this.profile(session.authUserId),
       activeTenantId: session.activeTenantId,
-      availableTenants: context.availableTenants,
+      availableTenants: await this.workspaces.describeForSelector(
+        session.authUserId,
+        context.availableTenants ?? [],
+      ),
       permissions: context.permissions,
       features: this.features(),
       expiresAt: session.expiresAt.toISOString(),
@@ -96,6 +103,7 @@ export class SessionController {
   }
 
   @Post('logout')
+  @SessionRoute()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
@@ -109,6 +117,7 @@ export class SessionController {
   }
 
   @Post('tenant')
+  @SessionRoute()
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
@@ -126,7 +135,10 @@ export class SessionController {
       context,
       profile: await this.profile(session.authUserId),
       activeTenantId: updated.activeTenantId,
-      availableTenants: context.availableTenants,
+      availableTenants: await this.workspaces.describeForSelector(
+        session.authUserId,
+        context.availableTenants ?? [],
+      ),
       permissions: context.permissions,
       features: this.features(),
       expiresAt: updated.expiresAt.toISOString(),

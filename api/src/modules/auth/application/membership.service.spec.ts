@@ -23,6 +23,7 @@ function setup(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     listByTenant: jest.fn(),
     ownerUserId: jest.fn(),
     lockMembers: jest.fn(),
+    workspaceName: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
   };

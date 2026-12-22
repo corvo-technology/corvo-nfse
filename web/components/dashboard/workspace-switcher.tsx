@@ -13,6 +13,7 @@ const ITEM = "flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg 
 /** The workspace the person is in, the others they belong to, and how to create or rename one. */
 export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId: string) => void; disabled?: boolean }) {
   const t = useTranslations("Workspace");
+  const roles = useTranslations("Members.roles");
   const { session, can } = useAuth();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -39,6 +40,14 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
   const tenants = session.availableTenants;
   const current = tenants.find((item) => item.tenantId === session.activeTenantId);
   const currentName = current ? workspaceLabel(current, tenants, t("unnamed")) : t("unnamed");
+
+  // Whose it is, so the person knows where they are about to work.
+  const standing = (item: (typeof tenants)[number]) => {
+    if (item.isOwner === undefined) return null;
+    if (!item.isOwner) return t("guest", { role: roles.has(`${item.role}.label`) ? roles(`${item.role}.label`) : item.role });
+    if (item.planActive == null) return t("owner");
+    return item.planActive ? t("ownerWithPlan") : t("ownerWithoutPlan");
+  };
 
   return (
     <div
@@ -73,7 +82,10 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
                     aria-current={active ? "true" : undefined}
                     onClick={() => { setOpen(false); if (!active) onSwitch(item.tenantId); else trigger.current?.focus(); }}
                   >
-                    <span className="flex-1 truncate">{workspaceLabel(item, tenants, t("unnamed"))}</span>
+                    <span className="flex min-w-0 flex-1 flex-col py-1">
+                      <span className="truncate">{workspaceLabel(item, tenants, t("unnamed"))}</span>
+                      {standing(item) && <span className="truncate text-[11.5px] text-text-3">{standing(item)}</span>}
+                    </span>
                     {active && <Check size={14} aria-hidden className="flex-none" />}
                   </button>
                 </li>

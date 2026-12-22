@@ -283,6 +283,7 @@ export class AccountNoticeListener {
           name: notice.name,
           role: notice.role,
           inviterName: notice.inviterName,
+          workspaceName: notice.workspaceName,
           acceptUrl: `${this.site('accept-invite')}#token=${encodeURIComponent(notice.token)}`,
         });
         to = [notice.email];

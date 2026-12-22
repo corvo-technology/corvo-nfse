@@ -69,6 +69,26 @@ describe("WorkspaceSwitcher", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("says whose each one is and whether an owned one has an active plan", () => {
+    mocks.tenants = [
+      { ...tenant("aaaa-1", "Bakery"), isOwner: true, planActive: true },
+      { ...tenant("bbbb-2", "Studio"), isOwner: true, planActive: false },
+      { ...tenant("cccc-3", "Client"), role: "developer", isOwner: false, planActive: null },
+    ] as typeof mocks.tenants;
+    show();
+    open();
+    expect(screen.getByText("You own it · Active plan")).toBeTruthy();
+    expect(screen.getByText("You own it · No plan")).toBeTruthy();
+    expect(screen.getByText(`Guest · ${messages.Members.roles.developer.label}`)).toBeTruthy();
+  });
+
+  it("says in the new workspace window that it has its own plan", () => {
+    show();
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
+    expect(screen.getByText(/subscribe to a plan or buy loose invoices/)).toBeTruthy();
+  });
+
   it("explains that an active paid plan is needed and offers the plans", async () => {
     mocks.createWorkspace.mockRejectedValue(new ApiError(403, "no plan", "ERROR_WORKSPACE_PLAN_REQUIRED"));
     show();

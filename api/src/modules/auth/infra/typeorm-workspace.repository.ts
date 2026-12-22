@@ -7,6 +7,7 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
+import { ownedWorkspaceSql } from '../domain/workspace-owner';
 import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
 import {
@@ -88,7 +89,7 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       .innerJoin(
         TenantMembershipOrmEntity,
         'membership',
-        'membership.tenantId = tenant.id AND membership.authUserId = tenant.ownerUserId AND membership.isActive',
+        'membership.tenantId = tenant.id AND membership.authUserId = :ownerUserId AND membership.isActive',
       )
       .innerJoin(PlanOrmEntity, 'plan', 'plan.id = tenant.planId')
       .leftJoin(
@@ -96,10 +97,18 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
         'billing',
         'billing.tenantId = tenant.id',
       )
-      .select('plan.slug', 'planSlug')
+      .select('tenant.id', 'tenantId')
+      .addSelect('plan.slug', 'planSlug')
       .addSelect('billing.stripeStatus', 'status')
       .addSelect('billing.paidUntil', 'paidUntil')
-      .where('tenant.ownerUserId = :ownerUserId', { ownerUserId })
+      .where(
+        ownedWorkspaceSql(
+          'tenant',
+          { id: 'id', owner: 'ownerUserId' },
+          ':ownerUserId',
+        ),
+        { ownerUserId },
+      )
       .getRawMany<OwnedPlan>();
     return tenants;
   }

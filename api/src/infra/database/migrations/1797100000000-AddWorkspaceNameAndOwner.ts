@@ -32,10 +32,6 @@ export class AddWorkspaceNameAndOwner1797100000000 implements MigrationInterface
     await runner.query(
       `CREATE UNIQUE INDEX idx_tenants_owner_creation_key ON ${s}.tenants (owner_user_id, creation_key)`,
     );
-    // Asked before a note returned by the government is accepted, across workspaces.
-    await runner.query(
-      `CREATE INDEX idx_nfse_invoices_access_key ON ${s}.nfse_invoices (access_key) WHERE access_key IS NOT NULL`,
-    );
     await runner.query(
       `CREATE POLICY account_workspace_read_policy ON ${s}.tenants FOR SELECT USING (
         coalesce(current_setting('app.current_tenant_id', true), '') = ''
@@ -48,9 +44,6 @@ export class AddWorkspaceNameAndOwner1797100000000 implements MigrationInterface
     const s = this.schema(runner);
     await runner.query(
       `DROP POLICY IF EXISTS account_workspace_read_policy ON ${s}.tenants`,
-    );
-    await runner.query(
-      `DROP INDEX IF EXISTS ${s}.idx_nfse_invoices_access_key`,
     );
     await runner.query(
       `DROP INDEX IF EXISTS ${s}.idx_tenants_owner_creation_key`,

@@ -93,6 +93,31 @@ export class WorkspaceService {
     return result.workspace;
   }
 
+  /**
+   * Adds to each workspace of the selector whether the person owns it and, for an owner in the
+   * cloud, whether its plan is active. One query for all of them.
+   */
+  async describeForSelector<T extends { tenantId: string }>(
+    userId: string,
+    tenants: T[],
+  ): Promise<Array<T & { isOwner: boolean; planActive: boolean | null }>> {
+    const plans = await runAsSystem('billing-eligibility', () =>
+      this.workspaces.ownedPlans(userId),
+    );
+    const owned = new Map(plans.map((plan) => [plan.tenantId, plan]));
+    return tenants.map((tenant) => {
+      const plan = owned.get(tenant.tenantId);
+      return {
+        ...tenant,
+        isOwner: plan !== undefined,
+        planActive:
+          plan && this.mode !== 'self_hosted'
+            ? hasLivePaidPlan(plan.planSlug, plan.status, plan.paidUntil)
+            : null,
+      };
+    });
+  }
+
   async rename(tenantId: string, name: string): Promise<Workspace> {
     await this.workspaces.rename(tenantId, name);
     // Every member sees the name in their selector.
