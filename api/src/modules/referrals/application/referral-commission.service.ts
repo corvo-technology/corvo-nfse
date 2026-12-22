@@ -8,6 +8,9 @@ import {
 import { ownerUserIdOfWorkspace } from '../domain/workspace-owner';
 import { ReferralRulesService } from './referral-rules.service';
 
+/** One monthly charge can be confirmed twice under two references; real cycles are a month apart. */
+const SAME_CYCLE_DAYS = 20;
+
 /**
  * Turns confirmed and refunded payments into commissions. A payment is flagged (`referral_sync`)
  * in the statement that confirms or refunds it, and stays flagged until its commission is written
@@ -93,6 +96,14 @@ export class ReferralCommissionService {
       },
     );
     if (commission.amountCents <= 0) return;
+    // The lock on the referral row serializes the two confirmations of one cycle.
+    if (await this.repository.cycleAlreadyEarned(payment.id, SAME_CYCLE_DAYS)) {
+      this.logger.warn({
+        event: 'referral_commission_same_cycle',
+        paymentId: payment.id,
+      });
+      return;
+    }
     await this.repository.createCommission({
       ...commission,
       referral,

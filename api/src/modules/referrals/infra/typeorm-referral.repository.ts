@@ -11,6 +11,7 @@ import {
   type AdminPayout,
   type AdminTotals,
   type CommissionEntry,
+  type CommissionPosition,
   type FlaggedPayment,
   type NewCommission,
   type Payout,
@@ -210,6 +211,23 @@ export class TypeOrmReferralRepository extends ReferralRepository {
     );
   }
 
+  async cycleAlreadyEarned(paymentId: string, days: number) {
+    const row = await this.one(
+      `SELECT 1 FROM ${this.t('payment_intents')} p
+         JOIN ${this.t('payment_intents')} o
+           ON o.tenant_id = p.tenant_id AND o.id <> p.id AND o.provider = p.provider
+          AND o.kind = p.kind AND o.cycle = p.cycle AND o.plan_slug = p.plan_slug
+          AND o.amount_cents = p.amount_cents
+         JOIN ${this.t('referral_commissions')} c ON c.payment_intent_id = o.id
+        WHERE p.id = $1 AND p.provider = 'woovi' AND p.kind = 'plan' AND p.cycle = 'monthly'
+          AND c.paid_at > p.paid_at - make_interval(days => $2)
+          AND c.paid_at < p.paid_at + make_interval(days => $2)
+        LIMIT 1`,
+      [paymentId, days],
+    );
+    return row !== null;
+  }
+
   async createCommission(c: NewCommission) {
     await this.query(
       `INSERT INTO ${this.t('referral_commissions')}
@@ -273,17 +291,19 @@ export class TypeOrmReferralRepository extends ReferralRepository {
     );
   }
 
-  latestCommissions(limit: number) {
+  adminCommissions(limit: number, after: CommissionPosition | null) {
     return this.query<AdminCommission>(
       `SELECT c.id, a.email AS "referrerEmail", b.email AS "referredEmail", c.kind, i.provider,
               c.paid_at AS "paidAt", c.amount_cents AS "amountCents",
-              c.reversed_cents AS "reversedCents", c.cancel_reason AS "cancelReason"
+              c.reversed_cents AS "reversedCents", c.cancel_reason AS "cancelReason",
+              to_char(c.paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "sortKey"
          FROM ${this.t('referral_commissions')} c
          LEFT JOIN ${this.t('auth_users')} a ON a.id = c.referrer_user_id
          LEFT JOIN ${this.t('auth_users')} b ON b.id = c.referred_user_id
          LEFT JOIN ${this.t('payment_intents')} i ON i.id = c.payment_intent_id
-        ORDER BY c.paid_at DESC, c.id LIMIT $1`,
-      [limit],
+        ${after ? 'WHERE (c.paid_at, c.id) < ($2::timestamptz, $3::uuid)' : ''}
+        ORDER BY c.paid_at DESC, c.id DESC LIMIT $1`,
+      after ? [limit, after.paidAt, after.id] : [limit],
     );
   }
 
@@ -420,5 +440,37 @@ export class TypeOrmReferralRepository extends ReferralRepository {
       paidThisMonthCents: Number(row.paid_month),
       pendingReleaseCents: Number(row.pending),
     };
+  }
+
+  async payoutsSharingDocument(
+    payouts: Array<{
+      id: string;
+      referrerUserId: string;
+      pixDocument: string | null;
+    }>,
+  ) {
+    if (payouts.length === 0) return [];
+    // A person's own workspace has their user id as tenant id (see `ownerUserIdOfWorkspace`).
+    const digits = (column: string) =>
+      `regexp_replace(upper(${column}), '[^0-9A-Z]', '', 'g')`;
+    const rows = await this.query<{ id: string }>(
+      `SELECT q.id
+         FROM unnest($1::uuid[], $2::uuid[], $3::text[]) AS q(id, referrer, pix_document)
+        WHERE EXISTS (
+          SELECT 1 FROM ${this.t('referrals')} r
+            JOIN ${this.t('nfse_companies')} c
+              ON c.tenant_id = r.referred_user_id AND c.deleted_at IS NULL
+           WHERE r.referrer_user_id = q.referrer
+             AND (${digits('c.tax_id')} = q.pix_document
+                  OR EXISTS (SELECT 1 FROM ${this.t('nfse_companies')} mine
+                              WHERE mine.tenant_id = q.referrer AND mine.deleted_at IS NULL
+                                AND ${digits('mine.tax_id')} = ${digits('c.tax_id')})))`,
+      [
+        payouts.map((p) => p.id),
+        payouts.map((p) => p.referrerUserId),
+        payouts.map((p) => p.pixDocument),
+      ],
+    );
+    return rows.map((row) => row.id);
   }
 }

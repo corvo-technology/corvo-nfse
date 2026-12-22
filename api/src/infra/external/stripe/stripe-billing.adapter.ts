@@ -204,8 +204,7 @@ export class StripeBillingAdapter extends BillingProvider {
       });
       return stripeId(data[0]?.invoice ?? null);
     } catch (error) {
-      // A restricted key without access to invoice payments: the operators are still warned by
-      // the caller, so the event must not be retried forever. Anything else is retried by Stripe.
+      // A restricted key without access to invoice payments is an expected setup, not an error.
       if ((error as { type?: string } | null)?.type !== 'StripePermissionError')
         throw error;
       this.logger.warn({ event: 'stripe_invoice_of_payment_denied' });

@@ -34,6 +34,8 @@ export interface OtpScopeInput {
 
 export interface IssueOtpInput extends OtpScopeInput {
   requestIp?: string;
+  /** Masked Pix key the code confirms, shown in the message. Set by the server, never by a client. */
+  pixKeyMask?: string;
 }
 
 export interface IssueOtpResult {

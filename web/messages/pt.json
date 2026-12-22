@@ -2468,6 +2468,7 @@
     "referral_below_minimum": "O saldo disponível está abaixo do mínimo para saque.",
     "referral_session_required": "Entre no painel para acessar as indicações.",
     "referral_own_payout": "Outro administrador precisa cuidar do seu próprio saque.",
+    "referral_payout_negative_balance": "Depois deste pedido, um estorno deixou o saldo negativo. Recuse o saque para a pessoa pedir outro.",
     "referral_payout_decided": "Este pedido já foi pago ou recusado.",
     "referral_commission_cancelled": "Esta comissão já foi cancelada.",
     "certificate_already_exists": "Esse certificado já foi enviado para o escritório.",

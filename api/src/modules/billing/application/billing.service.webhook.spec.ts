@@ -170,6 +170,16 @@ describe('BillingService.webhook event handling', () => {
       );
     });
 
+    it('still warns about the refund when the invoice lookup fails', async () => {
+      const f = build(refund);
+      f.provider.intentOfPayment.mockResolvedValue(null);
+      f.provider.invoiceOfPayment.mockRejectedValue(new Error('boom'));
+      await expect(f.service.webhook(body, 'sig')).resolves.toBeUndefined();
+      expect(f.reversals.handle).toHaveBeenCalledWith(
+        expect.objectContaining({ intentId: null, invoiceId: null }),
+      );
+    });
+
     it('handles a dispute, which carries no customer, by the payment owner', async () => {
       const f = build({
         ...refund,
