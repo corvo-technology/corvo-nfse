@@ -1,7 +1,7 @@
 export const REFERRAL_PATH = "/referrals";
 export const REFERRAL_TERMS_PATH = "/referral-terms";
 /** Where signing up (or in) from the program page lands: the dashboard page with the link. */
-export const REFERRAL_SIGNUP_HREF = "/login?next=%2Fapp%2Freferrals";
+export const REFERRAL_SIGNUP_HREF = "/login?mode=signup&next=%2Fapp%2Freferrals";
 
 /**
  * The illustrative example of the program page: a customer paying `monthlyCents` every month, for

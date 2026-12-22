@@ -7,7 +7,7 @@ import { MarketingShell, PageHero } from "@/components/marketing/blocks";
 import { ReferralSignupBlock } from "@/components/referrals/signup-block";
 import { JsonLd } from "@/components/seo/json-ld";
 import { REFERRAL_PATH, REFERRAL_TERMS_PATH, referralExample } from "@/lib/referral-pages";
-import { fetchReferralRules } from "@/lib/referral-rules";
+import { requireReferralRules } from "@/lib/referral-rules";
 import { formatBrl } from "@/lib/referrals";
 import { SITE_NAME, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
@@ -21,7 +21,7 @@ const QUESTIONS = ["customer", "when", "annual", "refund", "existing", "invoices
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = seoLocale((await params).locale);
-  const rules = await fetchReferralRules();
+  const rules = await requireReferralRules();
   if (!rules) return {};
   const t = await getTranslations({ locale, namespace: "ReferralPage" });
   return pageMetadata({ locale, path: REFERRAL_PATH, title: t("metaTitle"), description: t("metaDescription", { first: rules.firstPaymentPercent, recurring: rules.recurringPercent }) });
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ReferralProgramPage({ params }: Props) {
   const locale = seoLocale((await params).locale);
   setRequestLocale(locale);
-  const rules = await fetchReferralRules();
+  const rules = await requireReferralRules();
   if (!rules) notFound();
   const t = await getTranslations({ locale, namespace: "ReferralPage" });
   const messages = await getMessages({ locale });
@@ -48,7 +48,7 @@ export default async function ReferralProgramPage({ params }: Props) {
     recurring: rules.recurringPercent,
     months: rules.commissionMonths,
     days: rules.holdDays,
-    minimum: money(rules.minPayoutCents),
+    minimum: formatBrl(rules.minPayoutCents, locale),
   };
   const highest = Math.max(...example.bars, 1);
   const termsHref = `/${locale}${REFERRAL_TERMS_PATH}`;
@@ -65,7 +65,7 @@ export default async function ReferralProgramPage({ params }: Props) {
           <div className="min-w-0 rounded-[18px] border border-white/[0.08] bg-[#101010] p-6 shadow-[0_24px_50px_-26px_rgba(0,0,0,0.95)]">
             <h2 className="mb-4 text-[19px] font-semibold tracking-[-0.01em]">{t("card.title")}</h2>
             <NextIntlClientProvider locale={locale} messages={clientMessages}>
-              <ReferralSignupBlock termsVersion={rules.termsVersion} termsHref={termsHref} signupLabel={t("card.signup")} />
+              <ReferralSignupBlock termsVersion={rules.termsVersion} termsHref={termsHref} signupLabel={t("card.signup")} signupPrompt={t("card.prompt")} />
             </NextIntlClientProvider>
           </div>
         }
@@ -76,7 +76,8 @@ export default async function ReferralProgramPage({ params }: Props) {
           <h2 id="referral-example" className="max-w-[640px] text-balance text-[clamp(28px,4vw,44px)] font-semibold leading-[1.06] tracking-[-0.035em]">
             {t("example.title", { monthly: money(example.monthlyCents), total: money(example.totalCents), months: example.months })}
           </h2>
-          <ol className="mt-10 flex h-48 items-end gap-1.5 sm:gap-3">
+          <div role="img" aria-label={t("example.chart", { first: money(example.bars[0]), rest: money(example.bars[1] ?? 0), months: example.months, total: money(example.totalCents) })}>
+          <ol aria-hidden className="mt-10 flex h-48 items-end gap-1.5 sm:gap-3">
             {example.bars.map((value, index) => (
               <li key={index} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                 <span className="whitespace-nowrap font-mono text-[9px] text-text-2 sm:text-[11px]">{money(value).replace(/^R\$\s?/, "")}</span>
@@ -85,6 +86,7 @@ export default async function ReferralProgramPage({ params }: Props) {
               </li>
             ))}
           </ol>
+          </div>
           <p className="mt-4 text-[13px] text-text-3">{t("example.note", values)}</p>
         </div>
       </section>
@@ -103,14 +105,14 @@ export default async function ReferralProgramPage({ params }: Props) {
 
       <section aria-labelledby="referral-faq" className="mx-auto max-w-[760px] px-6 pb-20 sm:px-10">
         <h2 id="referral-faq" className="mb-6 text-[clamp(28px,4vw,44px)] font-semibold tracking-[-0.035em]">{t("faq.title")}</h2>
-        <div className="flex flex-col divide-y divide-border">
+        <dl className="flex flex-col divide-y divide-border">
           {QUESTIONS.map((question) => (
-            <details key={question} className="py-4">
-              <summary className="cursor-pointer text-[16px] font-medium">{t(`faq.${question}.q`)}</summary>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(`faq.${question}.a`, values)}</p>
-            </details>
+            <div key={question} className="py-4">
+              <dt className="text-[16px] font-medium">{t(`faq.${question}.q`)}</dt>
+              <dd className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(`faq.${question}.a`, values)}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </section>
     </MarketingShell>
   );

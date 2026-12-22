@@ -13,7 +13,7 @@ import pt from "@/messages/pt.json";
 
 const rules = { enabled: true, firstPaymentPercent: 30, recurringPercent: 10, commissionMonths: 12, holdDays: 30, minPayoutCents: 2000, attributionDays: 30, termsVersion: "2026-12-22" };
 const fetchRules = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/referral-rules", () => ({ fetchReferralRules: fetchRules }));
+vi.mock("@/lib/referral-rules", () => ({ fetchReferralRules: fetchRules, requireReferralRules: fetchRules }));
 vi.mock("@/lib/deployment-config", async (original) => ({ ...(await original<typeof import("@/lib/deployment-config")>()), fetchDeploymentConfig: async () => ({ deploymentMode: "cloud" }) }));
 const session = vi.hoisted(() => ({ isAuthenticated: false, isLoading: false }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => session }));
@@ -23,7 +23,7 @@ const api = vi.hoisted(() => ({ summary: vi.fn(), acceptAndGetCode: vi.fn() }));
 vi.mock("@/lib/referrals", async (original) => ({ ...(await original<typeof import("@/lib/referrals")>()), referrals: api }));
 
 const withIntl = (node: React.ReactNode) => <NextIntlClientProvider locale="pt" messages={pt}>{node}</NextIntlClientProvider>;
-const block = () => render(withIntl(<ReferralSignupBlock termsVersion="v1" termsHref="/pt/referral-terms" signupLabel="Criar conta e pegar meu link" />));
+const block = () => render(withIntl(<ReferralSignupBlock termsVersion="v1" termsHref="/pt/referral-terms" signupLabel="Criar conta e pegar meu link" signupPrompt="Ainda não entrou na sua conta?" />));
 
 beforeEach(() => {
   session.isAuthenticated = false;
@@ -37,11 +37,12 @@ afterEach(cleanup);
 describe("public copy block", () => {
   it("sends a visitor to sign up and records nothing", () => {
     block();
-    expect(screen.getByRole("link", { name: "Criar conta e pegar meu link" }).getAttribute("href")).toBe("/login?next=%2Fapp%2Freferrals");
+    expect(screen.getByRole("link", { name: "Criar conta e pegar meu link" }).getAttribute("href")).toBe("/login?mode=signup&next=%2Fapp%2Freferrals");
     screen.getByRole("button", { name: "Copiar meu link" }).click();
-    expect(push).toHaveBeenCalledWith("/login?next=%2Fapp%2Freferrals");
+    expect(push).toHaveBeenCalledWith("/login?mode=signup&next=%2Fapp%2Freferrals");
     expect(api.acceptAndGetCode).not.toHaveBeenCalled();
     expect(api.summary).not.toHaveBeenCalled();
+    expect(screen.getByText("Ainda não entrou na sua conta?")).toBeTruthy();
     expect(safeNextPath("/app/referrals")).toBe("/app/referrals");
   });
 

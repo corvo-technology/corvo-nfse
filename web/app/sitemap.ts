@@ -26,7 +26,7 @@ export const LAST_MODIFIED = {
   marketing: "2026-10-27",
   products: "2026-11-27",
   docs: "2026-10-27",
-  legal: "2026-12-22",
+  legal: "2026-10-27",
 } as const;
 
 /** Paths (without locale) that exist in every language. */
@@ -61,7 +61,7 @@ export const PAGES: SitemapPage[] = [
   { path: "/status", changeFrequency: "monthly", priority: 0.3, lastModified: LAST_MODIFIED.marketing },
   { path: "/brand", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.marketing },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
-  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
   { path: "/dpa", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
 ];
 

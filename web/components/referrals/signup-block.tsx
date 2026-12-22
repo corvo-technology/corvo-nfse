@@ -12,7 +12,7 @@ import { ReferralLinkCard } from "./link-card";
  * The copy block of the public program page. Who is signed in is only known in the browser: the
  * cached HTML is the same for everyone and shows the signed-out version.
  */
-export function ReferralSignupBlock({ termsVersion, termsHref, signupLabel }: { termsVersion: string; termsHref: string; signupLabel: string }) {
+export function ReferralSignupBlock({ termsVersion, termsHref, signupLabel, signupPrompt }: { termsVersion: string; termsHref: string; signupLabel: string; signupPrompt: string }) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
   const [code, setCode] = useState<string | null>(null);
@@ -38,7 +38,10 @@ export function ReferralSignupBlock({ termsVersion, termsHref, signupLabel }: { 
         onSignedOut={signedOut ? () => router.push(REFERRAL_SIGNUP_HREF) : undefined}
       />
       {!isAuthenticated && (
-        <Link href={REFERRAL_SIGNUP_HREF} className="btn btn-secondary w-full justify-center">{signupLabel}</Link>
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] text-text-3">{signupPrompt}</p>
+          <Link href={REFERRAL_SIGNUP_HREF} className="btn btn-secondary w-full justify-center">{signupLabel}</Link>
+        </div>
       )}
     </div>
   );

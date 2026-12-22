@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReferralTermsContent } from "@/components/referrals/terms-content";
 import { CorvoWordmark } from "@/components/ui/corvo-logo";
 import { REFERRAL_PATH, REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
-import { fetchReferralRules } from "@/lib/referral-rules";
+import { requireReferralRules } from "@/lib/referral-rules";
 import { pageMetadata, seoLocale } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ReferralTermsPage({ params }: Props) {
   const locale = seoLocale((await params).locale);
   setRequestLocale(locale);
-  const rules = await fetchReferralRules();
+  const rules = await requireReferralRules();
   if (!rules) notFound();
   const legal = await getTranslations({ locale, namespace: "Legal" });
 
