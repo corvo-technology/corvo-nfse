@@ -111,6 +111,7 @@ export class CreateReferrals1797200000000 implements MigrationInterface {
       ADD COLUMN paid_cents integer,
       ADD COLUMN refunded_cents integer NOT NULL DEFAULT 0,
       ADD COLUMN referral_eligible boolean,
+      ADD COLUMN referral_rules jsonb,
       ADD COLUMN referral_sync boolean NOT NULL DEFAULT false`);
     await runner.query(
       `CREATE INDEX idx_payment_intents_referral_sync ON ${s}.payment_intents (paid_at) WHERE referral_sync`,
@@ -126,6 +127,7 @@ export class CreateReferrals1797200000000 implements MigrationInterface {
       DROP COLUMN paid_cents,
       DROP COLUMN refunded_cents,
       DROP COLUMN referral_eligible,
+      DROP COLUMN referral_rules,
       DROP COLUMN referral_sync`);
     await runner.query(`DROP TABLE IF EXISTS ${s}.referral_commissions`);
     await runner.query(`DROP TABLE IF EXISTS ${s}.referral_payouts`);

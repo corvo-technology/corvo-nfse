@@ -5,7 +5,7 @@ import {
   Index,
   PrimaryColumn,
 } from 'typeorm';
-import type { PixCheckout } from '../domain/payment-intent';
+import type { PixCheckout, ReferralTerms } from '../domain/payment-intent';
 
 @Entity({ name: 'payment_intents' })
 @Index('uq_payment_intents_provider_ref', ['provider', 'providerRef'], {
@@ -53,6 +53,9 @@ export class PaymentIntentOrmEntity {
   /** Set when the payment is confirmed: whether the referral program was on. */
   @Column({ name: 'referral_eligible', type: 'boolean', nullable: true })
   referralEligible?: boolean | null;
+  /** Rates and deadlines in force when the payment was confirmed. */
+  @Column({ name: 'referral_rules', type: 'jsonb', nullable: true })
+  referralRules?: ReferralTerms | null;
   /** The referral commission of this payment still has to be (re)computed. */
   @Column({ name: 'referral_sync', type: 'boolean', default: false })
   referralSync?: boolean;

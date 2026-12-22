@@ -7,6 +7,7 @@ import {
   PaymentIntentStore,
   type PaymentIntent,
   type PaymentIntentStatus,
+  type ReferralTerms,
 } from '../domain/payment-intent';
 import { PaymentIntentOrmEntity } from './payment-intent.orm-entity';
 
@@ -33,9 +34,18 @@ export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
   }
   /** What a confirmed payment tells the referral program, committed with the confirmation. */
   private referralMarks() {
+    const config = this.config?.get<ReferralsConfig>('referrals');
+    const rules: ReferralTerms | null = config
+      ? {
+          firstPaymentPercent: config.firstPaymentPercent,
+          recurringPercent: config.recurringPercent,
+          commissionMonths: config.commissionMonths,
+          holdDays: config.holdDays,
+        }
+      : null;
     return {
-      referralEligible:
-        this.config?.get<ReferralsConfig>('referrals')?.enabled ?? false,
+      referralEligible: config?.enabled ?? false,
+      referralRules: rules,
       referralSync: true,
     };
   }

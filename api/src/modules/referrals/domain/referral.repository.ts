@@ -1,3 +1,4 @@
+import type { ReferralTerms } from '@/modules/billing/domain/payment-intent';
 import type { CommissionKind } from './commission';
 
 export interface ReferralBalance {
@@ -26,6 +27,8 @@ export interface FlaggedPayment {
   refundedCents: number;
   paidAt: Date | null;
   eligible: boolean;
+  /** The rates and deadlines in force when it was confirmed. */
+  rules: ReferralTerms | null;
 }
 
 export interface Referral {
