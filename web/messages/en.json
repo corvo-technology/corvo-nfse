@@ -883,6 +883,9 @@
     }
   },
   "Members": {
+    "you": "(you)",
+    "cannotRemove": "Cannot be removed",
+    "abilities": {"title": "What each role can do", "ability": "Action", "yes": "Yes", "no": "No", "viewInvoices": "View invoices", "issueInvoices": "Issue invoices", "manageNfe": "Cancel and correct NF-e", "viewCompanies": "View companies", "manageCompanies": "Add and edit companies", "certificates": "Manage certificates", "apiKeys": "Create API keys", "integrations": "Set up integrations", "viewCredits": "View credit balance", "viewPayments": "View payments and billing", "manageBilling": "Buy credits and change the plan", "team": "Manage team and settings"},
     "title": "Members",
     "subtitle": "Manage who has access to your workspace.",
     "invite": "Invite",
@@ -906,6 +909,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Manage credits and payment methods."
+      },
+      "viewer": {
+        "label": "View only",
+        "desc": "Sees companies, invoices, documents and credits. Cannot issue or change anything."
       }
     },
     "modal": {
@@ -923,7 +930,8 @@
     "errors": {
       "loadFailed": "Failed to load members",
       "inviteFailed": "Invite failed",
-      "removeFailed": "Failed to remove member"
+      "removeFailed": "Failed to remove member",
+      "roleFailed": "Could not change the role."
     },
     "codeLoginHint": "They get an e-mail with a link valid for 7 days. When they accept, you are notified and they have access.",
     "pending": {
@@ -942,6 +950,17 @@
         "revokeFailed": "Failed to cancel invitation"
       },
       "actions": "Actions"
+    },
+    "owner": "Owner",
+    "changeRole": {
+      "keysStop": "API keys this person created will stop working",
+      "keysNarrow": "API keys this person created are limited to the new role",
+      "invitations": "Pending invitations this person sent are cancelled.",
+      "select": "Role of {name}",
+      "title": "Change role",
+      "text": "{name} goes from {from} to {to}.",
+      "effects": "It applies from the next action on. AI assistants this person connected must be authorized again.",
+      "confirm": "Change role"
     }
   },
   "Login": {
@@ -2816,7 +2835,8 @@
     "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
     "workspace_changed": "Your access changed. We opened another workspace.",
     "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
-    "workspace_owner_protected": "The workspace owner cannot be removed or demoted."
+    "workspace_owner_protected": "The workspace owner cannot be removed or demoted.",
+    "cannot_change_own_role": "You cannot change your own role."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3220,6 +3240,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Your role is View only: the assistant will only be able to read.",
     "loading": "Loading…",
     "wants": "{name} wants to access your Corvo account",
     "returnTo": "After you decide, you go back to {host}.",

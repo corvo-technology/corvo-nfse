@@ -20,7 +20,7 @@ export function sessionOnlyContext(session: AuthSession): AuthContext {
     userId: session.authUserId,
     tenantId: session.authUserId,
     activeTenantId: session.authUserId,
-    role: 'developer',
+    role: 'viewer',
     contextType: 'tenant',
     platformRole: null,
     platformPermissions: [],

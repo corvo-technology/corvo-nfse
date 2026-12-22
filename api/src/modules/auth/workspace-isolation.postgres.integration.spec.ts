@@ -29,6 +29,7 @@ import { CookieSessionService } from './application/cookie-session.service';
 import { CookiePolicyService } from './application/cookie-policy.service';
 import { ApiKeyService } from './application/api-key.service';
 import type { AuthContext } from './auth-context';
+import { permissionsForTenantRole } from './domain/permission';
 import {
   MARKER,
   seedWorkspaceResources,
@@ -38,6 +39,8 @@ import {
 import {
   DOCUMENT_ROUTES,
   OTHER_ROUTES,
+  allRoutes,
+  PUBLIC_ROUTES,
   routesWithParameters,
   TENANT_ROUTES,
   type TenantRoute,
@@ -111,6 +114,33 @@ describeReal('isolation between the workspaces of one account', () => {
       .get(AuthIdentityService)
       .findOrCreateUserByMagicLink(`${label}-${randomUUID()}@example.com`);
     return user.id;
+  }
+
+  /** Authorizes the pre-registered MCP client for a member and returns its access token. */
+  async function connectAssistant(userId: string, tenantId: string) {
+    const { McpAuthService } = require('@/modules/mcp/mcp-auth.service');
+    await admin.query(
+      `UPDATE "${schema}".auth_oauth_clients SET redirect_uris = ARRAY['http://localhost:9999/callback'] WHERE id = 'corvo-mcp'`,
+    );
+    const verifier = randomBytes(32).toString('base64url');
+    const code = await app.get(McpAuthService).createAuthorizationCode({
+      clientId: 'corvo-mcp',
+      userId,
+      tenantId,
+      redirectUri: 'http://localhost:9999/callback',
+      scope: 'nfse:read nfse:write nfse:certificates billing:purchase',
+      codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
+      codeChallengeMethod: 'S256',
+      environment: 'test',
+    });
+    const token = await request(server()).post('/v1/mcp/token').send({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: verifier,
+      client_id: 'corvo-mcp',
+      redirect_uri: 'http://localhost:9999/callback',
+    });
+    return token.body.access_token as string;
   }
 
   async function apiKey(tenantId: string): Promise<Caller> {
@@ -235,29 +265,7 @@ describeReal('isolation between the workspaces of one account', () => {
     both = { id: bothId, call: await signIn(workspaceA, bothId) };
     onlyA = { id: onlyAId, call: await signIn(workspaceA, onlyAId) };
 
-    const { McpAuthService } = require('@/modules/mcp/mcp-auth.service');
-    await admin.query(
-      `UPDATE "${schema}".auth_oauth_clients SET redirect_uris = ARRAY['http://localhost:9999/callback'] WHERE id = 'corvo-mcp'`,
-    );
-    const verifier = randomBytes(32).toString('base64url');
-    const code = await app.get(McpAuthService).createAuthorizationCode({
-      clientId: 'corvo-mcp',
-      userId: bothId,
-      tenantId: workspaceA,
-      redirectUri: 'http://localhost:9999/callback',
-      scope: 'nfse:read nfse:write nfse:certificates billing:purchase',
-      codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
-      codeChallengeMethod: 'S256',
-      environment: 'test',
-    });
-    const token = await request(server()).post('/v1/mcp/token').send({
-      grant_type: 'authorization_code',
-      code,
-      code_verifier: verifier,
-      client_id: 'corvo-mcp',
-      redirect_uri: 'http://localhost:9999/callback',
-    });
-    mcpToken = token.body.access_token as string;
+    mcpToken = await connectAssistant(bothId, workspaceA);
     before = await snapshotWorkspace(admin, schema, workspaceB);
   }, 120_000);
 
@@ -525,6 +533,271 @@ describeReal('isolation between the workspaces of one account', () => {
     expect(failures).toEqual([]);
     expect(await snapshotWorkspace(admin, schema, workspaceB)).toEqual(before);
   }, 120_000);
+
+  describe('a viewer, and changing roles', () => {
+    const workspaceC = randomUUID();
+    let owner: { id: string; call: Caller };
+    let second: { id: string; call: Caller };
+    let third: { id: string; call: Caller };
+    let viewer: { id: string; call: Caller };
+
+    /** Changes that are about the person, not about the workspace: open to every role. */
+    const OPEN_TO_EVERY_ROLE = [
+      'POST auth/logout',
+      'PATCH auth/profile',
+      'PATCH email-preferences',
+      'POST auth/invitations/preview',
+      'POST auth/invitations/accept',
+      'POST auth/session/logout',
+      'POST auth/session/tenant',
+      'POST workspaces',
+      'PUT roadmap/items/:id/like',
+      'DELETE roadmap/items/:id/like',
+      'POST roadmap/suggestions',
+      // The MCP protocol: the role is checked for each tool.
+      'POST mcp',
+      'DELETE mcp/connections/:id',
+      'POST mcp/consent',
+      // A link to a document the viewer may already download.
+      'POST invoices/:id/download-url',
+      'POST security/otp/challenges',
+      'POST security/otp/challenges/:challengeId/verify',
+    ];
+
+    const person = async (role: 'admin' | 'developer' | 'viewer') => {
+      const id = await newUser(`c-${role}`);
+      await app
+        .get(MembershipService)
+        .create({ authUserId: id, tenantId: workspaceC, role });
+      return { id, call: await signIn(workspaceC, id) };
+    };
+
+    beforeAll(async () => {
+      await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [
+        workspaceC,
+      ]);
+      owner = await person('admin');
+      second = await person('admin');
+      third = await person('developer');
+      viewer = await person('viewer');
+      await admin.query(
+        `UPDATE "${schema}".tenants SET owner_user_id = $1 WHERE id = $2`,
+        [owner.id, workspaceC],
+      );
+    });
+
+    it('refuses every change to a viewer', async () => {
+      const allowed: string[] = [];
+      const routes = allRoutes(app).filter(
+        (route) =>
+          !route.startsWith('GET ') &&
+          !OPEN_TO_EVERY_ROLE.includes(route) &&
+          !PUBLIC_ROUTES.some((prefix) =>
+            route.split(' ')[1].startsWith(prefix),
+          ),
+      );
+      expect(routes.length).toBeGreaterThan(60);
+      for (const route of routes) {
+        const [method, template] = route.split(' ');
+        const path = template.replace(/:[A-Za-z]+/g, randomUUID());
+        const response = await viewer.call(method, path).send({});
+        // 404: the platform routes do not exist for a workspace member.
+        if (![403, 404].includes(response.status))
+          allowed.push(`${route} -> ${response.status}`);
+      }
+      expect(allowed).toEqual([]);
+    }, 60_000);
+
+    it('lets the assistant of a viewer change nothing', async () => {
+      const token = await connectAssistant(viewer.id, workspaceC);
+      const rpc = (method: string, params?: object) =>
+        request(server())
+          .post('/v1/mcp')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ jsonrpc: '2.0', id: 1, method, params });
+      const before = await snapshotWorkspace(admin, schema, workspaceC);
+      const listed = await rpc('tools/list');
+      const tools = listed.body.result.tools as Array<{
+        name: string;
+        annotations?: { readOnlyHint?: boolean };
+      }>;
+      const writing = tools.filter(
+        (tool) => tool.annotations?.readOnlyHint === false,
+      );
+      expect(writing.length).toBeGreaterThan(20);
+      for (const tool of writing) {
+        const response = await rpc('tools/call', {
+          name: tool.name,
+          arguments: { confirm: true },
+        });
+        expect([
+          tool.name,
+          Boolean(response.body.error || response.body.result?.isError),
+        ]).toEqual([tool.name, true]);
+      }
+      expect(await snapshotWorkspace(admin, schema, workspaceC)).toEqual(
+        before,
+      );
+    }, 120_000);
+
+    it('lets a viewer read, but not keys, team or certificates', async () => {
+      for (const path of ['companies', 'invoices', 'credits', 'billing/plan'])
+        expect([path, (await viewer.call('GET', path)).status]).toEqual([
+          path,
+          200,
+        ]);
+      for (const path of [
+        'auth/api-keys',
+        'auth/members',
+        'certificates',
+        'webhooks',
+        'audit-events',
+      ])
+        expect([path, (await viewer.call('GET', path)).status]).toEqual([
+          path,
+          403,
+        ]);
+    });
+
+    it('shows a viewer the balance, but no payments or billing details', async () => {
+      for (const path of [
+        'billing/payments',
+        `billing/payments/${randomUUID()}/status`,
+        'billing/checkout/cs_test_x',
+      ])
+        expect([path, (await viewer.call('GET', path)).status]).toEqual([
+          path,
+          403,
+        ]);
+      await admin.query(
+        `INSERT INTO "${schema}".tenant_billing (tenant_id, stripe_status, paid_until) VALUES ($1, 'active', now() + interval '10 days') ON CONFLICT (tenant_id) DO UPDATE SET stripe_status = 'active', paid_until = now() + interval '10 days'`,
+        [workspaceC],
+      );
+      await admin.query(
+        `UPDATE "${schema}".tenants SET plan_id = (SELECT id FROM "${schema}".plans WHERE slug = 'free') WHERE id = $1`,
+        [workspaceC],
+      );
+      const seen = await viewer.call('GET', 'billing/plan');
+      expect(seen.body.data.subscription.paid_until).toBeNull();
+      const full = await owner.call('GET', 'billing/plan');
+      expect(full.body.data.subscription.paid_until).not.toBeNull();
+    });
+
+    it('lets a viewer connect an assistant with the read scope only', async () => {
+      const oauth = {
+        client_id: 'corvo-mcp',
+        redirect_uri: 'http://localhost:9999/callback',
+        state: 'xyz',
+        code_challenge: createHash('sha256')
+          .update('v'.repeat(43))
+          .digest('base64url'),
+        code_challenge_method: 'S256',
+      };
+      const context = await viewer.call(
+        'GET',
+        `mcp/consent?${new URLSearchParams(oauth).toString()}`,
+      );
+      expect(context.status).toBe(200);
+      const [workspace] = context.body.data.tenants as Array<{
+        read_only: boolean;
+        allowed_scopes: string[];
+      }>;
+      expect(workspace).toMatchObject({
+        read_only: true,
+        allowed_scopes: ['nfse:read'],
+      });
+      const approve = (scope: string) =>
+        viewer.call('POST', 'mcp/consent').send({
+          ...oauth,
+          scope,
+          decision: 'allow',
+          tenant_id: workspaceC,
+        });
+      expect((await approve('nfse:read nfse:write')).status).toBe(403);
+      expect((await approve('nfse:read')).status).toBe(200);
+    });
+
+    const change = (by: { call: Caller }, id: string, role: string) =>
+      by.call('PATCH', `auth/members/${id}`).send({ role });
+
+    it('changes a role from the next request on, for the session and the keys', async () => {
+      second = { ...second, call: await signIn(workspaceC, second.id) };
+      const { plaintext } = await apiKeys.create(
+        {
+          activeTenantId: workspaceC,
+          authUserId: third.id,
+          principalType: 'tenant_member',
+          role: 'developer',
+          permissions: permissionsForTenantRole('developer'),
+        } as unknown as AuthContext,
+        { name: 'ci', environment: 'test', scope: 'invoices_read_write' },
+      );
+      const withKey = () =>
+        request(server()).get('/v1/companies').set('x-api-key', plaintext);
+      expect((await withKey()).status).toBe(200);
+      third = { ...third, call: await signIn(workspaceC, third.id) };
+      expect((await third.call('GET', 'auth/api-keys')).status).toBe(200);
+
+      const assistant = await connectAssistant(third.id, workspaceC);
+      const listTools = () =>
+        request(server())
+          .post('/v1/mcp')
+          .set('Authorization', `Bearer ${assistant}`)
+          .send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+      expect((await listTools()).status).toBe(200);
+
+      expect((await change(owner, third.id, 'viewer')).status).toBe(200);
+      expect((await listTools()).status).toBe(401);
+
+      expect((await third.call('GET', 'auth/api-keys')).status).toBe(403);
+      // A read-only member keeps no key at all.
+      expect((await withKey()).status).toBe(401);
+      const [event] = await admin.query(
+        `SELECT metadata FROM "${schema}".account_audit_events WHERE tenant_id = $1 AND action = 'member.role_changed'`,
+        [workspaceC],
+      );
+      expect(event.metadata).toEqual({ from: 'developer', to: 'viewer' });
+    });
+
+    it('protects the owner and oneself, and only an admin changes roles', async () => {
+      second = { ...second, call: await signIn(workspaceC, second.id) };
+      owner = { ...owner, call: await signIn(workspaceC, owner.id) };
+      const ofOwner = await change(second, owner.id, 'viewer');
+      expect([ofOwner.status, ofOwner.body.code]).toEqual([
+        409,
+        'ERROR_WORKSPACE_OWNER_PROTECTED',
+      ]);
+      const own = await change(second, second.id, 'viewer');
+      expect([own.status, own.body.code]).toEqual([
+        403,
+        'ERROR_CANNOT_CHANGE_OWN_ROLE',
+      ]);
+      viewer = { ...viewer, call: await signIn(workspaceC, viewer.id) };
+      expect((await change(viewer, third.id, 'admin')).status).toBe(403);
+      const removal = await second.call('DELETE', `auth/members/${owner.id}`);
+      expect(removal.status).toBe(409);
+    });
+
+    it('keeps an admin when two admins demote each other at once', async () => {
+      // Without an owner, only the last-admin rule stands.
+      await admin.query(
+        `UPDATE "${schema}".tenants SET owner_user_id = NULL WHERE id = $1`,
+        [workspaceC],
+      );
+      owner = { ...owner, call: await signIn(workspaceC, owner.id) };
+      second = { ...second, call: await signIn(workspaceC, second.id) };
+      const statuses = await Promise.all([
+        change(owner, second.id, 'viewer').then((r) => r.status),
+        change(second, owner.id, 'viewer').then((r) => r.status),
+      ]);
+      expect(statuses.sort()).toEqual([200, 403]);
+      const [{ admins }] = await admin.query(
+        `SELECT count(*)::int AS admins FROM "${schema}".tenant_memberships WHERE tenant_id = $1 AND role = 'admin' AND is_active`,
+        [workspaceC],
+      );
+      expect(admins).toBe(1);
+    });
+  });
 
   it('keeps the worker jobs of A away from B', async () => {
     const { WorkerAppModule } = require('@/worker-app.module');

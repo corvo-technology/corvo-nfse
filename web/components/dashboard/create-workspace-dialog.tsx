@@ -16,7 +16,7 @@ export function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations("Workspace");
   const tc = useTranslations("Common");
   const apiError = useApiErrorText();
-  const { createWorkspace } = useAuth();
+  const { createWorkspace, can } = useAuth();
   const [name, setName] = useState("");
   const [creationKey] = useState(newCreationKey);
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
           <p role="alert" className="text-[13.5px] text-text-2">{t("planRequired")}</p>
           <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={onClose}>{tc("close")}</Button>
-            <Link href="/app/billing" className="btn btn-accent" onClick={onClose}>{t("seePlans")}</Link>
+            {can("billing.payments.view") && <Link href="/app/billing" className="btn btn-accent" onClick={onClose}>{t("seePlans")}</Link>}
           </div>
         </div>
       ) : (

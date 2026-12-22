@@ -125,6 +125,7 @@ describePostgres('invitation links with strict RLS', () => {
         new TypeOrmTenantMembershipRepository(helper),
         bus,
         new FakeAccountAudit(),
+        new TypeOrmUnitOfWork(runtime, context),
       ),
       bus,
       new TypeOrmUnitOfWork(runtime, context),
@@ -186,6 +187,30 @@ describePostgres('invitation links with strict RLS', () => {
       `SELECT tenant_id, role, is_active FROM ${table('tenant_memberships')} WHERE auth_user_id=$1 ORDER BY created_at`,
       [userId],
     );
+
+  it('an invitation ends when who sent it is no longer an admin', async () => {
+    const token = await invite('tarde@example.invalid');
+    const userId = await signUp('tarde@example.invalid');
+    const setRole = (value: string) =>
+      admin.query(
+        `UPDATE ${table('tenant_memberships')} SET role=$1 WHERE tenant_id=$2 AND auth_user_id=$2`,
+        [value, ownerId],
+      );
+    await setRole('developer');
+    await expect(
+      asUser(userId, () => service.accept(userId, token)),
+    ).rejects.toThrow('invalid');
+    await setRole('admin');
+    await asUser(ownerId, () =>
+      new TypeOrmTenantInvitationRepository(
+        new TypeOrmRepositoryHelper(runtime, new TypeOrmTransactionContext()),
+      ).revokePendingByInviter(ownerId, ownerId),
+    );
+    await expect(
+      asUser(userId, () => service.accept(userId, token)),
+    ).rejects.toThrow('invalid');
+    expect(await memberships(userId)).toHaveLength(1);
+  });
 
   it('new user with only their own workspace: preview shows who invited, accept joins the inviter workspace with the invited role', async () => {
     const token = await invite('novo@example.invalid');
@@ -331,7 +356,7 @@ describePostgres('invitation links with strict RLS', () => {
     );
     const token = randomBytes(16).toString('hex');
     await admin.query(
-      `INSERT INTO ${table('tenant_invitations')} (id,tenant_id,email,name,role,status,token_hash,expires_at) VALUES ($1,$2,'jamembro@example.invalid','X','admin','pending',$3,now()+interval '1 day')`,
+      `INSERT INTO ${table('tenant_invitations')} (id,tenant_id,email,name,role,status,token_hash,expires_at,invited_by_user_id) VALUES ($1,$2,'jamembro@example.invalid','X','admin','pending',$3,now()+interval '1 day',$2)`,
       [randomUUID(), ownerId, hashInvitationToken(token)],
     );
     await expect(

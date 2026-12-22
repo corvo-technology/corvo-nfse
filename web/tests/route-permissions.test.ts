@@ -19,7 +19,7 @@ describe("permissionForPath", () => {
     ["/app/companies/abc", "nfse.companies.view"],
     ["/app/integrations/new", "integrations.manage"],
     ["/app/integrations/abc", "integrations.view"],
-    ["/app/billing/success", "billing.view"],
+    ["/app/billing/success", "billing.payments.view"],
     ["/app/members", "settings.manage"],
     ["/app/settings/audit", "settings.manage"],
     ["/app/settings", "billing.view"],

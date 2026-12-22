@@ -126,6 +126,14 @@ export class TypeOrmTenantMembershipRepository implements ITenantMembershipRepos
     );
   }
 
+  async lockMembers(tenantId: string): Promise<void> {
+    await this.db
+      .repository(TenantMembershipOrmEntity)
+      .query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `members:${tenantId}`,
+      ]);
+  }
+
   async workspaceName(tenantId: string): Promise<string | null> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);

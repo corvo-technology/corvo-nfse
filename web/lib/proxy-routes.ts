@@ -20,7 +20,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^auth\/invitations\/(preview|accept)$/, ["POST"]],
   [/^auth\/invitations\/[^/]+\/resend$/, ["POST"]],
   [/^auth\/invitations\/[^/]+$/, ["DELETE"]],
-  [/^auth\/members\/[^/]+$/, ["DELETE"]],
+  [/^auth\/members\/[^/]+$/, ["PATCH", "DELETE"]],
   [/^audit-events$/, ["GET"]],
   [/^auth\/api-keys$/, ["GET", "POST"]],
   [/^auth\/api-keys\/[^/]+$/, ["DELETE"]],
