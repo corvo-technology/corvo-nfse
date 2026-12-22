@@ -1338,7 +1338,9 @@
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "about": "About",
-    "license": "Open source · AGPL-3.0"
+    "license": "Open source · AGPL-3.0",
+    "referrals": "Refer and earn",
+    "referralTerms": "Referral terms"
   },
   "CookieConsent": {
     "message": "We use cookies and similar technologies, including Google Analytics and the Meta Pixel, to improve your experience, measure site traffic and understand signup campaigns. By clicking \"Accept\", you agree to this use.",
@@ -1349,7 +1351,7 @@
   "Terms": {
     "eyebrow": "LEGAL",
     "title": "Terms of Service",
-    "effectiveDate": "Last updated: October 12, 2026",
+    "effectiveDate": "Last updated: December 22, 2026",
     "privacyNotice": "Privacy Notice",
     "dataProcessing": "Data Processing Addendum",
     "backToHome": "Back to home",
@@ -2832,7 +2834,9 @@
     "terms": "Terms of Service",
     "privacy": "Privacy Notice",
     "dpa": "Data Processing Addendum",
-    "security": "Security"
+    "security": "Security",
+    "referralTerms": "Referral program terms",
+    "referralProgram": "Refer and earn"
   },
   "Privacy": {
     "title": "Privacy Notice",
@@ -6455,6 +6459,70 @@
       "privacy": {
         "title": "10. Privacy",
         "content": "To run the program we record your acceptance, your code, referrals, commissions and payout requests. The Pix key is stored encrypted and seen in full only by whoever processes the payment. The referrer sees only the first name and last initial of the referred person, the signup date, the status and the commission: never the e-mail, CNPJ, invoices or tax data. A first-party cookie keeps the link code for up to {attribution} days. Processing follows the Corvo Privacy Notice. Questions: contato@corvo.tech."
+      }
+    },
+    "description": "Rules of the Corvo referral program: who can take part, rates, deadlines, refunds and payout by Pix."
+  },
+  "ReferralPage": {
+    "metaTitle": "Refer Corvo and get paid by Pix",
+    "metaDescription": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
+    "crumb": "Refer and earn",
+    "eyebrow": "REFERRAL PROGRAM",
+    "title": "Refer Corvo and get paid by Pix",
+    "lead": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "terms": "Read the program terms",
+    "card": {
+      "title": "Get your link",
+      "signup": "Create an account and get my link"
+    },
+    "example": {
+      "title": "A customer paying {monthly} a month earns you {total} in {months, plural, =12 {a year} other {# months}}",
+      "note": "Illustrative example, computed with the current rates for a fee paid every month, without refunds. It is not a promise of earnings."
+    },
+    "steps": {
+      "title": "From link to Pix",
+      "send": {
+        "title": "Copy and send your link",
+        "body": "Send it to someone who issues invoices and may like Corvo."
+      },
+      "signup": {
+        "title": "The person creates an account",
+        "body": "It counts for people who do not have a Corvo account yet."
+      },
+      "pay": {
+        "title": "They pay, you earn",
+        "body": "The commission becomes available {days} days after each payment."
+      },
+      "receive": {
+        "title": "Get paid by Pix",
+        "body": "Request a payout from {minimum}. The team checks it and makes the Pix."
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "customer": {
+        "q": "Do I need to be a paying customer?",
+        "a": "No. You only need a Corvo account and to agree to the program terms when you copy your link."
+      },
+      "when": {
+        "q": "When does the commission become available?",
+        "a": "{days} days after each payment of the referred person. You can request a payout from {minimum} available."
+      },
+      "annual": {
+        "q": "What if the person buys the annual plan?",
+        "a": "If it is their first paid plan, you get {first}% of 1/12 of the amount and {recurring}% of the rest."
+      },
+      "refund": {
+        "q": "What happens on a refund?",
+        "a": "The commission is canceled, or reduced in proportion on a partial refund. If it was already withdrawn, the amount is taken from the next ones."
+      },
+      "existing": {
+        "q": "Does it count for someone who already has an account?",
+        "a": "No. Only a new account, created after opening your link, can be referred."
+      },
+      "invoices": {
+        "q": "Can I see the invoices of the people I referred?",
+        "a": "No. You only see the first name and last initial, the date, the status and your commission."
       }
     }
   }

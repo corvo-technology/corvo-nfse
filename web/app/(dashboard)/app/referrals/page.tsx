@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
 import {
   formatBrl,
   formatDay,
@@ -22,7 +23,8 @@ import {
   type ReferralSummary,
 } from "@/lib/referrals";
 
-const TERMS_HREF = "/app/referrals/terms";
+/** With the program off the public page is gone: the dashboard keeps its own copy. */
+const PANEL_TERMS_HREF = "/app/referrals/terms";
 
 const COMMISSION_BADGE: Record<CommissionStatus, BadgeVariant> = {
   pending: "warn",
@@ -87,6 +89,7 @@ export default function ReferralsPage() {
   }
 
   const { rules, balance } = summary;
+  const termsHref = rules.enabled ? `/${locale}${REFERRAL_TERMS_PATH}` : PANEL_TERMS_HREF;
   const money = (cents: number) => formatBrl(cents, locale);
   const rates = {
     first: rules.firstPaymentPercent,
@@ -140,7 +143,7 @@ export default function ReferralsPage() {
           <ReferralLinkCard
             code={summary.code}
             termsVersion={rules.termsVersion}
-            termsHref={TERMS_HREF}
+            termsHref={termsHref}
             onAccepted={(code) => setSummary((current) => current && { ...current, code, participant: true, termsAccepted: true })}
           />
         </Card>
@@ -189,14 +192,14 @@ export default function ReferralsPage() {
           ))}
         </ul>
         <p className="text-[13px]">
-          <Link href={TERMS_HREF} className="text-accent underline underline-offset-2">{t("termsLink")}</Link>
+          <Link href={termsHref} className="text-accent underline underline-offset-2">{t("termsLink")}</Link>
         </p>
       </section>
 
       {asking && (
         <PayoutDialog
           summary={summary}
-          termsHref={TERMS_HREF}
+          termsHref={termsHref}
           onClose={() => setAsking(false)}
           onRequested={() => { setAsking(false); void load(); }}
         />

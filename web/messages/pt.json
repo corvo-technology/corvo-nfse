@@ -1338,7 +1338,9 @@
     "faq": "Perguntas frequentes",
     "roadmap": "Roadmap",
     "about": "Sobre",
-    "license": "Código aberto · AGPL-3.0"
+    "license": "Código aberto · AGPL-3.0",
+    "referrals": "Indique e ganhe",
+    "referralTerms": "Termos de indicação"
   },
   "CookieConsent": {
     "message": "Usamos cookies e tecnologias semelhantes, incluindo o Google Analytics e o Meta Pixel, para melhorar sua experiência, medir o tráfego do site e entender campanhas de cadastro. Ao clicar em \"Aceitar\", você concorda com esse uso.",
@@ -1349,7 +1351,7 @@
   "Terms": {
     "eyebrow": "JURÍDICO",
     "title": "Termos de Uso",
-    "effectiveDate": "Última atualização: 12 de outubro de 2026",
+    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
     "privacyNotice": "Aviso de Privacidade",
     "dataProcessing": "Aditivo de Tratamento de Dados",
     "backToHome": "Voltar ao início",
@@ -2832,7 +2834,9 @@
     "terms": "Termos de Uso",
     "privacy": "Aviso de Privacidade",
     "dpa": "Aditivo de Tratamento de Dados",
-    "security": "Segurança"
+    "security": "Segurança",
+    "referralTerms": "Termos do programa de indicação",
+    "referralProgram": "Indique e ganhe"
   },
   "Privacy": {
     "title": "Aviso de Privacidade",
@@ -6455,6 +6459,70 @@
       "privacy": {
         "title": "10. Privacidade",
         "content": "Para operar o programa, registramos seu aceite, seu código, as indicações, as comissões e os pedidos de saque. A chave Pix é guardada criptografada e é vista por inteiro apenas por quem processa o pagamento. Quem indica vê somente o primeiro nome e a inicial do sobrenome da pessoa indicada, a data do cadastro, a situação e a comissão: nunca o e-mail, o CNPJ, as notas ou os dados fiscais. Um cookie próprio guarda o código do link por até {attribution} dias. O tratamento segue o Aviso de Privacidade da Corvo. Dúvidas: contato@corvo.tech."
+      }
+    },
+    "description": "Regras do programa de indicação da Corvo: quem pode participar, taxas, prazos, estornos e saque por Pix."
+  },
+  "ReferralPage": {
+    "metaTitle": "Indique a Corvo e receba por Pix",
+    "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+    "crumb": "Indique e ganhe",
+    "eyebrow": "PROGRAMA DE INDICAÇÃO",
+    "title": "Indique a Corvo e receba por Pix",
+    "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "terms": "Ler os termos do programa",
+    "card": {
+      "title": "Pegue seu link",
+      "signup": "Criar conta e pegar meu link"
+    },
+    "example": {
+      "title": "Um cliente de {monthly} por mês rende {total} em {months, plural, =12 {um ano} other {# meses}}",
+      "note": "Exemplo ilustrativo, calculado com as taxas em vigor para uma mensalidade paga todo mês, sem estornos. Não é uma promessa de ganho."
+    },
+    "steps": {
+      "title": "Do link ao Pix",
+      "send": {
+        "title": "Copie e envie seu link",
+        "body": "Mande para quem emite nota e pode se interessar pela Corvo."
+      },
+      "signup": {
+        "title": "A pessoa cria a conta",
+        "body": "Vale para quem ainda não tem conta na Corvo."
+      },
+      "pay": {
+        "title": "Ela paga, você ganha",
+        "body": "A comissão fica disponível {days} dias depois de cada pagamento."
+      },
+      "receive": {
+        "title": "Receba por Pix",
+        "body": "Peça o saque a partir de {minimum}. A equipe confere e faz o Pix."
+      }
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "customer": {
+        "q": "Preciso ser cliente pagante?",
+        "a": "Não. Basta ter uma conta na Corvo e concordar com os termos do programa ao copiar o seu link."
+      },
+      "when": {
+        "q": "Quando a comissão fica disponível?",
+        "a": "{days} dias depois de cada pagamento da pessoa indicada. O saque pode ser pedido a partir de {minimum} disponíveis."
+      },
+      "annual": {
+        "q": "E se a pessoa assinar o plano anual?",
+        "a": "Se for o primeiro plano pago dela, você recebe {first}% sobre 1/12 do valor e {recurring}% sobre o restante."
+      },
+      "refund": {
+        "q": "O que acontece em caso de estorno?",
+        "a": "A comissão é cancelada, ou reduzida na proporção em um estorno parcial. Se já tiver sido sacada, o valor é descontado das próximas."
+      },
+      "existing": {
+        "q": "Vale para quem já tem conta?",
+        "a": "Não. Só conta nova, criada depois de abrir o seu link, pode ser indicada."
+      },
+      "invoices": {
+        "q": "Eu vejo as notas de quem indiquei?",
+        "a": "Não. Você vê apenas o primeiro nome e a inicial do sobrenome, a data, a situação e a sua comissão."
       }
     }
   }

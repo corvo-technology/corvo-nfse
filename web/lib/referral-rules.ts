@@ -11,16 +11,16 @@ export interface ReferralRules {
 }
 
 /**
- * Server-side read of the rules, cached for about 60 seconds. Null when the program does not exist
+ * Server-side read of the rules, cached for about 60 seconds (`revalidate` says otherwise). Null when the program does not exist
  * (self-hosted), is off, or the API cannot be read: pages then behave as if there were no program.
  */
-export async function fetchReferralRules(): Promise<ReferralRules | null> {
+export async function fetchReferralRules(revalidate = 60): Promise<ReferralRules | null> {
   const configured = process.env.API_BASE_URL || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined);
   if (!configured) return null;
   try {
     const response = await fetch(new URL("/v1/public/referrals", configured), {
       headers: { accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate },
       signal: AbortSignal.timeout(3_000),
     } as RequestInit);
     if (!response.ok) return null;
