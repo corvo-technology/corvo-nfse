@@ -75,6 +75,9 @@ const publicPaths = new Set([
   "/nfs-e",
   "/open-source",
   "/pricing",
+  // 404 on their own while the referral program is off.
+  "/referrals",
+  "/referral-terms",
   "/roadmap",
   "/privacy",
   "/security",

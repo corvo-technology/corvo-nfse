@@ -69,7 +69,7 @@ describe("program terms", () => {
     const { container } = render(withIntl(<ReferralTermsContent rules={rules} />));
     const text = container.textContent ?? "";
     expect(text).toContain("Versão 2026-12-22 · vigente desde 22 de dezembro de 2026");
-    for (const value of ["40%", "5%", "6 meses", "15 dias", "7 dias", "R$ 50,00"]) expect(text.replace(/\u00a0/g, " ")).toContain(value);
+    for (const value of ["40%", "5%", "6 meses", "15 dias", "R$ 50,00"]) expect(text.replace(/\u00a0/g, " ")).toContain(value);
     expect(container.querySelectorAll("section")).toHaveLength(REFERRAL_TERMS_SECTIONS.length);
   });
 });

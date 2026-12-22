@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatBrl } from "@/lib/referrals";
 import type { ReferralRules } from "@/lib/referral-rules";
 
-export const REFERRAL_TERMS_SECTIONS = ["who", "rates", "none", "refunds", "payout", "taxes", "conduct", "suspension", "changes", "privacy"] as const;
+export const REFERRAL_TERMS_SECTIONS = ["who", "rates", "none", "payout", "refunds", "taxes", "conduct", "changes", "privacy"] as const;
 
 /**
  * The program terms, with the values of the rules in force. Shown on the public page and inside the
@@ -17,7 +17,6 @@ export function ReferralTermsContent({ rules }: { rules: ReferralRules }) {
     recurring: rules.recurringPercent,
     months: rules.commissionMonths,
     days: rules.holdDays,
-    attribution: rules.attributionDays,
     minimum: formatBrl(rules.minPayoutCents, locale),
   };
   const date = new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${rules.termsVersion.slice(0, 10)}T00:00:00Z`));
@@ -27,7 +26,6 @@ export function ReferralTermsContent({ rules }: { rules: ReferralRules }) {
       <header>
         <h1 className="text-[28px] font-semibold tracking-[-0.03em] sm:text-[32px]">{t("title")}</h1>
         <p className="mt-2 text-[14.5px] text-text-3">{t("version", { version: rules.termsVersion, date })}</p>
-        <p className="mt-3 text-[14.5px] leading-[1.65] text-text-2">{t("intro")}</p>
       </header>
       {REFERRAL_TERMS_SECTIONS.map((key) => (
         <section key={key} aria-labelledby={`referral-${key}`}>

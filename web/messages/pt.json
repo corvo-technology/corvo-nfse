@@ -1361,7 +1361,9 @@
     "faq": "Perguntas frequentes",
     "roadmap": "Roadmap",
     "about": "Sobre",
-    "license": "Código aberto · AGPL-3.0"
+    "license": "Código aberto · AGPL-3.0",
+    "referrals": "Indique e ganhe",
+    "referralTerms": "Termos de indicação"
   },
   "CookieConsent": {
     "message": "Usamos cookies e tecnologias semelhantes, incluindo o Google Analytics e o Meta Pixel, para melhorar sua experiência, medir o tráfego do site e entender campanhas de cadastro. Ao clicar em \"Aceitar\", você concorda com esse uso.",
@@ -2861,7 +2863,9 @@
     "terms": "Termos de Uso",
     "privacy": "Aviso de Privacidade",
     "dpa": "Aditivo de Tratamento de Dados",
-    "security": "Segurança"
+    "security": "Segurança",
+    "referralTerms": "Termos do programa de indicação",
+    "referralProgram": "Indique e ganhe"
   },
   "Privacy": {
     "title": "Aviso de Privacidade",
@@ -6454,47 +6458,108 @@
   "ReferralTerms": {
     "title": "Termos do programa de indicação",
     "version": "Versão {version} · vigente desde {date}",
-    "intro": "Estes termos valem para o programa de indicação da Corvo, operado pela Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. Eles complementam os Termos de Uso da Corvo.",
     "sections": {
       "who": {
-        "title": "1. Quem pode participar",
-        "content": "Pode participar quem tem conta na Corvo e concorda com estes termos. O aceite acontece ao copiar o seu link de indicação, e fica registrado com a versão dos termos e a data. Não é preciso ser cliente pagante. Só conta nova, criada depois de abrir o seu link no prazo de até {attribution} dias no mesmo navegador, pode ser indicada por você. Vale o primeiro link aberto, a indicação não muda depois e ninguém pode indicar a si mesmo."
+        "title": "Quem pode participar",
+        "content": "Qualquer pessoa com conta na Corvo que concorde com estes termos. O aceite é registrado ao copiar o link, com data e versão."
       },
       "rates": {
-        "title": "2. Quanto você recebe e quando",
-        "content": "Você recebe {first}% sobre a primeira mensalidade paga pela pessoa indicada e {recurring}% sobre tudo o mais que ela pagar à Corvo (renovações, troca de plano, plano anual e notas avulsas), durante {months} meses contados do primeiro pagamento dela. O percentual de {first}% vale uma única vez por pessoa indicada. Notas avulsas compradas antes da primeira mensalidade pagam {recurring}% e não o gastam. Se o primeiro plano pago for anual, {first}% incidem sobre 1/12 do valor e {recurring}% sobre o restante. A conta é feita sobre o valor efetivamente pago, já com descontos, em centavos, arredondando para baixo. Cada comissão fica disponível {days} dias depois do pagamento. Percentuais e prazos ficam gravados em cada comissão no momento em que ela é criada."
+        "title": "Quanto você recebe",
+        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante."
       },
       "none": {
-        "title": "3. O que não gera comissão",
-        "content": "Não geram comissão: pagamento de valor zero, notas grátis, pagamentos feitos depois de {months} meses do primeiro pagamento, pagamentos de quem já tinha conta antes de abrir o seu link, pagamentos confirmados enquanto o programa estiver encerrado ou suspenso e as compras feitas por você mesmo."
-      },
-      "refunds": {
-        "title": "4. Estornos e contestações",
-        "content": "Se um pagamento for estornado ou contestado, a comissão é cancelada. Em estorno parcial, ela é reduzida na mesma proporção. Se a comissão já tiver sido sacada, o valor vira um débito descontado das próximas comissões. Com saldo negativo, não é possível pedir novo saque."
+        "title": "O que não gera comissão",
+        "content": "Contas que já existiam, indicação de si mesmo, pagamentos estornados ou contestados e compras feitas depois dos {months} meses."
       },
       "payout": {
-        "title": "5. Saque por Pix",
-        "content": "Você pode pedir o saque quando tiver pelo menos {minimum} disponíveis. O pedido é sempre do saldo disponível inteiro e só pode haver um pedido em aberto por vez. A equipe da Corvo confere e faz o Pix manualmente para a chave informada, ou recusa o pedido informando o motivo; nesse caso o saldo volta. Para pedir o saque é preciso ter aceitado a versão atual destes termos. Confira a chave Pix: ela é confirmada por um código enviado ao seu e-mail quando é cadastrada ou trocada."
+        "title": "Quando e como você recebe",
+        "content": "A comissão fica disponível {days} dias após o pagamento. O saque é por Pix, a partir de {minimum}, e passa por conferência da Corvo."
+      },
+      "refunds": {
+        "title": "Estornos",
+        "content": "O estorno cancela ou reduz a comissão. Se ela já tiver sido sacada, o valor é descontado das próximas."
       },
       "taxes": {
-        "title": "6. Impostos",
-        "content": "Os impostos e as obrigações sobre os valores recebidos são de responsabilidade de quem recebe. A participação no programa não cria vínculo de emprego, sociedade ou representação comercial com a Corvo, e não há promessa de ganho mínimo."
+        "title": "Impostos",
+        "content": "Os tributos sobre os valores recebidos são responsabilidade de quem recebe."
       },
       "conduct": {
-        "title": "7. Conduta proibida",
-        "content": "Não é permitido enviar spam ou mensagens não solicitadas, se passar pela Corvo ou dar a entender que fala em nome dela, anunciar usando a marca Corvo (inclusive em buscadores e redes sociais), indicar a si mesmo ou criar contas para isso, prometer condições que a Corvo não oferece ou usar qualquer meio enganoso."
-      },
-      "suspension": {
-        "title": "8. Suspensão",
-        "content": "A Corvo pode suspender a participação e cancelar comissões obtidas em desacordo com estes termos ou com os Termos de Uso. Quando possível, informaremos o motivo e você poderá apresentar esclarecimentos pelo e-mail contato@corvo.tech."
+        "title": "O que não é permitido",
+        "content": "Enviar spam, se passar pela Corvo, anunciar usando a marca ou criar contas para indicar a si mesmo. Nesses casos, a participação pode ser suspensa."
       },
       "changes": {
-        "title": "9. Mudanças e encerramento do programa",
-        "content": "A Corvo pode mudar percentuais, prazos e condições, ou encerrar o programa. Mudanças de percentual e prazo valem para pagamentos futuros; comissões já criadas não mudam. Quando estes termos mudarem, a nova versão precisa ser aceita na próxima vez que você copiar o link ou antes de pedir um saque; o link anterior continua funcionando. Se o programa for encerrado, deixam de existir novas indicações e comissões, e o saldo já gerado continua podendo ser consultado e sacado nas condições acima."
+        "title": "Mudanças e encerramento",
+        "content": "A Corvo pode mudar ou encerrar o programa. Comissões já geradas seguem as regras da data do pagamento."
       },
       "privacy": {
-        "title": "10. Privacidade",
-        "content": "Para operar o programa, registramos seu aceite, seu código, as indicações, as comissões e os pedidos de saque. A chave Pix é guardada criptografada e é vista por inteiro apenas por quem processa o pagamento. Quem indica vê somente o primeiro nome e a inicial do sobrenome da pessoa indicada, a data do cadastro, a situação e a comissão: nunca o e-mail, o CNPJ, as notas ou os dados fiscais. Um cookie próprio guarda o código do link por até {attribution} dias. O tratamento segue o Aviso de Privacidade da Corvo. Dúvidas: contato@corvo.tech."
+        "title": "Privacidade",
+        "content": "Você vê apenas o primeiro nome e a inicial do sobrenome, a situação e a sua comissão. Nunca os dados fiscais de quem indicou."
+      }
+    },
+    "description": "Regras do programa de indicação da Corvo: quem pode participar, taxas, prazos, estornos e saque por Pix."
+  },
+  "ReferralPage": {
+    "metaTitle": "Indique a Corvo e receba por Pix",
+    "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+    "crumb": "Indique e ganhe",
+    "eyebrow": "PROGRAMA DE INDICAÇÃO",
+    "title": "Indique a Corvo e receba por Pix",
+    "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "terms": "Ler os termos do programa",
+    "card": {
+      "title": "Pegue seu link",
+      "signup": "Criar conta e pegar meu link",
+      "prompt": "Ainda não entrou na sua conta?"
+    },
+    "example": {
+      "title": "Um cliente de {monthly} por mês rende {total} em {months, plural, =12 {um ano} other {# meses}}",
+      "note": "Comissão em reais, mês a mês, se a pessoa mantiver o plano. Exemplo ilustrativo.",
+      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}."
+    },
+    "steps": {
+      "title": "Do link ao Pix",
+      "send": {
+        "title": "Copie e envie seu link",
+        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
+      },
+      "signup": {
+        "title": "A pessoa cria a conta",
+        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
+      },
+      "pay": {
+        "title": "Ela paga, você ganha",
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+      },
+      "receive": {
+        "title": "Receba por Pix",
+        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
+      }
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "customer": {
+        "q": "Preciso ser cliente pagante?",
+        "a": "Não. Basta ter uma conta na Corvo."
+      },
+      "when": {
+        "q": "Quando a comissão fica disponível?",
+        "a": "{days} dias depois do pagamento da pessoa indicada."
+      },
+      "annual": {
+        "q": "E no plano anual?",
+        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante."
+      },
+      "refund": {
+        "q": "O que acontece se houver estorno?",
+        "a": "A comissão daquele pagamento é cancelada. Em estorno parcial, ela diminui na mesma proporção."
+      },
+      "existing": {
+        "q": "Quem já tem conta pode ser indicado?",
+        "a": "Não. A indicação vale só para contas novas."
+      },
+      "invoices": {
+        "q": "Vejo as notas de quem indiquei?",
+        "a": "Não. Você vê apenas o primeiro nome e a inicial do sobrenome, a situação e a sua comissão."
       }
     }
   },

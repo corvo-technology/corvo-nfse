@@ -2,6 +2,8 @@ import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { CookiePreferencesButton } from "@/components/landing/cookie-preferences-button";
 import { REPO_URL } from "@/lib/repo";
+import { ReferralProgramLink } from "@/components/referrals/program-context";
+import { REFERRAL_PATH, REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
 
 export function Footer() {
   const t = useTranslations("Footer");
@@ -64,6 +66,9 @@ export function Footer() {
             >
               {t("accountants")}
             </Link>
+            <ReferralProgramLink href={`/${locale}${REFERRAL_PATH}`} className="hover:text-text-2 transition-colors">
+              {t("referrals")}
+            </ReferralProgramLink>
             <Link
               href={`/${locale}/faq`}
               className="hover:text-text-2 transition-colors"
@@ -101,6 +106,9 @@ export function Footer() {
             >
               {t("terms")}
             </Link>
+            <ReferralProgramLink href={`/${locale}${REFERRAL_TERMS_PATH}`} className="hover:text-text-2 transition-colors">
+              {t("referralTerms")}
+            </ReferralProgramLink>
             <Link
               href={`/${locale}/privacy`}
               className="hover:text-text-2 transition-colors"

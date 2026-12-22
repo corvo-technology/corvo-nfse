@@ -40,11 +40,17 @@ export function ReferralLinkCard({
   termsVersion,
   termsHref,
   onAccepted,
+  busy: waiting = false,
+  onSignedOut,
 }: {
   code: string | null;
   termsVersion: string;
   termsHref: string;
   onAccepted?: (code: string) => void;
+  /** Still finding out who is looking: the button waits. */
+  busy?: boolean;
+  /** Given when nobody is signed in: copying first takes the person to sign up. */
+  onSignedOut?: () => void;
 }) {
   const t = useTranslations("ReferralLink");
   const apiError = useApiErrorText();
@@ -56,6 +62,7 @@ export function ReferralLinkCard({
 
   const copy = async () => {
     if (busy) return;
+    if (onSignedOut) return onSignedOut();
     setBusy(true);
     setError(null);
     setCopied(false);
@@ -88,7 +95,7 @@ export function ReferralLinkCard({
           placeholder={t("placeholder")}
           onFocus={(event) => event.currentTarget.select()}
         />
-        <Button variant="accent" size="lg" onClick={copy} loading={busy} className="flex-none">
+        <Button variant="accent" size="lg" onClick={copy} loading={busy} disabled={waiting} className="flex-none">
           {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
           {copied ? t("copied") : t("copy")}
         </Button>
