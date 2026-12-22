@@ -47,3 +47,7 @@ next-env.d.ts
 /graphify-out/
 .env.local
 .env
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars*

@@ -20,6 +20,7 @@ The Corvo website, API reference and dashboard. Part of the [Corvo monorepo](../
 - [🔎 SEO](#-seo)
 - [🧪 Testing](#-testing)
 - [🐳 Docker](#-docker)
+- [☁️ Cloudflare Workers](#️-cloudflare-workers)
 
 ## 🧱 Stack
 
@@ -123,3 +124,31 @@ docker build -f deploy/Dockerfile.web -t corvo-web:local .
 ```
 
 The image uses Next.js standalone output. See [SELF_HOSTING.md](../SELF_HOSTING.md) for the complete stack.
+
+## ☁️ Cloudflare Workers
+
+A second build path, for serving the website from Cloudflare so the public pages stay up when the backend is down. It uses [vinext](https://github.com/cloudflare/vinext). The Docker image above does not change. Login and the dashboard still need the API.
+
+| Command | Action |
+| --- | --- |
+| `yarn build:cloudflare` | Builds the Worker into `.cloudflare/output` (works with the API down). |
+| `yarn preview:cloudflare` | Runs the build on `workerd`, port 8787. |
+| `yarn deploy:cloudflare` | Builds and deploys (needs `yarn cf auth login` or `CLOUDFLARE_API_TOKEN`). |
+
+The Worker settings are in [cloudflare.config.ts](cloudflare.config.ts). It is published on `workers.dev` only: no route or custom domain.
+
+**Variables.** `API_BASE_URL`, `APP_ORIGIN`, `NEXT_PUBLIC_API_URL` and `TRUST_CF_CONNECTING_IP` are in the config file.
+
+- **Secret:** `PROXY_SHARED_SECRET`, same value as the API. Set it on the Worker (dashboard: Settings, Variables and Secrets), never in the repository. Without it the API sees all visitors as one address.
+- **Optional, same meaning as above:** `SITE_ACCESS_MODE`, `NFE_PRODUCTION_ENABLED`, `SUPPORT_*`, `COMMUNITY_WHATSAPP_URL`. Add the ones the current deployment uses to `env` in the config file (`bindings.text`).
+- **Build time** (export before building): `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`, `NEXT_PUBLIC_MCP_URL`, `NFE_PRODUCTION_ENABLED`.
+
+**Testing on `workers.dev`.** `APP_ORIGIN` is checked on every change, so sign-in and dashboard actions answer 403 there unless `APP_ORIGIN` is set to the test address for the test. `preview:cloudflare` uses the variables of the config file, including the production `API_BASE_URL`.
+
+**What differs from Docker.**
+
+- Pages are prerendered at build and do not revalidate: new content needs a new deploy. The public roadmap is the exception and is rendered per request.
+- Set `NFE_PRODUCTION_ENABLED` both on the Worker and at build. If they differ, the affected pages are rendered per request, which costs CPU.
+- `/_next/image` returns the original file (no resizing).
+- No source map upload to PostHog.
+- The roadmap, `llms.txt`, `llms-full.txt`, the dashboard, login and `/api/proxy` run in the Worker on each request. The free plan's CPU limit (10 ms per request) is likely too low for them.

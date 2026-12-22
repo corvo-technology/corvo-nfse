@@ -19,7 +19,11 @@ const publicCache = [{ key: "Cache-Control", value: "public, max-age=0, s-maxage
 const staticAssetCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Standalone is for the Docker image. The Cloudflare Workers build (vite.config.ts) does not use it.
+  output: process.env.CLOUDFLARE_BUILD ? undefined : "standalone",
+  // The public roadmap is rendered per request on Workers: keep its title, canonical and hreflang in <head>,
+  // as in the prerendered page of the Docker build.
+  ...(process.env.CLOUDFLARE_BUILD ? { htmlLimitedBots: /.*/ } : {}),
   // AVIF first, WebP as fallback; the PNG source is only served to browsers without either.
   // Optimized copies are kept for 30 days (the default is 4 hours); the source images rarely change.
   images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 60 * 60 * 24 * 30 },
@@ -50,7 +54,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-const uploadSourcemaps = Boolean(process.env.POSTHOG_API_KEY && process.env.POSTHOG_PROJECT_ID);
+// Source map upload hooks into `next build` only; the Cloudflare build leaves it off.
+const uploadSourcemaps = Boolean(!process.env.CLOUDFLARE_BUILD && process.env.POSTHOG_API_KEY && process.env.POSTHOG_PROJECT_ID);
 
 // Source maps go to the PostHog app host, not the ingestion host used by the browser SDK.
 export default uploadSourcemaps

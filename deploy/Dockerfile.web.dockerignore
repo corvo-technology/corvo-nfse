@@ -27,3 +27,9 @@ graphify-out
 **/*.pem
 **/*.key
 **/AGENTS.md
+
+# Cloudflare Workers build output and local secrets (not part of the Docker image).
+**/dist
+**/.vinext
+**/.cloudflare
+**/.dev.vars*
