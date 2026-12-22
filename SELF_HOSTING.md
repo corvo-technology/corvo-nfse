@@ -97,6 +97,8 @@ EMAIL_FROM=Corvo <noreply@yourdomain.com>
 
 Grant the app the **Mail.Send** application permission with admin consent, and restrict it to the sender mailbox with an Exchange application access policy (`New-ApplicationAccessPolicy -AccessRight RestrictAccess`). Messages always leave from `GRAPH_SENDER`; the display name from `EMAIL_FROM` (or the issuing company's name) is kept, and a different sender address becomes the reply-to. Graph accepts only custom headers starting with `X-`, so `List-Unsubscribe` is not sent. A single request carries at most about 3 MB of attachments. `GRAPH_LOGIN_URL` and `GRAPH_BASE_URL` change the endpoints for national clouds.
 
+**Weekly summary sender.** The Friday summary is sent from `EMAIL_FROM`. Set `WEEKLY_SUMMARY_FROM=Name <you@yourdomain.com>` to use another sender; your provider must be allowed to send from that address, or it refuses every summary.
+
 **Brand name in internal emails.** The login code, invitations and account notices say "Corvo" in the header and text. Set `EMAIL_BRAND_NAME=Your Company` (optional, any transport) to show your own name there instead. It changes only the displayed name: logo, colors and links stay, and invoice emails to your customers keep using the issuing company's name. Unset or empty keeps "Corvo".
 
 **Separate sender for NFS-e emails.** If one installation issues for two businesses, the NFS-e email to the customer can leave through its own SMTP account. Both variables are optional:

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -16,6 +17,7 @@ import type { LockPort } from '@/infra/redis/lock.port';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import { TenantRecipientsService } from '@/modules/credits-alerts/tenant-recipients.service';
+import type { WeeklySummaryJobRef } from '@/infra/queues/email-job.types';
 import { EmailService } from '@/modules/email/application/email.service';
 import {
   monthLabel,
@@ -60,6 +62,16 @@ const HOUR_MS = 3_600_000;
 const REMINDER_AFTER_MS = 24 * HOUR_MS;
 const REMINDER_UNTIL_MS = 72 * HOUR_MS;
 const YEAR_MS = 365 * 24 * HOUR_MS;
+/** Longer than any rerun of the same week. */
+const RECIPIENT_MARKER_MS = 8 * 24 * HOUR_MS;
+
+/** One per workspace, week and reader; the address is hashed so it never shows in a Redis key. */
+const recipientMarkerKey = (
+  tenantId: string,
+  period: string,
+  address: string,
+): string =>
+  `lifecycle:weekly-summary:to:${tenantId}:${period}:${createHash('sha256').update(address).digest('hex')}`;
 
 const brl = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -334,16 +346,18 @@ export class LifecycleEmailsService {
         return 'already-sent';
       try {
         const data = await this.weeklyData(tenantId, week, now);
-        for (const reader of readers)
-          await this.email.enqueueNotice(
-            reader.email.toLowerCase(),
-            this.weeklyMessage(reader, data, week),
-          );
+        const queued = await this.queueWeeklyCopies(
+          tenantId,
+          readers,
+          data,
+          week,
+        );
+        if (queued === 0) return 'already-sent';
         this.logger.log({
           event: 'lifecycle_email_sent',
           tenantId,
           kind: 'weekly-summary',
-          recipients: readers.length,
+          recipients: queued,
           liveNotes: data.issued.count,
         });
         return 'sent';
@@ -360,6 +374,69 @@ export class LifecycleEmailsService {
       });
       return 'failed';
     }
+  }
+
+  /** How many copies were queued now: a rerun skips whoever already has this week's. */
+  private async queueWeeklyCopies(
+    tenantId: string,
+    readers: AuthUser[],
+    data: Parameters<LifecycleEmailsService['weeklyMessage']>[1],
+    week: ReturnType<typeof brtWeekWindow>,
+  ): Promise<number> {
+    let queued = 0;
+    for (const reader of readers)
+      if (await this.queueWeeklyCopy(tenantId, reader, data, week)) queued += 1;
+    return queued;
+  }
+
+  /** False when this reader's copy of the week is already queued or delivered. */
+  private async queueWeeklyCopy(
+    tenantId: string,
+    reader: AuthUser,
+    data: Parameters<LifecycleEmailsService['weeklyMessage']>[1],
+    week: ReturnType<typeof brtWeekWindow>,
+  ): Promise<boolean> {
+    const to = reader.email.toLowerCase();
+    const marker = await this.locks.acquire(
+      recipientMarkerKey(tenantId, week.key, to),
+      { ttlMs: RECIPIENT_MARKER_MS },
+    );
+    if (!marker) return false;
+    try {
+      await this.email.enqueueNotice(
+        to,
+        this.weeklyMessage(reader, data, week),
+        {
+          tenantId,
+          kind: 'weekly-summary',
+          period: week.key,
+          markerToken: marker.token,
+        },
+      );
+    } catch (error) {
+      await this.locks.release(marker);
+      throw error;
+    }
+    return true;
+  }
+
+  /**
+   * A queued weekly summary failed for good: frees that reader's marker and the week's record, so
+   * the next run sends it again. Readers who keep their marker are not sent a second copy.
+   */
+  async releaseWeeklySummary(
+    ref: WeeklySummaryJobRef,
+    to: string,
+  ): Promise<void> {
+    await runWithoutDatabaseScope(async () => {
+      // Marker first: a run that wins the record must already find the reader free.
+      await this.locks.release({
+        key: recipientMarkerKey(ref.tenantId, ref.period, to),
+        token: ref.markerToken,
+        ttlMs: RECIPIENT_MARKER_MS,
+      });
+      await this.ledger.release(ref.tenantId, ref.kind, ref.period);
+    });
   }
 
   private async weeklyData(
@@ -524,12 +601,11 @@ export class LifecycleEmailsService {
           }
         : {}),
     });
+    const from = this.config.get<string>('WEEKLY_SUMMARY_FROM');
     return {
       ...email,
-      from: this.config.get<string>(
-        'WEEKLY_SUMMARY_FROM',
-        'Pedro da Corvo <pedro@news.corvo.tech>',
-      ),
+      // Without it, the provider sends from EMAIL_FROM.
+      ...(from ? { from } : {}),
       replyTo: this.config.get<string>(
         'WEEKLY_SUMMARY_REPLY_TO',
         'pedro@corvo.tech',

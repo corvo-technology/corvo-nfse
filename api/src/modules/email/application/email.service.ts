@@ -16,6 +16,7 @@ import type {
   ScheduleRetryEmailJobData,
   SchedulePausedEmailJobData,
   NoticeEmailJobData,
+  WeeklySummaryJobRef,
 } from '@/infra/queues/email-job.types';
 
 export type EnqueueOtpInput = {
@@ -232,9 +233,19 @@ export class EmailService {
   }
 
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */
-  async enqueueNotice(to: string, email: RenderedEmail): Promise<void> {
+  async enqueueNotice(
+    to: string,
+    email: RenderedEmail,
+    weeklySummary?: WeeklySummaryJobRef,
+  ): Promise<void> {
     const emailId = `notice_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    const data: NoticeEmailJobData = {
+      emailId,
+      to,
+      email,
+      kind: 'notice',
+      ...(weeklySummary ? { weeklySummary } : {}),
+    };
     await this.queue.add('email', 'notice', data, {
       attempts: 3,
       backoffMs: 5_000,
