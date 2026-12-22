@@ -13,7 +13,10 @@ function parse(value: string | null): LoginMethod | null {
   return value === "google" || value === "github" || value === "email" ? value : null;
 }
 
+let marks = 0;
+
 export function markPendingLogin(method: LoginMethod): void {
+  marks++;
   try {
     sessionStorage.setItem(PENDING_KEY, method);
   } catch {}
@@ -23,6 +26,17 @@ export function clearPendingLogin(): void {
   try {
     sessionStorage.removeItem(PENDING_KEY);
   } catch {}
+}
+
+/**
+ * For a session check: the returned function drops an attempt that did not sign in (left with
+ * "back"), unless a new one was started while the check was in flight.
+ */
+export function pendingLoginDiscarder(): () => void {
+  const before = marks;
+  return () => {
+    if (marks === before) clearPendingLogin();
+  };
 }
 
 export function rememberLogin(method: LoginMethod): void {

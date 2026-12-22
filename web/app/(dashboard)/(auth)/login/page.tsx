@@ -176,6 +176,8 @@ function LoginPageContent() {
   };
   const changeMode = (next: Mode) => {
     if (busy.current) return;
+    // The active tab keeps the form as it is; it only pins the choice.
+    if (next === mode) { setMode(next); return; }
     setMode(next); setTabPicks((n) => n + 1); setStep("email"); setEmail(""); setCode(""); setChallenge(null); setError(""); setCookieIssued(false);
   };
 
@@ -224,6 +226,8 @@ function LoginPageContent() {
                     key={m}
                     type="button"
                     onClick={() => changeMode(m)}
+                    // A click on the active tab leaves the focus where it was.
+                    onMouseDown={(e) => { if (mode === m) e.preventDefault(); }}
                     disabled={loading}
                     className={cn(
                       "relative rounded-full py-2 text-[13px] font-medium transition-colors cursor-pointer",

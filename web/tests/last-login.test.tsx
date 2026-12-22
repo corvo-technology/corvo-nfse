@@ -88,6 +88,23 @@ describe("login: last used badge", () => {
     expect(badges()).toHaveLength(0);
   });
 
+  it.each([
+    ["signup", /^Create account$/],
+    ["login", /^Sign in$/],
+  ])("keeps the form and the focus when the active %s tab is clicked", async (query, tab) => {
+    mocks.query = `mode=${query}`;
+    await renderWithProviders();
+    const field = screen.getByPlaceholderText(/email/i) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "ana@example.com" } });
+    field.focus();
+    // false means the default action, which moves the focus to the button, was cancelled.
+    expect(fireEvent.mouseDown(button(tab))).toBe(false);
+    fireEvent.click(button(tab));
+    expect(screen.getByPlaceholderText(/email/i)).toBe(field);
+    expect(field.value).toBe("ana@example.com");
+    expect(document.activeElement).toBe(field);
+  });
+
   it("is not shown on a provider the server has disabled", async () => {
     localStorage.setItem(LAST, "google");
     mocks.providers.mockResolvedValue({ google: false, github: true });

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
-import { promotePendingLogin } from "./last-login";
+import { pendingLoginDiscarder, promotePendingLogin } from "./last-login";
 import { posthogConfigured, withPostHog } from "./posthog";
 import { ApiError, auth, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
 
@@ -53,10 +53,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (transition.current) return;
     const current = ++generation.current;
     controller.current?.abort(); const abort = new AbortController(); controller.current = abort;
+    const discardPendingLogin = pendingLoginDiscarder();
     try {
       const value = await auth.session(abort.signal);
       if (generation.current === current) apply(value);
     } catch (cause) {
+      // Before the guard: a 401 already ran clear(), through onUnauthorized, which supersedes this check.
+      if (cause instanceof ApiError && cause.status === 401) discardPendingLogin();
       if (generation.current !== current || abort.signal.aborted) return;
       if (cause instanceof ApiError && cause.status === 401) { clear(); return; }
       setError(cause instanceof Error ? cause.message : "Session unavailable"); setStatus("error");
@@ -73,6 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queueMicrotask(() => { void refreshSession(); });
     const onFocus = () => { void refreshSession(); };
     window.addEventListener("focus", onFocus);
+    // "Back" from a provider may restore the page as it was, without a new check.
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) void refreshSession(); };
+    window.addEventListener("pageshow", onPageShow);
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel("corvo-session");
       channel.current.onmessage = () => { void refreshSession(); };
@@ -86,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("storage", onEnvironmentChange);
-    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); window.removeEventListener("focus", onFocus); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
+    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); window.removeEventListener("focus", onFocus); window.removeEventListener("pageshow", onPageShow); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
   }, [clear, refreshSession]);
   const verifyCode = async (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => {
     if (transition.current) throw new Error("Session update in progress.");
