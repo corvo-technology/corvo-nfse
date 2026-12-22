@@ -51,7 +51,9 @@ export abstract class ITenantMembershipRepository {
   ): Promise<TenantMembership | null>;
   abstract listActiveByTenant(tenantId: string): Promise<TenantMembership[]>;
   abstract listByTenant(tenantId: string): Promise<TenantMembership[]>;
-  /** The person who owns the workspace; null when nobody is recorded. */
+  /** The name given to the workspace; null when nobody named it. */
+  abstract workspaceName(tenantId: string): Promise<string | null>;
+  /** The person who owns the workspace; null when there is no such workspace. */
   abstract ownerUserId(tenantId: string): Promise<string | null>;
   abstract save(
     membership: TenantMembership,

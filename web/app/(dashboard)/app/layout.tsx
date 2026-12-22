@@ -83,12 +83,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // about one record, or filtered by one, goes back to its list.
   const [shownTenant, setShownTenant] = useState(tenantId);
   const changedWorkspace = Boolean(shownTenant && tenantId && shownTenant !== tenantId);
-  const leaving = changedWorkspace && pathname !== sectionRoot(pathname);
+  // The window only has an address in the browser, where a workspace can change.
+  const filtered = changedWorkspace && window.location.search !== "";
+  const leaving = filtered || (changedWorkspace && pathname !== sectionRoot(pathname));
   if (tenantId && shownTenant !== tenantId && !leaving) setShownTenant(tenantId);
   useEffect(() => {
     if (!changedWorkspace) return;
-    router.replace(sectionRoot(window.location.pathname));
-  }, [changedWorkspace, router]);
+    const path = window.location.pathname;
+    if (path !== sectionRoot(path)) router.replace(sectionRoot(path));
+    else {
+      // Already on the list: only the filters go, then the page mounts for the new workspace.
+      window.history.replaceState(null, "", path);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only clean from here
+      setShownTenant(tenantId);
+    }
+  }, [changedWorkspace, router, tenantId]);
 
   // Auth gate
   useEffect(() => {

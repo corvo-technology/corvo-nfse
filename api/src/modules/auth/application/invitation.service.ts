@@ -184,7 +184,11 @@ export class InvitationService {
   async preview(
     authUserId: string,
     token: string,
-  ): Promise<{ role: TenantMembershipRole; invitedBy: string }> {
+  ): Promise<{
+    role: TenantMembershipRole;
+    invitedBy: string;
+    workspaceName: string;
+  }> {
     const user = await this.authUsers.findById(authUserId);
     return runAsSystem('invitation-accept', async () => {
       const invitation = await this.usable(token, user);
@@ -194,6 +198,9 @@ export class InvitationService {
       return {
         role: invitation.role,
         invitedBy: inviter?.name || inviter?.email || '',
+        // Empty when nobody named it: the panel shows its own default.
+        workspaceName:
+          (await this.memberships.workspaceName(invitation.tenantId)) ?? '',
       };
     });
   }
@@ -373,6 +380,9 @@ export class InvitationService {
         role: invitation.role,
         token,
         inviterName: inviter?.name || inviter?.email || undefined,
+        workspaceName: await this.memberships.workspaceName(
+          invitation.tenantId,
+        ),
       }),
     );
   }

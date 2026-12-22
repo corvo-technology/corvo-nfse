@@ -13,6 +13,7 @@ import { permissionsForTenantRole } from '../domain/permission';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { authorizationContextChanged } from './authorization.events';
+import { runWithoutDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.storage';
 
 @Injectable()
 export class MembershipService {
@@ -50,6 +51,19 @@ export class MembershipService {
       authorizationContextChanged(membership.authUserId),
     );
     return membership;
+  }
+
+  workspaceName(tenantId: string): Promise<string | null> {
+    return this.membershipRepository.workspaceName(tenantId);
+  }
+
+  /** How many workspaces the person belongs to today. */
+  async activeWorkspaceCount(authUserId: string): Promise<number> {
+    // The account's own list: with a workspace in scope it would show that one alone.
+    const memberships = await runWithoutDatabaseScope(() =>
+      this.membershipRepository.listActiveByAuthUser(authUserId),
+    );
+    return memberships.length;
   }
 
   ownerUserId(tenantId: string): Promise<string | null> {

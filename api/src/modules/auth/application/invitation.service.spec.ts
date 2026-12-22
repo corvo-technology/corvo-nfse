@@ -76,6 +76,7 @@ function build(
   };
   const memberships = {
     listForTenant: jest.fn().mockResolvedValue(opts.members ?? []),
+    workspaceName: jest.fn().mockResolvedValue('Estúdio Exemplo'),
     create: jest.fn(),
     update: jest.fn(),
   };
@@ -479,6 +480,7 @@ describe('InvitationService', () => {
       await expect(f.service.preview(USER, 'good-token')).resolves.toEqual({
         role: 'developer',
         invitedBy: 'Ana',
+        workspaceName: 'Estúdio Exemplo',
       });
       const other = build({
         invitation: invitation(),
