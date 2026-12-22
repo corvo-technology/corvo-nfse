@@ -22,6 +22,7 @@ function build() {
     }),
     generateCsrfToken: jest.fn().mockReturnValue('csrf'),
   };
+  const referrals = { attribute: jest.fn().mockResolvedValue(undefined) };
   const service = new MagicLinkService(
     {} as never,
     {} as never,
@@ -34,8 +35,9 @@ function build() {
     { getOrThrow: () => ({ refreshTokenTtlDays: 30 }) } as never,
     { ensureWorkspace: jest.fn().mockResolvedValue(undefined) } as never,
     { enqueueWelcome: jest.fn().mockResolvedValue(undefined) } as never,
+    referrals as never,
   );
-  return { service, authUsers };
+  return { service, authUsers, referrals };
 }
 
 describe('MagicLinkService.completeLogin last login', () => {
@@ -52,5 +54,15 @@ describe('MagicLinkService.completeLogin last login', () => {
     await expect(
       service.completeLogin(user, false, 'x'),
     ).resolves.toHaveProperty('sessionToken');
+  });
+});
+
+describe('MagicLinkService.completeLogin referral', () => {
+  it('records the referral only for a new account', async () => {
+    const { service, referrals } = build();
+    await service.completeLogin(user, false, 'google', 'abcdefghjkmn');
+    expect(referrals.attribute).not.toHaveBeenCalled();
+    await service.completeLogin(user, true, 'google', 'abcdefghjkmn');
+    expect(referrals.attribute).toHaveBeenCalledWith(user, 'abcdefghjkmn');
   });
 });

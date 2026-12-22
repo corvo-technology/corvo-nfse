@@ -44,6 +44,7 @@ function build(event: Event, seen = false) {
       customerId: event.customerId,
     }),
     intentOfPayment: jest.fn().mockResolvedValue('intent-1'),
+    invoiceOfPayment: jest.fn().mockResolvedValue(null),
   };
   const eventBus = { publishBestEffort: jest.fn() };
   const payments = {
@@ -94,6 +95,7 @@ describe('BillingService.webhook event handling', () => {
       subscriptionId: null,
       payment: {
         intentId: 'intent-1',
+        invoiceId: null,
         paid: true,
         amountCents: 990,
         currency: 'brl',
@@ -140,6 +142,7 @@ describe('BillingService.webhook event handling', () => {
         kind: 'refund',
         reference: 'ch_1',
         intentId: 'intent-1',
+        invoiceId: null,
         tenantId: 'tenant-9',
         refundedCents: 330,
         chargedCents: 990,

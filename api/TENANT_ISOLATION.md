@@ -121,6 +121,10 @@ psql "$MIGRATION_DATABASE_URL" -v runtime_role=corvo_runtime \
 Do not use the runtime role for migrations, schema synchronization or seed tools
 that operate across accounts. Repository `synchronize` stays disabled.
 
+## Person data (referral program)
+
+`referral_participants`, `referrals`, `referral_commissions` and `referral_payouts` belong to a person, not to a workspace. Their `tenant_isolation_policy` allows only the system context (every write of the `referrals` module), and `account_owner_read_policy` lets the signed-in person (`app.current_auth_user_id`) read their own rows. A referred person cannot read the rows about them.
+
 ## Platform admin reads
 
 The platform admin area (`/v1/platform/*`) reads data from every tenant. It does so only under the `platform-admin` system purpose, inside a `READ ONLY` transaction (`SET TRANSACTION READ ONLY`), so a read path cannot write by accident. The only write is the credit grant, which runs on the target tenant and records an audit event in the same transaction. `platform_admin_audit_events` has no RLS and is kept forever. Who is admin comes from `PLATFORM_ADMIN_EMAILS` plus a verified e-mail, recomputed on every request.

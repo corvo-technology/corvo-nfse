@@ -1,4 +1,10 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ReferralAttributionService } from '@/modules/referrals/application/referral-attribution.service';
 import { AuthUserService } from './auth-user.service';
 import { AuthIdentityService } from './auth-identity.service';
 import { CookieSessionService } from './cookie-session.service';
@@ -37,6 +43,7 @@ export class MagicLinkService {
     private readonly config: ConfigService,
     private readonly workspaces: PasswordlessWorkspaceService,
     private readonly emailService: EmailService,
+    @Optional() private readonly referrals?: ReferralAttributionService,
   ) {}
 
   private readonly logger = new Logger(MagicLinkService.name);
@@ -60,6 +67,7 @@ export class MagicLinkService {
     email: string,
     code: string,
     challengeId: string,
+    referralCode?: string,
   ): Promise<MagicLinkVerifyResult> {
     const verification = await this.challenges.verify({
       ...this.scope(email),
@@ -80,7 +88,7 @@ export class MagicLinkService {
     const { user, isNew } =
       await this.authIdentityService.findOrCreateUserByMagicLink(email);
 
-    return this.completeLogin(user, isNew, 'magic-link');
+    return this.completeLogin(user, isNew, 'magic-link', referralCode);
   }
 
   /**
@@ -92,6 +100,8 @@ export class MagicLinkService {
     user: AuthUser,
     isNew: boolean,
     userAgent: string,
+    /** Referral link the browser came with; only counts for a new account. */
+    referralCode?: string,
   ): Promise<MagicLinkVerifyResult> {
     await this.authUserService.markEmailVerified(user.id, new Date());
     try {
@@ -104,6 +114,7 @@ export class MagicLinkService {
     }
 
     await this.workspaces.ensureWorkspace(user);
+    if (isNew) await this.referrals?.attribute(user, referralCode);
     if (isNew) await this.sendWelcome(user.email, user.name);
     const context = await this.authContextService.buildForAuthUser(
       user.id,

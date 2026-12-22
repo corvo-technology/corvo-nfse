@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { ReferralsConfig } from '@/infra/config/configuration.types';
 import { In, IsNull, MoreThanOrEqual, Not, type Repository } from 'typeorm';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import {
@@ -23,8 +25,19 @@ const toDomain = (row: PaymentIntentOrmEntity): PaymentIntent => ({
  */
 @Injectable()
 export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
-  constructor(private readonly db: TypeOrmRepositoryHelper) {
+  constructor(
+    private readonly db: TypeOrmRepositoryHelper,
+    @Optional() private readonly config?: ConfigService,
+  ) {
     super();
+  }
+  /** What a confirmed payment tells the referral program, committed with the confirmation. */
+  private referralMarks() {
+    return {
+      referralEligible:
+        this.config?.get<ReferralsConfig>('referrals')?.enabled ?? false,
+      referralSync: true,
+    };
   }
   private get repo(): Repository<PaymentIntentOrmEntity> {
     return this.db.repository(PaymentIntentOrmEntity);
@@ -83,14 +96,34 @@ export class TypeOrmPaymentIntentStore extends PaymentIntentStore {
     return row ? toDomain(row) : null;
   }
   async insert(intent: PaymentIntent) {
-    await this.repo.insert({ ...intent });
+    await this.repo.insert({
+      ...intent,
+      ...(intent.status === 'paid' ? this.referralMarks() : {}),
+    });
   }
-  async markPaid(id: string, paidAt: Date) {
+  async markPaid(id: string, paidAt: Date, paidCents?: number) {
     const result = await this.repo.update(
       { id, status: In(['pending', 'authorized', 'expired']) },
-      { status: 'paid', paidAt },
+      {
+        status: 'paid',
+        paidAt,
+        ...(paidCents === undefined ? {} : { paidCents }),
+        ...this.referralMarks(),
+      },
     );
     return (result.affected ?? 0) > 0;
+  }
+  async recordRefund(id: string, refundedCents: number) {
+    await this.repo
+      .createQueryBuilder()
+      .update()
+      .set({
+        refundedCents: () => 'GREATEST(refunded_cents, :refunded)',
+        // A payment from before the program has no commission to redo.
+        referralSync: () => 'referral_eligible IS NOT NULL',
+      })
+      .where('id = :id', { id, refunded: Math.max(0, refundedCents) })
+      .execute();
   }
   async setStatus(
     id: string,

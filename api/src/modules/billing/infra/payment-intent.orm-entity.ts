@@ -15,6 +15,9 @@ import type { PixCheckout } from '../domain/payment-intent';
   unique: true,
   where: 'idempotency_key IS NOT NULL',
 })
+@Index('idx_payment_intents_referral_sync', ['paidAt'], {
+  where: 'referral_sync',
+})
 export class PaymentIntentOrmEntity {
   @PrimaryColumn('uuid') id!: string;
   @Column({ name: 'tenant_id', type: 'uuid' }) tenantId!: string;
@@ -41,6 +44,18 @@ export class PaymentIntentOrmEntity {
   @Column({ name: 'paid_at', type: 'timestamptz', nullable: true })
   paidAt!: Date | null;
   @Column({ type: 'jsonb', nullable: true }) checkout!: PixCheckout | null;
+  /** What the provider really charged (after discounts). Null: `amountCents`. */
+  @Column({ name: 'paid_cents', type: 'integer', nullable: true })
+  paidCents?: number | null;
+  /** Returned to the buyer so far (cumulative). */
+  @Column({ name: 'refunded_cents', type: 'integer', default: 0 })
+  refundedCents?: number;
+  /** Set when the payment is confirmed: whether the referral program was on. */
+  @Column({ name: 'referral_eligible', type: 'boolean', nullable: true })
+  referralEligible?: boolean | null;
+  /** The referral commission of this payment still has to be (re)computed. */
+  @Column({ name: 'referral_sync', type: 'boolean', default: false })
+  referralSync?: boolean;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

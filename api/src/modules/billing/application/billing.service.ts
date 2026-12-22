@@ -242,6 +242,11 @@ export class BillingService {
     const reversedIntentId = event.reversal?.providerPaymentId
       ? await this.provider.intentOfPayment(event.reversal.providerPaymentId)
       : null;
+    // Not one of our one-time payments: it may be a monthly subscription invoice.
+    const reversedInvoiceId =
+      !reversedIntentId && event.reversal?.providerPaymentId
+        ? await this.provider.invoiceOfPayment(event.reversal.providerPaymentId)
+        : null;
     const customerTenantId = event.customerId
       ? await this.repository.customerTenant(event.customerId)
       : null;
@@ -270,6 +275,7 @@ export class BillingService {
             kind: event.reversal.kind,
             reference: event.reversal.reference,
             intentId: reversedIntentId,
+            invoiceId: reversedInvoiceId,
             tenantId,
             refundedCents: event.reversal.refundedCents,
             chargedCents: event.reversal.chargedCents,
