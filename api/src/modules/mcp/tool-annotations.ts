@@ -21,7 +21,7 @@ const write = (
   openWorldHint: options.world ?? false,
 });
 
-/** Issues, cancels, deletes, sends or pays: it cannot be undone. */
+/** Issues, cancels, deletes, sends or pays, or changes what will be issued later. */
 const destructive = (
   title: string,
   options: { idempotent?: boolean; world?: boolean } = {},
@@ -35,7 +35,8 @@ const destructive = (
 
 /**
  * MCP annotations of every tool, by name. They are hints for the client (for example to ask the
- * person before a destructive call); the real protection is the preview + confirm of the big tools.
+ * person before a destructive call); the real protection is the preview + confirm
+ * (CONFIRMATION_POLICIES): every destructive tool has a policy or is a listed exception.
  */
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   // read only
@@ -88,8 +89,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   import_fix_row: write('Fix an import row', { idempotent: true }),
   nfe_settings_update: write('Update NF-e settings', { idempotent: true }),
   schedule_pause: write('Pause a schedule', { idempotent: true }),
-  schedule_resume: write('Resume a schedule', { idempotent: true }),
-  schedule_update: write('Update a schedule', { idempotent: true }),
   roadmap_like: write('Like a roadmap item', { idempotent: true }),
   roadmap_suggest: write('Suggest a feature'),
   service_favorite_create: write('Create a favorite service'),
@@ -99,7 +98,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   }),
   webhook_delivery_retry: write('Retry a webhook delivery', { world: true }),
 
-  // irreversible: issue, cancel, delete, send, pay
+  // irreversible: issue, cancel, delete, send, pay; or changes future emissions
   accountant_package_send: destructive('Send the month package', {
     world: true,
   }),
@@ -131,6 +130,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   }),
   nfse_substitute: destructive('Substitute an invoice', { world: true }),
   schedule_cancel: destructive('Cancel a schedule', { idempotent: true }),
+  schedule_resume: destructive('Resume a schedule', { idempotent: true }),
+  schedule_update: destructive('Update a schedule', { idempotent: true }),
   service_favorite_delete: destructive('Delete a favorite service', {
     idempotent: true,
   }),

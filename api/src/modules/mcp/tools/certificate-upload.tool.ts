@@ -14,7 +14,14 @@ import type { CompanyService } from '@/modules/company/application/company.servi
 import { CompanyNotFoundError } from '@/modules/company/domain/errors';
 import { ProxyModeDisabledError } from '@/modules/certificate/domain/proxy-errors';
 import { safeHolderName } from './company-certificate-view';
+import {
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+  type PreviewResult,
+} from './confirmation';
+import { compact } from './emission-preview';
 import { explainProxyError } from './proxy-tool-errors';
+import { McpToolError } from './tool-error';
 
 export const MAX_PFX_BYTES = 50 * 1024;
 export const MAX_PFX_BASE64_CHARS = 70_000;
@@ -22,7 +29,7 @@ export const MAX_PFX_BASE64_CHARS = 70_000;
 export const CERTIFICATE_UPLOAD_TOOL = {
   name: 'certificate_upload',
   description:
-    "Upload the A1 digital certificate (.pfx/.p12, base64) and its password for a company that already exists in the connected environment. The password comes from the agent's secret vault: never ask the user to paste it in chat if you can avoid it. Corvo stores both encrypted and never returns them. Replaces the company's previous certificate. Afterwards call company_fiscal_status to confirm the company is ready. Office mode (accounting offices): leave tax_id out to upload a PROCURATOR certificate that serves many companies instead (it is not tied to one CNPJ); it needs the office mode on, and when it is off the answer explains it and says to use workspace_settings_update first. The procurator certificate only issues NFS-e; NF-e and NFC-e need the company's own certificate (send it with tax_id). Then point companies at it with company_create / company_update / company_create_batch (certificate_id from certificate_list).",
+    "Upload the A1 digital certificate (.pfx/.p12, base64) and its password for a company that already exists in the connected environment. The password comes from the agent's secret vault: never ask the user to paste it in chat if you can avoid it. Corvo stores both encrypted and never returns them. Replaces the company's previous certificate. Afterwards call company_fiscal_status to confirm the company is ready. Office mode (accounting offices): leave tax_id out to upload a PROCURATOR certificate that serves many companies instead (it is not tied to one CNPJ); it needs the office mode on, and when it is off the answer explains it and says to use workspace_settings_update first. The procurator certificate only issues NFS-e; NF-e and NFC-e need the company's own certificate (send it with tax_id). Then point companies at it with company_create / company_update / company_create_batch (certificate_id from certificate_list). In a live (production) connection, REPLACING the certificate a company already has needs a confirmation: nothing is saved on the first call, which returns a preview and a confirmation_token to show to the user; after they agree call again with the same arguments plus confirm: true and that token. The first certificate of a company, and any call of a test connection, are saved directly.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -40,6 +47,7 @@ export const CERTIFICATE_UPLOAD_TOOL = {
         type: 'string',
         description: 'Password of the certificate file.',
       },
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['pfx_base64', 'password'],
   },
@@ -51,7 +59,7 @@ class CertificateUploadInput {
   @IsString() @IsNotEmpty() password!: string;
 }
 
-/** Message that is safe to show: fixed text or public data only. */
+/** Message that is safe to show: fixed text or public data only. Raised before saving. */
 export class CertificateToolError extends Error {}
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -93,28 +101,77 @@ export function toSafeError(error: unknown): Error {
     const explained = explainProxyError(error);
     if (explained !== error) return explained;
   }
-  if (error instanceof CertificateToolError) return new Error(error.message);
+  if (error instanceof CertificateToolError)
+    return new McpToolError(error.message, { nothingDone: true });
   if (error instanceof CertificateInvalidError) {
-    return new Error('Senha errada ou arquivo inválido.');
+    return new McpToolError('Senha errada ou arquivo inválido.', {
+      nothingDone: true,
+    });
   }
   if (error instanceof CertificateExpiredError) {
-    return new Error(`Certificado vencido em ${formatDate(error.validUntil)}.`);
+    return new McpToolError(
+      `Certificado vencido em ${formatDate(error.validUntil)}.`,
+      { nothingDone: true },
+    );
   }
   if (error instanceof CertificateTaxIdMismatchError) {
     const details = error.safeDetails;
-    return new Error(
+    return new McpToolError(
       details
         ? `O CNPJ do certificado é ${formatCnpj(details.certificateTaxId)}, o da empresa é ${formatCnpj(details.companyTaxId)}.`
         : 'O CNPJ do certificado é diferente do CNPJ da empresa.',
+      { nothingDone: true },
     );
   }
   if (error instanceof CompanyNotFoundError) {
-    return new Error(
+    return new McpToolError(
       'Empresa não encontrada neste ambiente. Cadastre com company_create antes de enviar o certificado.',
     );
   }
   // Never forward the raw error: libraries may echo the password in it.
-  return new Error('Não foi possível salvar o certificado. Tente de novo.');
+  return new McpToolError(
+    'Não foi possível salvar o certificado. Tente de novo.',
+  );
+}
+
+/** The company of a `tax_id` and the certificate it issues with now, if any. */
+async function currentCertificate(
+  companies: Pick<CompanyService, 'findByTaxId'>,
+  certificates: Pick<CertificateService, 'listByCompany'>,
+  taxId: string,
+  ctx: AuthContext,
+) {
+  const environment = executionEnvironment(ctx);
+  const company = await companies.findByTaxId(taxId, ctx.tenantId, environment);
+  const [current] = await certificates.listByCompany(
+    company.id,
+    ctx.tenantId,
+    environment,
+  );
+  return { company, current };
+}
+
+/** A live upload needs a confirmation only when it replaces the certificate of a company. */
+export function certificateUploadNeedsConfirmation(
+  companies: Pick<CompanyService, 'findByTaxId'>,
+  certificates: Pick<CertificateService, 'listByCompany'>,
+) {
+  return async (rawParams: unknown, ctx: AuthContext): Promise<boolean> => {
+    const taxId = (rawParams as { tax_id?: unknown }).tax_id;
+    // Without a company nothing is replaced; anything else is refused by the handler.
+    if (typeof taxId !== 'string' || taxId === '') return false;
+    try {
+      const found = await currentCertificate(
+        companies,
+        certificates,
+        taxId,
+        ctx,
+      );
+      return found.current !== undefined;
+    } catch (error) {
+      throw toSafeError(error);
+    }
+  };
 }
 
 export function createCertificateUploadHandler(
@@ -128,6 +185,7 @@ export function createCertificateUploadHandler(
     rawParams: unknown,
     ctx: AuthContext,
   ): Promise<
+    | PreviewResult<object>
     | {
         tax_id: string;
         holder: string;
@@ -156,7 +214,7 @@ export function createCertificateUploadHandler(
     if (errors.length > 0) {
       // Names only the fields: a value (password, file) must never be echoed.
       const fields = errors.map((error) => error.property).join(', ');
-      throw new Error(
+      throw new McpToolError(
         `Invalid input: ${fields} must be a non-empty string. Required: pfx_base64, password (tax_id for a company certificate).`,
       );
     }
@@ -186,16 +244,34 @@ export function createCertificateUploadHandler(
             'Salvo como certificado de procurador do workspace (não é de nenhuma empresa específica; para o certificado da própria empresa, envie com tax_id). Aponte as empresas para ele com certificate_id (company_create, company_update ou company_create_batch). Ele só emite NFS-e.',
         };
       }
-      const company = await companies.findByTaxId(
+      const { company, current } = await currentCertificate(
+        companies,
+        certificates,
         params.tax_id,
-        ctx.tenantId,
-        environment,
+        ctx,
       );
-      const previous = await certificates.listByCompany(
-        company.id,
-        ctx.tenantId,
-        environment,
-      );
+      // Never the new file or its password: only what is there now.
+      if (
+        current &&
+        environment === 'live' &&
+        (rawParams as { confirm?: unknown }).confirm !== true
+      )
+        return previewResult(
+          compact({
+            action: 'certificate_replace_company',
+            environment,
+            company: {
+              legal_name: company.legalName,
+              tax_id: company.taxId,
+            },
+            current_certificate: {
+              holder: safeHolderName(holderOf(current.subject)),
+              valid_until: current.validUntil.toISOString(),
+            },
+            effect:
+              'The file sent replaces the current certificate of this company.',
+          }),
+        );
       const certificate = await certificates.upload(
         company.id,
         ctx.tenantId,
@@ -203,7 +279,7 @@ export function createCertificateUploadHandler(
         params.password,
         environment,
       );
-      const replaced = previous.length > 0;
+      const replaced = current !== undefined;
       return {
         tax_id: company.taxId,
         holder: holderOf(certificate.subject),

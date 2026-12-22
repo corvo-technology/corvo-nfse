@@ -3260,25 +3260,25 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`schedule_update`",
               "`nfse:write`",
               "`schedule_id` e o que muda: `amount?`, `description?`, `purchase_order?`, `notes?` (texto vazio remove), `customer?`, `send_email?`, `ends_on?` (ou `null`), `frequency?`, `first_date?`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com o antes e o depois dos campos e a próxima execução"
             ],
             [
               "`schedule_pause`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; direto, sem confirmação"
             ],
             [
               "`schedule_resume`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com cliente, valor, frequência e próxima execução"
             ],
             [
               "`schedule_cancel`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, pede confirmação"
             ],
             [
               "`import_create`",
@@ -3415,13 +3415,13 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`nfse_email_resend`",
               "`nfse:write`",
               "`invoice_id`, `email?` (outro destinatário)",
-              "`{ invoice_id, email_id, status }` (só nota autorizada)"
+              "`{ invoice_id, email_id, status }` (só nota autorizada); em live, um endereço diferente do que está na nota pede confirmação antes"
             ],
             [
               "`nfse_review`",
               "`nfse:write`",
               "`invoice_id`, `action` (`retry` ou `discard`)",
-              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado)"
+              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado); em live, `retry` e `discard` pedem confirmação antes"
             ],
             [
               "`company_update`",
@@ -3433,7 +3433,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`accountant_package_send`",
               "`nfse:write`",
               "`company_id` ou `tax_id`, `month?` (`YYYY-MM`, padrão mês anterior), `confirm`",
-              "Sem `confirm: true` só uma prévia `{ month, recipient, note_count }`; com ele, envia e devolve `{ sent, status }`"
+              "Primeiro uma prévia `{ month, recipient, note_count, confirmation_token }`; com `confirm: true` e o token, envia e devolve `{ sent, status }`"
             ],
             [
               "`nfe_marketplace_list`",
@@ -3522,7 +3522,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`certificate_upload`",
               "`nfse:certificates`",
               "`tax_id` (CNPJ da empresa), `pfx_base64` (arquivo .pfx/.p12 em base64, até 50 KB), `password`",
-              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida"
+              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida; em live, substituir o certificado que a empresa já tem pede confirmação antes"
             ],
             [
               "`credits_purchase`",
@@ -3549,12 +3549,35 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Sete ferramentas fazem algo grande ou sem volta, então pedem confirmação em dois passos: `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete` e `credits_purchase`. Chamadas sem `confirm: true` não mudam nada e respondem `{ status: \"preview\", done: false, message, preview }`: o que aconteceria (a nota, o valor, a quantidade de linhas, as empresas, se algum e-mail sai). O agente mostra para você e só chama de novo com `confirm: true` depois que você concordar. A emissão de uma nota só (`nfse_issue`) continua direta."
+          "body": "Algumas ações são grandes ou sem volta, então levam duas chamadas. **Em qualquer ambiente:** `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete`, `certificate_replace`, `company_create_batch`, `workspace_settings_update`, `accountant_package_send` e `credits_purchase`. **Só na conexão live** (a de teste executa direto): `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review` (`retry` e `discard`), `schedule_update`, `schedule_resume` e `schedule_cancel`; `certificate_upload` quando substitui o certificado de uma empresa; e `nfse_email_resend` para um endereço diferente do que está na nota. `schedule_pause`, o primeiro certificado e o reenvio ao mesmo e-mail são diretos. A primeira chamada não muda nada e responde `{ status: \"preview\", done: false, message, preview, confirmation_token, confirmation_expires_in_seconds }`: o que aconteceria (empresa, tomador com e-mail e endereço, valor, serviço ou itens, observações, retenções, data, envio de e-mail). A prévia de emissão roda as validações sem emitir e sem reservar crédito nem número. O agente mostra para você e, depois que você concordar, chama de novo com **exatamente os mesmos argumentos** mais `confirm: true` e esse `confirmation_token`."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "O token vale uma vez, por 10 minutos, e só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. Fora disso nada é executado e volta uma prévia nova.",
+            "A confirmação vale para o conteúdo da prévia. Se algo mudou nesse meio tempo (uma linha da importação, um padrão da empresa, o dia da competência), nada é executado e volta uma prévia nova com o motivo.",
+            "Repetir uma confirmação já executada devolve o resultado da primeira, marcado com `confirmation_replayed: true`.",
+            "Na conexão live, uma emissão sem `idempotency_key` ganha uma chave derivada do token, então uma confirmação nunca emite duas vezes. A chave que você enviar continua valendo.",
+            "Se uma chamada confirmada não respondeu, repita-a como estava. A resposta `in_progress` ou `result_unknown` não traz token novo: consulte `nfse_list` ou `nfse_get` antes de pedir outra prévia. Se a chamada foi recusada antes de fazer qualquer coisa, volta uma prévia nova."
+          ]
         },
         {
           "kind": "callout",
           "tone": "warn",
-          "body": "Mudança que quebra clientes MCP que chamam essas ferramentas direto: sem `confirm: true` a chamada agora devolve a prévia e não faz nada. Acrescente `confirm: true` depois que a pessoa concordar."
+          "body": "Mudança que quebra o fluxo atual: a confirmação agora vale para a prévia mostrada, e emissões live levam duas chamadas em vez de uma. Agentes e scripts precisam ler o `confirmation_token` da prévia e devolvê-lo."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Sessão e erros"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Cada refresh token é trocado uma vez; guarde o novo. Reenviar o anterior em até 30 segundos (chamadas paralelas do mesmo cliente) devolve o mesmo token novo. Reenviar depois disso revoga a conexão inteira, e você conecta de novo.",
+            "A conexão acaba após 90 dias sem uso e, no máximo, 180 dias depois da autorização.",
+            "Uma recusa esperada (validação, permissão, regra de negócio) volta como texto legível. Uma falha inesperada volta como mensagem genérica com um id de correlação para informar ao suporte."
+          ]
         },
         {
           "kind": "text",
@@ -3567,16 +3590,16 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Para todas as contas (teste não tem valor fiscal; produção emite de verdade e reserva um crédito por nota aceita, e responde `NFE_PRODUCTION_DISABLED` onde a produção está desligada), as ferramentas `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` e `nfse_download_pdf` aceitam `type`: `nfse` (padrão, nada muda), `nfe` ou `nfce` (venda ao consumidor). Em `nfse_list`, `type: \"all\"` lista NFS-e, NF-e e NFC-e juntas. Com `type: \"nfce\"` o corpo da NFC-e vai no objeto `nfe` de `nfse_issue` (sem `natOp`, com o CPF do consumidor opcional), e a NFC-e não tem carta de correção e só se cancela em até 30 minutos. Com `type: \"nfe\"` use `invoice_id` (não a chave de acesso). `nfse_issue` com `nfe` exige `company_id`, o objeto `nfe` (o mesmo corpo de `POST /v1/invoices`, sem `companyId`) e `idempotency_key`; `nfse_cancel` usa só `description` como justificativa. `nfse_calculate` com `type: \"nfe\"` ou `\"nfce\"` mostra o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos antes de emitir, e a emissão preenche tudo sozinha. O agente continua informando CFOP, NCM e CSOSN de cada item."
+          "body": "Para todas as contas (teste não tem valor fiscal; produção emite de verdade e reserva um crédito por nota aceita, e responde `NFE_PRODUCTION_DISABLED` onde a produção está desligada), as ferramentas `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` e `nfse_download_pdf` aceitam `type`: `nfse` (padrão, nada muda), `nfe` ou `nfce` (venda ao consumidor). Em `nfse_list`, `type: \"all\"` lista NFS-e, NF-e e NFC-e juntas. Com `type: \"nfce\"` o corpo da NFC-e vai no objeto `nfe` de `nfse_issue` (sem `natOp`, com o CPF do consumidor opcional), e a NFC-e não tem carta de correção e só se cancela em até 30 minutos. Com `type: \"nfe\"` use `invoice_id` (não a chave de acesso). `nfse_issue` com `nfe` exige `company_id`, o objeto `nfe` (o mesmo corpo de `POST /v1/invoices`, sem `companyId`) e `idempotency_key` (na conexão live pode ficar de fora: é derivada da confirmação); `nfse_cancel` usa só `description` como justificativa. `nfse_calculate` com `type: \"nfe\"` ou `\"nfce\"` mostra o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos antes de emitir, e a emissão preenche tudo sozinha. O agente continua informando CFOP, NCM e CSOSN de cada item."
         },
         {
           "kind": "list",
           "items": [
             "`nfe_validate` (`nfse:write`): teste a seco, devolve os problemas campo a campo e nunca o XML. Aceita `type` (`nfe` ou `nfce`). Rode antes de emitir.",
-            "`nfe_repeat` (`nfse:write`): emite uma NF-e ou NFC-e nova copiando uma anterior (`invoice_id`, `type`, `idempotency_key`, `additional_info` opcional). Número, chave e data são novos; nota que não é venda normal responde `NFE_REPEAT_NOT_NORMAL`. O `nfse_email_resend` também aceita `type` para reenviar o e-mail de uma NF-e ou NFC-e.",
+            "`nfe_repeat` (`nfse:write`): emite uma NF-e ou NFC-e nova copiando uma anterior (`invoice_id`, `type`, `idempotency_key` — opcional na conexão live —, `additional_info` opcional). Número, chave e data são novos; nota que não é venda normal responde `NFE_REPEAT_NOT_NORMAL`. O `nfse_email_resend` também aceita `type` para reenviar o e-mail de uma NF-e ou NFC-e.",
             "`nfe_settings_get` (`nfse:read`) e `nfe_settings_update` (`nfse:write`): IE, CRT, série e padrões da empresa, e o que falta para emitir; com `check_sefaz: true` também pergunta à SEFAZ se a IE está habilitada (`readiness`).",
             "`nfe_correct` (`nfse:write`): carta de correção de uma NF-e autorizada (numa NFC-e responde `INVOICE_OPERATION_NOT_SUPPORTED`).",
-            "`nfe_number_gaps` (`nfse:read`) e `nfe_inutilize` (`nfse:write`): números pulados e a inutilização de uma faixa, com `model` 55 (NF-e, padrão) ou 65 (NFC-e); só mostra a prévia até `confirm: true`. `nfe_settings_update` também grava `nfce_default_series`, a série da NFC-e, e `default_csosn` (102, 101, 400 ou 500; o 101 precisa de `p_cred_sn`, a taxa do crédito).",
+            "`nfe_number_gaps` (`nfse:read`) e `nfe_inutilize` (`nfse:write`): números pulados e a inutilização de uma faixa, com `model` 55 (NF-e, padrão) ou 65 (NFC-e); mostra a prévia primeiro e pede a confirmação. `nfe_settings_update` também grava `nfce_default_series`, a série da NFC-e, e `default_csosn` (102, 101, 400 ou 500; o 101 precisa de `p_cred_sn`, a taxa do crédito).",
             "Essas aparecem na lista de ferramentas de toda conta; cancelar, corrigir e inutilizar exigem papel com `nfe.documents.manage`, e emitir e validar, `nfe.documents.issue`."
           ]
         },
@@ -3589,7 +3612,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Roteiro do agente",
           "language": "text",
-          "code": "(login OAuth)\ncnpj_lookup(cnpj)                         → dados da Receita\ncompany_create(...)                       → empresa\ncertificate_upload(cnpj, pfx, senha)      → certificado OK\ncompany_fiscal_status(cnpj)               → pronto para emitir\nnfse_issue(...)                           → nota\ncredits_balance()                         → saldo\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / link de cartão\npayment_status(id)                        → pago → segue emitindo"
+          "code": "(login OAuth)\ncnpj_lookup(cnpj)                         → dados da Receita\ncompany_create(...)                       → empresa\ncertificate_upload(cnpj, pfx, senha)      → certificado OK\ncompany_fiscal_status(cnpj)               → pronto para emitir\nnfse_issue(...)                           → nota (live: prévia, depois confirmar)\ncredits_balance()                         → saldo\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / link de cartão\npayment_status(id)                        → pago → segue emitindo"
         },
         {
           "kind": "list",

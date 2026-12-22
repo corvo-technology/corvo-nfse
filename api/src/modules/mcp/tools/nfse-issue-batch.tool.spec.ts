@@ -1,3 +1,4 @@
+import { Invoice } from '@/modules/invoice/domain/invoice';
 import 'reflect-metadata';
 import {
   createNfseIssueBatchHandler,
@@ -41,8 +42,34 @@ describe('nfse_issue_batch', () => {
         },
       })),
     }));
+    const resolveItem = jest.fn(
+      async (dto: {
+        companyTaxId?: string;
+        amount: number;
+        competenceDate: string;
+        options?: { email?: { send: boolean } };
+      }) => ({
+        ok: true,
+        replay: false,
+        invoice: Invoice.create(
+          {
+            companyId: dto.companyTaxId as string,
+            service: {
+              description: 'x',
+              code: '010101',
+              municipalityCode: '3550308',
+            },
+            amount: dto.amount,
+            competenceDate: new Date(dto.competenceDate),
+            email: { send: dto.options?.email?.send ?? false },
+          } as never,
+          'tenant-1',
+        ),
+      }),
+    );
     preview = createNfseIssueBatchHandler({
       emitBatch,
+      resolveItem,
     } as unknown as InvoiceBatchService);
     handler = async (params, ctx) =>
       (await preview(

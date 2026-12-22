@@ -9,7 +9,7 @@ describe('readMonitorConfig', () => {
     const cfg = readMonitorConfig(config({}));
     expect(cfg.enabled).toBe(false);
     expect(cfg.alertEmails).toEqual([]);
-    expect(cfg.repeatHours).toBe(6);
+    expect(cfg.repeatHours).toBe(0);
     expect(cfg.appUrl).toBe('https://www.corvo.tech/app');
   });
 

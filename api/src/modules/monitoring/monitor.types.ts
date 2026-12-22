@@ -13,6 +13,27 @@ export const MONITOR_CODES = [
 ] as const;
 export type MonitorCode = (typeof MONITOR_CODES)[number];
 
+/**
+ * How fast each problem must reach people. `urgente` is e-mailed as soon as it opens (and when it is
+ * resolved); `pode_esperar` only goes in the daily digest.
+ */
+export const MONITOR_URGENCY: Record<MonitorCode, 'urgente' | 'pode_esperar'> =
+  {
+    pix_pago_nao_liberado: 'urgente',
+    checkout_com_erro: 'urgente',
+    assinatura_inconsistente: 'urgente',
+    webhook_entrada_falhando: 'urgente',
+    integracao_precisa_atencao: 'pode_esperar',
+    nota_travada: 'urgente',
+    rejeicao_subindo: 'urgente',
+    fila_emissao_parada: 'urgente',
+    certificado_vencendo: 'pode_esperar',
+  };
+
+export const DEFERRABLE_CODES = MONITOR_CODES.filter(
+  (code) => MONITOR_URGENCY[code] === 'pode_esperar',
+);
+
 /** Everything the watchdog reads from the environment (see the MONITOR_* variables). */
 export interface MonitorConfig {
   enabled: boolean;

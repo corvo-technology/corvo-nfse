@@ -54,11 +54,22 @@ export type SchedulePausedEmailJobData = {
   kind: 'schedule-paused';
 };
 
+/** Enough to find the week's send record again if the job fails for good. */
+export type WeeklySummaryJobRef = {
+  tenantId: string;
+  kind: 'weekly-summary';
+  /** The week's key, as recorded in lifecycle_email_sends. */
+  period: string;
+  /** Token of this reader's "already queued" marker. */
+  markerToken: string;
+};
+
 export type NoticeEmailJobData = {
   emailId: string;
   to: string;
   email: RenderedEmail;
   kind: 'notice';
+  weeklySummary?: WeeklySummaryJobRef;
 };
 
 export type EmailJobData =

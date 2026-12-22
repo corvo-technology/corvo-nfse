@@ -23,11 +23,12 @@ import {
 import { McpToolResult, type McpContent } from '../mcp.server';
 import {
   CONFIRM_NOTE,
-  CONFIRM_PROPERTY,
+  CONFIRMATION_PROPERTIES,
   previewResult,
   type PreviewResult,
 } from './confirmation';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const CREDITS_PURCHASE_TOOL = {
   name: 'credits_purchase',
@@ -61,7 +62,7 @@ export const CREDITS_PURCHASE_TOOL = {
         description:
           'Pix only: name of the buyer. Omit to use the company name.',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['units', 'method'],
   },
@@ -106,7 +107,7 @@ export function createCreditsPurchaseHandler(
     );
     const company = page?.data[0]?.toSnapshot();
     if (!company)
-      throw new Error(
+      throw new McpToolError(
         'Informe tax_id (CPF ou CNPJ de quem recebe a nota) para pagar com Pix, ou cadastre uma empresa antes.',
       );
     return {
@@ -156,7 +157,7 @@ export function createCreditsPurchaseHandler(
       );
     } catch (error) {
       if (errorCode(error) === 'PIX_UNAVAILABLE')
-        throw new Error(
+        throw new McpToolError(
           'Pix indisponível agora. Tente com cartão (method: card).',
         );
       throw error;

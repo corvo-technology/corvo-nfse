@@ -74,4 +74,35 @@ describe('EmissionRouterService', () => {
     ).rejects.toBeInstanceOf(ScheduleValidationError);
     expect(invoices.emit).not.toHaveBeenCalled();
   });
+
+  it('previews without issuing or saving a schedule', async () => {
+    const invoice = { id: 'inv', companyId: 'c1', amount: 10 };
+    const invoices = {
+      emit: jest.fn(),
+      prepareEmission: jest.fn().mockResolvedValue({ kind: 'ready', invoice }),
+    };
+    const schedules = {
+      createFromEmission: jest.fn(),
+      draftFromEmission: jest
+        .fn()
+        .mockResolvedValue({ schedule: { props: {} }, replay: false }),
+    };
+    const meiLimit = { warningsFor: jest.fn().mockResolvedValue([]) };
+    const router = new EmissionRouterService(
+      invoices as never,
+      schedules as never,
+      meiLimit as never,
+    );
+
+    await expect(router.preview(dto(), TENANT, auth)).resolves.toEqual({
+      kind: 'invoice',
+      invoice,
+      replay: false,
+    });
+    await expect(
+      router.preview(dto({ type: 'RECURRING' }), TENANT, auth),
+    ).resolves.toMatchObject({ kind: 'schedule', replay: false });
+    expect(invoices.emit).not.toHaveBeenCalled();
+    expect(schedules.createFromEmission).not.toHaveBeenCalled();
+  });
 });

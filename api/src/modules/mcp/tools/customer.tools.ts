@@ -14,8 +14,13 @@ import {
   CustomerListInput,
   CustomerUpdateInput,
 } from '../dto/tool-input.dto';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 const TAX_ID = {
   tax_id: {
@@ -97,7 +102,7 @@ export const CUSTOMER_DELETE_TOOL = {
     CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
-    properties: { ...TAX_ID, confirm: CONFIRM_PROPERTY },
+    properties: { ...TAX_ID, ...CONFIRMATION_PROPERTIES },
   },
 } as const;
 
@@ -143,7 +148,7 @@ function keyOf(params: { tax_id?: string; customer_id?: string }): CustomerKey {
   if (params.customer_id) return { id: params.customer_id };
   const parsed = parseCustomerTaxId(params.tax_id ?? '');
   if (!parsed)
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: send tax_id (a valid CPF or CNPJ) or customer_id',
     );
   return { taxId: parsed.value };
@@ -178,7 +183,7 @@ export function createCustomerUpdateHandler(directory: Directory) {
       params.ind_ie_dest === undefined &&
       params.state_registration === undefined
     )
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send name, email, address, ind_ie_dest or state_registration to change',
       );
     const customer = await directory.update(scopeOf(ctx), keyOf(params), {
@@ -203,7 +208,7 @@ export function createCustomerUpdateHandler(directory: Directory) {
           ? params.state_registration.trim() || null
           : params.state_registration,
     });
-    if (!customer) throw new Error('Customer not found');
+    if (!customer) throw new McpToolError('Customer not found');
     return toWire(customer);
   };
 }
@@ -214,7 +219,7 @@ export function createCustomerDeleteHandler(directory: Directory) {
     const key = keyOf(params);
     if (params.confirm !== true) {
       const customer = await directory.find(scopeOf(ctx), key);
-      if (!customer) throw new Error('Customer not found');
+      if (!customer) throw new McpToolError('Customer not found');
       return previewResult({
         action: 'delete',
         customer_id: customer.id,
@@ -224,7 +229,7 @@ export function createCustomerDeleteHandler(directory: Directory) {
       });
     }
     if (!(await directory.remove(scopeOf(ctx), key)))
-      throw new Error('Customer not found');
+      throw new McpToolError('Customer not found');
     return {
       ...('id' in key ? { customer_id: key.id } : { tax_id: key.taxId }),
       deleted: true,

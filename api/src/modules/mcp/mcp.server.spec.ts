@@ -7,6 +7,7 @@ import {
   mcpInstructions,
   type McpRequest,
 } from './mcp.server';
+import { McpToolError } from './tools/tool-error';
 import { COMPANY_CREATE_TOOL } from './tools/company-create.tool';
 import { CERTIFICATE_UPLOAD_TOOL } from './tools/certificate-upload.tool';
 import { CREDITS_PURCHASE_TOOL } from './tools/credits-purchase.tool';
@@ -139,7 +140,7 @@ describe('McpServer', () => {
       const mcp = new McpServer();
       mcp.registerTool(
         { name: 'boom', description: 'x', inputSchema: {} },
-        () => Promise.reject(new Error('nope')),
+        () => Promise.reject(new McpToolError('nope')),
       );
       const response = await mcp.handleRequest(
         {
@@ -161,7 +162,7 @@ describe('McpServer', () => {
     const mcp = new McpServer();
     mcp.registerTool({ name: 'boom', description: 'x', inputSchema: {} }, () =>
       Promise.reject(
-        new Error(
+        new McpToolError(
           'service.foreignTrade: Informe service.foreignTrade com: service.foreignTrade.serviceMode.',
         ),
       ),

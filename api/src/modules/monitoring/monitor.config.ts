@@ -27,7 +27,7 @@ export function readMonitorConfig(config: ConfigService): MonitorConfig {
   return {
     enabled: config.get<boolean>('MONITOR_ENABLED') ?? false,
     alertEmails: emailList(config.get<string>('MONITOR_ALERT_EMAILS')),
-    repeatHours: number('MONITOR_REPEAT_HOURS', 6),
+    repeatHours: number('MONITOR_REPEAT_HOURS', 0),
     pixPendingMinutes: number('MONITOR_PIX_PENDING_MINUTES', 60),
     stuckInvoiceMinutes: number('MONITOR_STUCK_INVOICE_MINUTES', 60),
     queueStaleMinutes: number('MONITOR_QUEUE_STALE_MINUTES', 30),

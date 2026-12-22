@@ -92,11 +92,8 @@ export const envSchema = z
      */
     NFSE_SMTP_URL: optionalNonEmptyString(),
     NFSE_EMAIL_FROM: optionalNonEmptyString(),
-    /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
-    WEEKLY_SUMMARY_FROM: z
-      .string()
-      .min(1)
-      .default('Pedro da Corvo <pedro@news.corvo.tech>'),
+    /** Sender and reply-to of the weekly summary. Without WEEKLY_SUMMARY_FROM it is sent from EMAIL_FROM. */
+    WEEKLY_SUMMARY_FROM: optionalNonEmptyString(),
     WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
@@ -428,7 +425,8 @@ export const envSchema = z
     // MONITOR_ALERT_EMAILS (comma-separated; empty = findings are only stored). Off by default.
     MONITOR_ENABLED: booleanFromEnv.default(false),
     MONITOR_ALERT_EMAILS: z.string().optional(),
-    MONITOR_REPEAT_HOURS: z.coerce.number().int().positive().default(6),
+    // Repeats urgent alerts only; 0 = never repeat.
+    MONITOR_REPEAT_HOURS: z.coerce.number().int().nonnegative().default(0),
     MONITOR_PIX_PENDING_MINUTES: z.coerce.number().int().positive().default(60),
     MONITOR_STUCK_INVOICE_MINUTES: z.coerce
       .number()

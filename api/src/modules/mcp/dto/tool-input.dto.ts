@@ -105,6 +105,9 @@ export class ServiceInput {
 }
 
 export class NfseIssueInput {
+  /** Set by the confirmation gate; only read in the live environment. */
+  @IsOptional() @IsBoolean() confirm?: boolean;
+
   /** The issuing company: send its id or its CNPJ. */
   @ValidateIf((o: NfseIssueInput) => !o.company_tax_id)
   @IsUUID()

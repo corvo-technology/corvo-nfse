@@ -27,13 +27,17 @@ const env = (extra: Record<string, string> = {}) =>
   });
 
 describe('weekly summary environment', () => {
-  it('sends as Pedro from the news domain, replies go to pedro@corvo.tech, flag on', () => {
+  it('has no sender of its own, replies go to pedro@corvo.tech, flag on', () => {
     const config = env();
-    expect(config.WEEKLY_SUMMARY_FROM).toBe(
-      'Pedro da Corvo <pedro@news.corvo.tech>',
-    );
+    expect(config.WEEKLY_SUMMARY_FROM).toBeUndefined();
     expect(config.WEEKLY_SUMMARY_REPLY_TO).toBe('pedro@corvo.tech');
     expect(config.LIFECYCLE_EMAIL_WEEKLY_SUMMARY).toBe(true);
+  });
+
+  it('an empty sender counts as unset', () => {
+    expect(
+      env({ WEEKLY_SUMMARY_FROM: '' }).WEEKLY_SUMMARY_FROM,
+    ).toBeUndefined();
   });
 
   it('the sender, reply-to and flag can be changed', () => {

@@ -38,7 +38,7 @@ describe('nfse_review tool', () => {
       .mockResolvedValueOnce(fakeInvoice('manual_review'))
       .mockResolvedValueOnce(fakeInvoice('reconciliation_required'));
     const result = await handler(
-      { invoice_id: invoiceId, action: 'retry' },
+      { invoice_id: invoiceId, action: 'retry', confirm: true },
       ctx,
     );
     expect(apply).toHaveBeenCalledWith(
@@ -54,14 +54,30 @@ describe('nfse_review tool', () => {
       outcome: 'accepted',
       status: 'reconciliation_required',
     });
-    expect(result.invoice).toMatchObject({ id: invoiceId, amount: 100 });
-    expect(result.invoice).not.toHaveProperty('tenantId');
+    expect((result as { invoice: object }).invoice).toMatchObject({
+      id: invoiceId,
+      amount: 100,
+    });
+    expect((result as { invoice: object }).invoice).not.toHaveProperty(
+      'tenantId',
+    );
+  });
+
+  it('in live, without confirm only describes the review', async () => {
+    findByIdAndTenantId.mockResolvedValue(fakeInvoice('manual_review'));
+    await expect(
+      handler({ invoice_id: invoiceId, action: 'discard' }, ctx),
+    ).resolves.toMatchObject({
+      status: 'preview',
+      preview: { review_action: 'discard', invoice_id: invoiceId },
+    });
+    expect(apply).not.toHaveBeenCalled();
   });
 
   it('discard: queues the portal check and the invoice stays in review for now', async () => {
     findByIdAndTenantId.mockResolvedValue(fakeInvoice('manual_review'));
     const result = await handler(
-      { invoice_id: invoiceId, action: 'discard' },
+      { invoice_id: invoiceId, action: 'discard', confirm: true },
       ctx,
     );
     expect(apply).toHaveBeenCalledWith(
@@ -71,13 +87,13 @@ describe('nfse_review tool', () => {
       [invoiceId],
       'conn-1',
     );
-    expect(result.status).toBe('manual_review');
+    expect(result).toMatchObject({ status: 'manual_review' });
   });
 
   it('fails with the current status when the invoice is not in manual_review', async () => {
     findByIdAndTenantId.mockResolvedValue(fakeInvoice('authorized'));
     await expect(
-      handler({ invoice_id: invoiceId, action: 'retry' }, ctx),
+      handler({ invoice_id: invoiceId, action: 'retry', confirm: true }, ctx),
     ).rejects.toThrow(/status "authorized".*manual_review/);
     expect(apply).not.toHaveBeenCalled();
   });
@@ -85,7 +101,7 @@ describe('nfse_review tool', () => {
   it('fails when the invoice does not exist', async () => {
     findByIdAndTenantId.mockResolvedValue(null);
     await expect(
-      handler({ invoice_id: invoiceId, action: 'retry' }, ctx),
+      handler({ invoice_id: invoiceId, action: 'retry', confirm: true }, ctx),
     ).rejects.toThrow('Invoice not found');
   });
 
@@ -95,7 +111,7 @@ describe('nfse_review tool', () => {
       { id: invoiceId, outcome: 'skipped', reason: 'changed' },
     ]);
     await expect(
-      handler({ invoice_id: invoiceId, action: 'retry' }, ctx),
+      handler({ invoice_id: invoiceId, action: 'retry', confirm: true }, ctx),
     ).rejects.toThrow(/changed/);
   });
 
@@ -105,7 +121,7 @@ describe('nfse_review tool', () => {
       { id: invoiceId, outcome: 'skipped', reason: 'dps_used_by_other_nfse' },
     ]);
     await expect(
-      handler({ invoice_id: invoiceId, action: 'retry' }, ctx),
+      handler({ invoice_id: invoiceId, action: 'retry', confirm: true }, ctx),
     ).rejects.toThrow(/another NFS-e.*"discard".*nfse_repeat/);
   });
 

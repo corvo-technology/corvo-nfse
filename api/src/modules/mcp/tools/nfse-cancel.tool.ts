@@ -13,7 +13,7 @@ import { TYPE_PROPERTY } from './nfe.tools';
 import { invalidInput } from './tool-input-errors';
 import {
   CONFIRM_NOTE,
-  CONFIRM_PROPERTY,
+  CONFIRMATION_PROPERTIES,
   previewResult,
   type PreviewResult,
 } from './confirmation';
@@ -36,7 +36,7 @@ export const NFSE_CANCEL_TOOL = {
         maxLength: CANCELLATION_DESCRIPTION_MAX,
         description: `Free-text justification; required (${CANCELLATION_DESCRIPTION_MIN}-${CANCELLATION_DESCRIPTION_MAX} chars) for an authorized NFS-e or an invoice being issued (processing)`,
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['invoice_id'],
   },

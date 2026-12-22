@@ -36,8 +36,9 @@ describe('nfse_repeat tool', () => {
   const findByIdAndTenantId = jest.fn();
   const findByAccessKeyAndTenantId = jest.fn();
   const handler = createNfseRepeatHandler(
-    { emit },
+    { emit, preview: jest.fn() },
     { findByIdAndTenantId, findByAccessKeyAndTenantId },
+    { findById: jest.fn() },
   );
   beforeEach(() => {
     jest.resetAllMocks();

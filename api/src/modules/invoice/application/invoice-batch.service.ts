@@ -139,6 +139,25 @@ export class InvoiceBatchService {
       : { ok: true };
   }
 
+  /** What one item would issue, resolved as `emitBatch` would. Nothing is written. */
+  async resolveItem(
+    raw: unknown,
+    tenantId: string,
+    authContext: AuthContext,
+  ): Promise<
+    | { ok: true; invoice: Invoice; replay: boolean }
+    | { ok: false; error: BatchItemError }
+  > {
+    const prepared = await this.prepare(raw, tenantId, authContext);
+    return prepared.kind === 'rejected'
+      ? { ok: false, error: prepared.error }
+      : {
+          ok: true,
+          invoice: prepared.invoice,
+          replay: prepared.kind === 'replay',
+        };
+  }
+
   private async prepare(
     raw: unknown,
     tenantId: string,

@@ -5,7 +5,10 @@ import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import { RlsConnectionScopeService } from '@/infra/database/rls-connection-scope.service';
-import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import {
+  runWithoutDatabaseScope,
+  runWithTenant,
+} from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TenantWorkDiscovery } from '@/infra/persistence/typeorm/tenant-work-discovery';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
@@ -215,6 +218,20 @@ describePostgres('lifecycle e-mails (RLS integration)', () => {
       await expect(
         ledger.claim(tenantA, 'payment-pending', 'p1'),
       ).resolves.toBe(true);
+    });
+
+    it('gives a claim back from a worker job, outside any request scope', async () => {
+      await ledger.claim(tenantA, 'weekly-summary', '2026-11-27');
+      await ledger.claim(tenantB, 'weekly-summary', '2026-11-27');
+      await runWithoutDatabaseScope(() =>
+        ledger.release(tenantA, 'weekly-summary', '2026-11-27'),
+      );
+      await expect(
+        ledger.claim(tenantA, 'weekly-summary', '2026-11-27'),
+      ).resolves.toBe(true);
+      await expect(
+        ledger.claim(tenantB, 'weekly-summary', '2026-11-27'),
+      ).resolves.toBe(false);
     });
 
     it('counts what the workspace got since a moment', async () => {
