@@ -3255,25 +3255,25 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`schedule_update`",
               "`nfse:write`",
               "`schedule_id` e o que muda: `amount?`, `description?`, `purchase_order?`, `notes?` (texto vazio remove), `customer?`, `send_email?`, `ends_on?` (ou `null`), `frequency?`, `first_date?`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com o antes e o depois dos campos e a próxima execução"
             ],
             [
               "`schedule_pause`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; direto, sem confirmação"
             ],
             [
               "`schedule_resume`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com cliente, valor, frequência e próxima execução"
             ],
             [
               "`schedule_cancel`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, pede confirmação"
             ],
             [
               "`import_create`",
@@ -3410,13 +3410,13 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`nfse_email_resend`",
               "`nfse:write`",
               "`invoice_id`, `email?` (outro destinatário)",
-              "`{ invoice_id, email_id, status }` (só nota autorizada)"
+              "`{ invoice_id, email_id, status }` (só nota autorizada); em live, um endereço diferente do que está na nota pede confirmação antes"
             ],
             [
               "`nfse_review`",
               "`nfse:write`",
               "`invoice_id`, `action` (`retry` ou `discard`)",
-              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado)"
+              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado); em live, `retry` e `discard` pedem confirmação antes"
             ],
             [
               "`company_update`",
@@ -3517,7 +3517,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`certificate_upload`",
               "`nfse:certificates`",
               "`tax_id` (CNPJ da empresa), `pfx_base64` (arquivo .pfx/.p12 em base64, até 50 KB), `password`",
-              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida"
+              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida; em live, substituir o certificado que a empresa já tem pede confirmação antes"
             ],
             [
               "`credits_purchase`",
@@ -3544,15 +3544,16 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Algumas ações são grandes ou sem volta, então levam duas chamadas. **Em qualquer ambiente:** `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete`, `certificate_replace`, `company_create_batch`, `workspace_settings_update`, `accountant_package_send` e `credits_purchase`. **Só na conexão live** (a de teste executa direto): `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat` e `nfe_correct`. A primeira chamada não muda nada e responde `{ status: \"preview\", done: false, message, preview, confirmation_token, confirmation_expires_in_seconds }`: o que aconteceria (empresa, tomador, valor, serviço ou itens, data). A prévia de emissão roda as validações sem emitir e sem reservar crédito nem número. O agente mostra para você e, depois que você concordar, chama de novo com **exatamente os mesmos argumentos** mais `confirm: true` e esse `confirmation_token`."
+          "body": "Algumas ações são grandes ou sem volta, então levam duas chamadas. **Em qualquer ambiente:** `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete`, `certificate_replace`, `company_create_batch`, `workspace_settings_update`, `accountant_package_send` e `credits_purchase`. **Só na conexão live** (a de teste executa direto): `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review` (`retry` e `discard`), `schedule_update`, `schedule_resume` e `schedule_cancel`; `certificate_upload` quando substitui o certificado de uma empresa; e `nfse_email_resend` para um endereço diferente do que está na nota. `schedule_pause`, o primeiro certificado e o reenvio ao mesmo e-mail são diretos. A primeira chamada não muda nada e responde `{ status: \"preview\", done: false, message, preview, confirmation_token, confirmation_expires_in_seconds }`: o que aconteceria (empresa, tomador com e-mail e endereço, valor, serviço ou itens, observações, retenções, data, envio de e-mail). A prévia de emissão roda as validações sem emitir e sem reservar crédito nem número. O agente mostra para você e, depois que você concordar, chama de novo com **exatamente os mesmos argumentos** mais `confirm: true` e esse `confirmation_token`."
         },
         {
           "kind": "list",
           "items": [
             "O token vale uma vez, por 10 minutos, e só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. Fora disso nada é executado e volta uma prévia nova.",
+            "A confirmação vale para o conteúdo da prévia. Se algo mudou nesse meio tempo (uma linha da importação, um padrão da empresa, o dia da competência), nada é executado e volta uma prévia nova com o motivo.",
             "Repetir uma confirmação já executada devolve o resultado da primeira, marcado com `confirmation_replayed: true`.",
             "Na conexão live, uma emissão sem `idempotency_key` ganha uma chave derivada do token, então uma confirmação nunca emite duas vezes. A chave que você enviar continua valendo.",
-            "Se uma chamada confirmada não respondeu, repita-a como estava; consulte `nfse_list` antes de confirmar uma prévia nova."
+            "Se uma chamada confirmada não respondeu, repita-a como estava. A resposta `in_progress` ou `result_unknown` não traz token novo: consulte `nfse_list` ou `nfse_get` antes de pedir outra prévia. Se a chamada foi recusada antes de fazer qualquer coisa, volta uma prévia nova."
           ]
         },
         {
@@ -3568,7 +3569,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         {
           "kind": "list",
           "items": [
-            "Cada refresh token é trocado uma vez; guarde o novo. Reenviar o anterior em até 10 segundos (chamadas paralelas do mesmo cliente) devolve o mesmo token novo. Reenviar depois disso revoga a conexão inteira, e você conecta de novo.",
+            "Cada refresh token é trocado uma vez; guarde o novo. Reenviar o anterior em até 30 segundos (chamadas paralelas do mesmo cliente) devolve o mesmo token novo. Reenviar depois disso revoga a conexão inteira, e você conecta de novo.",
             "A conexão acaba após 90 dias sem uso e, no máximo, 180 dias depois da autorização.",
             "Uma recusa esperada (validação, permissão, regra de negócio) volta como texto legível. Uma falha inesperada volta como mensagem genérica com um id de correlação para informar ao suporte."
           ]

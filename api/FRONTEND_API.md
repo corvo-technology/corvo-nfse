@@ -895,6 +895,8 @@ A tabela mostra as ferramentas principais. A lista completa (empresas, certifica
 | `nfse_list`         | `nfse:read`  | `status?`, `limit?`, `cursor?`                                                                                                                 | `{ invoices, next_cursor }`                                      |
 | `nfse_download_pdf` | `nfse:read`  | `access_key`, `inline?` | `{ access_key, download_url, expires_at, file_name, mime_type }` (link assinado, 1 hora); com `inline: true`, `{ access_key, pdf_base64 }` |
 
+Em conexão live, emissões, `nfse_review`, `schedule_update`, `schedule_resume`, `schedule_cancel`, `certificate_upload` que substitui um certificado e `nfse_email_resend` para um endereço diferente do da nota devolvem primeiro uma prévia; a execução pede os mesmos argumentos com `confirm: true` e o `confirmation_token`. As ferramentas grandes ou sem volta pedem isso em qualquer ambiente.
+
 Falhas de ferramenta voltam como resultado `{ isError: true, content: [{type:"text", text}] }`.
 
 ### Agentes conectados no painel (`/app/agents`)
