@@ -185,7 +185,7 @@ export class TypeOrmReferralRepository extends ReferralRepository {
       `SELECT id, tenant_id AS "tenantId", kind, cycle,
               COALESCE(paid_cents, amount_cents) AS "paidCents",
               refunded_cents AS "refundedCents", paid_at AS "paidAt",
-              COALESCE(referral_eligible, false) AS eligible
+              COALESCE(referral_eligible, false) AS eligible, referral_rules AS "rules"
          FROM ${this.t('payment_intents')}
         WHERE id = $1 AND referral_sync FOR UPDATE SKIP LOCKED`,
       [id],

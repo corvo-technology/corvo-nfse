@@ -616,6 +616,16 @@ describePostgres('referral program on real PostgreSQL', () => {
       expect(await amounts(referrer.id)).toEqual([3_000]);
     });
 
+    it('uses the rules of the day of the payment, even if processed after a change', async () => {
+      const { referrer, referred } = await pair();
+      const row = await intent(referred.id);
+      await pooled.store.markPaid(row.id, new Date());
+      rules = { ...rules, firstPaymentPercent: 90, holdDays: 0 };
+      await app.commissions.processPending();
+      expect(await amounts(referrer.id)).toEqual([3_000]);
+      expect((await balance(referrer.id)).pendingCents).toBe(3_000);
+    });
+
     it('changing the environment only affects later payments', async () => {
       const { referrer, referred } = await pair();
       await pay(referred.id, {}, new Date(Date.now() - 25 * DAY));

@@ -12,6 +12,14 @@ export type PaymentIntentStatus =
   /** Paid, then contested with the card issuer (Stripe dispute). */
   | 'disputed';
 
+/** The referral rates and deadlines a payment was confirmed under. */
+export interface ReferralTerms {
+  firstPaymentPercent: number;
+  recurringPercent: number;
+  commissionMonths: number;
+  holdDays: number;
+}
+
 export interface PaymentIntent {
   id: string;
   tenantId: string;
