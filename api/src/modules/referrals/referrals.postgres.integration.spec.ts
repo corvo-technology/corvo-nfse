@@ -157,6 +157,7 @@ describePostgres('referral program on real PostgreSQL', () => {
         new PlatformReferralAdminAudit(
           new PlatformAdminAuditRepository(helper),
         ),
+        ruleService,
       ),
     };
   }
@@ -855,6 +856,8 @@ describePostgres('referral program on real PostgreSQL', () => {
       const overview = await app.admin.overview(admin, now);
       expect(overview.toPay).toEqual([]);
       expect(overview.history).toHaveLength(1);
+      expect(overview).toMatchObject({ holdDays: 30 });
+      expect(overview.paidThisMonthCount).toBeLessThanOrEqual(1);
       expect(JSON.stringify(overview)).not.toContain('rita@example.com');
     });
 

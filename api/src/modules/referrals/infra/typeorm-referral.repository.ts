@@ -430,6 +430,8 @@ export class TypeOrmReferralRepository extends ReferralRepository {
          (SELECT COALESCE(SUM(amount_cents), 0) FROM ${this.t('referral_payouts')} WHERE status = 'requested') AS waiting,
          (SELECT COALESCE(SUM(amount_cents), 0) FROM ${this.t('referral_payouts')}
            WHERE status = 'paid' AND decided_at >= date_trunc('month', $1::timestamptz, 'America/Sao_Paulo')) AS paid_month,
+         (SELECT COUNT(*) FROM ${this.t('referral_payouts')}
+           WHERE status = 'paid' AND decided_at >= date_trunc('month', $1::timestamptz, 'America/Sao_Paulo')) AS paid_month_count,
          (SELECT COALESCE(SUM(amount_cents - reversed_cents), 0) FROM ${this.t('referral_commissions')}
            WHERE available_at > $1) AS pending`,
       [now],
@@ -438,6 +440,7 @@ export class TypeOrmReferralRepository extends ReferralRepository {
       waitingCount: Number(row.waiting_count),
       waitingCents: Number(row.waiting),
       paidThisMonthCents: Number(row.paid_month),
+      paidThisMonthCount: Number(row.paid_month_count),
       pendingReleaseCents: Number(row.pending),
     };
   }
