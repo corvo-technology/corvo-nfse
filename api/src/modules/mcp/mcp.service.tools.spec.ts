@@ -7,6 +7,7 @@ import {
 import { McpServer, type ToolAnnotations } from './mcp.server';
 import { TOOL_ANNOTATIONS } from './tool-annotations';
 import { McpService } from './mcp.service';
+import { CONFIRMATION_POLICIES } from './tools/confirmation-gate';
 
 describe('McpService tool registration', () => {
   it('registers every tool exactly once (no duplicate names)', () => {
@@ -156,6 +157,8 @@ const DESTRUCTIVE = [
   'nfse_review',
   'nfse_substitute',
   'schedule_cancel',
+  'schedule_resume',
+  'schedule_update',
   'service_favorite_delete',
 ];
 
@@ -197,25 +200,22 @@ describe('McpService tool annotations', () => {
         expect(tool.annotations.destructiveHint).toBe(false);
   });
 
-  it('the tools that need a confirm offer the confirm argument', async () => {
+  it('every tool behind the confirmation offers its arguments, and no other one does', async () => {
     const tools = await listed();
-    for (const name of [
-      'import_emit',
-      'nfse_issue_batch',
-      'nfse_cancel',
-      'nfse_substitute',
-      'nfe_inutilize',
-      'customer_delete',
-      'credits_purchase',
-      'certificate_replace',
-      'company_create_batch',
-      'workspace_settings_update',
-    ]) {
-      const tool = tools.find((t) => t.name === name);
-      expect(
-        (tool?.inputSchema.properties as Record<string, unknown>).confirm,
-      ).toBeDefined();
-      expect(tool?.description).toContain('confirm: true');
+    const asking = tools.filter((tool) => {
+      const properties = tool.inputSchema.properties as Record<string, unknown>;
+      return 'confirm' in properties || 'confirmation_token' in properties;
+    });
+    expect(asking.map((tool) => tool.name).sort()).toEqual(
+      Object.keys(CONFIRMATION_POLICIES).sort(),
+    );
+    for (const tool of asking) {
+      expect(tool.inputSchema.properties).toMatchObject({
+        confirm: expect.anything(),
+        confirmation_token: expect.anything(),
+      });
+      expect(tool.description).toContain('confirm: true');
+      expect(tool.description).toContain('confirmation_token');
     }
   });
 });

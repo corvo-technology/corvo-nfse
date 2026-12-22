@@ -72,6 +72,15 @@ function build() {
       .fn()
       .mockResolvedValue({ id: ID, status: 'processing', duplicateOf: null }),
   };
+  const companies = {
+    findById: jest.fn(),
+    findByTaxId: jest.fn().mockResolvedValue({
+      toSnapshot: () => ({
+        legalName: 'Empresa Teste LTDA',
+        defaultServiceCode: '010101',
+      }),
+    }),
+  };
   const review = {
     list: jest.fn().mockResolvedValue([view()]),
     get: jest.fn().mockResolvedValue(view()),
@@ -80,7 +89,7 @@ function build() {
     discard: jest.fn().mockResolvedValue(undefined),
   };
   const emitter = { emit: jest.fn().mockResolvedValue(view('emitting')) };
-  return { intake, review, emitter };
+  return { companies, intake, review, emitter };
 }
 
 describe('MCP import tools', () => {
@@ -260,18 +269,22 @@ describe('MCP import tools', () => {
   });
 
   it('import_emit without confirm only previews and issues nothing', async () => {
-    const { emitter, review } = build();
-    review.listRows.mockResolvedValue({
-      items: [
-        { data: { companyTaxId: '11222333000181' } },
-        { data: { companyTaxId: '11222333000181' } },
-      ],
+    const { emitter, review, companies } = build();
+    review.listRows.mockImplementation(async (...call: unknown[]) => ({
+      items:
+        (call[3] as { status: string }).status === 'valid'
+          ? [
+              { line: 2, data: { companyTaxId: '11222333000181' } },
+              { line: 3, data: { companyTaxId: '11222333000181' } },
+            ]
+          : [],
       nextCursor: null,
-    });
-    const out = await createImportEmitHandler(emitter as never, review)(
-      { import_id: ID },
-      ctx(),
-    );
+    }));
+    const out = await createImportEmitHandler(
+      emitter as never,
+      review,
+      companies,
+    )({ import_id: ID }, ctx());
     expect(emitter.emit).not.toHaveBeenCalled();
     expect(out).toMatchObject({
       status: 'preview',
@@ -289,11 +302,12 @@ describe('MCP import tools', () => {
   });
 
   it('import_emit emits, and is safe to call again after topping up credits', async () => {
-    const { emitter, review } = build();
-    const out = await createImportEmitHandler(emitter as never, review)(
-      { import_id: ID, confirm: true },
-      ctx(),
-    );
+    const { emitter, review, companies } = build();
+    const out = await createImportEmitHandler(
+      emitter as never,
+      review,
+      companies,
+    )({ import_id: ID, confirm: true }, ctx());
     expect(emitter.emit).toHaveBeenCalledWith(TENANT, 'live', ID);
     expect(out).toMatchObject({ id: ID, status: 'emitting' });
   });

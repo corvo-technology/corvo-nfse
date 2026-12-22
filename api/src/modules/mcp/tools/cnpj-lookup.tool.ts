@@ -4,6 +4,7 @@ import type { AuthContext } from '@/modules/auth/auth-context';
 import type { SimplesRegistryPort } from '@/modules/company/domain/registry-check';
 import { isValidCnpj, normalizeCnpj } from '@/shared/fiscal/cnpj';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const CNPJ_LOOKUP_TOOL = {
   name: 'cnpj_lookup',
@@ -36,14 +37,14 @@ export function createCnpjLookupHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     const cnpj = normalizeCnpj(params.cnpj);
-    if (!isValidCnpj(cnpj)) throw new Error('The CNPJ is not valid');
+    if (!isValidCnpj(cnpj)) throw new McpToolError('The CNPJ is not valid');
     const result = await registry.lookupProfile(cnpj);
     if (result.status === 'not_found')
-      throw new Error(
+      throw new McpToolError(
         'The public registry does not know this CNPJ (CNPJ_NOT_FOUND): ask the person to check the numbers',
       );
     if (result.status === 'unavailable')
-      throw new Error(
+      throw new McpToolError(
         'The public registry has no answer right now (CNPJ_LOOKUP_UNAVAILABLE): try again in a moment, or ask the person for the company data',
       );
     const { suggestedServiceCode, ...profile } = result.profile;

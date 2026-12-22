@@ -1,6 +1,7 @@
 import { AuthSession } from './auth-session';
 
 export abstract class IAuthSessionRepository {
+  /** Replaces the refresh token hash and remembers the old one, in one transaction. */
   abstract rotateRefreshToken(
     id: string,
     tenantId: string,
@@ -11,6 +12,10 @@ export abstract class IAuthSessionRepository {
     now?: Date,
     nextExpiresAt?: Date,
   ): Promise<boolean>;
+  /** The session of a refresh token that was already exchanged. */
+  abstract findRotatedRefreshToken(
+    refreshTokenHash: string,
+  ): Promise<{ sessionId: string; rotatedAt: Date } | null>;
   abstract revokeOAuthSession(
     id: string,
     tenantId: string,

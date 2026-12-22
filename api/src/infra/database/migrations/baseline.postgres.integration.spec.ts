@@ -109,7 +109,12 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
       [schema],
     );
     expect(rows.map((r) => r.tablename).sort()).toEqual(
-      [...db.entityMetadatas.map((m) => m.tableName), 'migrations'].sort(),
+      [
+        ...db.entityMetadatas.map((m) => m.tableName),
+        // Read and written with plain SQL by the auth session repository.
+        'auth_rotated_refresh_tokens',
+        'migrations',
+      ].sort(),
     );
     expect(new Set(db.entityMetadatas.map((m) => m.tableName)).size).toBe(
       db.entityMetadatas.length,

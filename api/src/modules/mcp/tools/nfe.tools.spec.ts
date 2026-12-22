@@ -32,6 +32,10 @@ import { toDetailedNfe, toPublicNfe } from './public-shapes';
 import { NFE_CSOSN_VALUES } from '@/modules/company/domain/nfe-settings';
 
 const ID = '11111111-1111-4111-8111-111111111111';
+
+/** The test connection never previews an emission, so these are not reached. */
+const scheduling = { scheduleNfe: jest.fn(), previewScheduleNfe: jest.fn() };
+const companies = { findById: jest.fn() };
 const NEW_ID = '33333333-3333-4333-8333-333333333333';
 const COMPANY = '22222222-2222-4222-8222-222222222222';
 const ctx = {
@@ -51,6 +55,8 @@ function build(
   } = {},
 ) {
   const routes = {
+    type: 'nfe',
+    repeatDraft: jest.fn(),
     create: jest.fn().mockResolvedValue({
       data: { type: 'nfe', id: ID, status: 'queued' },
     }),
@@ -227,7 +233,7 @@ describe('permissão', () => {
       ),
     ).rejects.toThrow('nfe.documents.manage');
     await expect(
-      createNfeCorrectHandler(nfe)(
+      createNfeCorrectHandler(nfe, companies)(
         { invoice_id: ID, correction: 'correção de teste ok' },
         ctx,
       ),
@@ -297,8 +303,16 @@ describe('nfse_issue com type nfe e agendamento', () => {
 
   it('RECURRING cria o agendamento da NF-e, nao emite, e devolve o schedule_id', async () => {
     const { nfe, routes } = build();
-    const scheduler = { scheduleNfe: jest.fn().mockResolvedValue(schedule) };
-    const out = await createNfeIssueHandler(nfe, 'nfe', scheduler)(base, ctx);
+    const scheduler = {
+      ...scheduling,
+      scheduleNfe: jest.fn().mockResolvedValue(schedule),
+    };
+    const out = await createNfeIssueHandler(
+      nfe,
+      'nfe',
+      scheduler,
+      companies,
+    )(base, ctx);
     expect(out).toEqual({
       type: 'nfe',
       schedule_id: 'sched-1',
@@ -324,8 +338,8 @@ describe('nfse_issue com type nfe e agendamento', () => {
 
   it('exige a data da primeira emissao e a frequencia', async () => {
     const { nfe } = build();
-    const scheduler = { scheduleNfe: jest.fn() };
-    const issue = createNfeIssueHandler(nfe, 'nfe', scheduler);
+    const scheduler = { ...scheduling, scheduleNfe: jest.fn() };
+    const issue = createNfeIssueHandler(nfe, 'nfe', scheduler, companies);
     await expect(
       issue({ ...base, competence_date: undefined }, ctx),
     ).rejects.toThrow('competence_date');
@@ -337,12 +351,13 @@ describe('nfse_issue com type nfe e agendamento', () => {
 
   it('NFC-e nao pode ser agendada: venda presencial', async () => {
     const { nfe } = build();
-    const scheduler = { scheduleNfe: jest.fn() };
+    const scheduler = { ...scheduling, scheduleNfe: jest.fn() };
     await expect(
       createNfeIssueHandler(
         nfe,
         'nfce',
         scheduler,
+        companies,
       )({ ...base, type: 'nfce' }, ctx),
     ).rejects.toThrow('INVOICE_OPERATION_NOT_SUPPORTED');
     expect(scheduler.scheduleNfe).not.toHaveBeenCalled();
@@ -352,7 +367,7 @@ describe('nfse_issue com type nfe e agendamento', () => {
 describe('type nfe nas ferramentas compartilhadas', () => {
   it('nfse_issue: exige idempotency_key e company_id, monta o corpo da API e devolve o id', async () => {
     const { nfe, routes } = build();
-    const issue = createNfeIssueHandler(nfe);
+    const issue = createNfeIssueHandler(nfe, 'nfe', scheduling, companies);
     await expect(
       issue({ type: 'nfe', company_id: COMPANY, nfe: nfeBody }, ctx),
     ).rejects.toThrow('idempotency_key');
@@ -435,7 +450,7 @@ describe('type nfe nas ferramentas compartilhadas', () => {
     routes.correct.mockResolvedValue({
       data: { id: 'ev-1', sequence: 1, status: 'pending' },
     });
-    const out = (await createNfeCorrectHandler(nfe)(
+    const out = (await createNfeCorrectHandler(nfe, companies)(
       { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
       ctx,
     )) as Record<string, unknown>;
@@ -465,7 +480,7 @@ describe('type nfe nas ferramentas compartilhadas', () => {
       ),
     ).rejects.toThrow(/Invalid input: description: .*15/);
     await expect(
-      createNfeCorrectHandler(nfe)(
+      createNfeCorrectHandler(nfe, companies)(
         { invoice_id: ID, correction: 'curta' },
         ctx,
       ),
@@ -704,7 +719,7 @@ describe('ferramentas só de NF-e', () => {
 
   it('nfe_correct, nfe_inutilize e nfe_number_gaps chamam as rotas', async () => {
     const { nfe, routes } = build();
-    await createNfeCorrectHandler(nfe)(
+    await createNfeCorrectHandler(nfe, companies)(
       { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
       ctx,
     );
@@ -861,7 +876,12 @@ describe('tools/list', () => {
 describe('type nfce', () => {
   it('nfse_issue com nfce: usa as rotas da NFC-e, monta o corpo e devolve type nfce', async () => {
     const { nfe, routes, router } = build();
-    const out = await createNfeIssueHandler(nfe, 'nfce')(
+    const out = await createNfeIssueHandler(
+      nfe,
+      'nfce',
+      scheduling,
+      companies,
+    )(
       {
         type: 'nfce',
         company_id: COMPANY,
@@ -960,7 +980,7 @@ describe('type nfce', () => {
       },
     });
     await expect(
-      createNfeCorrectHandler(nfe)(
+      createNfeCorrectHandler(nfe, companies)(
         { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
         ctx,
       ),
@@ -971,7 +991,7 @@ describe('type nfce', () => {
     const { nfe, router } = build();
     router.owner.mockResolvedValue(null);
     await expect(
-      createNfeCorrectHandler(nfe)(
+      createNfeCorrectHandler(nfe, companies)(
         { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
         ctx,
       ),
@@ -1140,7 +1160,7 @@ describe('formas públicas da NF-e', () => {
 describe('nfe_repeat e reenvio de e-mail', () => {
   it('nfe_repeat copia pela rota do tipo, com a chave e o texto novo, e devolve o id da cópia', async () => {
     const { nfe, routes, router } = build();
-    const out = await createNfeRepeatHandler(nfe)(
+    const out = await createNfeRepeatHandler(nfe, companies)(
       {
         invoice_id: ID,
         idempotency_key: 'k-1',
@@ -1170,7 +1190,7 @@ describe('nfe_repeat e reenvio de e-mail', () => {
 
   it('nfe_repeat com type nfce usa as rotas da NFC-e; sem chave é recusado', async () => {
     const { nfe, router, routes } = build();
-    await createNfeRepeatHandler(nfe)(
+    await createNfeRepeatHandler(nfe, companies)(
       { invoice_id: ID, type: 'nfce', idempotency_key: 'k-2' },
       ctx,
     );
@@ -1187,7 +1207,7 @@ describe('nfe_repeat e reenvio de e-mail', () => {
       expect.anything(),
     );
     await expect(
-      createNfeRepeatHandler(nfe)({ invoice_id: ID }, ctx),
+      createNfeRepeatHandler(nfe, companies)({ invoice_id: ID }, ctx),
     ).rejects.toThrow(/idempotency_key/);
   });
 
@@ -1203,7 +1223,7 @@ describe('nfe_repeat e reenvio de e-mail', () => {
       },
     });
     await expect(
-      createNfeRepeatHandler(nfe)(
+      createNfeRepeatHandler(nfe, companies)(
         { invoice_id: ID, idempotency_key: 'k-3' },
         ctx,
       ),
@@ -1213,7 +1233,7 @@ describe('nfe_repeat e reenvio de e-mail', () => {
   it('papel sem nfe.documents.issue não copia nem reenvia', async () => {
     const { nfe, routes } = build({ role: 'billing' });
     await expect(
-      createNfeRepeatHandler(nfe)(
+      createNfeRepeatHandler(nfe, companies)(
         { invoice_id: ID, idempotency_key: 'k-4' },
         ctx,
       ),
@@ -1255,5 +1275,80 @@ describe('nfe_repeat e reenvio de e-mail', () => {
         ctx,
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('preview in the live environment', () => {
+  const liveCtx = { ...ctx, executionEnvironment: 'live' } as AuthContext;
+  const named = {
+    findById: jest.fn().mockResolvedValue({
+      toSnapshot: () => ({ id: COMPANY, legalName: 'Empresa Teste LTDA' }),
+    }),
+  };
+  const sale = {
+    companyId: COMPANY,
+    recipient: { name: 'Maria', taxId: '12345678909' },
+    items: [{ description: 'Caneca', quantity: 2, unitPrice: 10 }],
+    payments: [{ amount: 25 }],
+    change: 5,
+  };
+
+  it('nfse_issue validates the NF-e and creates nothing', async () => {
+    const { nfe, routes } = build();
+    routes.validate = jest.fn().mockResolvedValue({ data: { valid: true } });
+
+    const out = await createNfeIssueHandler(
+      nfe,
+      'nfe',
+      scheduling,
+      named,
+    )({ type: 'nfe', company_id: COMPANY, nfe: sale }, liveCtx);
+
+    expect(out).toMatchObject({
+      status: 'preview',
+      preview: {
+        company: { legal_name: 'Empresa Teste LTDA' },
+        customer: { name: 'Maria' },
+        amount: 20,
+      },
+    });
+    expect(routes.validate).toHaveBeenCalled();
+    expect(routes.create).not.toHaveBeenCalled();
+  });
+
+  it('nfe_repeat shows the copy and creates nothing', async () => {
+    const { nfe, routes } = build();
+    routes.repeatDraft = jest.fn().mockResolvedValue(sale);
+    routes.validate = jest.fn().mockResolvedValue({ data: { valid: true } });
+
+    const out = await createNfeRepeatHandler(nfe, named)(
+      { invoice_id: ID },
+      liveCtx,
+    );
+
+    expect(out).toMatchObject({
+      status: 'preview',
+      preview: { amount: 20, copied_from_invoice_id: ID },
+    });
+    expect(routes.repeat).not.toHaveBeenCalled();
+  });
+
+  it('nfe_correct shows the note and sends no letter', async () => {
+    const { nfe, routes, router } = build();
+    router.owner = jest.fn().mockResolvedValue(routes);
+    routes.get = jest.fn().mockResolvedValue({
+      data: { id: ID, companyId: COMPANY, status: 'authorized', number: 7 },
+    });
+
+    const out = await createNfeCorrectHandler(nfe, named)(
+      { invoice_id: ID, correction: 'corrigir o endereço de entrega' },
+      liveCtx,
+    );
+
+    expect(out).toMatchObject({
+      status: 'preview',
+      preview: { number: 7, correction: 'corrigir o endereço de entrega' },
+    });
+    expect(routes.correct).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import type { AuthContext } from '@/modules/auth/auth-context';
+import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type {
   CreateInvoiceDto,
@@ -20,6 +21,13 @@ import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { AddressInput, NfseIssueInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
 import { NFE_PROPERTY, TYPE_PROPERTY } from './nfe.tools';
+import { McpToolError } from './tool-error';
+import {
+  CONFIRMATION_PROPERTIES,
+  LIVE_CONFIRM_NOTE,
+  type PreviewResult,
+} from './confirmation';
+import { previewNfse, type PreviewCompanies } from './emission-preview';
 
 const codes = (options: Record<string, string>) =>
   Object.entries(options)
@@ -317,7 +325,8 @@ export const NFSE_ISSUE_PROPERTIES = {
   },
   idempotency_key: {
     type: 'string',
-    description: 'Repeat the same key to avoid issuing twice.',
+    description:
+      'Repeat the same key to avoid issuing twice. In a live connection, when left out, one is derived from the confirmation_token.',
   },
 } as const;
 
@@ -328,13 +337,15 @@ export const NFSE_ISSUE_TOOL = {
     'Minimal call: company_tax_id + amount. The customer is optional (omit it for an anonymous consumer invoice), and the competence date, service code and municipality default to today and to the company settings. ' +
     'Returns immediately with the queued status; use nfse_query to follow it. With emission_type SCHEDULE or RECURRING nothing is issued yet: it returns the schedule (schedule_id) instead. If it fails for lack of credits, check credits_balance and then credits_purchase. ' +
     'A customer with a CPF/CNPJ needs a name (customer.name) unless that CPF/CNPJ was saved on an earlier note (name and address are then filled from it); otherwise 422 customer.name. A customer abroad (customer.foreign) also needs foreign_trade (comércio exterior): without it the Sefin rejects with E0330 and the call answers 422. A service profile (service_profile_id) needs CST, cClassTrib and cIndOp together or all three empty, else 422. For a MEI company the response may carry warnings about the yearly MEI cap; the note is issued anyway (see mei_limit_get). ' +
-    'With type "nfe" it emits an NF-e (goods, model 55; test or live; 422 NFE_PRODUCTION_DISABLED if the installation switched production off) instead: send company_id, the nfe object and a required idempotency_key; run nfe_validate first; follow it with nfse_get and type "nfe". An NF-e can also be scheduled: with emission_type SCHEDULE or RECURRING (and competence_date, recurrence_frequency like an NFS-e) the nfe object is checked now and stored as it is; each run issues it on its day, with the items and prices as they were saved (Corvo does not control stock). It returns schedule_id; manage it with the schedule_* tools. With type "nfce" it emits a NFC-e (sale to the consumer, model 65; same production rule): same fields, the NFC-e body goes in the nfe object (no natOp; the consumer CPF is optional; it cannot be scheduled: it is a sale at the counter); run nfe_validate with type "nfce" first; follow it with nfse_get and type "nfce".',
+    'With type "nfe" it emits an NF-e (goods, model 55; test or live; 422 NFE_PRODUCTION_DISABLED if the installation switched production off) instead: send company_id, the nfe object and an idempotency_key (required in a test connection); run nfe_validate first; follow it with nfse_get and type "nfe". An NF-e can also be scheduled: with emission_type SCHEDULE or RECURRING (and competence_date, recurrence_frequency like an NFS-e) the nfe object is checked now and stored as it is; each run issues it on its day, with the items and prices as they were saved (Corvo does not control stock). It returns schedule_id; manage it with the schedule_* tools. With type "nfce" it emits a NFC-e (sale to the consumer, model 65; same production rule): same fields, the NFC-e body goes in the nfe object (no natOp; the consumer CPF is optional; it cannot be scheduled: it is a sale at the counter); run nfe_validate with type "nfce" first; follow it with nfse_get and type "nfce".' +
+    LIVE_CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
       type: TYPE_PROPERTY,
       nfe: NFE_PROPERTY,
       ...NFSE_ISSUE_PROPERTIES,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: [],
   },
@@ -393,7 +404,9 @@ export function toInvoiceAddress(
 
 function serviceAmount(params: NfseIssueInput): number {
   if (params.amount !== undefined && params.services !== undefined) {
-    throw new Error('Invalid input: send either amount or services, not both');
+    throw new McpToolError(
+      'Invalid input: send either amount or services, not both',
+    );
   }
   if (params.services) {
     return roundCents(
@@ -417,7 +430,7 @@ export function toCreateInvoiceDto(params: NfseIssueInput): CreateInvoiceDto {
   const customer = toCustomer(params.customer);
   // A customer abroad has no CPF/CNPJ; the invoice validation checks its own fields.
   if (customer && !customer.foreign && !customer.taxId?.trim()) {
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: customer.tax_id: required when a customer is sent; omit customer to issue without a tomador',
     );
   }
@@ -425,18 +438,18 @@ export function toCreateInvoiceDto(params: NfseIssueInput): CreateInvoiceDto {
   const scheduling =
     params.emission_type === 'SCHEDULE' || params.emission_type === 'RECURRING';
   if (scheduling && !params.competence_date)
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: competence_date: required with SCHEDULE or RECURRING (the date of the first run, from tomorrow on)',
     );
   if (params.emission_type === 'RECURRING' && !params.recurrence_frequency)
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: recurrence_frequency: required when emission_type is RECURRING',
     );
   if (
     params.emission_type !== 'RECURRING' &&
     (params.recurrence_frequency || params.recurrence_ends_on)
   )
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: recurrence_frequency and recurrence_ends_on are only allowed when emission_type is RECURRING',
     );
   const recurrence = params.recurrence_frequency
@@ -529,18 +542,19 @@ function isOutOfCredits(error: unknown): boolean {
 /** When credits run out, tell the agent how to buy more (not offered when self-hosted). */
 export function withBuyCreditsHint(error: unknown): unknown {
   if (IS_SELF_HOSTED || !isOutOfCredits(error)) return error;
-  return new Error(`${(error as Error).message}${BUY_CREDITS_HINT}`, {
+  return new McpToolError(`${(error as Error).message}${BUY_CREDITS_HINT}`, {
     cause: error,
   });
 }
 
 export function createNfseIssueHandler(
-  emitter: Pick<EmissionRouterService, 'emit'>,
+  emitter: Pick<EmissionRouterService, 'emit' | 'preview'>,
+  companies: PreviewCompanies,
 ) {
   return async function nfseIssueHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<NfseIssueResult> {
+  ): Promise<NfseIssueResult | PreviewResult<object>> {
     const params = plainToInstance(
       NfseIssueInput,
       rawParams as Record<string, unknown>,
@@ -548,6 +562,9 @@ export function createNfseIssueHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     const dto = toCreateInvoiceDto(params);
+
+    if (executionEnvironment(ctx) === 'live' && params.confirm !== true)
+      return previewNfse(emitter, companies, dto, ctx, params.idempotency_key);
 
     let emitted: Awaited<ReturnType<typeof emitter.emit>>;
     try {

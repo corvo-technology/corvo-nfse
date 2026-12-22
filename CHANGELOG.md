@@ -5,6 +5,14 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: fluxo dos agentes no MCP (quebra compatibilidade)
+- **Agentes que hoje emitem em uma chamada só passam a precisar de duas em conexões live.** `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review`, `schedule_update`, `schedule_resume` e `schedule_cancel` devolvem primeiro uma prévia com `confirmation_token`; só executam ao receber os mesmos argumentos, `confirm: true` e o token. O mesmo vale para `certificate_upload` quando substitui o certificado de uma empresa e para `nfse_email_resend` a um endereço diferente do que está na nota. `schedule_pause` é direto. Conexões de teste continuam diretas.
+- **A confirmação vale para a prévia mostrada.** Em todas as ferramentas com confirmação, envie `confirm: true` com o `confirmation_token` da prévia: o token é de uso único, dura 10 minutos e vale só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. A confirmação vale para o conteúdo da prévia: se dados, padrões da empresa ou a data mudarem, volta uma prévia nova. Repetir uma confirmação já executada devolve o resultado da primeira; sem resultado gravado, a resposta é `in_progress` ou `result_unknown`, sem token novo. Sem Redis, nada é confirmado.
+- **Prévia completa.** Tomador com e-mail e endereço, pedido, observações, comércio exterior, retenções, identificador externo, envio de e-mail, pagamentos e intermediário.
+- **Sem emissão em dobro.** Em live, sem `idempotency_key`, a Corvo deriva uma da confirmação.
+- **Sessão do MCP.** O refresh token é trocado uma vez; reenviar o anterior depois de 30 segundos revoga a conexão. Revogar com um refresh token recém-trocado também revoga a conexão. A conexão dura no máximo 180 dias desde a autorização (as que já existem ganham pelo menos 30 dias a partir da atualização). Há uma migration (`HardenMcpRefreshSessions`), com `down`.
+- **Erros do MCP.** Recusas esperadas continuam legíveis; falhas inesperadas viram uma mensagem genérica com id de correlação, e o detalhe fica no log.
+
 ### Added
 - **Login: selo "Último usado".** A tela de entrar mostra qual forma (Google, GitHub ou código por e-mail) funcionou da última vez naquele navegador e, sem `?mode=` no endereço, abre na aba Entrar. O navegador guarda só o nome da forma, nunca e-mail, nome, id ou token.
 - **Completar a venda escolhendo um cliente do cadastro.** Na tela de completar dados de uma venda de integração, uma busca no cadastro de clientes (nome, CPF/CNPJ ou e-mail) preenche o formulário com um clique, e a tela avisa que a Corvo vai lembrar o cliente para as próximas cobranças da assinatura. A busca de `GET /v1/customers?search=` (e da ferramenta MCP `customer_list`) passa a achar também por parte do e-mail, e o detalhe da venda (`integrationOperations_get`) ganha `remembersCustomer`.

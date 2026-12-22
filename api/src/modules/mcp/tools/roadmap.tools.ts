@@ -22,6 +22,7 @@ import {
   TITLE_MIN,
 } from '@/modules/roadmap/application/roadmap-text';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export class RoadmapSuggestInput {
   @IsString() @MinLength(TITLE_MIN) @MaxLength(TITLE_MAX) title!: string;
@@ -88,9 +89,9 @@ type Member = { authUserId: string; tenantId: string };
 
 function member(ctx: AuthContext): Member {
   if (!ctx.authUserId)
-    throw new Error('The roadmap is only for people signed in to Corvo');
+    throw new McpToolError('The roadmap is only for people signed in to Corvo');
   if (!ctx.activeTenantId)
-    throw new Error('Choose a workspace to use the roadmap');
+    throw new McpToolError('Choose a workspace to use the roadmap');
   return { authUserId: ctx.authUserId, tenantId: ctx.activeTenantId };
 }
 
@@ -112,8 +113,9 @@ async function readable<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error: unknown) {
-    if (!(error instanceof HttpException)) throw error;
-    throw new Error(describeHttpError(error));
+    if (!(error instanceof HttpException) || error.getStatus() === 500)
+      throw error;
+    throw new McpToolError(describeHttpError(error));
   }
 }
 

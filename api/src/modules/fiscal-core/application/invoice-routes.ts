@@ -67,6 +67,8 @@ export interface InvoiceRoutes {
     call: InvoiceCall,
     res: ResponseLike,
   ): Promise<unknown>;
+  /** The request body `repeat` would submit, for a preview. Nothing is created. */
+  repeatDraft(id: string, body: unknown, call: InvoiceCall): Promise<unknown>;
   /** Sends the authorized note again by e-mail, to the recipient or to `email`. */
   email(
     id: string,

@@ -96,6 +96,13 @@ export class AuthSessionOrmEntity {
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;
 
+  @Column({
+    name: 'absolute_expires_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  absoluteExpiresAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
