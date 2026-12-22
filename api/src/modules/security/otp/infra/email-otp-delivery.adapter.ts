@@ -16,6 +16,7 @@ export class EmailOtpDeliveryAdapter implements OtpDeliveryAdapter {
     purpose: OtpPurpose;
     expiresAt: number;
     productKey?: string;
+    pixKeyMask?: string;
   }): Promise<void> {
     const expiresInMinutes = Math.round(
       (input.expiresAt - Date.now()) / 60_000,
@@ -31,6 +32,7 @@ export class EmailOtpDeliveryAdapter implements OtpDeliveryAdapter {
       code: input.code,
       expiresInMinutes,
       productKey: input.productKey ?? 'corvo',
+      pixKeyMask: input.pixKeyMask,
     });
   }
 }

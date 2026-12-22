@@ -98,12 +98,21 @@ export interface AdminCommission {
   amountCents: number;
   reversedCents: number;
   cancelReason: string | null;
+  /** `paidAt` with the database's full precision, for the next page. */
+  sortKey: string;
+}
+
+/** Where the previous page of commissions stopped. */
+export interface CommissionPosition {
+  paidAt: string;
+  id: string;
 }
 
 export interface AdminTotals {
   waitingCount: number;
   waitingCents: number;
   paidThisMonthCents: number;
+  paidThisMonthCount: number;
   pendingReleaseCents: number;
 }
 
@@ -163,6 +172,14 @@ export abstract class ReferralRepository {
     referrerUserId: string;
     amountCents: number;
   } | null>;
+  /**
+   * True when another monthly Pix plan payment of the same workspace, plan and price, less than
+   * `days` apart from this one, already earned a commission: it is the same billing cycle.
+   */
+  abstract cycleAlreadyEarned(
+    paymentId: string,
+    days: number,
+  ): Promise<boolean>;
   abstract createCommission(commission: NewCommission): Promise<void>;
   /** Leaves a commission an admin cancelled as it is. */
   abstract setReversed(id: string, reversedCents: number): Promise<void>;
@@ -173,7 +190,11 @@ export abstract class ReferralRepository {
     referrerUserId: string,
     limit: number,
   ): Promise<CommissionEntry[]>;
-  abstract latestCommissions(limit: number): Promise<AdminCommission[]>;
+  /** Newest payment first, starting after `after`. */
+  abstract adminCommissions(
+    limit: number,
+    after: CommissionPosition | null,
+  ): Promise<AdminCommission[]>;
 
   abstract balance(userId: string, now: Date): Promise<ReferralBalance>;
   abstract payoutsBy(userId: string, limit: number): Promise<Payout[]>;
@@ -203,4 +224,15 @@ export abstract class ReferralRepository {
   ): Promise<Payout | null>;
   abstract adminPayouts(open: boolean, limit: number): Promise<AdminPayout[]>;
   abstract adminTotals(now: Date): Promise<AdminTotals>;
+  /**
+   * Of the payouts given, the ones where someone referred has a company with the same CPF/CNPJ as
+   * a company of the referrer, or as the Pix key of the request.
+   */
+  abstract payoutsSharingDocument(
+    payouts: Array<{
+      id: string;
+      referrerUserId: string;
+      pixDocument: string | null;
+    }>,
+  ): Promise<string[]>;
 }

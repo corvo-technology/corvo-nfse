@@ -2470,6 +2470,7 @@
     "referral_below_minimum": "The available balance is below the minimum payout.",
     "referral_session_required": "Sign in to the dashboard to see your referrals.",
     "referral_own_payout": "Another administrator has to handle your own payout.",
+    "referral_payout_negative_balance": "A refund after this request left the balance negative. Refuse the payout so the person can ask again.",
     "referral_payout_decided": "This request was already paid or refused.",
     "referral_commission_cancelled": "This commission was already cancelled.",
     "certificate_already_exists": "This certificate was already uploaded for the office.",
@@ -2825,7 +2826,8 @@
     "invitation_email_mismatch": "Sign in with the e-mail that received the invitation.",
     "invitation_limit_reached": "Too many pending invitations. Cancel some before inviting.",
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
-    "invoice_not_substitutable": "Only an authorized invoice can be substituted."
+    "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
+    "otp_issue_cooldown": "Wait a moment before asking for another code."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -5169,7 +5171,7 @@
       "actionFailed": "It could not be completed.",
       "waiting": "Waiting",
       "waitingNote": "{count, plural, =1 {# request} other {# requests}}",
-      "paidThisMonth": "Paid this month",
+      "paidThisMonth": "Paid in {month}",
       "pendingRelease": "Pending release",
       "toPay": "To pay",
       "history": "History",
@@ -5193,13 +5195,13 @@
         "pixKey": "Pix key",
         "requestedAt": "Requested",
         "amount": "Amount",
-        "actions": "Actions",
+        "actions": "Action",
         "status": "Status",
-        "reason": "Reason",
         "referrer": "Referrer",
         "referred": "Referred",
         "paidAt": "Payment",
-        "commission": "Commission"
+        "commission": "Commission",
+        "decidedAt": "Decided on"
       },
       "statuses": {
         "requested": "Waiting",
@@ -5226,7 +5228,15 @@
           "body": "The commission of {amount} leaves the referrer balance.",
           "confirm": "Cancel commission"
         }
-      }
+      },
+      "paidThisMonthNote": "{count, plural, =1 {# payout paid} other {# payouts paid}}",
+      "pendingReleaseNote": "Commissions less than {days} days old",
+      "sharedDocument": "Check: a referred person has the same CPF/CNPJ as the referrer.",
+      "audited": "Every action is recorded, with who did it and when. You do not process your own payout.",
+      "forPerson": "{action}: {person}",
+      "retry": "Try again",
+      "reloadFailed": "It could not be refreshed. What you see may be out of date.",
+      "paidThisMonthNone": "No payouts paid"
     }
   },
   "IntegrationsPage": {
@@ -6375,25 +6385,26 @@
         "requested": "Waiting",
         "paid": "Paid",
         "rejected": "Refused"
-      }
+      },
+      "paidOn": "Paid on {date}"
     },
     "how": {
       "title": "How it works",
       "send": {
         "title": "Copy and send your link",
-        "body": "Send it to someone who issues invoices and may like Corvo."
+        "body": "Send it to people who issue invoices: clients, colleagues or your accountant."
       },
       "signup": {
         "title": "The person creates an account",
-        "body": "It counts for people who do not have a Corvo account yet."
+        "body": "Whoever comes through your link and opens a new account is linked to you."
       },
       "pay": {
         "title": "They pay, you earn",
-        "body": "The commission becomes available {days} days after each payment."
+        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months."
       },
       "receive": {
         "title": "Get paid by Pix",
-        "body": "Request a payout from {minimum}."
+        "body": "Each commission is released in {days} days. With {minimum}, you can withdraw."
       }
     },
     "payout": {
@@ -6402,8 +6413,8 @@
       "youReceive": "You will receive",
       "pixKey": "Pix key",
       "pixKeyHint": "CPF, CNPJ, e-mail, phone with +55 or random key.",
-      "code": "Code sent by e-mail",
-      "codeHint": "Request the code to confirm the key.",
+      "code": "Code sent to your e-mail",
+      "codeHint": "We ask for the code when you add or change the key.",
       "codeSent": "We sent the code to your e-mail.",
       "sendCode": "Send code",
       "resendCode": "Send again",
@@ -6413,7 +6424,8 @@
       "confirm": "Confirm request",
       "codeFailed": "The code could not be sent.",
       "failed": "The payout could not be requested."
-    }
+    },
+    "reloadFailed": "It could not be refreshed. What you see may be out of date."
   },
   "ReferralTerms": {
     "title": "Referral program terms",

@@ -157,6 +157,7 @@ describePostgres('referral program on real PostgreSQL', () => {
         new PlatformReferralAdminAudit(
           new PlatformAdminAuditRepository(helper),
         ),
+        ruleService,
       ),
     };
   }
@@ -460,6 +461,10 @@ describePostgres('referral program on real PostgreSQL', () => {
       await app.woovi.handleEvent(cycle('cycle-1'));
       await app.woovi.handleEvent(cycle('cycle-1'));
       await app.commissions.processPending();
+      // The next cycle comes a month later.
+      await database.admin.query(
+        `UPDATE ${t('referral_commissions')} SET paid_at = paid_at - interval '30 days'`,
+      );
       await app.woovi.handleEvent(cycle('cycle-2'));
       await app.commissions.processPending();
       expect((await commissionsOf(referrer.id)).map((c) => c.kind)).toEqual([
@@ -467,6 +472,66 @@ describePostgres('referral program on real PostgreSQL', () => {
         'renewal',
       ]);
       expect(await amounts(referrer.id)).toEqual([1_497, 499]);
+    });
+
+    it('Pix Automático: one cycle confirmed under two references earns once', async () => {
+      const { referrer, referred } = await pair();
+      contractValue = 4_990;
+      const contract = await intent(referred.id, {
+        amountCents: 4_990,
+        checkout: {
+          method: 'pix',
+          brCode: null,
+          qrCodeImage: null,
+          paymentLinkUrl: 'https://example.test',
+          expiresAt: null,
+          providerId: 'contract-twice',
+        },
+      });
+      await app.woovi.handleEvent({
+        event: 'OPENPIX:CHARGE_COMPLETED',
+        charge: {
+          correlationID: 'charge-of-cycle',
+          value: 4_990,
+          subscription: { correlationID: contract.providerRef },
+        },
+      });
+      await app.woovi.handleEvent({
+        event: 'PIX_AUTOMATIC_COBR_COMPLETED',
+        globalID: 'installment-of-cycle',
+        value: 4_990,
+        paymentSubscriptionGlobalID: 'contract-twice',
+      });
+      await app.commissions.processPending();
+      expect(await amounts(referrer.id)).toEqual([1_497]);
+      const [{ n }] = await database.admin.query<Array<{ n: string }>>(
+        `SELECT COUNT(*) AS n FROM ${t('payment_intents')} WHERE referral_sync`,
+      );
+      expect(n).toBe('0');
+    });
+
+    it('the same cycle processed by two workers at once earns once', async () => {
+      const { referrer, referred } = await pair();
+      const a = await intent(referred.id);
+      const b = await intent(referred.id);
+      await pooled.store.markPaid(a.id, new Date());
+      await pooled.store.markPaid(b.id, new Date());
+      await Promise.all([
+        pooled.commissions.process(a.id),
+        pooled.commissions.process(b.id),
+      ]);
+      expect(await amounts(referrer.id)).toEqual([3_000]);
+    });
+
+    it('takes 20 days, another price or a card charge as another payment', async () => {
+      const { referrer, referred } = await pair();
+      const at = (day: number) => new Date(Date.UTC(2027, 0, 1 + day));
+      await pay(referred.id, {}, at(0));
+      await pay(referred.id, {}, at(19));
+      await pay(referred.id, {}, at(20));
+      await pay(referred.id, { amountCents: 20_000 }, at(21));
+      await pay(referred.id, { provider: 'stripe' }, at(22));
+      expect(await amounts(referrer.id)).toEqual([3_000, 1_000, 2_000, 1_000]);
     });
 
     it('card one-off purchase uses what was charged after the coupon', async () => {
@@ -501,7 +566,7 @@ describePostgres('referral program on real PostgreSQL', () => {
     it('two simultaneous first payments give the 30% to only one', async () => {
       const { referrer, referred } = await pair();
       const a = await intent(referred.id);
-      const b = await intent(referred.id);
+      const b = await intent(referred.id, { planSlug: 'pro' });
       await pooled.store.markPaid(a.id, new Date());
       await pooled.store.markPaid(b.id, new Date());
       await Promise.all([
@@ -553,7 +618,7 @@ describePostgres('referral program on real PostgreSQL', () => {
 
     it('changing the environment only affects later payments', async () => {
       const { referrer, referred } = await pair();
-      await pay(referred.id);
+      await pay(referred.id, {}, new Date(Date.now() - 25 * DAY));
       rules = { ...rules, recurringPercent: 50, holdDays: 0 };
       await pay(referred.id);
       expect(await amounts(referrer.id)).toEqual([3_000, 5_000]);
@@ -791,6 +856,8 @@ describePostgres('referral program on real PostgreSQL', () => {
       const overview = await app.admin.overview(admin, now);
       expect(overview.toPay).toEqual([]);
       expect(overview.history).toHaveLength(1);
+      expect(overview).toMatchObject({ holdDays: 30 });
+      expect(overview.paidThisMonthCount).toBeLessThanOrEqual(1);
       expect(JSON.stringify(overview)).not.toContain('rita@example.com');
     });
 
@@ -809,10 +876,88 @@ describePostgres('referral program on real PostgreSQL', () => {
       ]);
     });
 
+    it('e-mails the code with the masked key it confirms', async () => {
+      const { referrer } = await withBalance();
+      await app.account.sendPixKeyCode(referrer, 'rita@example.com');
+      expect(otp.request).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pixKeyMask: 'ri•••@example.com' }),
+      );
+    });
+
+    it('is not paid when a refund after the request left a debt', async () => {
+      const { referrer } = await withBalance();
+      const now = released();
+      const payout = await app.account.requestPayout(
+        referrer,
+        request('a'),
+        now,
+      );
+      const admin = await actor();
+      const [{ id }] = (await app.admin.commissions()).data;
+      await app.admin.cancelCommission(admin, id, 'Pix returned by hand');
+      await expect(app.admin.markPaid(admin, payout.id)).rejects.toMatchObject({
+        response: { code: 'REFERRAL_PAYOUT_NEGATIVE_BALANCE' },
+      });
+      expect((await app.admin.overview(admin)).toPay).toHaveLength(1);
+      await app.admin.reject(admin, payout.id, 'refunded payment');
+    });
+
+    it('warns the admin when someone referred shares a document', async () => {
+      const company = (tenantId: string, taxId: string) =>
+        database.admin.query(
+          `INSERT INTO ${t('nfse_companies')} (tenant_id, legal_name, tax_id, environment, status)
+           VALUES ($1, 'Empresa Fictícia', $2, 'test', 'pending_setup')`,
+          [tenantId, taxId],
+        );
+      const admin = await actor();
+      const flags = async () =>
+        (await app.admin.overview(admin)).toPay.map((p) => p.sharedDocument);
+      const { referrer, referred } = await withBalance();
+      await app.account.requestPayout(
+        referrer,
+        request('a', '11222333000181'),
+        released(),
+      );
+      await company(referred.id, '99888777000100');
+      expect(await flags()).toEqual([false]);
+      // The same document as the Pix key of the request.
+      await company(referred.id, '11222333000181');
+      expect(await flags()).toEqual([true]);
+      await database.admin.query(
+        `DELETE FROM ${t('nfse_companies')} WHERE tax_id = '11222333000181'`,
+      );
+      // The same document as a company of the referrer.
+      await workspace(referrer.id);
+      await company(referrer.id, '99888777000100');
+      expect(await flags()).toEqual([true]);
+      const overview = await app.admin.overview(admin);
+      expect(JSON.stringify(overview)).not.toContain('99888777000100');
+    });
+
+    it('pages every commission, newest first', async () => {
+      const { referrer, referred } = await pair();
+      const at = (day: number) => new Date(Date.UTC(2027, 0, 1 + day));
+      for (const day of [0, 30, 60]) await pay(referred.id, {}, at(day));
+      const first = await app.admin.commissions({ limit: 2 });
+      expect(first.pagination.hasMore).toBe(true);
+      const second = await app.admin.commissions({
+        limit: 2,
+        cursor: first.pagination.nextCursor!,
+      });
+      expect([...first.data, ...second.data].map((c) => c.paidAt)).toEqual(
+        [60, 30, 0].map((day) => at(day).toISOString()),
+      );
+      expect(second.pagination).toMatchObject({
+        hasMore: false,
+        nextCursor: null,
+      });
+      expect(referrer.id).toBeDefined();
+    });
+
     it('lets an admin cancel a commission of a returned Pix, once', async () => {
       const { referrer } = await withBalance();
       const admin = await actor();
-      const [{ id }] = await app.admin.commissions();
+      const [{ id }] = (await app.admin.commissions()).data;
       await app.admin.cancelCommission(admin, id, 'Pix returned by hand');
       await expect(
         app.admin.cancelCommission(admin, id, 'Pix returned by hand'),

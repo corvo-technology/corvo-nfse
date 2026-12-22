@@ -631,3 +631,16 @@ describe('EMAIL_BRAND_NAME', () => {
     expect(email.html).not.toContain('<script>');
   });
 });
+
+describe('otpEmail for a Pix key', () => {
+  it('shows the masked key being confirmed instead of talking about sign-in', () => {
+    const email = otpEmail({
+      code: '123456',
+      expiresInMinutes: 10,
+      pixKeyMask: '•••• 4321',
+    });
+    expect(email.text).toContain('chave Pix •••• 4321');
+    expect(email.text).not.toContain('entrar');
+    expect(email.subject).toContain('chave Pix');
+  });
+});

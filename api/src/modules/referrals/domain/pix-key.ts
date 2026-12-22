@@ -30,3 +30,8 @@ export function maskPixKey(key: string): string {
   }
   return `•••• ${key.slice(-4)}`;
 }
+
+/** The CPF or CNPJ a normalized key is made of, or null for the other kinds of key. */
+export function pixKeyDocument(key: string): string | null {
+  return /^(\d{11}|[0-9A-Z]{12}\d{2})$/.test(key) ? key : null;
+}

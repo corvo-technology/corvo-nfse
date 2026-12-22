@@ -55,6 +55,7 @@ export class OtpFlowService {
         productKey: normalizedInput.productKey,
         tenantId: normalizedInput.tenantId,
         challengeId: issued.challengeId,
+        pixKeyMask: normalizedInput.pixKeyMask,
       });
       recordOtpEvent(
         'issued',

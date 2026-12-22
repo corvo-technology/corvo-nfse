@@ -1,4 +1,4 @@
-import { idPath, request, unwrap } from "./api";
+import { idPath, query, request, toPage, unwrap, type Page } from "./api";
 import type { ReferralRules } from "./referral-rules";
 
 type Envelope<T> = { data: T };
@@ -27,8 +27,8 @@ export interface AdminPayout extends ReferralPayout {
   userId: string; name: string | null; email: string | null; payingReferrals: number;
 }
 export interface AdminPayoutOverview {
-  waitingCount: number; waitingCents: number; paidThisMonthCents: number; pendingReleaseCents: number;
-  toPay: (AdminPayout & { refundedAfterRequest: boolean; own: boolean })[];
+  waitingCount: number; waitingCents: number; paidThisMonthCents: number; paidThisMonthCount: number; pendingReleaseCents: number; holdDays: number;
+  toPay: (AdminPayout & { refundedAfterRequest: boolean; own: boolean; sharedDocument: boolean })[];
   history: AdminPayout[];
 }
 export interface AdminCommission {
@@ -51,7 +51,8 @@ export const referrals = {
 
 export const referralsAdmin = {
   payouts: (signal?: AbortSignal) => get<AdminPayoutOverview>("/referrals-admin/payouts", signal),
-  commissions: async (signal?: AbortSignal) => (await get<{ items: AdminCommission[] }>("/referrals-admin/commissions", signal)).items,
+  commissions: async (cursor?: string, signal?: AbortSignal): Promise<Page<AdminCommission>> =>
+    toPage(await request<{ data: AdminCommission[]; pagination?: { hasMore?: boolean; nextCursor?: string | null } }>(`/referrals-admin/commissions${query({ cursor })}`, { signal })),
   revealPixKey: async (id: string) => unwrap(await request<Envelope<{ pixKey: string }>>(`/referrals-admin/payouts/${idPath(id)}/pix-key`, { method: "POST" })),
   markPaid: async (id: string) => unwrap(await request<Envelope<{ id: string }>>(`/referrals-admin/payouts/${idPath(id)}/paid`, { method: "POST" })),
   reject: async (id: string, reason: string) => unwrap(await request<Envelope<{ id: string }>>(`/referrals-admin/payouts/${idPath(id)}/reject`, { method: "POST", body: JSON.stringify({ reason }) })),

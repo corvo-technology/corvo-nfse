@@ -5,14 +5,26 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
+import {
+  CursorPage,
+  encodeCursor,
+  invalidCursor,
+  normalizeLimit,
+  type CursorQuery,
+} from '@/shared/http/pagination';
+import { cursorScope, readKeysetCursor } from '@/shared/http/keyset-pagination';
 import type { PlatformAdminActor } from '@/modules/platform-admin/platform-admin.guard';
+import { pixKeyDocument } from '../domain/pix-key';
 import { ReferralAdminAudit } from '../domain/referral-admin-audit';
 import {
   ReferralRepository,
   type AdminPayout,
 } from '../domain/referral.repository';
+import { ReferralRulesService } from './referral-rules.service';
 
 const HISTORY_LIMIT = 200;
+const COMMISSIONS_PAGE = 200;
+const COMMISSIONS_SCOPE = 'referral-commissions';
 
 const notFound = () =>
   new NotFoundException({
@@ -30,6 +42,13 @@ const decided = () =>
   new ConflictException({
     code: 'REFERRAL_PAYOUT_DECIDED',
     message: 'This payout was already paid or refused',
+  });
+
+const negativeBalance = () =>
+  new ConflictException({
+    code: 'REFERRAL_PAYOUT_NEGATIVE_BALANCE',
+    message:
+      'A refund after this request left a negative balance: refuse it so the person can ask again',
   });
 
 const toView = (payout: AdminPayout) => ({
@@ -56,6 +75,7 @@ export class ReferralAdminService {
     private readonly repository: ReferralRepository,
     private readonly cipher: SecretsCipherService,
     private readonly audit: ReferralAdminAudit,
+    private readonly rules: ReferralRulesService,
   ) {}
 
   overview(actor: PlatformAdminActor, now = new Date()) {
@@ -67,8 +87,18 @@ export class ReferralAdminService {
         ReturnType<typeof toView> & {
           refundedAfterRequest: boolean;
           own: boolean;
+          sharedDocument: boolean;
         }
       > = [];
+      const shared = new Set(
+        await this.repository.payoutsSharingDocument(
+          waiting.map((payout) => ({
+            id: payout.id,
+            referrerUserId: payout.referrerUserId,
+            pixDocument: pixKeyDocument(this.cipher.decrypt(payout.pixKeyEnc)),
+          })),
+        ),
+      );
       for (const payout of waiting) {
         const balance = await this.repository.balance(
           payout.referrerUserId,
@@ -79,9 +109,12 @@ export class ReferralAdminService {
           // A refund that arrived after the request: paying it would leave a debt.
           refundedAfterRequest: balance.availableCents < 0,
           own: payout.referrerUserId === actor.authUserId,
+          // Only a hint for the admin: no document leaves the database.
+          sharedDocument: shared.has(payout.id),
         });
       }
-      return { ...totals, toPay, history: history.map(toView) };
+      const { holdDays } = this.rules.current();
+      return { ...totals, holdDays, toPay, history: history.map(toView) };
     });
   }
 
@@ -110,15 +143,43 @@ export class ReferralAdminService {
     return this.decide(actor, payoutId, 'rejected', reason);
   }
 
-  commissions() {
-    return this.repository.write(async () => {
-      const rows = await this.repository.latestCommissions(HISTORY_LIMIT);
-      return rows.map(({ provider, paidAt, ...row }) => ({
+  async commissions(query: CursorQuery = {}) {
+    const limit = Math.min(
+      normalizeLimit(query.limit, COMMISSIONS_PAGE),
+      COMMISSIONS_PAGE,
+    );
+    const cursor = readKeysetCursor(query.cursor, COMMISSIONS_SCOPE);
+    if (cursor && !Number.isFinite(Date.parse(String(cursor.sort))))
+      return invalidCursor();
+    const rows = await this.repository.write(() =>
+      this.repository.adminCommissions(
+        limit + 1,
+        cursor ? { paidAt: String(cursor.sort), id: cursor.id } : null,
+      ),
+    );
+    const page = rows.slice(0, limit);
+    const hasMore = rows.length > limit;
+    const last = page[page.length - 1];
+    return new CursorPage(
+      page.map(({ provider, paidAt, sortKey: _sortKey, ...row }) => ({
         ...row,
         method: provider === 'stripe' ? 'card' : 'pix',
         paidAt: paidAt.toISOString(),
-      }));
-    });
+      })),
+      {
+        limit,
+        hasMore,
+        nextCursor:
+          hasMore && last
+            ? encodeCursor({
+                v: 1,
+                scope: cursorScope(COMMISSIONS_SCOPE),
+                sort: last.sortKey,
+                id: last.id,
+              })
+            : null,
+      },
+    );
   }
 
   /** For a payment returned outside the providers' events (a Pix sent back by hand). */
@@ -150,6 +211,7 @@ export class ReferralAdminService {
     reason: string | null,
   ) {
     return this.repository.write(async () => {
+      if (status === 'paid') await this.assertStillCovered(actor, payoutId);
       const payout = await this.repository.decidePayout(
         payoutId,
         status,
@@ -173,5 +235,26 @@ export class ReferralAdminService {
       );
       return { id: payoutId, status };
     });
+  }
+
+  /**
+   * A refund after the request can leave the person owing: then it is not paid. The person's lock
+   * is the one refunds take, so it holds until the decision is committed.
+   */
+  private async assertStillCovered(
+    actor: PlatformAdminActor,
+    payoutId: string,
+  ): Promise<void> {
+    const found = await this.repository.payout(payoutId);
+    if (!found || found.referrerUserId === actor.authUserId) return;
+    await this.repository.lockPerson(found.referrerUserId);
+    const current = await this.repository.payout(payoutId);
+    if (current?.status !== 'requested') return;
+    const balance = await this.repository.balance(
+      found.referrerUserId,
+      // Never before the request: the request only took what was already released then.
+      new Date(Math.max(Date.now(), current.requestedAt.getTime())),
+    );
+    if (balance.availableCents < 0) throw negativeBalance();
   }
 }

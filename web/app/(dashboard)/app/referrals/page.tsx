@@ -109,7 +109,7 @@ export default function ReferralsPage() {
         : null;
 
   const commissionColumns: Column<ReferralCommission>[] = [
-    { id: "name", header: t("commissions.referred"), primary: true, cell: (c) => c.name ?? t("commissions.unnamed") },
+    { id: "name", header: t("commissions.referred"), primary: true, cell: (c) => <span className="ph-no-capture">{c.name ?? t("commissions.unnamed")}</span> },
     { id: "kind", header: t("commissions.purchase"), cell: (c) => t(`commissions.kind.${c.kind}`) },
     { id: "date", header: t("commissions.date"), cell: (c) => formatDay(c.paidAt, locale) },
     { id: "amount", header: t("commissions.amount"), align: "right", cell: (c) => <span className={c.status === "cancelled" ? "text-text-4 line-through" : undefined}>{money(c.amountCents)}</span> },
@@ -120,13 +120,15 @@ export default function ReferralsPage() {
   ];
   const payoutColumns: Column<ReferralPayout>[] = [
     { id: "when", header: t("payouts.requestedAt"), primary: true, cell: (p) => formatDay(p.requestedAt, locale) },
-    { id: "key", header: t("payouts.pixKey"), cell: (p) => <span className="font-mono text-[12.5px]">{p.pixKeyMask}</span> },
+    { id: "key", header: t("payouts.pixKey"), cell: (p) => <span className="ph-no-capture font-mono text-[12.5px]">{p.pixKeyMask}</span> },
     { id: "amount", header: t("payouts.amount"), align: "right", cell: (p) => money(p.amountCents) },
     {
       id: "status", header: t("payouts.status"),
       cell: (p) => (
         <span className="inline-flex flex-col items-end gap-1 md:items-start">
-          <Badge variant={PAYOUT_BADGE[p.status]}>{t(`payouts.statuses.${p.status}`)}</Badge>
+          <Badge variant={PAYOUT_BADGE[p.status]}>
+            {p.status === "paid" && p.decidedAt ? t("payouts.paidOn", { date: formatDay(p.decidedAt, locale, true) }) : t(`payouts.statuses.${p.status}`)}
+          </Badge>
           {p.rejectReason && <span className="text-[12px] text-text-3">{p.rejectReason}</span>}
         </span>
       ),
@@ -136,6 +138,12 @@ export default function ReferralsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} subtitle={rules.enabled ? t("subtitle", rates) : t("disabled")} />
+      {failed && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-[13px] text-danger">
+          <span>{t("reloadFailed")}</span>
+          <Button variant="secondary" size="sm" onClick={() => load()}>{t("retry")}</Button>
+        </div>
+      )}
 
       {rules.enabled && (
         <Card className="flex flex-col gap-3 p-5">
