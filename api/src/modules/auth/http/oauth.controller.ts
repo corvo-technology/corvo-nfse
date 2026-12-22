@@ -22,6 +22,7 @@ import { CookiePolicyService } from '../application/cookie-policy.service';
 import { extractCookie } from '../application/cookie-reader';
 import { MagicLinkService } from '../application/magic-link.service';
 import { PublicRoute } from '../application/public-route.decorator';
+import { REFERRAL_COOKIE } from '@/modules/referrals/domain/referral-code';
 import {
   OAUTH_STATE_MAX_AGE_MS,
   createOAuthState,
@@ -173,6 +174,7 @@ export class OAuthController {
         user,
         isNew,
         `oauth-${provider}`,
+        extractCookie(req, REFERRAL_COOKIE),
       );
       this.cookies.set(res, 'session', session.sessionToken, session.expiresAt);
       res.redirect(302, resume.next);

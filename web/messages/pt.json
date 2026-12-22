@@ -141,7 +141,8 @@
       "customers": "Clientes",
       "nfe": "Notas de produto (NF-e)",
       "roadmap": "Roadmap",
-      "admin": "Admin"
+      "admin": "Admin",
+      "referrals": "Indique e ganhe"
     },
     "selfHosted": "Self-hosted",
     "account": "CONTA",
@@ -1360,7 +1361,9 @@
     "faq": "Perguntas frequentes",
     "roadmap": "Roadmap",
     "about": "Sobre",
-    "license": "Código aberto · AGPL-3.0"
+    "license": "Código aberto · AGPL-3.0",
+    "referrals": "Indique e ganhe",
+    "referralTerms": "Termos de indicação"
   },
   "CookieConsent": {
     "message": "Usamos cookies e tecnologias semelhantes, incluindo o Google Analytics e o Meta Pixel, para melhorar sua experiência, medir o tráfego do site e entender campanhas de cadastro. Ao clicar em \"Aceitar\", você concorda com esse uso.",
@@ -2479,6 +2482,20 @@
     "clear": "Remover código selecionado"
   },
   "ApiErrors": {
+    "referral_program_disabled": "O programa de indicação não está aceitando novos links.",
+    "referral_terms_changed": "Os termos do programa mudaram. Recarregue a página e tente de novo.",
+    "referral_terms_required": "Aceite a versão atual dos termos do programa (copie seu link) antes de pedir o saque.",
+    "referral_pix_key_required": "Informe a chave Pix.",
+    "referral_pix_key_invalid": "Chave Pix inválida. Use CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória.",
+    "referral_code_required": "Para cadastrar ou trocar a chave Pix, peça o código por e-mail e informe-o.",
+    "referral_code_invalid": "Código inválido ou vencido.",
+    "referral_payout_open": "Você já tem um pedido de saque em andamento.",
+    "referral_below_minimum": "O saldo disponível está abaixo do mínimo para saque.",
+    "referral_session_required": "Entre no painel para acessar as indicações.",
+    "referral_own_payout": "Outro administrador precisa cuidar do seu próprio saque.",
+    "referral_payout_negative_balance": "Depois deste pedido, um estorno deixou o saldo negativo. Recuse o saque para a pessoa pedir outro.",
+    "referral_payout_decided": "Este pedido já foi pago ou recusado.",
+    "referral_commission_cancelled": "Esta comissão já foi cancelada.",
     "certificate_already_exists": "Esse certificado já foi enviado para o escritório.",
     "proxy_mode_unavailable": "O modo escritório ainda não está disponível nesta instalação.",
     "proxy_mode_disabled": "O modo escritório está desligado. Ligue-o nas configurações para continuar.",
@@ -2833,6 +2850,7 @@
     "invitation_limit_reached": "Há convites pendentes demais. Cancele alguns antes de convidar.",
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
     "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
+    "otp_issue_cooldown": "Aguarde um pouco antes de pedir outro código.",
     "workspace_changed": "Seu acesso mudou. Abrimos outro workspace.",
     "workspace_plan_required": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
     "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido.",
@@ -2845,11 +2863,13 @@
     "terms": "Termos de Uso",
     "privacy": "Aviso de Privacidade",
     "dpa": "Aditivo de Tratamento de Dados",
-    "security": "Segurança"
+    "security": "Segurança",
+    "referralTerms": "Termos do programa de indicação",
+    "referralProgram": "Indique e ganhe"
   },
   "Privacy": {
     "title": "Aviso de Privacidade",
-    "effectiveDate": "Última atualização: 12 de outubro de 2026",
+    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
     "description": "Como a Corvo trata dados de conta, documentos fiscais, certificados e dados pessoais na emissão de NFS-e.",
     "sections": {
       "s1": {
@@ -2874,7 +2894,7 @@
       },
       "s6": {
         "title": "6. Cookies e armazenamento no navegador",
-        "content": "Usamos cookies de sessão para autenticação e mecanismos de armazenamento no navegador para preferências de idioma, ambiente fiscal e escolha de cookies. Quando configurado, o Google Analytics é carregado no site público após a aceitação de cookies e não é carregado nas rotas de login ou do painel. Ele permite analisar navegação e tráfego. Você pode remover cookies e a preferência salva nas configurações do navegador para voltar a escolher em uma próxima visita. Restringir cookies necessários pode impedir o login ou o funcionamento de recursos."
+        "content": "Usamos cookies de sessão para autenticação e mecanismos de armazenamento no navegador para preferências de idioma, ambiente fiscal e escolha de cookies. Quando configurado, o Google Analytics é carregado no site público após a aceitação de cookies e não é carregado nas rotas de login ou do painel. Ele permite analisar navegação e tráfego. Você pode remover cookies e a preferência salva nas configurações do navegador para voltar a escolher em uma próxima visita. Restringir cookies necessários pode impedir o login ou o funcionamento de recursos. Se você abrir um link de indicação, um cookie próprio guarda o código de quem indicou por um prazo limitado, apenas para atribuir a criação da conta ao programa de indicação."
       },
       "s7": {
         "title": "7. Transferências internacionais",
@@ -4856,7 +4876,8 @@
       "attention": "Precisa de atenção",
       "audit": "Histórico",
       "health": "Saúde",
-      "roadmap": "Roadmap"
+      "roadmap": "Roadmap",
+      "referrals": "Indicações"
     },
     "business": {
       "title": "Números do mês",
@@ -5086,7 +5107,13 @@
         "nfe_access_changed": "Mudou a liberação da NF-e",
         "nfce_access_set": "Mudou a liberação da NFC-e",
         "svc_forced_exit": "Saiu da contingência (SVC)",
-        "roadmap": { "create": "Criou item do roadmap", "update": "Alterou item do roadmap", "delete": "Apagou item do roadmap" }
+        "roadmap": { "create": "Criou item do roadmap", "update": "Alterou item do roadmap", "delete": "Apagou item do roadmap" },
+        "referral": {
+          "payout_paid": "Saque de indicação pago",
+          "payout_rejected": "Saque de indicação recusado",
+          "pix_key_viewed": "Chave Pix de saque vista",
+          "commission_cancelled": "Comissão de indicação cancelada"
+        }
       },
       "success": "Feito",
       "failure": "Falhou"
@@ -5164,6 +5191,80 @@
       "errorReason": "O motivo precisa ter de 5 a 500 caracteres.",
       "errorNotFound": "Esse estado já não está na contingência.",
       "errorGeneric": "Não foi possível sair da contingência. Nada foi mudado. Tente de novo."
+    },
+    "referrals": {
+      "title": "Saques de indicação",
+      "subtitle": "Faça o Pix no seu banco e marque aqui como pago.",
+      "loadFailed": "Não foi possível carregar.",
+      "actionFailed": "Não foi possível concluir.",
+      "waiting": "Aguardando",
+      "waitingNote": "{count, plural, =1 {# pedido} other {# pedidos}}",
+      "paidThisMonth": "Pago em {month}",
+      "pendingRelease": "Pendente de liberação",
+      "toPay": "Para pagar",
+      "history": "Histórico",
+      "emptyToPay": "Nenhum saque aguardando.",
+      "emptyHistory": "Nenhum saque decidido ainda.",
+      "payingReferrals": "{count, plural, =1 {# indicado pagante} other {# indicados pagantes}}",
+      "showKey": "Mostrar chave inteira",
+      "reject": "Recusar",
+      "markPaid": "Marcar pago",
+      "own": "Seu pedido: outro admin cuida dele",
+      "refundedAfter": "Houve estorno depois do pedido",
+      "reason": "Motivo",
+      "reasonHint": "Pelo menos 5 caracteres.",
+      "refunded": "Estornada",
+      "commissionsTitle": "Comissões",
+      "commissionsHint": "Cancele uma comissão quando o pagamento foi devolvido por fora, como um Pix estornado à mão.",
+      "emptyCommissions": "Nenhuma comissão ainda.",
+      "cancelCommission": "Cancelar comissão",
+      "columns": {
+        "person": "Pessoa",
+        "pixKey": "Chave Pix",
+        "requestedAt": "Pedido",
+        "amount": "Valor",
+        "actions": "Ação",
+        "status": "Situação",
+        "referrer": "Quem indicou",
+        "referred": "Indicado",
+        "paidAt": "Pagamento",
+        "commission": "Comissão",
+        "decidedAt": "Data da decisão"
+      },
+      "statuses": {
+        "requested": "Aguardando",
+        "paid": "Pago",
+        "rejected": "Recusado"
+      },
+      "methods": {
+        "pix": "Pix",
+        "card": "Cartão"
+      },
+      "dialog": {
+        "paid": {
+          "title": "Marcar como pago",
+          "body": "Confirme que você já fez o Pix de {amount} para {person}. Não dá para desfazer.",
+          "confirm": "Marcar pago"
+        },
+        "reject": {
+          "title": "Recusar saque",
+          "body": "O saldo de {amount} volta para {person}, que vê o motivo.",
+          "confirm": "Recusar"
+        },
+        "cancel": {
+          "title": "Cancelar comissão",
+          "body": "A comissão de {amount} sai do saldo de quem indicou.",
+          "confirm": "Cancelar comissão"
+        }
+      },
+      "paidThisMonthNote": "{count, plural, =1 {# saque pago} other {# saques pagos}}",
+      "pendingReleaseNote": "Comissões com menos de {days} dias",
+      "sharedDocument": "Confira: um indicado tem o mesmo CPF/CNPJ de quem indicou.",
+      "audited": "Toda ação fica registrada, com quem fez e quando. Você não processa o próprio saque.",
+      "forPerson": "{action}: {person}",
+      "retry": "Tentar de novo",
+      "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado.",
+      "paidThisMonthNone": "Nenhum saque pago"
     }
   },
   "IntegrationsPage": {
@@ -6244,6 +6345,222 @@
     "unavailable": {
       "title": "Roadmap indisponível agora",
       "body": "Não conseguimos carregar a lista neste momento. Tente de novo em alguns minutos."
+    }
+  },
+  "ReferralLink": {
+    "fieldLabel": "Seu link de indicação",
+    "placeholder": "Seu link aparece aqui",
+    "copy": "Copiar meu link",
+    "copied": "Link copiado",
+    "consent": "Ao copiar o link, você concorda com os <terms>termos do programa</terms>.",
+    "copyFailed": "Não deu para copiar sozinho. Selecione o link e copie.",
+    "acceptFailed": "Não foi possível registrar seu aceite, então o link não foi copiado. Tente de novo."
+  },
+  "Referrals": {
+    "title": "Indique e ganhe",
+    "subtitle": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "disabled": "O programa não está aceitando novas indicações. Seu saldo continua aqui e pode ser sacado.",
+    "linkTitle": "Seu link de indicação",
+    "loadFailed": "Não foi possível carregar suas indicações.",
+    "retry": "Tentar de novo",
+    "termsLink": "Termos do programa de indicação",
+    "back": "Voltar para Indique e ganhe",
+    "balance": {
+      "available": "Disponível",
+      "availableNote": "Pronto para sacar",
+      "debt": "Estornos serão descontados das próximas comissões.",
+      "pending": "Pendente",
+      "pendingNote": "Libera {days} dias após cada pagamento",
+      "paid": "Já recebido",
+      "paidNote": "{count, plural, =0 {Nenhum saque pago} one {# saque pago} other {# saques pagos}}",
+      "ask": "Pedir saque",
+      "missing": "Faltam {amount} para o mínimo de saque.",
+      "openPayout": "Você já tem um pedido em andamento.",
+      "acceptFirst": "Copie seu link para aceitar os termos atuais e poder sacar."
+    },
+    "commissions": {
+      "title": "Comissões",
+      "counts": "{signups, plural, =1 {# cadastro} other {# cadastros}}, {paying, plural, =1 {# já pagou} other {# já pagaram}}",
+      "empty": "Nenhuma indicação registrada ainda.",
+      "referred": "Indicado",
+      "purchase": "Compra",
+      "date": "Data",
+      "amount": "Comissão",
+      "status": "Situação",
+      "unnamed": "Sem nome",
+      "kind": {
+        "first_monthly": "Primeira mensalidade",
+        "renewal": "Renovação",
+        "annual": "Plano anual",
+        "avulso": "Notas avulsas"
+      },
+      "statuses": {
+        "pending": "Libera em {date}",
+        "available": "Disponível",
+        "in_payout": "Em saque",
+        "received": "Recebida",
+        "cancelled": "Cancelada"
+      }
+    },
+    "payouts": {
+      "title": "Saques",
+      "empty": "Nenhum saque pedido ainda.",
+      "requestedAt": "Pedido em",
+      "pixKey": "Chave Pix",
+      "amount": "Valor",
+      "status": "Situação",
+      "statuses": {
+        "requested": "Aguardando",
+        "paid": "Pago",
+        "rejected": "Recusado"
+      },
+      "paidOn": "Pago em {date}"
+    },
+    "how": {
+      "title": "Como funciona",
+      "send": {
+        "title": "Copie e envie seu link",
+        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
+      },
+      "signup": {
+        "title": "A pessoa cria a conta",
+        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
+      },
+      "pay": {
+        "title": "Ela paga, você ganha",
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+      },
+      "receive": {
+        "title": "Receba por Pix",
+        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
+      }
+    },
+    "payout": {
+      "title": "Pedir saque",
+      "wholeBalance": "O saque usa todo o saldo disponível.",
+      "youReceive": "Você vai receber",
+      "pixKey": "Chave Pix",
+      "pixKeyHint": "CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória.",
+      "code": "Código enviado ao seu e-mail",
+      "codeHint": "Pedimos o código ao cadastrar ou trocar a chave.",
+      "codeSent": "Enviamos o código para o seu e-mail.",
+      "sendCode": "Enviar código",
+      "resendCode": "Enviar de novo",
+      "changeKey": "Trocar chave",
+      "manual": "A equipe da Corvo confere e faz o Pix. Você acompanha a situação no painel.",
+      "acceptTerms": "Ao confirmar o pedido, você concorda com os <terms>termos do programa</terms>.",
+      "confirm": "Confirmar pedido",
+      "codeFailed": "Não foi possível enviar o código.",
+      "failed": "Não foi possível pedir o saque."
+    },
+    "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado."
+  },
+  "ReferralTerms": {
+    "title": "Termos do programa de indicação",
+    "version": "Versão {version} · vigente desde {date}",
+    "sections": {
+      "who": {
+        "title": "Quem pode participar",
+        "content": "Qualquer pessoa com conta na Corvo que concorde com estes termos. O aceite é registrado ao copiar o link, com data e versão."
+      },
+      "rates": {
+        "title": "Quanto você recebe",
+        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante."
+      },
+      "none": {
+        "title": "O que não gera comissão",
+        "content": "Contas que já existiam, indicação de si mesmo, pagamentos estornados ou contestados e compras feitas depois dos {months} meses."
+      },
+      "payout": {
+        "title": "Quando e como você recebe",
+        "content": "A comissão fica disponível {days} dias após o pagamento. O saque é por Pix, a partir de {minimum}, e passa por conferência da Corvo."
+      },
+      "refunds": {
+        "title": "Estornos",
+        "content": "O estorno cancela ou reduz a comissão. Se ela já tiver sido sacada, o valor é descontado das próximas."
+      },
+      "taxes": {
+        "title": "Impostos",
+        "content": "Os tributos sobre os valores recebidos são responsabilidade de quem recebe."
+      },
+      "conduct": {
+        "title": "O que não é permitido",
+        "content": "Enviar spam, se passar pela Corvo, anunciar usando a marca ou criar contas para indicar a si mesmo. Nesses casos, a participação pode ser suspensa."
+      },
+      "changes": {
+        "title": "Mudanças e encerramento",
+        "content": "A Corvo pode mudar ou encerrar o programa. Comissões já geradas seguem as regras da data do pagamento."
+      },
+      "privacy": {
+        "title": "Privacidade",
+        "content": "Você vê apenas o primeiro nome e a inicial do sobrenome, a situação e a sua comissão. Nunca os dados fiscais de quem indicou."
+      }
+    },
+    "description": "Regras do programa de indicação da Corvo: quem pode participar, taxas, prazos, estornos e saque por Pix."
+  },
+  "ReferralPage": {
+    "metaTitle": "Indique a Corvo e receba por Pix",
+    "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+    "crumb": "Indique e ganhe",
+    "eyebrow": "PROGRAMA DE INDICAÇÃO",
+    "title": "Indique a Corvo e receba por Pix",
+    "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "terms": "Ler os termos do programa",
+    "card": {
+      "title": "Pegue seu link",
+      "signup": "Criar conta e pegar meu link",
+      "prompt": "Ainda não entrou na sua conta?"
+    },
+    "example": {
+      "title": "Um cliente de {monthly} por mês rende {total} em {months, plural, =12 {um ano} other {# meses}}",
+      "note": "Comissão em reais, mês a mês, se a pessoa mantiver o plano. Exemplo ilustrativo.",
+      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}."
+    },
+    "steps": {
+      "title": "Do link ao Pix",
+      "send": {
+        "title": "Copie e envie seu link",
+        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
+      },
+      "signup": {
+        "title": "A pessoa cria a conta",
+        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
+      },
+      "pay": {
+        "title": "Ela paga, você ganha",
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+      },
+      "receive": {
+        "title": "Receba por Pix",
+        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
+      }
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "customer": {
+        "q": "Preciso ser cliente pagante?",
+        "a": "Não. Basta ter uma conta na Corvo."
+      },
+      "when": {
+        "q": "Quando a comissão fica disponível?",
+        "a": "{days} dias depois do pagamento da pessoa indicada."
+      },
+      "annual": {
+        "q": "E no plano anual?",
+        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante."
+      },
+      "refund": {
+        "q": "O que acontece se houver estorno?",
+        "a": "A comissão daquele pagamento é cancelada. Em estorno parcial, ela diminui na mesma proporção."
+      },
+      "existing": {
+        "q": "Quem já tem conta pode ser indicado?",
+        "a": "Não. A indicação vale só para contas novas."
+      },
+      "invoices": {
+        "q": "Vejo as notas de quem indiquei?",
+        "a": "Não. Você vê apenas o primeiro nome e a inicial do sobrenome, a situação e a sua comissão."
+      }
     }
   },
   "Workspace": {

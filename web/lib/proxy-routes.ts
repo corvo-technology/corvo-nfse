@@ -120,5 +120,11 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/roadmap\/[^/]+$/, ["PATCH", "DELETE"]],
   [/^platform\/contingency$/, ["GET"]],
   [/^platform\/contingency\/[A-Za-z]{2}\/[12]\/exit$/, ["POST"]],
+  [/^referrals\/(me|commissions)$/, ["GET"]],
+  [/^referrals\/payouts$/, ["GET", "POST"]],
+  [/^referrals\/(link|pix-key-code)$/, ["POST"]],
+  [/^referrals-admin\/(payouts|commissions)$/, ["GET"]],
+  [/^referrals-admin\/payouts\/[^/]+\/(pix-key|paid|reject)$/, ["POST"]],
+  [/^referrals-admin\/commissions\/[^/]+\/cancel$/, ["POST"]],
   [/^health\/(live|ready)$/, ["GET"]],
 ];

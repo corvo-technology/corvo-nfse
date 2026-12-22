@@ -23,6 +23,8 @@ export type EnqueueOtpInput = {
   code: string;
   expiresInMinutes: number;
   productKey: string;
+  /** Set when the code confirms a Pix key rather than a sign-in. */
+  pixKeyMask?: string;
 };
 
 export type EnqueueWelcomeInput = {
@@ -95,6 +97,7 @@ export class EmailService {
       email: otpEmail({
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
+        pixKeyMask: input.pixKeyMask,
       }),
       kind: 'otp',
       code: input.code,

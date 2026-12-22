@@ -5,6 +5,8 @@ import { DOC_SLUGS } from "@/lib/docs/registry";
 import { BLOG_LOCALE, POSTS } from "@/lib/blog/registry";
 import { BLOG_PATH, postPath } from "@/lib/blog/seo";
 import { fetchDeploymentConfig } from "@/lib/deployment-config";
+import { REFERRAL_PATH, REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
+import { fetchReferralRules } from "@/lib/referral-rules";
 import { ROADMAP_PATH } from "@/lib/roadmap";
 import { DEFAULT_SEO_LOCALE, SEO_LOCALES, type SeoLocale, pageUrl } from "@/lib/seo";
 
@@ -59,12 +61,18 @@ export const PAGES: SitemapPage[] = [
   { path: "/status", changeFrequency: "monthly", priority: 0.3, lastModified: LAST_MODIFIED.marketing },
   { path: "/brand", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.marketing },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
-  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
   { path: "/dpa", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
 ];
 
 /** The public roadmap exists only in the cloud (a self-hosted instance answers 404 there), so only then it is listed. */
 export const ROADMAP_PAGE: SitemapPage = { path: ROADMAP_PATH, changeFrequency: "weekly", priority: 0.6, lastModified: "2026-12-17" };
+
+/** Listed only while the referral program is on (both pages answer 404 otherwise). */
+export const REFERRAL_PAGES: SitemapPage[] = [
+  { path: REFERRAL_PATH, changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-22" },
+  { path: REFERRAL_TERMS_PATH, changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
+];
 
 /**
  * The blog index and every post, in Portuguese only. `lastModified` is the date the content
@@ -88,7 +96,8 @@ export function blogPages(): SitemapPage[] {
 /** One entry per language the page exists in, each listing its translations (hreflang). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cloud = (await fetchDeploymentConfig()).deploymentMode === "cloud";
-  return [...PAGES, ...(cloud ? [ROADMAP_PAGE] : []), ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
+  const referral = cloud && (await fetchReferralRules()) !== null;
+  return [...PAGES, ...(cloud ? [ROADMAP_PAGE] : []), ...(referral ? REFERRAL_PAGES : []), ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
     locales.map((locale) => ({
       url: pageUrl(locale, path),
       lastModified,

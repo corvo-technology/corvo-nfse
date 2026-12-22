@@ -85,6 +85,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
         })),
       createPaymentCheckout: jest.fn(),
       intentOfPayment: jest.fn(),
+      invoiceOfPayment: jest.fn(),
       checkout: jest.fn(),
       subscription: jest.fn(),
       scheduleChange: jest.fn(),

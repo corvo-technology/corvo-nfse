@@ -12,6 +12,14 @@ export type PaymentIntentStatus =
   /** Paid, then contested with the card issuer (Stripe dispute). */
   | 'disputed';
 
+/** The referral rates and deadlines a payment was confirmed under. */
+export interface ReferralTerms {
+  firstPaymentPercent: number;
+  recurringPercent: number;
+  commissionMonths: number;
+  holdDays: number;
+}
+
 export interface PaymentIntent {
   id: string;
   tenantId: string;
@@ -30,6 +38,8 @@ export interface PaymentIntent {
   /** What the customer needs to pay; replayed on an idempotent retry. */
   checkout: PixCheckout | null;
   createdAt: Date;
+  paidCents?: number | null;
+  refundedCents?: number;
 }
 
 export interface PixCheckout {
@@ -75,8 +85,17 @@ export abstract class PaymentIntentStore {
   abstract listPaid(tenantId: string, limit: number): Promise<PaymentIntent[]>;
   /** Throws an error with code '23505' on a duplicate (provider, providerRef). */
   abstract insert(intent: PaymentIntent): Promise<void>;
-  /** Atomic pending/authorized/expired -> paid (a correct late payment is honored). False if already paid. */
-  abstract markPaid(id: string, paidAt: Date): Promise<boolean>;
+  /**
+   * Atomic pending/authorized/expired -> paid (a correct late payment is honored). False if already
+   * paid. `paidCents` is what was really charged, when it differs from the price (a coupon).
+   */
+  abstract markPaid(
+    id: string,
+    paidAt: Date,
+    paidCents?: number,
+  ): Promise<boolean>;
+  /** Keeps the largest amount ever returned to the buyer and asks for the commission to be redone. */
+  abstract recordRefund(id: string, refundedCents: number): Promise<void>;
   abstract setStatus(
     id: string,
     status: PaymentIntentStatus,

@@ -2,6 +2,7 @@ import { CHECKOUT_BRANDING } from './stripe-branding';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type Stripe from 'stripe';
@@ -23,6 +24,7 @@ export const SUBSCRIPTION_EXPAND = [
 
 @Injectable()
 export class StripeBillingAdapter extends BillingProvider {
+  private readonly logger = new Logger(StripeBillingAdapter.name);
   constructor(
     private readonly gateway: StripeGateway,
     private readonly pricing: PricingService,
@@ -190,6 +192,24 @@ export class StripeBillingAdapter extends BillingProvider {
       limit: 1,
     });
     return data[0]?.metadata?.intent_id ?? null;
+  }
+  async invoiceOfPayment(providerPaymentId: string) {
+    try {
+      const { data } = await this.stripe.invoicePayments.list({
+        payment: {
+          type: 'payment_intent',
+          payment_intent: providerPaymentId,
+        },
+        limit: 1,
+      });
+      return stripeId(data[0]?.invoice ?? null);
+    } catch (error) {
+      // A restricted key without access to invoice payments is an expected setup, not an error.
+      if ((error as { type?: string } | null)?.type !== 'StripePermissionError')
+        throw error;
+      this.logger.warn({ event: 'stripe_invoice_of_payment_denied' });
+      return null;
+    }
   }
   async subscription(id: string): Promise<ProviderSubscription> {
     const sub = await this.stripe.subscriptions.retrieve(id, {

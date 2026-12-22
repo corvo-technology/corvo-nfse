@@ -171,7 +171,9 @@ export class StripePaymentsService {
       await this.hold(intent, charge, problem);
       return;
     }
-    if (!(await this.intents.markPaid(intent.id, new Date()))) return;
+    const paidCents = charge.amountCents ?? intent.amountCents;
+    if (!(await this.intents.markPaid(intent.id, new Date(), paidCents)))
+      return;
     await this.fulfillment.apply(intent);
   }
 

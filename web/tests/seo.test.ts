@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { DOC_SLUGS } from "@/lib/docs/registry";
 import { getDocsTree } from "@/lib/docs/registry";
 import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { SITE_COPY, fitDescription, fitTitle, localizedAlternates, pageMetadata, pageUrl } from "@/lib/seo";
+
+// Every public page is listed with the referral program on; referral-public.test.tsx covers it off.
+vi.mock("@/lib/referral-rules", () => ({ fetchReferralRules: async () => ({ enabled: true }) }));
 
 describe("page metadata", () => {
   it("leaves the image to the page's own file when sharedImage is false, and uses the site card otherwise", () => {

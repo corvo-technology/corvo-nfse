@@ -61,6 +61,7 @@ import { WorkspaceService } from './application/workspace.service';
 import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import { ProxyModePolicy } from './application/proxy-mode.policy';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     OtpModule,
     EmailModule,
     AuthOauthModule,
+    ReferralAttributionModule,
   ],
   controllers: [
     AuthController,
