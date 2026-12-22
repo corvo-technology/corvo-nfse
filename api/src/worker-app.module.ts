@@ -1,4 +1,7 @@
 import { OutboxRelay } from '@/modules/invoice/application/outbox-relay';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
+import { ReferralCommissionService } from '@/modules/referrals/application/referral-commission.service';
+import { ReferralCommissionScheduler } from '@/modules/referrals/jobs/referral-commission.scheduler';
 import { BillingCoreModule } from '@/modules/billing/billing-core.module';
 import { BillingScheduler } from '@/modules/billing/jobs/billing.scheduler';
 import { NfseWorkflowService } from '@/modules/invoice/application/nfse-workflow.service';
@@ -125,11 +128,18 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     LifecycleEmailsModule,
     ManualReviewWarningsModule,
     MeiLimitNoticesModule,
+    ReferralAttributionModule,
   ],
   providers: [
     EventProcessorScheduler,
     OutboxRelay,
-    ...(IS_SELF_HOSTED ? [] : [BillingScheduler]),
+    ...(IS_SELF_HOSTED
+      ? []
+      : [
+          BillingScheduler,
+          ReferralCommissionService,
+          ReferralCommissionScheduler,
+        ]),
     NfseWorkflowService,
     EmailProcessor,
     NfseEmissionProcessor,

@@ -56,6 +56,7 @@ export class PasswordlessWorkspaceService {
         await this.workspaces.create({
           tenantId: user.id,
           authUserId: user.id,
+          ownerUserId: user.id,
           planId,
           billingEmail: user.email,
           currentPeriodStart: new Date(

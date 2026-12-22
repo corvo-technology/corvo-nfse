@@ -16,7 +16,7 @@ import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
 import { PaymentReversalService } from './payment-reversal.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import { hasLivePaidPlan } from './live-paid-plan';
 
 @Injectable()
 export class BillingService {
@@ -182,9 +182,9 @@ export class BillingService {
     // Only a current plan counts: an account left on a retired plan (or on no plan)
     // must be able to buy one, whatever its old subscription still says.
     const { plan } = await this.repository.current(tenantId);
-    if (!(PAID_PLAN_SLUGS as string[]).includes(plan.slug)) return false;
     const billing = await this.repository.billing(tenantId);
-    return hasPaidAccess(
+    return hasLivePaidPlan(
+      plan.slug,
       billing?.stripeStatus ?? null,
       billing?.paidUntil ?? null,
     );
@@ -228,6 +228,22 @@ export class BillingService {
     return { url: await this.provider.portal(billing.stripeCustomerId) };
   }
 
+  /**
+   * The invoice only says which subscription payment went back. Failing to find it must not keep
+   * the operators from being warned about the refund or dispute.
+   */
+  private async invoiceOfReversal(providerPaymentId: string) {
+    try {
+      return await this.provider.invoiceOfPayment(providerPaymentId);
+    } catch (error) {
+      this.logger.warn({
+        event: 'stripe_invoice_of_payment_failed',
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+      return null;
+    }
+  }
+
   async webhook(body: Buffer, signature: string) {
     const event = this.provider.verifyEvent(body, signature);
     if (!isSupportedStripeEvent(event.type)) {
@@ -242,6 +258,11 @@ export class BillingService {
     const reversedIntentId = event.reversal?.providerPaymentId
       ? await this.provider.intentOfPayment(event.reversal.providerPaymentId)
       : null;
+    // Not one of our one-time payments: it may be a monthly subscription invoice.
+    const reversedInvoiceId =
+      !reversedIntentId && event.reversal?.providerPaymentId
+        ? await this.invoiceOfReversal(event.reversal.providerPaymentId)
+        : null;
     const customerTenantId = event.customerId
       ? await this.repository.customerTenant(event.customerId)
       : null;
@@ -270,6 +291,7 @@ export class BillingService {
             kind: event.reversal.kind,
             reference: event.reversal.reference,
             intentId: reversedIntentId,
+            invoiceId: reversedInvoiceId,
             tenantId,
             refundedCents: event.reversal.refundedCents,
             chargedCents: event.reversal.chargedCents,

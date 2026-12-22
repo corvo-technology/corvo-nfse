@@ -320,9 +320,10 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
       if (last[0].name.startsWith('AddCompanyServiceDefaults')) break;
     }
     const tenantId = randomUUID();
-    await new TypeOrmTenantRepository(
-      db.getRepository(TenantOrmEntity),
-    ).createIfNotExists(tenantId);
+    // Raw SQL: the entity already has columns that the reverted schema does not.
+    await db.query(`INSERT INTO "${schema}".tenants(id) VALUES ($1)`, [
+      tenantId,
+    ]);
     const readyId = randomUUID();
     const blockedId = randomUUID();
     for (const [id, status, taxId] of [

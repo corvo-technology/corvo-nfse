@@ -82,6 +82,8 @@ export abstract class BillingProvider {
   ): Promise<{ id: string; url: string | null }>;
   /** Our payment id (the checkout `intent_id`) behind a Stripe payment, or null when it is not one of ours. */
   abstract intentOfPayment(providerPaymentId: string): Promise<string | null>;
+  /** The subscription invoice behind a Stripe payment, or null when there is none. */
+  abstract invoiceOfPayment(providerPaymentId: string): Promise<string | null>;
   abstract subscription(id: string): Promise<ProviderSubscription>;
   abstract scheduleChange(
     subscriptionId: string,

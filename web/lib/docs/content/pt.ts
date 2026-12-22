@@ -215,6 +215,11 @@ const ptWithRetiredCredits: DocsTree = {
           body: "Créditos, plano e configurações de webhook pertencem à conta. Uma chave `test` com `full_access` pode gerenciar webhooks e consultar créditos e cobrança. Troca de plano, checkout e portal de cobrança existem só no painel.",
         },
         { kind: "callout", tone: "accent", body: "O servidor resolve a conta pela autenticação; recursos de outra conta retornam `404`." },
+        { kind: "heading", level: 2, body: "Workspaces" },
+        {
+          kind: "text",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada: chaves de API e conexões MCP não criam workspaces.",
+        },
         { kind: "heading", level: 2, body: "Escopos" },
         {
           kind: "table",
@@ -3186,7 +3191,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse:read`",
               "Consultar, listar e baixar o PDF de notas",
-              "admin, developer, billing"
+              "admin, developer, billing, viewer"
             ],
             [
               "`nfse:write`",

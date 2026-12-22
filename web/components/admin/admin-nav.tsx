@@ -12,6 +12,7 @@ const TABS = [
   { key: "attention", href: "/app/admin/attention" },
   { key: "health", href: "/app/admin/saude" },
   { key: "roadmap", href: "/app/admin/roadmap" },
+  { key: "referrals", href: "/app/admin/referrals" },
   { key: "audit", href: "/app/admin/audit" },
 ] as const;
 
@@ -21,7 +22,7 @@ export function AdminNav() {
   const pathname = usePathname();
   // The roadmap exists only in the cloud (the API has no such route on a self-hosted instance).
   const { deploymentMode } = useDeploymentConfig();
-  const tabs = TABS.filter((tab) => tab.key !== "roadmap" || deploymentMode === "cloud");
+  const tabs = TABS.filter((tab) => (tab.key !== "roadmap" && tab.key !== "referrals") || deploymentMode === "cloud");
   const isActive = (href: string) =>
     href === "/app/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 

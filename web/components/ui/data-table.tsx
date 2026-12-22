@@ -12,6 +12,8 @@ export interface Column<T> {
   primary?: boolean;
   /** Mobile card: shown at the bottom right, without a label (row actions). */
   action?: boolean;
+  /** Keeps the header of an action column visible on desktop. */
+  showHeader?: boolean;
   /** Hide this column in the mobile card layout. */
   hideOnMobile?: boolean;
   className?: string;
@@ -73,7 +75,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, className, rowCla
                     c.align === "right" ? "text-right" : "text-left"
                   )}
                 >
-                  {c.action ? <span className="sr-only">{c.header}</span> : c.header}
+                  {c.action && !c.showHeader ? <span className="sr-only">{c.header}</span> : c.header}
                 </th>
               ))}
             </tr>

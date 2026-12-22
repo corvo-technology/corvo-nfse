@@ -342,10 +342,16 @@ export class LifecycleEmailsService {
         (user) => user.weeklySummaryEnabled !== false,
       );
       if (readers.length === 0) return 'no-recipients';
+      // Before the claim: a later run of the same week may still find something to tell.
+      if (await this.isQuietAdditionalWorkspace(tenantId, week))
+        return 'nothing-to-report';
       if (!(await this.ledger.claim(tenantId, 'weekly-summary', week.key)))
         return 'already-sent';
       try {
-        const data = await this.weeklyData(tenantId, week, now);
+        const data = {
+          ...(await this.weeklyData(tenantId, week, now)),
+          workspace: await this.recipients.workspaceLabelFor(tenantId, readers),
+        };
         const queued = await this.queueWeeklyCopies(
           tenantId,
           readers,
@@ -374,6 +380,23 @@ export class LifecycleEmailsService {
       });
       return 'failed';
     }
+  }
+
+  /**
+   * A person's first workspace always gets the summary. An additional one only with a company
+   * registered and notes issued or rejected in the week.
+   */
+  private async isQuietAdditionalWorkspace(
+    tenantId: string,
+    week: ReturnType<typeof brtWeekWindow>,
+  ): Promise<boolean> {
+    if (!(await this.recipients.isAdditionalWorkspace(tenantId))) return false;
+    if (!(await this.weekly.hasCompany(tenantId))) return true;
+    const [issued, rejected] = await Promise.all([
+      this.weekly.issuedBetween(tenantId, week.start, week.end),
+      this.weekly.rejectedBetween(tenantId, week.start, week.end),
+    ]);
+    return rejected === 0 && !issued.some((row) => row.count > 0);
   }
 
   /** How many copies were queued now: a rerun skips whoever already has this week's. */
@@ -548,6 +571,7 @@ export class LifecycleEmailsService {
       previous: WeekIssued;
       topCustomers: Array<{ name: string; totalCents: number }>;
       attention: AttentionItem[];
+      workspace: { name: string; readerIds: Set<string> };
     },
     week: ReturnType<typeof brtWeekWindow>,
   ): RenderedEmail {
@@ -569,6 +593,9 @@ export class LifecycleEmailsService {
     const { issued, previous } = data;
     const email = weeklySummaryEmail({
       name: reader.name,
+      ...(data.workspace.readerIds.has(reader.id)
+        ? { workspaceName: data.workspace.name }
+        : {}),
       weekLabel: `${day(week.firstDay)} – ${day(week.lastDay)}`,
       attention: data.attention.map((item) => this.attentionLine(item)),
       dashboardUrl: this.page(''),

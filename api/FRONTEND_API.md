@@ -126,6 +126,13 @@ O código é validado no Redis, vinculado a e-mail/finalidade/produto, expira e
 só pode ser usado uma vez. A solicitação não retorna o código. O worker envia
 o e-mail. O primeiro login verificado cria um workspace Free e membership
 admin em transação; contas com membership ativo usam o workspace existente.
+Outros workspaces são criados por `POST /workspaces`; cada um é um tenant próprio, e a
+troca é feita por `POST /auth/session/tenant`. Se a pessoa deixa de ter acesso ao workspace
+da sessão, a sessão passa para o workspace próprio dela ou, sem ele, para o primeiro de que é
+membro: `GET /auth/session` já responde nele, e as demais rotas respondem uma vez
+`409 ERROR_WORKSPACE_CHANGED` (recarregue a sessão). Sem nenhum workspace, a resposta é `401`;
+`POST /auth/session/logout` funciona sempre. Em `availableTenants`, a sessão informa `isOwner`
+e `planActive` (só para o dono, na nuvem).
 Memberships inativos não são reativados pelo login.
 
 4. Buscar `GET /auth/session`, carregar contexto/permissões e abrir o dashboard.
@@ -187,10 +194,13 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | GET    | `/auth/invitations`                                    | S, `settings.manage`            | Convites pendentes e não expirados                                                 |
 | POST   | `/auth/invitations/{id}/resend`                        | S, `settings.manage`            | Novo link e novos 7 dias; o link anterior deixa de valer; 429 em menos de 1 min    |
 | DELETE | `/auth/invitations/{id}`                               | S, `settings.manage`            | Cancela o convite                                                                  |
-| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel e quem convidou; só para o e-mail convidado                   |
+| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel, quem convidou e `workspaceName` (vazio sem nome); só para o e-mail convidado                   |
 | POST   | `/auth/invitations/accept`                             | S                               | JSON: `token`; cria a membership, avisa o admin principal; devolve `tenantId`      |
 | PATCH  | `/auth/profile`                                        | S                               | JSON: `name` (1 a 100); o nome da própria pessoa. `GET /auth/session` devolve `profile: {name, email}` |
-| GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, createdAt                            |
+| POST   | `/workspaces`                                          | S                               | JSON: `name` (2 a 60, sem caracteres de controle); header `Idempotency-Key` obrigatório (8 a 64). Cria um workspace e a sessão passa para ele; sem plano pago ativo responde `403 ERROR_WORKSPACE_PLAN_REQUIRED` |
+| PATCH  | `/workspaces/current`                                  | S, `settings.manage`            | JSON: `name`; renomeia o workspace da sessão                                                                                 |
+| GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, isOwner, createdAt                   |
+| PATCH  | `/auth/members/{id}`                                   | S, `settings.manage`            | JSON: `role`; só admin, nunca o próprio papel nem o do dono; vale na requisição seguinte. Quem vira `viewer` tem as chaves de API revogadas |
 | DELETE | `/auth/members/{id}`                                   | S, `settings.manage`            | ID do usuário; desativa membership                                                 |
 | POST   | `/auth/logout`                                         | S                               | Legado: apenas retorna `loggedOut`; usar `/auth/session/logout`                    |
 | GET    | `/auth/api-keys`                                       | S, `api_keys.manage`            | Lista sem hashes/chaves completas                                                  |
@@ -203,7 +213,7 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | GET    | `/plans`                                               | Público                         | Query: `cycle=monthly\|annual`                                                     |
 | GET    | `/plans/quote`                                         | Público                         | Query: `volume`, `cycle?`; recomendação para volume                                |
 | GET    | `/plans/{slug}`                                        | Público                         | Query: `cycle?`; detalhes/preço do plano                                           |
-| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização                                                           |
+| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização; datas e meios de pagamento só com `billing.payments.view` |
 | GET    | `/billing/usage`                                       | S/K, `billing.view`             | Quotas e utilização                                                                |
 | POST   | `/billing/upgrade`                                     | S/K, `billing.manage`           | JSON: `plan_slug`; altera plano; 201; pagamento pendente                           |
 | POST   | `/billing/downgrade`                                   | S/K, `billing.manage`           | JSON: `plan_slug`; agenda mudança ao fim do período; 201                           |
@@ -500,7 +510,7 @@ Para login, usar as duas rotas `/auth/magic-link`, que também criam sessão.
 
 | Campo                        | Valores                                                                                                                                                                                                                                 |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role` em convite            | `admin`, `developer`, `billing`                                                                                                                                                                                                         |
+| `role` em convite e na troca | `admin`, `developer`, `billing`, `viewer` (só consulta)                                                                                                                                                                                 |
 | API key `environment`        | `live`, `test`                                                                                                                                                                                                                          |
 | API key `scope`              | `full_access`, `invoices_issue`, `invoices_view`, `invoices_read_write`                                                                                                                                                                 |
 | `plan_slug` / `slug`         | `free`, `solo`, `equipe`, `empresa`, `escala` (`self-hosted` só em instalações próprias)                                                                                                                                                                                        |

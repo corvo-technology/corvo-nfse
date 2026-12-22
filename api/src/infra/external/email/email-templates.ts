@@ -2,6 +2,7 @@
  * Corvo's transactional emails, written as plain TypeScript.
  * One function per email; the layout and blocks below keep them all alike.
  */
+import { DEFAULT_WORKSPACE_NAME } from '@/modules/auth/domain/workspace-name';
 import { formatCnpj } from '@/shared/fiscal/cnpj';
 
 /** E-mail de contato exibido nos e-mails; self-hosted pode trocar via SUPPORT_EMAIL. */
@@ -107,14 +108,25 @@ ${
 export function otpEmail(input: {
   code: string;
   expiresInMinutes: number;
+  pixKeyMask?: string;
 }): RenderedEmail {
-  return emailLayout(`Seu código de acesso ao ${brandName()}`, [
-    paragraph(`Digite este código para entrar no ${brandName()}:`),
-    code(input.code),
-    note(
-      `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
-    ),
-  ]);
+  const pix = input.pixKeyMask;
+  return emailLayout(
+    pix
+      ? `Seu código para confirmar a chave Pix no ${brandName()}`
+      : `Seu código de acesso ao ${brandName()}`,
+    [
+      paragraph(
+        pix
+          ? `Digite este código para confirmar a chave Pix ${pix} no seu saque:`
+          : `Digite este código para entrar no ${brandName()}:`,
+      ),
+      code(input.code),
+      note(
+        `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
+      ),
+    ],
+  );
 }
 
 export function welcomeEmail(input: {
@@ -779,22 +791,25 @@ export function subscriptionCanceledEmail(input: {
 const ROLE_LABELS: Record<string, string> = {
   admin: 'administrador',
   developer: 'desenvolvedor',
-  billing: 'cobrança',
+  billing: 'financeiro',
+  viewer: 'só consulta',
 };
 
 export function memberInvitedEmail(input: {
   name?: string;
   role: string;
   inviterName?: string;
+  workspaceName?: string | null;
   acceptUrl: string;
 }): RenderedEmail {
+  const workspace = input.workspaceName || DEFAULT_WORKSPACE_NAME;
   const who = input.inviterName
     ? `${input.inviterName} convidou você`
     : 'Você foi convidado';
-  return emailLayout(`Convite para uma conta no ${brandName()}`, [
+  return emailLayout(`Convite para ${workspace} no ${brandName()}`, [
     ...(input.name?.trim() ? [paragraph(`Olá, ${input.name.trim()}.`)] : []),
     paragraph(
-      `${who} para uma conta no ${brandName()} como ${ROLE_LABELS[input.role] ?? input.role}.`,
+      `${who} para o workspace "${workspace}" no ${brandName()} como ${ROLE_LABELS[input.role] ?? input.role}.`,
     ),
     button(input.acceptUrl, 'Aceitar convite'),
     note(

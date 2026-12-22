@@ -691,13 +691,40 @@ export const envSchema = z
     OTP_TEMPLATE_NAME: z.string().min(1).default('corvo_code_verify'),
     OTP_TEMPLATE_LANGUAGE: z.string().min(1).default('pt_BR'),
     OTP_META_GRAPH_VERSION: z.string().default('v20.0'),
-    REFERRAL_ANNUAL_SALE_PERCENT: z.coerce.number().min(0).max(100).default(10),
-    REFERRAL_MONTHLY_SALE_PERCENT: z.coerce.number().min(0).max(100).default(5),
-    REFERRAL_MONTHLY_RECURRING_PERCENT: z.coerce
+    // ─── Referral program (cloud only) ───────────────────────
+    /** Accepts new participants, referrals and commissions. Balances already earned stay payable. */
+    REFERRAL_ENABLED: booleanFromEnv.default(false),
+    /** On the first monthly fee of the referred person (on an annual plan, on 1/12 of it). */
+    REFERRAL_FIRST_PAYMENT_PERCENT: z.coerce
       .number()
+      .int()
       .min(0)
       .max(100)
-      .default(3),
+      .default(30),
+    /** On everything else they pay. */
+    REFERRAL_RECURRING_PERCENT: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(10),
+    /** Months, from the referred person's first payment, that still earn commission. */
+    REFERRAL_COMMISSION_MONTHS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .default(12),
+    /** Days between the payment and the commission becoming available. */
+    REFERRAL_HOLD_DAYS: z.coerce.number().int().min(0).max(365).default(30),
+    REFERRAL_MIN_PAYOUT_CENTS: z.coerce.number().int().min(1).default(2000),
+    /** How long a referral link stays in the visitor's browser. */
+    REFERRAL_ATTRIBUTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(30),
   })
   .superRefine((env, ctx) => {
     // NT 009 release 1 is only accepted by the Sefin Produção Restrita until it

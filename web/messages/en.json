@@ -141,7 +141,8 @@
       "customers": "Customers",
       "nfe": "Product invoices (NF-e)",
       "roadmap": "Roadmap",
-      "admin": "Admin"
+      "admin": "Admin",
+      "referrals": "Refer and earn"
     },
     "selfHosted": "Self-hosted",
     "account": "ACCOUNT",
@@ -875,10 +876,17 @@
       "api_key": { "created": "Created an API key", "revoked": "Revoked an API key" },
       "agent": { "connected": "Connected an agent", "disconnected": "Disconnected an agent" },
       "accountant": { "package_sent": "Sent the package to the accountant", "email_changed": "Changed the accountant's email" },
-      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
+      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" },
+      "workspace": {
+        "created": "Created the workspace",
+        "renamed": "Renamed the workspace"
+      }
     }
   },
   "Members": {
+    "you": "(you)",
+    "cannotRemove": "Cannot be removed",
+    "abilities": {"title": "What each role can do", "ability": "Action", "yes": "Yes", "no": "No", "viewInvoices": "View invoices", "issueInvoices": "Issue invoices", "manageNfe": "Cancel and correct NF-e", "viewCompanies": "View companies", "manageCompanies": "Add and edit companies", "certificates": "Manage certificates", "apiKeys": "Create API keys", "integrations": "Set up integrations", "viewCredits": "View credit balance", "viewPayments": "View payments and billing", "manageBilling": "Buy credits and change the plan", "team": "Manage team and settings"},
     "title": "Members",
     "subtitle": "Manage who has access to your workspace.",
     "invite": "Invite",
@@ -902,6 +910,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Manage credits and payment methods."
+      },
+      "viewer": {
+        "label": "View only",
+        "desc": "Sees companies, invoices, documents and credits. Cannot issue or change anything."
       }
     },
     "modal": {
@@ -919,7 +931,8 @@
     "errors": {
       "loadFailed": "Failed to load members",
       "inviteFailed": "Invite failed",
-      "removeFailed": "Failed to remove member"
+      "removeFailed": "Failed to remove member",
+      "roleFailed": "Could not change the role."
     },
     "codeLoginHint": "They get an e-mail with a link valid for 7 days. When they accept, you are notified and they have access.",
     "pending": {
@@ -938,6 +951,17 @@
         "revokeFailed": "Failed to cancel invitation"
       },
       "actions": "Actions"
+    },
+    "owner": "Owner",
+    "changeRole": {
+      "keysStop": "API keys this person created will stop working",
+      "keysNarrow": "API keys this person created are limited to the new role",
+      "invitations": "Pending invitations this person sent are cancelled.",
+      "select": "Role of {name}",
+      "title": "Change role",
+      "text": "{name} goes from {from} to {to}.",
+      "effects": "It applies from the next action on. AI assistants this person connected must be authorized again.",
+      "confirm": "Change role"
     }
   },
   "Login": {
@@ -1338,7 +1362,9 @@
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "about": "About",
-    "license": "Open source · AGPL-3.0"
+    "license": "Open source · AGPL-3.0",
+    "referrals": "Refer and earn",
+    "referralTerms": "Referral terms"
   },
   "CookieConsent": {
     "message": "We use cookies and similar technologies, including Google Analytics and the Meta Pixel, to improve your experience, measure site traffic and understand signup campaigns. By clicking \"Accept\", you agree to this use.",
@@ -2457,6 +2483,20 @@
     "clear": "Clear selected code"
   },
   "ApiErrors": {
+    "referral_program_disabled": "The referral program is not accepting new links.",
+    "referral_terms_changed": "The program terms changed. Reload the page and try again.",
+    "referral_terms_required": "Accept the current program terms (copy your link) before asking for a payout.",
+    "referral_pix_key_required": "Enter your Pix key.",
+    "referral_pix_key_invalid": "Invalid Pix key. Use a CPF, CNPJ, e-mail, +55 phone or random key.",
+    "referral_code_required": "To add or change the Pix key, request the e-mail code and enter it.",
+    "referral_code_invalid": "Invalid or expired code.",
+    "referral_payout_open": "You already have a payout request in progress.",
+    "referral_below_minimum": "The available balance is below the minimum payout.",
+    "referral_session_required": "Sign in to the dashboard to see your referrals.",
+    "referral_own_payout": "Another administrator has to handle your own payout.",
+    "referral_payout_negative_balance": "A refund after this request left the balance negative. Refuse the payout so the person can ask again.",
+    "referral_payout_decided": "This request was already paid or refused.",
+    "referral_commission_cancelled": "This commission was already cancelled.",
     "certificate_already_exists": "This certificate was already uploaded for the office.",
     "proxy_mode_unavailable": "The office mode is not available on this installation yet.",
     "proxy_mode_disabled": "The office mode is off. Turn it on in the settings to continue.",
@@ -2810,7 +2850,12 @@
     "invitation_email_mismatch": "Sign in with the e-mail that received the invitation.",
     "invitation_limit_reached": "Too many pending invitations. Cancel some before inviting.",
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
-    "invoice_not_substitutable": "Only an authorized invoice can be substituted."
+    "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
+    "otp_issue_cooldown": "Wait a moment before asking for another code.",
+    "workspace_changed": "Your access changed. We opened another workspace.",
+    "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
+    "workspace_owner_protected": "The workspace owner cannot be removed or demoted.",
+    "cannot_change_own_role": "You cannot change your own role."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -2819,11 +2864,13 @@
     "terms": "Terms of Service",
     "privacy": "Privacy Notice",
     "dpa": "Data Processing Addendum",
-    "security": "Security"
+    "security": "Security",
+    "referralTerms": "Referral program terms",
+    "referralProgram": "Refer and earn"
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: October 12, 2026",
+    "effectiveDate": "Last updated: December 22, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -2848,7 +2895,7 @@
       },
       "s6": {
         "title": "6. Cookies and browser storage",
-        "content": "We use session cookies for authentication and browser storage for language, fiscal environment and cookie preferences. When configured, Google Analytics loads on the public website after cookie acceptance and does not load on login or dashboard routes. It helps analyze navigation and traffic. You can remove cookies and the saved preference in browser settings to choose again on a later visit. Restricting necessary cookies may prevent login or features from working."
+        "content": "We use session cookies for authentication and browser storage for language, fiscal environment and cookie preferences. When configured, Google Analytics loads on the public website after cookie acceptance and does not load on login or dashboard routes. It helps analyze navigation and traffic. You can remove cookies and the saved preference in browser settings to choose again on a later visit. Restricting necessary cookies may prevent login or features from working. If you open a referral link, a first-party cookie keeps the referrer code for a limited time, only to attribute the account creation to the referral program."
       },
       "s7": {
         "title": "7. International transfers",
@@ -3214,6 +3261,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Your role is View only: the assistant will only be able to read.",
     "loading": "Loading…",
     "wants": "{name} wants to access your Corvo account",
     "returnTo": "After you decide, you go back to {host}.",
@@ -4148,8 +4196,8 @@
   "AcceptInvite": {
     "loading": "Checking the invitation…",
     "title": "You have been invited",
-    "subtitle": "{invitedBy} invited you to an account on Corvo as {role}.",
-    "subtitleNoName": "You have been invited to an account on Corvo as {role}.",
+    "subtitle": "{invitedBy} invited you to the \"{workspace}\" workspace on Corvo as {role}.",
+    "subtitleNoName": "You were invited to the \"{workspace}\" workspace on Corvo as {role}.",
     "accept": "Accept invitation",
     "accepting": "Joining…",
     "switchAccount": "Sign out and use another e-mail",
@@ -4829,7 +4877,8 @@
       "attention": "Needs attention",
       "audit": "History",
       "health": "Health",
-      "roadmap": "Roadmap"
+      "roadmap": "Roadmap",
+      "referrals": "Referrals"
     },
     "business": {
       "title": "This month's numbers",
@@ -5059,7 +5108,13 @@
         "nfe_access_changed": "Changed NF-e release",
         "nfce_access_set": "Changed NFC-e release",
         "svc_forced_exit": "Left the SVC contingency",
-        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" }
+        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" },
+        "referral": {
+          "payout_paid": "Referral payout paid",
+          "payout_rejected": "Referral payout refused",
+          "pix_key_viewed": "Payout Pix key viewed",
+          "commission_cancelled": "Referral commission canceled"
+        }
       },
       "success": "Done",
       "failure": "Failed"
@@ -5137,6 +5192,80 @@
       "errorReason": "The reason must have 5 to 500 characters.",
       "errorNotFound": "That state is no longer in contingency.",
       "errorGeneric": "Could not leave the contingency. Nothing was changed. Try again."
+    },
+    "referrals": {
+      "title": "Referral payouts",
+      "subtitle": "Make the Pix at your bank and mark it as paid here.",
+      "loadFailed": "It could not be loaded.",
+      "actionFailed": "It could not be completed.",
+      "waiting": "Waiting",
+      "waitingNote": "{count, plural, =1 {# request} other {# requests}}",
+      "paidThisMonth": "Paid in {month}",
+      "pendingRelease": "Pending release",
+      "toPay": "To pay",
+      "history": "History",
+      "emptyToPay": "No payout waiting.",
+      "emptyHistory": "No payout decided yet.",
+      "payingReferrals": "{count, plural, =1 {# paying referral} other {# paying referrals}}",
+      "showKey": "Show the whole key",
+      "reject": "Refuse",
+      "markPaid": "Mark paid",
+      "own": "Your request: another admin handles it",
+      "refundedAfter": "A refund arrived after the request",
+      "reason": "Reason",
+      "reasonHint": "At least 5 characters.",
+      "refunded": "Refunded",
+      "commissionsTitle": "Commissions",
+      "commissionsHint": "Cancel a commission when the payment was returned outside the system, such as a Pix sent back by hand.",
+      "emptyCommissions": "No commission yet.",
+      "cancelCommission": "Cancel commission",
+      "columns": {
+        "person": "Person",
+        "pixKey": "Pix key",
+        "requestedAt": "Requested",
+        "amount": "Amount",
+        "actions": "Action",
+        "status": "Status",
+        "referrer": "Referrer",
+        "referred": "Referred",
+        "paidAt": "Payment",
+        "commission": "Commission",
+        "decidedAt": "Decided on"
+      },
+      "statuses": {
+        "requested": "Waiting",
+        "paid": "Paid",
+        "rejected": "Refused"
+      },
+      "methods": {
+        "pix": "Pix",
+        "card": "Card"
+      },
+      "dialog": {
+        "paid": {
+          "title": "Mark as paid",
+          "body": "Confirm that you already made the Pix of {amount} to {person}. It cannot be undone.",
+          "confirm": "Mark paid"
+        },
+        "reject": {
+          "title": "Refuse payout",
+          "body": "The balance of {amount} goes back to {person}, who sees the reason.",
+          "confirm": "Refuse"
+        },
+        "cancel": {
+          "title": "Cancel commission",
+          "body": "The commission of {amount} leaves the referrer balance.",
+          "confirm": "Cancel commission"
+        }
+      },
+      "paidThisMonthNote": "{count, plural, =1 {# payout paid} other {# payouts paid}}",
+      "pendingReleaseNote": "Commissions less than {days} days old",
+      "sharedDocument": "Check: a referred person has the same CPF/CNPJ as the referrer.",
+      "audited": "Every action is recorded, with who did it and when. You do not process your own payout.",
+      "forPerson": "{action}: {person}",
+      "retry": "Try again",
+      "reloadFailed": "It could not be refreshed. What you see may be out of date.",
+      "paidThisMonthNone": "No payouts paid"
     }
   },
   "IntegrationsPage": {
@@ -6218,5 +6347,245 @@
       "title": "Roadmap unavailable right now",
       "body": "We could not load the list at the moment. Please try again in a few minutes."
     }
+  },
+  "ReferralLink": {
+    "fieldLabel": "Your referral link",
+    "placeholder": "Your link appears here",
+    "copy": "Copy my link",
+    "copied": "Link copied",
+    "consent": "By copying the link, you agree to the <terms>program terms</terms>.",
+    "copyFailed": "It could not be copied automatically. Select the link and copy it.",
+    "acceptFailed": "We could not record your acceptance, so the link was not copied. Try again."
+  },
+  "Referrals": {
+    "title": "Refer and earn",
+    "subtitle": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "disabled": "The program is not accepting new referrals. Your balance stays here and can be withdrawn.",
+    "linkTitle": "Your referral link",
+    "loadFailed": "Your referrals could not be loaded.",
+    "retry": "Try again",
+    "termsLink": "Referral program terms",
+    "back": "Back to Refer and earn",
+    "balance": {
+      "available": "Available",
+      "availableNote": "Ready to withdraw",
+      "debt": "Refunds will be taken from your next commissions.",
+      "pending": "Pending",
+      "pendingNote": "Released {days} days after each payment",
+      "paid": "Already received",
+      "paidNote": "{count, plural, =0 {No payouts paid} one {# payout paid} other {# payouts paid}}",
+      "ask": "Request payout",
+      "missing": "{amount} more to reach the minimum payout.",
+      "openPayout": "You already have a request in progress.",
+      "acceptFirst": "Copy your link to accept the current terms and be able to withdraw."
+    },
+    "commissions": {
+      "title": "Commissions",
+      "counts": "{signups, plural, one {# signup} other {# signups}}, {paying, plural, one {# has paid} other {# have paid}}",
+      "empty": "No referrals recorded yet.",
+      "referred": "Referred",
+      "purchase": "Purchase",
+      "date": "Date",
+      "amount": "Commission",
+      "status": "Status",
+      "unnamed": "No name",
+      "kind": {
+        "first_monthly": "First monthly fee",
+        "renewal": "Renewal",
+        "annual": "Annual plan",
+        "avulso": "One-off invoices"
+      },
+      "statuses": {
+        "pending": "Released on {date}",
+        "available": "Available",
+        "in_payout": "In a payout",
+        "received": "Received",
+        "cancelled": "Canceled"
+      }
+    },
+    "payouts": {
+      "title": "Payouts",
+      "empty": "No payouts requested yet.",
+      "requestedAt": "Requested on",
+      "pixKey": "Pix key",
+      "amount": "Amount",
+      "status": "Status",
+      "statuses": {
+        "requested": "Waiting",
+        "paid": "Paid",
+        "rejected": "Refused"
+      },
+      "paidOn": "Paid on {date}"
+    },
+    "how": {
+      "title": "How it works",
+      "send": {
+        "title": "Copy and send your link",
+        "body": "Send it to people who issue invoices: clients, colleagues or your accountant."
+      },
+      "signup": {
+        "title": "The person creates an account",
+        "body": "Whoever comes through your link and opens a new account is linked to you."
+      },
+      "pay": {
+        "title": "They pay, you earn",
+        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months."
+      },
+      "receive": {
+        "title": "Get paid by Pix",
+        "body": "Each commission is released in {days} days. With {minimum}, you can withdraw."
+      }
+    },
+    "payout": {
+      "title": "Request payout",
+      "wholeBalance": "The payout takes your whole available balance.",
+      "youReceive": "You will receive",
+      "pixKey": "Pix key",
+      "pixKeyHint": "CPF, CNPJ, e-mail, phone with +55 or random key.",
+      "code": "Code sent to your e-mail",
+      "codeHint": "We ask for the code when you add or change the key.",
+      "codeSent": "We sent the code to your e-mail.",
+      "sendCode": "Send code",
+      "resendCode": "Send again",
+      "changeKey": "Change key",
+      "manual": "The Corvo team checks it and makes the Pix. You can follow the status in the dashboard.",
+      "acceptTerms": "By confirming the request, you agree to the <terms>program terms</terms>.",
+      "confirm": "Confirm request",
+      "codeFailed": "The code could not be sent.",
+      "failed": "The payout could not be requested."
+    },
+    "reloadFailed": "It could not be refreshed. What you see may be out of date."
+  },
+  "ReferralTerms": {
+    "title": "Referral program terms",
+    "version": "Version {version} · in force since {date}",
+    "sections": {
+      "who": {
+        "title": "Who can take part",
+        "content": "Anyone with a Corvo account who agrees to these terms. The acceptance is recorded when you copy the link, with date and version."
+      },
+      "rates": {
+        "title": "How much you get",
+        "content": "{first}% of the first monthly fee paid by the referred person and {recurring}% of their other purchases, for {months} months from the first payment. On the annual plan, the {first}% applies to one twelfth of the amount and the {recurring}% to the rest."
+      },
+      "none": {
+        "title": "What earns no commission",
+        "content": "Accounts that already existed, referring yourself, refunded or disputed payments and purchases made after the {months} months."
+      },
+      "payout": {
+        "title": "When and how you get paid",
+        "content": "The commission becomes available {days} days after the payment. The payout is by Pix, from {minimum}, and is checked by Corvo."
+      },
+      "refunds": {
+        "title": "Refunds",
+        "content": "A refund cancels or reduces the commission. If it was already withdrawn, the amount is taken from the next ones."
+      },
+      "taxes": {
+        "title": "Taxes",
+        "content": "Taxes on the amounts received are the responsibility of whoever receives them."
+      },
+      "conduct": {
+        "title": "What is not allowed",
+        "content": "Sending spam, posing as Corvo, advertising with the brand or creating accounts to refer yourself. In these cases, participation may be suspended."
+      },
+      "changes": {
+        "title": "Changes and end of the program",
+        "content": "Corvo may change or end the program. Commissions already earned follow the rules of the payment date."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "content": "You only see the first name and last initial, the status and your commission. Never the tax data of the people you referred."
+      }
+    },
+    "description": "Rules of the Corvo referral program: who can take part, rates, deadlines, refunds and payout by Pix."
+  },
+  "ReferralPage": {
+    "metaTitle": "Refer Corvo and get paid by Pix",
+    "metaDescription": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
+    "crumb": "Refer and earn",
+    "eyebrow": "REFERRAL PROGRAM",
+    "title": "Refer Corvo and get paid by Pix",
+    "lead": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "terms": "Read the program terms",
+    "card": {
+      "title": "Get your link",
+      "signup": "Create an account and get my link",
+      "prompt": "Not signed in to your account yet?"
+    },
+    "example": {
+      "title": "A customer paying {monthly} a month earns you {total} in {months, plural, =12 {a year} other {# months}}",
+      "note": "Commission in reais, month by month, if the person keeps the plan. Illustrative example.",
+      "chart": "Bar chart of the commission per month: {first} in month 1 and {rest} in each following month, up to month {months}. {total} in total."
+    },
+    "steps": {
+      "title": "From link to Pix",
+      "send": {
+        "title": "Copy and send your link",
+        "body": "Send it to people who issue invoices: clients, colleagues or your accountant."
+      },
+      "signup": {
+        "title": "The person creates an account",
+        "body": "Whoever comes through your link and opens a new account is linked to you."
+      },
+      "pay": {
+        "title": "They pay, you earn",
+        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months."
+      },
+      "receive": {
+        "title": "Get paid by Pix",
+        "body": "Each commission is released in {days} days. With {minimum}, you can withdraw."
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "customer": {
+        "q": "Do I need to be a paying customer?",
+        "a": "No. You only need a Corvo account."
+      },
+      "when": {
+        "q": "When does the commission become available?",
+        "a": "{days} days after the payment of the referred person."
+      },
+      "annual": {
+        "q": "And on the annual plan?",
+        "a": "{first}% of one month's worth and {recurring}% of the rest."
+      },
+      "refund": {
+        "q": "What happens if there is a refund?",
+        "a": "The commission of that payment is canceled. On a partial refund, it goes down in the same proportion."
+      },
+      "existing": {
+        "q": "Can someone who already has an account be referred?",
+        "a": "No. Referrals only count for new accounts."
+      },
+      "invoices": {
+        "q": "Can I see the invoices of the people I referred?",
+        "a": "No. You only see the first name and last initial, the status and your commission."
+      }
+    }
+  },
+  "Workspace": {
+    "switcherLabel": "Current workspace: {name}. Switch workspace",
+    "list": "Your workspaces",
+    "unnamed": "My workspace",
+    "create": "Create workspace",
+    "rename": "Rename workspace",
+    "createTitle": "New workspace",
+    "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
+    "ownPlanHint": "Each workspace has its own plan: subscribe to a plan or buy loose invoices.",
+    "owner": "You own it",
+    "ownerWithPlan": "You own it · Active plan",
+    "ownerWithoutPlan": "You own it · No plan",
+    "guest": "Guest · {role}",
+    "nameLabel": "Workspace name",
+    "submit": "Create",
+    "createFailed": "Could not create the workspace.",
+    "planRequired": "To create another workspace, one of yours needs an active paid plan.",
+    "seePlans": "See plans",
+    "cardTitle": "Workspace name",
+    "cardSubtitle": "Shown in the switcher to the whole team.",
+    "save": "Save",
+    "saved": "Name saved.",
+    "renameFailed": "Could not rename the workspace."
   }
 }

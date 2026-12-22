@@ -191,6 +191,7 @@ describe('OAuthController', () => {
         { id: 'u1' },
         false,
         'oauth-google',
+        undefined,
       );
       expect(cookies.set).toHaveBeenCalledWith(
         res,

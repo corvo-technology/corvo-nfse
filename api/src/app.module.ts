@@ -47,6 +47,7 @@ import { NfseExternalModule } from '@/infra/external/nfse/nfse-external.module';
 import { DomainExceptionFilter } from '@/shared/http/domain-exception.filter';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
 import { SentryModule } from '@/infra/observability/sentry.module';
+import { ReferralsModule } from '@/modules/referrals/referrals.module';
 
 @Module({
   imports: [
@@ -92,6 +93,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     NfeModule,
     NfceModule,
     NfseExternalModule,
+    ReferralsModule,
   ],
   controllers: [PlanController],
   providers: [

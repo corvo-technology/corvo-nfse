@@ -81,13 +81,19 @@ export class MemoryPaymentIntentStore extends PaymentIntentStore {
     this.rows.push({ ...intent });
     return Promise.resolve();
   }
-  markPaid(id: string, paidAt: Date) {
+  markPaid(id: string, paidAt: Date, paidCents?: number) {
     const row = this.rows.find((r) => r.id === id)!;
     if (!['pending', 'authorized', 'expired'].includes(row.status))
       return Promise.resolve(false);
     row.status = 'paid';
     row.paidAt = paidAt;
+    if (paidCents !== undefined) row.paidCents = paidCents;
     return Promise.resolve(true);
+  }
+  recordRefund(id: string, refundedCents: number) {
+    const row = this.rows.find((r) => r.id === id)!;
+    row.refundedCents = Math.max(row.refundedCents ?? 0, refundedCents);
+    return Promise.resolve();
   }
   setStatus(
     id: string,

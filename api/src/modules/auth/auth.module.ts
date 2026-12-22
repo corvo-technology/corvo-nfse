@@ -57,8 +57,11 @@ import { EmailModule } from '@/modules/email/email.module';
 import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
+import { WorkspaceService } from './application/workspace.service';
+import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import { ProxyModePolicy } from './application/proxy-mode.policy';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
 
 @Module({
   imports: [
@@ -74,6 +77,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     OtpModule,
     EmailModule,
     AuthOauthModule,
+    ReferralAttributionModule,
   ],
   controllers: [
     AuthController,
@@ -82,6 +86,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     MagicLinkController,
     OAuthController,
     ApiKeyController,
+    WorkspaceController,
   ],
   providers: [
     ActiveTenantService,
@@ -122,6 +127,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     // NEW: identity & magic-link providers
     MagicLinkService,
     PasswordlessWorkspaceService,
+    WorkspaceService,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,

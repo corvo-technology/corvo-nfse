@@ -1,3 +1,4 @@
+import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { assertTenantOwnership } from '@/infra/persistence/typeorm/tenant-scope';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
@@ -73,6 +74,22 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
         )
         .getExists();
     });
+  }
+
+  async isAccessKeyHeldByAnother(
+    accessKey: string,
+    invoiceId: string,
+  ): Promise<boolean> {
+    // Only a yes or no leaves the system scope: nothing of the other invoice is read.
+    return runAsSystem('access-key-ownership', () =>
+      this.repo
+        .createQueryBuilder('invoice')
+        .where('invoice.access_key = :accessKey AND invoice.id <> :invoiceId', {
+          accessKey,
+          invoiceId,
+        })
+        .getExists(),
+    );
   }
 
   async hasSubstitute(originalId: string, tenantId: string): Promise<boolean> {

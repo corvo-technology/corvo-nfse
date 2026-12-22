@@ -52,6 +52,11 @@ function build(
     }>;
     meiFails?: boolean;
     claimed?: boolean;
+    /** An additional workspace of its owner, and whether it has a company. */
+    additional?: boolean;
+    company?: boolean;
+    /** Readers who belong to more than one workspace. */
+    severalFor?: string[];
     dailyCount?: number;
     publicApi?: string | null;
     from?: string;
@@ -97,12 +102,20 @@ function build(
     expiringCertificates: jest
       .fn()
       .mockResolvedValue(options.certificates ?? []),
+    hasCompany: jest.fn().mockResolvedValue(options.company ?? true),
     companyNames: jest
       .fn()
       .mockResolvedValue(options.names ?? new Map([['c1', 'Acme']])),
   };
   const recipients = {
     ownerUsersFor: jest.fn().mockResolvedValue(options.users ?? [owner()]),
+    isAdditionalWorkspace: jest
+      .fn()
+      .mockResolvedValue(options.additional ?? false),
+    workspaceLabelFor: jest.fn().mockResolvedValue({
+      name: 'Estúdio <b>',
+      readerIds: new Set(options.severalFor ?? []),
+    }),
   };
   const credits = options.credits ?? { included: 100, remaining: 80 };
   const usage = {
@@ -211,6 +224,49 @@ function build(
 }
 
 describe('LifecycleEmailsService.sendWeeklySummary', () => {
+  it('always sends for a first workspace, even a quiet one with no company', async () => {
+    const f = build({ week: [], company: false });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+  });
+
+  it.each([
+    ['without a company', { company: false }],
+    ['without activity in the week', { week: [] }],
+  ])('skips an additional workspace %s, claiming nothing', async (_, over) => {
+    const f = build({ additional: true, ...over });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe(
+      'nothing-to-report',
+    );
+    expect(f.ledger.claim).not.toHaveBeenCalled();
+    expect(f.email.enqueueNotice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['issued notes', {}],
+    ['only rejected notes', { week: [], rejected: 1 }],
+  ])('sends for an additional workspace with %s', async (_, over) => {
+    const f = build({ additional: true, ...over });
+    expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+  });
+
+  it('names the workspace to a reader who has several, escaped', async () => {
+    const f = build({ severalFor: [tenantId] });
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.subject.startsWith('Estúdio <b>: ')).toBe(true);
+    expect(mail.text).toContain('Estúdio <b>');
+    expect(mail.html).toContain('Estúdio &lt;b&gt;');
+    expect(mail.html).not.toContain('Estúdio <b>');
+  });
+
+  it('does not name it to a reader with a single workspace', async () => {
+    const f = build();
+    await f.service.sendWeeklySummary(tenantId, now);
+    const [mail] = f.sent();
+    expect(mail.subject.startsWith('Sua semana')).toBe(true);
+    expect(mail.html).not.toContain('Estúdio');
+  });
+
   it('adds a line per MEI company at 80% of the limit or more, the fullest first, capped at 3 plus "+ N"', async () => {
     const mei = (name: string, percentUsed: number, status = 'near') => ({
       name,

@@ -62,6 +62,8 @@ export type AccountNotice =
       /** Single-use secret for the accept link. Lives only in this in-process event. */
       token: string;
       inviterName?: string;
+      /** Null when nobody named the workspace. */
+      workspaceName: string | null;
     }
   | { kind: 'member-joined'; name: string; email: string; role: string }
   | {

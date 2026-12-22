@@ -75,6 +75,9 @@ const publicPaths = new Set([
   "/nfs-e",
   "/open-source",
   "/pricing",
+  // 404 on their own while the referral program is off.
+  "/referrals",
+  "/referral-terms",
   "/roadmap",
   "/privacy",
   "/security",
@@ -114,6 +117,8 @@ const notFound = (request: NextRequest, locale: string) => {
 const isPublicPath = (logicalPath: string) =>
   publicPaths.has(logicalPath) ||
   logicalPath.startsWith("/app") ||
+  // Referral links.
+  logicalPath.startsWith("/r/") ||
   logicalPath === "/docs" ||
   logicalPath.startsWith("/docs/") ||
   logicalPath.startsWith("/integrations/") ||

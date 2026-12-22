@@ -11,6 +11,7 @@ import { NoAccess } from "@/components/dashboard/no-access";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
+import { sectionRoot } from "@/lib/workspaces";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
 
@@ -45,6 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/agents": t("Agents.title"),
     "/app/billing": t("Billing.title"),
     "/app/members": t("Members.title"),
+    "/app/referrals": t("Referrals.title"),
     "/app/settings": t("Settings.title"),
     "/app/roadmap": t("Roadmap.title"),
     "/app/admin": t("Admin.title"),
@@ -52,6 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/admin/attention": `${t("Admin.title")} / ${t("Admin.attention.title")}`,
     "/app/admin/audit": `${t("Admin.title")} / ${t("Admin.audit.title")}`,
     "/app/admin/roadmap": `${t("Admin.title")} / ${t("Admin.roadmap.title")}`,
+    "/app/admin/referrals": `${t("Admin.title")} / ${t("Admin.referrals.title")}`,
   };
   // A page inside a section (a company, a note) shows the section it belongs to: the longest known prefix.
   const section = parentSection(pathname, Object.keys(pathToPage));
@@ -77,6 +80,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     window.addEventListener("fiscal-environment-change", onEnvironmentChange);
     return () => window.removeEventListener("fiscal-environment-change", onEnvironmentChange);
   }, [router]);
+
+  // Records on screen belong to one workspace: when it changes (here or in another tab), a page
+  // about one record, or filtered by one, goes back to its list.
+  const [shownTenant, setShownTenant] = useState(tenantId);
+  const changedWorkspace = Boolean(shownTenant && tenantId && shownTenant !== tenantId);
+  // The window only has an address in the browser, where a workspace can change.
+  const filtered = changedWorkspace && window.location.search !== "";
+  const leaving = filtered || (changedWorkspace && pathname !== sectionRoot(pathname));
+  if (tenantId && shownTenant !== tenantId && !leaving) setShownTenant(tenantId);
+  useEffect(() => {
+    if (!changedWorkspace) return;
+    const path = window.location.pathname;
+    if (path !== sectionRoot(path)) router.replace(sectionRoot(path));
+    else {
+      // Already on the list: only the filters go, then the page mounts for the new workspace.
+      window.history.replaceState(null, "", path);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only clean from here
+      setShownTenant(tenantId);
+    }
+  }, [changedWorkspace, router, tenantId]);
 
   // Auth gate
   useEffect(() => {
@@ -140,7 +163,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>

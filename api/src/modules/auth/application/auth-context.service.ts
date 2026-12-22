@@ -148,6 +148,7 @@ const FULL_ACCESS_PERMISSIONS: TenantPermission[] = [
   'api_keys.manage',
   'settings.manage',
   'billing.view',
+  'billing.payments.view',
   'billing.manage',
   'nfse.companies.view',
   'nfse.companies.manage',

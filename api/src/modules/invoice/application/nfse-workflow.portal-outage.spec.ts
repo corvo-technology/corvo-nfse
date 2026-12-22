@@ -98,6 +98,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
     },
     sequences: { reserveNext: jest.fn() },
     companies: { findById: jest.fn() },

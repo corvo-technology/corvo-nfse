@@ -15,6 +15,7 @@ import { fetchDeploymentConfig } from "@/lib/deployment-config";
 import { ROADMAP_PATH } from "@/lib/roadmap";
 import { fetchPublicRoadmap, roadmapTitles } from "@/lib/roadmap-public";
 import { SITE_COPY, SITE_URL, type SeoLocale, pageUrl } from "@/lib/seo";
+import { REFERRAL_PATH } from "@/lib/referral-pages";
 
 /**
  * llms.txt and llms-full.txt for both languages, generated from the docs
@@ -220,8 +221,19 @@ function roadmapBlock(locale: SeoLocale, roadmap: RoadmapForLlms): string {
   ].join("\n\n");
 }
 
-/** `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no roadmap. */
-export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null): string {
+/** Listed only while the program is on. */
+function referralLine(locale: SeoLocale): string {
+  const page = pageUrl(locale, REFERRAL_PATH);
+  return locale === "en"
+    ? `- [Referral program](${page}): commission on what a referred customer pays, withdrawn by Pix; the current rates and terms are on the page.`
+    : `- [Programa de indicação](${page}): comissão sobre o que o cliente indicado paga, com saque por Pix; taxas e termos em vigor estão na página.`;
+}
+
+/**
+ * `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no
+ * roadmap. `referral` is true only while the referral program is on.
+ */
+export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
@@ -243,7 +255,7 @@ export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null =
   return [
     (locale === "en" ? enIntro : ptIntro)(nfeProductionEnabled()),
     `## ${labels.docs}\n\n${docs.join("\n")}`,
-    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${productPages(locale).join("\n")}`,
+    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${[...productPages(locale), ...(referral ? [referralLine(locale)] : [])].join("\n")}`,
     `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,

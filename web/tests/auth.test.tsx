@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { setCsrfToken, getCsrfToken } from "@/lib/api";
+import { setCsrfToken, getCsrfToken, request } from "@/lib/api";
 import { markPendingLogin } from "@/lib/last-login";
 import { session } from "./fixtures";
 const fetchMock = vi.fn<typeof fetch>();
@@ -53,6 +53,13 @@ it("replaces tenant, permissions and CSRF with the switch response", async () =>
   fetchMock.mockResolvedValueOnce(reply({ data: { ...session, activeTenantId: "tenant-2", permissions: ["billing.view"], csrfToken: "new-csrf" } }));
   await act(() => result.current.switchTenant("tenant-2")); expect(result.current.tenantId).toBe("tenant-2"); expect(result.current.can("nfse.invoices.issue")).toBe(false); expect(getCsrfToken()).toBe("new-csrf");
   expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ tenantId: "tenant-2" });
+});
+it("reloads the session when the API says the workspace changed", async () => {
+  fetchMock.mockResolvedValueOnce(reply({ data: session })); const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("authenticated"));
+  fetchMock.mockResolvedValueOnce(reply({ code: "ERROR_WORKSPACE_CHANGED", message: "moved" }, 409)).mockResolvedValueOnce(reply({ data: { ...session, activeTenantId: "tenant-own" } }));
+  await act(async () => { await expect(request("/companies")).rejects.toMatchObject({ status: 409 }); });
+  await waitFor(() => expect(result.current.tenantId).toBe("tenant-own"));
+  expect(result.current.status).toBe("authenticated");
 });
 it("remembers the pending sign-in method once the first session check is authenticated, and keeps it after logout", async () => {
   sessionStorage.setItem("corvo_pending_login", "google"); fetchMock.mockResolvedValueOnce(reply({ data: session }));

@@ -19,7 +19,7 @@ describe("permissionForPath", () => {
     ["/app/companies/abc", "nfse.companies.view"],
     ["/app/integrations/new", "integrations.manage"],
     ["/app/integrations/abc", "integrations.view"],
-    ["/app/billing/success", "billing.view"],
+    ["/app/billing/success", "billing.payments.view"],
     ["/app/members", "settings.manage"],
     ["/app/settings/audit", "settings.manage"],
     ["/app/settings", "billing.view"],
@@ -67,7 +67,7 @@ describe("the table agrees with the API", () => {
 });
 
 /** A new page must either get a rule or be added to this short list on purpose. */
-const OPEN_TO_ALL = new Set(["/app", "/app/agents", "/app/roadmap"]);
+const OPEN_TO_ALL = new Set(["/app", "/app/agents", "/app/roadmap", "/app/referrals", "/app/referrals/terms"]);
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

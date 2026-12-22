@@ -96,6 +96,21 @@ export class TypeOrmTenantInvitationRepository implements ITenantInvitationRepos
     });
   }
 
+  async revokePendingByInviter(
+    tenantId: string,
+    invitedByUserId: string,
+  ): Promise<void> {
+    await runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      await this.db
+        .repository(TenantInvitationOrmEntity)
+        .update(
+          { tenantId, invitedByUserId, status: 'pending' },
+          { status: 'revoked' },
+        );
+    });
+  }
+
   async findByTokenHash(tokenHash: string): Promise<TenantInvitation | null> {
     const entity = await this.db
       .repository(TenantInvitationOrmEntity)
@@ -109,6 +124,12 @@ export class TypeOrmTenantInvitationRepository implements ITenantInvitationRepos
     inviterEmails: readonly string[],
   ): Promise<boolean> {
     if (inviterEmails.length === 0) return false;
+    const { connection } = this.db.manager();
+    const { schema } = connection.getMetadata(TenantInvitationOrmEntity);
+    const users = connection.driver.escape('auth_users');
+    const inviters = schema
+      ? `${connection.driver.escape(schema)}.${users}`
+      : users;
     const count = await this.db
       .repository(TenantInvitationOrmEntity)
       .createQueryBuilder('invitation')
@@ -117,7 +138,7 @@ export class TypeOrmTenantInvitationRepository implements ITenantInvitationRepos
       .andWhere('invitation.expiresAt > :now', { now })
       .andWhere(
         `invitation.invitedByUserId IN (
-          SELECT inviter.id FROM auth_users inviter
+          SELECT inviter.id FROM ${inviters} inviter
           WHERE lower(inviter.email) IN (:...inviterEmails)
             AND inviter.email_verified_at IS NOT NULL
         )`,
