@@ -102,3 +102,31 @@ describe("/r/[code]", () => {
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 });
+
+describe("the proxy and the referral cookie", () => {
+  const upstream = vi.fn();
+  beforeEach(() => {
+    upstream.mockReset().mockResolvedValue(new Response("{}", { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", upstream);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const forwarded = async (route: string, method: "GET" | "POST") => {
+    const handlers = await import("@/app/api/proxy/[...path]/route");
+    const request = new NextRequest(`http://localhost:4000/api/proxy/v1/${route}`, {
+      method,
+      headers: { cookie: "corvo_ref=abcdefghjkmn; other=1; gf_session_dev=s", origin: "http://localhost:4000", "content-type": "application/json" },
+      ...(method === "POST" ? { body: "{}" } : {}),
+    });
+    await handlers[method](request, { params: Promise.resolve({ path: ["v1", ...route.split("/")] }) });
+    return (upstream.mock.lastCall?.[1] as { headers: Headers }).headers.get("cookie");
+  };
+
+  it.each([["auth/magic-link/verify", "POST"], ["auth/oauth/google/callback", "GET"]] as const)("sends it where an account is created: %s", async (route, method) => {
+    expect(await forwarded(route, method)).toBe("corvo_ref=abcdefghjkmn; gf_session_dev=s");
+  });
+
+  it("keeps it from every other call", async () => {
+    expect(await forwarded("referrals/me", "GET")).toBe("gf_session_dev=s");
+  });
+});
