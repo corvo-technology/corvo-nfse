@@ -10,12 +10,15 @@ import { buildChecks } from './monitor.checks';
 import { readMonitorConfig } from './monitor.config';
 import {
   renderAlert,
+  renderDigest,
   renderResolved,
   type MonitorMessageInput,
 } from './monitor.email';
 import { MonitorFindingsRepository } from './monitor-findings.repository';
 import {
+  DEFERRABLE_CODES,
   MAX_IDS,
+  MONITOR_URGENCY,
   type MonitorCheck,
   type MonitorConfig,
   type MonitorFinding,
@@ -30,19 +33,28 @@ export interface MonitorRunResult {
 }
 
 const HOUR_MS = 3_600_000;
+const DIGEST_HOUR = 9;
 
-function messageOf(
-  code: MonitorFinding['code'],
-  targetKey: string,
-  details: Record<string, unknown>,
-  since: Date,
-): MonitorMessageInput {
+/** Calendar day (YYYY-MM-DD) and hour of an instant in America/Sao_Paulo. */
+function saoPaulo(date: Date): { day: string; hour: number } {
+  const [day, time] = date
+    .toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    .split(' ');
+  return { day, hour: Number(time.slice(0, 2)) };
+}
+
+/** The message of a stored finding. */
+function messageOf(finding: MonitorFinding): MonitorMessageInput {
+  const { code, targetKey, details } = finding;
   return {
     code,
     targetKey,
     ids: Array.isArray(details.ids) ? (details.ids as string[]) : [],
     count: typeof details.count === 'number' ? details.count : 0,
-    since,
+    since:
+      typeof details.since === 'string'
+        ? new Date(details.since)
+        : finding.firstSeenAt,
     extra:
       typeof details.extra === 'object' && details.extra !== null
         ? (details.extra as Record<string, number | string>)
@@ -52,8 +64,9 @@ function messageOf(
 
 /**
  * The business watchdog. Runs the checks, keeps one stored finding per open problem and e-mails
- * people: a new problem right away, a still-open one again after MONITOR_REPEAT_HOURS, and a
- * "resolved" e-mail when it disappears. A check that fails to run never resolves its findings.
+ * people. Urgent problems: right away, again every MONITOR_REPEAT_HOURS while open (0 = never) and
+ * once more when resolved. Problems that can wait: one daily digest, each problem only once. A check
+ * that fails to run never resolves its findings.
  */
 @Injectable()
 export class MonitorService {
@@ -91,6 +104,7 @@ export class MonitorService {
         );
       }
     }
+    await this.sendDigest(cfg, now);
     this.logger.log({ event: 'monitor_run', ...result });
     return result;
   }
@@ -132,6 +146,7 @@ export class MonitorService {
         // Null: another worker opened it between our read and our insert; it sends that e-mail.
         if (!created) continue;
         result.opened += 1;
+        if (MONITOR_URGENCY[check.code] === 'pode_esperar') continue;
         await this.notify(
           created.id,
           renderAlert(this.input(check, target), cfg),
@@ -141,11 +156,7 @@ export class MonitorService {
         continue;
       }
       await this.findings.touch(existing.id, details, now);
-      const due =
-        !existing.lastNotifiedAt ||
-        now.getTime() - existing.lastNotifiedAt.getTime() >=
-          cfg.repeatHours * HOUR_MS;
-      if (!due) continue;
+      if (!this.isDue(check.code, existing, cfg, now)) continue;
       // Without recipients nothing is sent and nothing is marked, so adding one later alerts at once.
       result.repeated += 1;
       await this.notify(
@@ -159,19 +170,53 @@ export class MonitorService {
     for (const gone of open.values()) {
       await this.findings.resolve(gone.id, now);
       result.resolved += 1;
+      if (MONITOR_URGENCY[gone.code] === 'pode_esperar') continue;
       if (!gone.lastNotifiedAt) continue; // nobody was told it was open
-      const stored = gone.details.since;
-      const since =
-        typeof stored === 'string' ? new Date(stored) : gone.firstSeenAt;
-      await this.send(
-        renderResolved(
-          messageOf(gone.code, gone.targetKey, gone.details, since),
-          cfg,
-          now,
-        ),
-        cfg,
-      );
+      await this.send(renderResolved(messageOf(gone), cfg, now), cfg);
     }
+  }
+
+  /** Whether a still open problem gets an alert now: urgent, and never sent or due to repeat. */
+  private isDue(
+    code: MonitorFinding['code'],
+    { lastNotifiedAt }: MonitorFinding,
+    cfg: MonitorConfig,
+    now: Date,
+  ): boolean {
+    if (MONITOR_URGENCY[code] === 'pode_esperar') return false;
+    if (!lastNotifiedAt) return true;
+    return (
+      cfg.repeatHours > 0 &&
+      now.getTime() - lastNotifiedAt.getTime() >= cfg.repeatHours * HOUR_MS
+    );
+  }
+
+  /**
+   * At the first run from 9h (São Paulo), one e-mail with the open problems that can wait and were
+   * never notified. At most one per day, told apart by the stored last_notified_at.
+   */
+  private async sendDigest(cfg: MonitorConfig, now: Date): Promise<void> {
+    const today = saoPaulo(now);
+    if (cfg.alertEmails.length === 0 || today.hour < DIGEST_HOUR) return;
+    const last = await this.findings.lastNotifiedAt(DEFERRABLE_CODES);
+    if (last && saoPaulo(last).day === today.day) return;
+    const open = await Promise.all(
+      DEFERRABLE_CODES.map((code) => this.findings.listOpen(code)),
+    );
+    // With nothing to send at 9h no mark is left for the day, so what shows up after the 9h hour
+    // must be held here, or it would be e-mailed right away.
+    const pending = open.flat().filter((finding) => {
+      const seen = saoPaulo(finding.firstSeenAt);
+      return (
+        !finding.lastNotifiedAt &&
+        (seen.day < today.day || seen.hour <= DIGEST_HOUR)
+      );
+    });
+    if (pending.length === 0) return;
+    const rendered = renderDigest(pending.map(messageOf), cfg);
+    if (!(await this.send(rendered, cfg))) return;
+    for (const finding of pending)
+      await this.findings.markNotified(finding.id, now);
   }
 
   private input(

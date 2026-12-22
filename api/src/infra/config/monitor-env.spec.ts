@@ -5,7 +5,7 @@ describe('monitor environment configuration', () => {
     const env = parseEnvConfig({ NODE_ENV: 'test' });
     expect(env.MONITOR_ENABLED).toBe(false);
     expect(env.MONITOR_ALERT_EMAILS).toBeUndefined();
-    expect(env.MONITOR_REPEAT_HOURS).toBe(6);
+    expect(env.MONITOR_REPEAT_HOURS).toBe(0);
     expect(env.MONITOR_PIX_PENDING_MINUTES).toBe(60);
     expect(env.MONITOR_STUCK_INVOICE_MINUTES).toBe(60);
     expect(env.MONITOR_QUEUE_STALE_MINUTES).toBe(30);
@@ -24,8 +24,12 @@ describe('monitor environment configuration', () => {
     expect(env.MONITOR_ENABLED).toBe(true);
     expect(env.MONITOR_ALERT_EMAILS).toBe('a@x.test,b@x.test');
     expect(env.MONITOR_REPEAT_HOURS).toBe(12);
+    expect(
+      parseEnvConfig({ NODE_ENV: 'test', MONITOR_REPEAT_HOURS: '0' })
+        .MONITOR_REPEAT_HOURS,
+    ).toBe(0);
     expect(() =>
-      parseEnvConfig({ NODE_ENV: 'test', MONITOR_REPEAT_HOURS: '0' }),
+      parseEnvConfig({ NODE_ENV: 'test', MONITOR_REPEAT_HOURS: '-1' }),
     ).toThrow();
     expect(() =>
       parseEnvConfig({
