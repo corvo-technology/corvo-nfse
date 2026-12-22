@@ -129,23 +129,53 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
     nextExpiresAt?: Date,
   ): Promise<boolean> {
     requireTenantId(tenantId);
-    const result = await this.repository().update(
-      {
-        id,
-        activeTenantId: tenantId,
-        authUserId,
-        clientId,
-        kind: 'oauth_refresh',
-        revokedAt: IsNull(),
-        refreshTokenHash: previousHash,
-        expiresAt: MoreThan(now),
-      },
-      {
-        refreshTokenHash: nextHash,
-        ...(nextExpiresAt ? { expiresAt: nextExpiresAt } : {}),
-      },
-    );
-    return result.affected === 1;
+    // One transaction: whoever loses a simultaneous exchange already finds the old hash below.
+    return this.db.manager().transaction(async (manager) => {
+      const result = await manager.getRepository(AuthSessionOrmEntity).update(
+        {
+          id,
+          activeTenantId: tenantId,
+          authUserId,
+          clientId,
+          kind: 'oauth_refresh',
+          revokedAt: IsNull(),
+          refreshTokenHash: previousHash,
+          expiresAt: MoreThan(now),
+        },
+        {
+          refreshTokenHash: nextHash,
+          ...(nextExpiresAt ? { expiresAt: nextExpiresAt } : {}),
+        },
+      );
+      if (result.affected !== 1) return false;
+      await manager.query(
+        `INSERT INTO ${this.rotatedTokensTable()} (token_hash, session_id, rotated_at)
+         VALUES ($1, $2, $3) ON CONFLICT (token_hash) DO NOTHING`,
+        [previousHash, id, now],
+      );
+      return true;
+    });
+  }
+
+  async findRotatedRefreshToken(
+    refreshTokenHash: string,
+  ): Promise<{ sessionId: string; rotatedAt: Date } | null> {
+    const rows: { session_id: string; rotated_at: Date }[] = await this.db
+      .manager()
+      .query(
+        `SELECT session_id, rotated_at FROM ${this.rotatedTokensTable()} WHERE token_hash = $1`,
+        [refreshTokenHash],
+      );
+    return rows[0]
+      ? { sessionId: rows[0].session_id, rotatedAt: rows[0].rotated_at }
+      : null;
+  }
+
+  private rotatedTokensTable(): string {
+    const { connection } = this.db.manager();
+    const schema =
+      (connection.options as { schema?: string }).schema ?? 'corvo';
+    return `${connection.driver.escape(schema)}."auth_rotated_refresh_tokens"`;
   }
 
   async revokeOAuthSession(
@@ -425,6 +455,7 @@ function toAuthSession(row: AuthSessionOrmEntity): AuthSession {
     activeTenantId: row.activeTenantId,
     revokedAt: row.revokedAt,
     expiresAt: row.expiresAt,
+    absoluteExpiresAt: row.absoluteExpiresAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

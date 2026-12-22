@@ -4,13 +4,21 @@ import {
 } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { IOAuthClientRepository } from '@/modules/auth/domain/oauth-client.repository';
-import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import {
+  AccountAuditRecorder,
+  SYSTEM_ACTOR,
+} from '@/modules/account-audit/domain/account-audit';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { ITenantMembershipRepository } from '@/modules/auth/domain/tenant-membership.repository';
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, randomUUID } from 'crypto';
+import { createHash, createHmac, randomUUID } from 'crypto';
 import * as jose from 'jose';
 import { nanoid } from 'nanoid';
 import { IOAuthAuthorizationCodeRepository } from '../auth/domain/oauth-authorization-code.repository';
@@ -49,14 +57,34 @@ const ACCESS_TOKEN_TTL_SECONDS = 900;
 const ACCESS_TOKEN_TTL = '15m';
 const AUTHORIZATION_CODE_TTL_MS = 5 * 60 * 1000;
 // Sliding window: every refresh pushes the expiry 90 days ahead, so a grant
-// dies only after 90 days without the app using it (or on explicit revoke).
+// dies after 90 days without the app using it (or on explicit revoke)...
 const REFRESH_SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+// ...and in any case 180 days after the consent: the person authorizes again.
+const REFRESH_SESSION_MAX_MS = 180 * 24 * 60 * 60 * 1000;
+/**
+ * A refresh token is exchanged once. Presented again within this window it is taken as the same
+ * client racing itself (parallel requests, a lost response) and gets the very same new token;
+ * after it, as a copied token, and the whole connection is revoked.
+ */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
 const CODE_SIZE = 32;
 const REFRESH_TOKEN_SIZE = 48;
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
+
+const invalidRefreshToken = () =>
+  new UnauthorizedException({
+    code: 'MCP_AUTH_INVALID',
+    message: 'Invalid refresh token',
+  });
+
+const noConnection = () =>
+  new UnauthorizedException({
+    code: 'MCP_AUTH_INVALID',
+    message: 'No active MCP connection for session',
+  });
 
 /**
  * PKCE S256 verification: BASE64URL(SHA256(code_verifier)) === code_challenge
@@ -73,6 +101,8 @@ export function verifyCodeChallenge(
 
 @Injectable()
 export class McpAuthService {
+  private readonly logger = new Logger(McpAuthService.name);
+
   constructor(
     private readonly codesRepo: IOAuthAuthorizationCodeRepository,
     private readonly sessionsRepo: IAuthSessionRepository,
@@ -188,6 +218,7 @@ export class McpAuthService {
         activeTenantId: code.tenantId,
         revokedAt: null,
         expiresAt: new Date(Date.now() + REFRESH_SESSION_TTL_MS),
+        absoluteExpiresAt: new Date(Date.now() + REFRESH_SESSION_MAX_MS),
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -244,70 +275,145 @@ export class McpAuthService {
 
   async refreshTokens(refreshToken: string): Promise<TokenResponse> {
     return runAsSystem('oauth-bootstrap', async () => {
-      const session = await this.sessionsRepo.findActiveByRefreshTokenHash(
-        sha256(refreshToken),
-      );
+      const previousHash = sha256(refreshToken);
+      const session =
+        await this.sessionsRepo.findActiveByRefreshTokenHash(previousHash);
+      if (!session) return this.reuseRefreshToken(refreshToken);
 
-      if (
-        !session ||
-        session.revokedAt ||
-        session.expiresAt.getTime() <= Date.now() ||
-        session.kind !== 'oauth_refresh' ||
-        !isMcpClientId(session.clientId) ||
-        !session.activeTenantId
-      ) {
-        throw new UnauthorizedException({
-          code: 'MCP_AUTH_INVALID',
-          message: 'Invalid refresh token',
-        });
-      }
+      const { connection, tenantId } = await this.requireRefreshable(session);
+      if (!connection) throw noConnection();
+      await this.requireMembership(session.authUserId, tenantId);
 
-      const connection = await this.connectionsRepo.findBySession(
-        session.id,
-        session.activeTenantId,
-        session.authUserId,
-        session.clientId,
-      );
-      if (!connection || connection.revokedAt) {
-        throw new UnauthorizedException({
-          code: 'MCP_AUTH_INVALID',
-          message: 'No active MCP connection for session',
-        });
-      }
+      const absolute =
+        session.absoluteExpiresAt?.getTime() ??
+        session.createdAt.getTime() + REFRESH_SESSION_MAX_MS;
+      if (absolute <= Date.now()) throw invalidRefreshToken();
 
-      await this.requireMembership(session.authUserId, session.activeTenantId);
-      const rawRefreshToken = nanoid(REFRESH_TOKEN_SIZE);
+      const next = this.successorOf(refreshToken);
       const rotated = await this.sessionsRepo.rotateRefreshToken(
         session.id,
-        session.activeTenantId,
+        tenantId,
         session.authUserId,
         session.clientId,
-        sha256(refreshToken),
-        sha256(rawRefreshToken),
+        previousHash,
+        sha256(next),
         new Date(),
-        new Date(Date.now() + REFRESH_SESSION_TTL_MS),
+        new Date(Math.min(Date.now() + REFRESH_SESSION_TTL_MS, absolute)),
       );
-      if (!rotated)
-        throw new UnauthorizedException({
-          code: 'MCP_AUTH_INVALID',
-          message: 'Invalid refresh token',
-        });
+      // Lost a simultaneous exchange of the same token.
+      if (!rotated) return this.reuseRefreshToken(refreshToken);
 
-      const accessToken = await this.signAccessToken({
-        sub: session.authUserId,
-        tenant_id: connection.tenantId,
-        scopes: connection.scopes,
-        connection_id: connection.id,
-      });
-
-      return {
-        accessToken,
-        tokenType: 'Bearer',
-        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-        refreshToken: rawRefreshToken,
-        scope: connection.scopes.join(' '),
-      };
+      return this.refreshResponse(session, connection, next);
     });
+  }
+
+  /**
+   * A token that is not the current one of an open session. Unknown, or of a closed session:
+   * refused. Already exchanged: see REFRESH_REUSE_GRACE_MS.
+   */
+  private async reuseRefreshToken(
+    refreshToken: string,
+  ): Promise<TokenResponse> {
+    const used = await this.sessionsRepo.findRotatedRefreshToken(
+      sha256(refreshToken),
+    );
+    const session = used
+      ? await this.sessionsRepo.findActiveById(used.sessionId)
+      : null;
+    if (!used || !session) throw invalidRefreshToken();
+    const { connection, tenantId } = await this.requireRefreshable(session);
+
+    if (Date.now() - used.rotatedAt.getTime() <= REFRESH_REUSE_GRACE_MS) {
+      const next = this.successorOf(refreshToken);
+      // Only while the successor is still the current token: never a second valid one.
+      if (!connection || session.refreshTokenHash !== sha256(next))
+        throw invalidRefreshToken();
+      await this.requireMembership(session.authUserId, tenantId);
+      return this.refreshResponse(session, connection, next);
+    }
+
+    this.logger.warn({
+      event: 'mcp_refresh_token_reused',
+      connectionId: connection?.id,
+    });
+    if (connection)
+      await this.connectionsRepo.revoke(
+        connection.id,
+        tenantId,
+        session.authUserId,
+      );
+    await this.sessionsRepo.revokeOAuthSession(
+      session.id,
+      tenantId,
+      session.authUserId,
+      session.clientId,
+    );
+    if (connection) {
+      const client = await this.clients.findById(connection.clientId);
+      await this.audit.record({
+        tenantId,
+        environment: connection.environment,
+        action: 'agent.disconnected',
+        actor: SYSTEM_ACTOR,
+        target: {
+          type: 'agent_connection',
+          id: connection.id,
+          label: client?.name ?? 'Aplicativo de IA',
+        },
+      });
+    }
+    throw invalidRefreshToken();
+  }
+
+  /** Throws unless this is an MCP refresh session; `connection` is null when it has none. */
+  private async requireRefreshable(session: AuthSession) {
+    const tenantId = session.activeTenantId;
+    if (
+      session.revokedAt ||
+      session.expiresAt.getTime() <= Date.now() ||
+      session.kind !== 'oauth_refresh' ||
+      !isMcpClientId(session.clientId) ||
+      !tenantId
+    )
+      throw invalidRefreshToken();
+    const found = await this.connectionsRepo.findBySession(
+      session.id,
+      tenantId,
+      session.authUserId,
+      session.clientId,
+    );
+    return {
+      tenantId,
+      connection: found && !found.revokedAt ? found : null,
+    };
+  }
+
+  /** Derived from the exchanged token, so that two exchanges of it can only agree. */
+  private successorOf(refreshToken: string): string {
+    return createHmac('sha512', this.jwtSecret())
+      .update(`mcp-refresh-successor:${refreshToken}`)
+      .digest('base64url')
+      .slice(0, REFRESH_TOKEN_SIZE);
+  }
+
+  private async refreshResponse(
+    session: AuthSession,
+    connection: McpConnection,
+    refreshToken: string,
+  ): Promise<TokenResponse> {
+    const accessToken = await this.signAccessToken({
+      sub: session.authUserId,
+      tenant_id: connection.tenantId,
+      scopes: connection.scopes,
+      connection_id: connection.id,
+    });
+    return {
+      accessToken,
+      tokenType: 'Bearer',
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      refreshToken,
+      scope: connection.scopes.join(' '),
+    };
   }
 
   async validateAccessToken(token: string): Promise<McpTokenPayload> {

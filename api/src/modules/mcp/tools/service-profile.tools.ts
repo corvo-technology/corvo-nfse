@@ -24,6 +24,7 @@ import {
 import type { CreateServiceTaxProfileDto } from '@/modules/company/http/company.dto';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 type Companies = Pick<CompanyService, 'findById'>;
 type Profiles = Pick<
@@ -263,7 +264,7 @@ export function createServiceProfileCreateHandler(
       (field) => params[field as keyof ServiceProfileFields] === undefined,
     );
     if (missing.length > 0)
-      throw new Error(`Invalid input: ${missing.join(', ')} required`);
+      throw new McpToolError(`Invalid input: ${missing.join(', ')} required`);
     const tenantId = await scope(companies, params.company_id, ctx);
     const saved = await profiles.upsert(
       params.company_id,
@@ -297,7 +298,7 @@ export function createServiceProfileUpdateHandler(
       params.company_id,
       tenantId,
     );
-    if (!existing) throw new Error('Service tax profile not found');
+    if (!existing) throw new McpToolError('Service tax profile not found');
     const saved = await profiles.upsert(
       params.company_id,
       tenantId,

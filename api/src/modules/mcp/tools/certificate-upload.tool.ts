@@ -15,6 +15,7 @@ import { CompanyNotFoundError } from '@/modules/company/domain/errors';
 import { ProxyModeDisabledError } from '@/modules/certificate/domain/proxy-errors';
 import { safeHolderName } from './company-certificate-view';
 import { explainProxyError } from './proxy-tool-errors';
+import { McpToolError } from './tool-error';
 
 export const MAX_PFX_BYTES = 50 * 1024;
 export const MAX_PFX_BASE64_CHARS = 70_000;
@@ -93,28 +94,33 @@ export function toSafeError(error: unknown): Error {
     const explained = explainProxyError(error);
     if (explained !== error) return explained;
   }
-  if (error instanceof CertificateToolError) return new Error(error.message);
+  if (error instanceof CertificateToolError)
+    return new McpToolError(error.message);
   if (error instanceof CertificateInvalidError) {
-    return new Error('Senha errada ou arquivo inválido.');
+    return new McpToolError('Senha errada ou arquivo inválido.');
   }
   if (error instanceof CertificateExpiredError) {
-    return new Error(`Certificado vencido em ${formatDate(error.validUntil)}.`);
+    return new McpToolError(
+      `Certificado vencido em ${formatDate(error.validUntil)}.`,
+    );
   }
   if (error instanceof CertificateTaxIdMismatchError) {
     const details = error.safeDetails;
-    return new Error(
+    return new McpToolError(
       details
         ? `O CNPJ do certificado é ${formatCnpj(details.certificateTaxId)}, o da empresa é ${formatCnpj(details.companyTaxId)}.`
         : 'O CNPJ do certificado é diferente do CNPJ da empresa.',
     );
   }
   if (error instanceof CompanyNotFoundError) {
-    return new Error(
+    return new McpToolError(
       'Empresa não encontrada neste ambiente. Cadastre com company_create antes de enviar o certificado.',
     );
   }
   // Never forward the raw error: libraries may echo the password in it.
-  return new Error('Não foi possível salvar o certificado. Tente de novo.');
+  return new McpToolError(
+    'Não foi possível salvar o certificado. Tente de novo.',
+  );
 }
 
 export function createCertificateUploadHandler(
@@ -156,7 +162,7 @@ export function createCertificateUploadHandler(
     if (errors.length > 0) {
       // Names only the fields: a value (password, file) must never be echoed.
       const fields = errors.map((error) => error.property).join(', ');
-      throw new Error(
+      throw new McpToolError(
         `Invalid input: ${fields} must be a non-empty string. Required: pfx_base64, password (tax_id for a company certificate).`,
       );
     }

@@ -24,16 +24,37 @@ import {
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { NfeSettingsView } from '@/modules/company/application/company-nfe-settings.service';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
+import type { ScheduleDraft } from '@/modules/invoice-schedule/application/schedule.service';
 import type { InvoiceSchedule } from '@/modules/invoice-schedule/domain/invoice-schedule';
 import {
   INUTILIZATION_MAX_AHEAD,
   INUTILIZATION_MAX_RANGE,
 } from '@/modules/nfe/application/nfe-sefaz-access';
-import { assertNfeCancellable } from '@/modules/nfe/application/nfe-errors';
+import {
+  assertNfeCancellable,
+  nfeInvalidState,
+} from '@/modules/nfe/application/nfe-errors';
+import {
+  CORRECTION_MAX,
+  CORRECTION_MIN,
+} from '@/modules/nfe/application/nfe-correct.service';
+import { isAcceptedText } from '@/modules/nfe/domain/validators/text-charset.validator';
 import { McpNfe, describeHttpError, type McpGoodsType } from './nfe-access';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  LIVE_CONFIRM_NOTE,
+  previewResult,
+} from './confirmation';
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
+import {
+  goodsSummary,
+  previewCompany,
+  todayInBrazil,
+  type PreviewCompanies,
+} from './emission-preview';
 
 type Handler = (params: unknown, ctx: AuthContext) => Promise<unknown>;
 
@@ -72,7 +93,9 @@ export function typeOf(
   const type = (raw as { type?: unknown } | null | undefined)?.type;
   if (type === undefined || type === null) return 'nfse';
   if (typeof type !== 'string' || !allowed.includes(type))
-    throw new Error(`Invalid input: type must be one of ${allowed.join(', ')}`);
+    throw new McpToolError(
+      `Invalid input: type must be one of ${allowed.join(', ')}`,
+    );
   return type;
 }
 
@@ -122,9 +145,15 @@ class NfeIssueInput extends CompanyInput {
   @IsOptional() @IsIn(['WEEKLY', 'BIWEEKLY', 'MONTHLY']) recurrence_frequency?:
     'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
   @IsOptional() @IsDateString() recurrence_ends_on?: string;
-  @IsString() @MinLength(1) @MaxLength(255) idempotency_key!: string;
+  /** Required to execute; a live preview does without it (the confirmation gives one). */
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  idempotency_key?: string;
   @IsOptional() @IsString() @MaxLength(255) external_id?: string;
   @IsOptional() @IsBoolean() send_email?: boolean;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeValidateInput extends CompanyInput {
@@ -150,8 +179,13 @@ class NfeEmailResendInput extends NfeIdInput {
 
 class NfeRepeatInput extends NfeIdInput {
   @IsOptional() @IsIn(['nfe', 'nfce']) type?: McpGoodsType;
-  @IsString() @MinLength(1) @MaxLength(255) idempotency_key!: string;
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  idempotency_key?: string;
   @IsOptional() @IsString() @MaxLength(5000) additional_info?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeCancelInput extends NfeIdInput {
@@ -161,6 +195,7 @@ class NfeCancelInput extends NfeIdInput {
 
 class NfeCorrectInput extends NfeIdInput {
   @IsString() @MinLength(15) @MaxLength(1000) correction!: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 class NfeDownloadInput extends NfeIdInput {
@@ -219,25 +254,42 @@ class NfeSettingsUpdateInput extends CompanyInput {
 
 type Accepted = { id: string; status: string; replayed?: true };
 
+function requiredKey(key: string | undefined): string {
+  if (!key)
+    throw new McpToolError(
+      'Invalid input: idempotency_key: required (repeat the same key to avoid issuing twice)',
+    );
+  return key;
+}
+
+const isLivePreview = (ctx: AuthContext, confirm: boolean | undefined) =>
+  executionEnvironment(ctx) === 'live' && confirm !== true;
+
+type NfeScheduler = Pick<
+  EmissionRouterService,
+  'scheduleNfe' | 'previewScheduleNfe'
+>;
+
 async function scheduleNfe(
   nfe: McpNfe,
-  scheduler: Pick<EmissionRouterService, 'scheduleNfe'>,
+  scheduler: NfeScheduler,
+  companies: PreviewCompanies,
   params: NfeIssueInput,
   ctx: AuthContext,
 ): Promise<unknown> {
   if (!params.competence_date)
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: competence_date: required with SCHEDULE or RECURRING (the date of the first run, from tomorrow on)',
     );
   if (params.emission_type === 'RECURRING' && !params.recurrence_frequency)
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: recurrence_frequency: required when emission_type is RECURRING',
     );
   if (
     params.emission_type !== 'RECURRING' &&
     (params.recurrence_frequency || params.recurrence_ends_on)
   )
-    throw new Error(
+    throw new McpToolError(
       'Invalid input: recurrence_frequency and recurrence_ends_on are only allowed when emission_type is RECURRING',
     );
   const body = {
@@ -260,11 +312,33 @@ async function scheduleNfe(
       ? { sendEmail: params.send_email }
       : {}),
   };
+  if (isLivePreview(ctx, params.confirm)) {
+    const draft = await nfe.run<ScheduleDraft>(ctx, 'nfe.documents.issue', () =>
+      scheduler.previewScheduleNfe(
+        body,
+        ctx.tenantId,
+        ctx,
+        params.idempotency_key,
+      ),
+    );
+    return previewResult({
+      action: 'schedule',
+      type: 'nfe',
+      environment: 'live',
+      company: await previewCompany(companies, params.company_id, ctx),
+      ...goodsSummary(params.nfe),
+      kind: draft.schedule.props.kind,
+      frequency: draft.schedule.props.frequency,
+      first_run_on: draft.schedule.props.nextRunOn,
+      ends_on: draft.schedule.props.endsOn,
+      ...(draft.replay ? { already_done: true } : {}),
+    });
+  }
+  const key = requiredKey(params.idempotency_key);
   const schedule = await nfe.run<InvoiceSchedule>(
     ctx,
     'nfe.documents.issue',
-    () =>
-      scheduler.scheduleNfe(body, ctx.tenantId, ctx, params.idempotency_key),
+    () => scheduler.scheduleNfe(body, ctx.tenantId, ctx, key),
   );
   const p = schedule.props;
   return {
@@ -280,8 +354,9 @@ async function scheduleNfe(
 
 export function createNfeIssueHandler(
   nfe: McpNfe,
-  kind: McpGoodsType = 'nfe',
-  scheduler?: Pick<EmissionRouterService, 'scheduleNfe'>,
+  kind: McpGoodsType,
+  scheduler: NfeScheduler,
+  companies: PreviewCompanies,
 ): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeIssueInput, raw);
@@ -290,14 +365,13 @@ export function createNfeIssueHandler(
       params.emission_type === 'RECURRING'
     ) {
       if (kind === 'nfce')
-        throw new Error(
+        throw new McpToolError(
           'INVOICE_OPERATION_NOT_SUPPORTED: A NFC-e é venda presencial e não pode ser agendada nem recorrente: emita no momento da venda',
         );
-      if (!scheduler) throw new Error('Scheduling is not available');
-      return scheduleNfe(nfe, scheduler, params, ctx);
+      return scheduleNfe(nfe, scheduler, companies, params, ctx);
     }
     if (params.recurrence_frequency || params.recurrence_ends_on)
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: recurrence_frequency and recurrence_ends_on are only allowed when emission_type is RECURRING',
       );
     const body = {
@@ -308,11 +382,28 @@ export function createNfeIssueHandler(
         ? { sendEmail: params.send_email }
         : {}),
     };
+    if (isLivePreview(ctx, params.confirm)) {
+      const checked = await nfe.run<{ warnings?: unknown[] }>(
+        ctx,
+        'nfe.documents.issue',
+        (routes, call) => routes.validate(body, false, call),
+        kind,
+      );
+      return previewResult({
+        action: 'issue',
+        type: kind,
+        environment: 'live',
+        company: await previewCompany(companies, params.company_id, ctx),
+        ...goodsSummary(body),
+        issue_date: todayInBrazil(),
+        ...(checked.warnings ? { warnings: checked.warnings } : {}),
+      });
+    }
+    const key = requiredKey(params.idempotency_key);
     const result = await nfe.run<Accepted>(
       ctx,
       'nfe.documents.issue',
-      (routes, call) =>
-        routes.create(body, params.idempotency_key, call, noResponse),
+      (routes, call) => routes.create(body, key, call, noResponse),
       kind,
     );
     return {
@@ -516,7 +607,7 @@ export function createNfeDownloadPdfHandler(
   return async (raw, ctx) => {
     const params = await parse(NfeDownloadInput, raw);
     if (params.inline === true)
-      throw new Error(
+      throw new McpToolError(
         `inline is not available for ${kind === 'nfce' ? 'NFC-e' : 'NF-e'}: use the download link (nfse_get_download_url with type "${kind}")`,
       );
     return nfeDownload(nfe, ctx, params.invoice_id, 'pdf', kind);
@@ -597,7 +688,8 @@ export const NFE_REPEAT_TOOL = {
     'Issue a new NF-e or NFC-e copying a previous one: same company, recipient, items, payments, nature of operation and additional information. ' +
     'Use it for "emit the same note as last time": find the previous note with nfse_list (type "nfe" or "nfce"), then pass its invoice_id and the same type. ' +
     'It never copies the number, access key, protocol or date: the new note is numbered and dated when it is issued, and goes through the same checks as nfse_issue (run nfe_validate first when the data may have changed, such as prices). ' +
-    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. It works in test and in production (422 NFE_PRODUCTION_DISABLED if the installation switched production off). Confirm the recipient and the amount with the user before calling.',
+    'Optional additional_info replaces the copied text. It uses a credit like nfse_issue and returns immediately with the queued status; follow it with nfse_get. It works in test and in production (422 NFE_PRODUCTION_DISABLED if the installation switched production off). Confirm the recipient and the amount with the user before calling.' +
+    LIVE_CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -613,22 +705,25 @@ export const NFE_REPEAT_TOOL = {
       },
       idempotency_key: {
         type: 'string',
-        description: 'Repeat the same key to avoid issuing twice.',
+        description:
+          'Repeat the same key to avoid issuing twice. Required in a test connection; in a live one, when left out, it is derived from the confirmation_token.',
       },
+      ...CONFIRMATION_PROPERTIES,
       additional_info: {
         type: 'string',
         maxLength: 5000,
         description: 'New additional information. Defaults to the copied one.',
       },
     },
-    required: ['invoice_id', 'idempotency_key'],
+    required: ['invoice_id'],
   },
 } as const;
 
 export const NFE_CORRECT_TOOL = {
   name: 'nfe_correct',
   description:
-    'Send a correction letter (CC-e) for an authorized NF-e. It cannot change values, taxes, the parties or the dates. 15 to 1000 characters. The letter is sent to the SEFAZ and starts as pending: check its final status with nfse_get and type "nfe" (invoice.fiscalEvents: sequence, text, status, protocol, date). A NFC-e has no correction letter: this tool answers INVOICE_OPERATION_NOT_SUPPORTED for it (cancel within 30 minutes and issue another).',
+    'Send a correction letter (CC-e) for an authorized NF-e. It cannot change values, taxes, the parties or the dates. 15 to 1000 characters. The letter is sent to the SEFAZ and starts as pending: check its final status with nfse_get and type "nfe" (invoice.fiscalEvents: sequence, text, status, protocol, date). A NFC-e has no correction letter: this tool answers INVOICE_OPERATION_NOT_SUPPORTED for it (cancel within 30 minutes and issue another).' +
+    LIVE_CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -639,6 +734,7 @@ export const NFE_CORRECT_TOOL = {
         maxLength: 1000,
         description: 'The correction text.',
       },
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['invoice_id', 'correction'],
   },
@@ -670,7 +766,7 @@ export const NFE_INUTILIZE_TOOL = {
         type: 'string',
         description: 'Repeat the same key to avoid doing it twice.',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['company_id', 'series', 'start', 'end', 'justification'],
   },
@@ -835,23 +931,46 @@ async function registrationWarnings(
   }
 }
 
-export function createNfeRepeatHandler(nfe: McpNfe): Handler {
+export function createNfeRepeatHandler(
+  nfe: McpNfe,
+  companies: PreviewCompanies,
+): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeRepeatInput, raw);
     const kind = params.type ?? 'nfe';
+    const changes =
+      params.additional_info === undefined
+        ? {}
+        : { additionalInfo: params.additional_info };
+    if (isLivePreview(ctx, params.confirm)) {
+      const draft = await nfe.run<Record<string, unknown>>(
+        ctx,
+        'nfe.documents.issue',
+        (r, c) => r.repeatDraft(params.invoice_id, changes, c),
+        kind,
+      );
+      const checked = await nfe.run<{ warnings?: unknown[] }>(
+        ctx,
+        'nfe.documents.issue',
+        (r, c) => r.validate(draft, false, c),
+        kind,
+      );
+      return previewResult({
+        action: 'issue',
+        type: kind,
+        environment: 'live',
+        company: await previewCompany(companies, String(draft.companyId), ctx),
+        ...goodsSummary(draft),
+        issue_date: todayInBrazil(),
+        copied_from_invoice_id: params.invoice_id,
+        ...(checked.warnings ? { warnings: checked.warnings } : {}),
+      });
+    }
+    const key = requiredKey(params.idempotency_key);
     const result = await nfe.run<Accepted>(
       ctx,
       'nfe.documents.issue',
-      (r, c) =>
-        r.repeat(
-          params.invoice_id,
-          params.additional_info === undefined
-            ? {}
-            : { additionalInfo: params.additional_info },
-          params.idempotency_key,
-          c,
-          noResponse,
-        ),
+      (r, c) => r.repeat(params.invoice_id, changes, key, c, noResponse),
       kind,
     );
     return {
@@ -864,9 +983,14 @@ export function createNfeRepeatHandler(nfe: McpNfe): Handler {
   };
 }
 
-export function createNfeCorrectHandler(nfe: McpNfe): Handler {
+export function createNfeCorrectHandler(
+  nfe: McpNfe,
+  companies: PreviewCompanies,
+): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeCorrectInput, raw);
+    if (isLivePreview(ctx, params.confirm))
+      return previewCorrection(nfe, companies, params, ctx);
     // By the id: a NFC-e answers with the API's own INVOICE_OPERATION_NOT_SUPPORTED.
     const event = await nfe.runOwned<Record<string, unknown>>(
       ctx,
@@ -883,11 +1007,55 @@ export function createNfeCorrectHandler(nfe: McpNfe): Handler {
   };
 }
 
+/** The note a correction letter would go to, refusing what the sending itself would refuse. */
+async function previewCorrection(
+  nfe: McpNfe,
+  companies: PreviewCompanies,
+  params: NfeCorrectInput,
+  ctx: AuthContext,
+) {
+  let type: McpGoodsType = 'nfe';
+  const note = toPublicNfe(
+    await nfe.runOwned(
+      ctx,
+      'nfe.documents.manage',
+      params.invoice_id,
+      (r, c) => {
+        type = r.type;
+        return r.get(params.invoice_id, c);
+      },
+    ),
+  );
+  if ((type as McpGoodsType) === 'nfce')
+    throw new McpToolError(
+      'INVOICE_OPERATION_NOT_SUPPORTED: A NFC-e não tem carta de correção: cancele em até 30 minutos e emita outra.',
+    );
+  const correction = params.correction.trim();
+  if (correction.length < CORRECTION_MIN || !isAcceptedText(correction))
+    throw new McpToolError(
+      `Invalid input: correction: ${CORRECTION_MIN} to ${CORRECTION_MAX} characters, only letters, digits and common punctuation (no emoji or line breaks)`,
+    );
+  if (note.status !== 'authorized')
+    throw describeHttpError(nfeInvalidState(note.status, 'corrected'));
+  return previewResult({
+    action: 'correct',
+    type: 'nfe',
+    environment: 'live',
+    company: await previewCompany(companies, note.companyId, ctx),
+    invoice_id: note.id,
+    series: note.series,
+    number: note.number,
+    customer_name: note.recipientName,
+    amount: note.amount,
+    correction,
+  });
+}
+
 export function createNfeInutilizeHandler(nfe: McpNfe): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeInutilizeInput, raw);
     if (params.end < params.start)
-      throw new Error('Invalid input: end: must not be before start');
+      throw new McpToolError('Invalid input: end: must not be before start');
     if (params.confirm !== true)
       return previewResult({
         action: 'inutilize',

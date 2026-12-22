@@ -14,6 +14,7 @@ import type { CompanyService } from '@/modules/company/application/company.servi
 import type { AccountantPackageService } from '@/modules/invoice/application/package/accountant-package.service';
 import type { InvoicePackageService } from '@/modules/invoice/application/package/invoice-package.service';
 import { previousMonth } from '@/modules/invoice/application/package/package-month';
+import { CONFIRMATION_PROPERTIES } from './confirmation';
 import { invalidInput } from './tool-input-errors';
 
 export class AccountantPackageSendInput {
@@ -36,8 +37,8 @@ export const ACCOUNTANT_PACKAGE_SEND_TOOL = {
   name: 'accountant_package_send',
   description:
     'Send the month package (ZIP with XML, PDF and resumo.csv of the notes of the month) to the accountant email saved on the company. ' +
-    'Without confirm: true nothing is sent: it returns a preview with the month, the recipient email and the note count. ' +
-    'Show the preview to the user and only call again with confirm: true after they agree. Sends in the live environment only; the month defaults to the previous one.',
+    'The first call sends nothing: it returns a preview with the month, the recipient email, the note count and a confirmation_token. ' +
+    'Show the preview to the user and only after they agree call again with the same arguments plus confirm: true and the confirmation_token. Sends in the live environment only; the month defaults to the previous one.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -54,10 +55,7 @@ export const ACCOUNTANT_PACKAGE_SEND_TOOL = {
         description:
           'Competence month, YYYY-MM. Defaults to the previous month.',
       },
-      confirm: {
-        type: 'boolean',
-        description: 'Must be true to really send. Without it only a preview.',
-      },
+      ...CONFIRMATION_PROPERTIES,
     },
     required: [],
   },
@@ -131,7 +129,7 @@ export function createAccountantPackageSendHandler(
           ? `Nothing was sent. The month has more than ${summary.limit} notes, so it cannot be sent by e-mail; ask Corvo support to send the package in parts.`
           : summary.count === 0
             ? 'Nothing was sent. The month has no notes, so there is nothing to send.'
-            : 'Nothing was sent. Confirm with the user and call again with confirm: true to send.',
+            : 'Nothing was sent. Confirm with the user and call again with the same arguments, confirm: true and the confirmation_token to send.',
       };
 
     const status = await accountant.sendNow(

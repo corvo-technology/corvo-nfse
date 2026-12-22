@@ -7,6 +7,7 @@ import type { CompanyService } from '@/modules/company/application/company.servi
 import type { CreateCompanyInput } from '@/modules/company/domain/company';
 import { CompanyCreateInput } from '../dto/tool-input.dto';
 import { explainProxyError } from './proxy-tool-errors';
+import { expectedErrorMessage, reportUnexpectedError } from './tool-error';
 import { invalidInput } from './tool-input-errors';
 
 export const COMPANY_CREATE_TOOL = {
@@ -144,7 +145,9 @@ export function createCompanyCreateHandler(
           tax_id: snapshot.taxId,
           status: snapshot.status,
           certificate_id: null,
-          certificate_error: explainProxyError(error).message,
+          certificate_error:
+            expectedErrorMessage(explainProxyError(error)) ??
+            reportUnexpectedError(error, 'company_create'),
           message:
             'Company created, but it could not be linked to the certificate. Link it with company_update (certificate_id).',
         };

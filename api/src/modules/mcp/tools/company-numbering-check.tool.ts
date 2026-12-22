@@ -5,6 +5,7 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { DpsNumberingService } from '@/modules/invoice/application/dps-numbering.service';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const COMPANY_NUMBERING_CHECK_TOOL = {
   name: 'company_numbering_check',
@@ -39,7 +40,7 @@ export function createCompanyNumberingCheckHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     if (!params.company_id && !params.tax_id)
-      throw new Error('Invalid input: company_id or tax_id is required');
+      throw new McpToolError('Invalid input: company_id or tax_id is required');
 
     const tenantId = ctx.activeTenantId;
     const environment = executionEnvironment(ctx);

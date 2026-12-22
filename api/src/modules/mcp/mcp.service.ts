@@ -267,6 +267,11 @@ import {
 } from './tools/cnpj-lookup.tool';
 
 import { McpNfe } from './tools/nfe-access';
+import { ConfirmationStore } from './tools/confirmation-store';
+import {
+  CONFIRMATION_POLICIES,
+  withConfirmation,
+} from './tools/confirmation-gate';
 import {
   NFE_CORRECT_TOOL,
   NFE_INUTILIZE_TOOL,
@@ -294,6 +299,7 @@ import {
   createNfeValidateHandler,
   createProductCalculateHandler,
 } from './tools/nfe.tools';
+import { McpToolError } from './tools/tool-error';
 
 type ToolHandler = (params: unknown, ctx: AuthContext) => Promise<unknown>;
 
@@ -354,6 +360,7 @@ export class McpService {
     // Last of the required ones: some specs fill the constructor by position.
     private readonly nfeMarketplaces: NfeMarketplacesService,
     private readonly roadmap: RoadmapService,
+    private readonly confirmations: ConfirmationStore,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {
     this.server = new McpServer({
@@ -371,7 +378,7 @@ export class McpService {
    */
   private readonly requireCertificateView = async (ctx: AuthContext) => {
     if (!(ctx.scope?.split(' ') ?? []).includes('nfse:certificates'))
-      throw new Error(missingScopeMessage('nfse:certificates'));
+      throw new McpToolError(missingScopeMessage('nfse:certificates'));
     await this.nfe.requirePermission(ctx, 'nfse.certificates.view');
   };
 
@@ -412,7 +419,14 @@ export class McpService {
     this.server.registerTool(
       NFSE_REPEAT_TOOL,
       this.wrapWithScopeCheck(
-        createNfseRepeatHandler(this.emissionRouter, this.invoiceRepo),
+        this.confirmable(
+          NFSE_REPEAT_TOOL.name,
+          createNfseRepeatHandler(
+            this.emissionRouter,
+            this.invoiceRepo,
+            this.companyService,
+          ),
+        ),
         'nfse:write',
         toolPermission(NFSE_REPEAT_TOOL),
       ),
@@ -462,10 +476,13 @@ export class McpService {
     this.server.registerTool(
       ACCOUNTANT_PACKAGE_SEND_TOOL,
       this.wrapWithScopeCheck(
-        createAccountantPackageSendHandler(
-          this.companyService,
-          this.accountantPackages,
-          this.invoicePackages,
+        this.confirmable(
+          ACCOUNTANT_PACKAGE_SEND_TOOL.name,
+          createAccountantPackageSendHandler(
+            this.companyService,
+            this.accountantPackages,
+            this.invoicePackages,
+          ),
         ),
         'nfse:write',
         toolPermission(ACCOUNTANT_PACKAGE_SEND_TOOL),
@@ -511,7 +528,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          'nfse:write',
+          toolPermission(tool),
+        ),
       );
     this.server.registerTool(
       SERVICE_PROFILE_LIST_TOOL,
@@ -542,7 +563,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          'nfse:write',
+          toolPermission(tool),
+        ),
       );
     this.server.registerTool(
       WEBHOOK_DELIVERY_RETRY_TOOL,
@@ -557,10 +582,26 @@ export class McpService {
     this.server.registerTool(
       NFSE_ISSUE_TOOL,
       this.wrapWithScopeCheck(
-        byType(createNfseIssueHandler(this.emissionRouter), {
-          nfe: createNfeIssueHandler(this.nfe, 'nfe', this.emissionRouter),
-          nfce: createNfeIssueHandler(this.nfe, 'nfce', this.emissionRouter),
-        }),
+        this.confirmable(
+          NFSE_ISSUE_TOOL.name,
+          byType(
+            createNfseIssueHandler(this.emissionRouter, this.companyService),
+            {
+              nfe: createNfeIssueHandler(
+                this.nfe,
+                'nfe',
+                this.emissionRouter,
+                this.companyService,
+              ),
+              nfce: createNfeIssueHandler(
+                this.nfe,
+                'nfce',
+                this.emissionRouter,
+                this.companyService,
+              ),
+            },
+          ),
+        ),
         'nfse:write',
         toolPermission(NFSE_ISSUE_TOOL),
       ),
@@ -568,7 +609,10 @@ export class McpService {
     this.server.registerTool(
       NFSE_ISSUE_BATCH_TOOL,
       this.wrapWithScopeCheck(
-        createNfseIssueBatchHandler(this.invoiceBatchService),
+        this.confirmable(
+          NFSE_ISSUE_BATCH_TOOL.name,
+          createNfseIssueBatchHandler(this.invoiceBatchService),
+        ),
         'nfse:write',
         toolPermission(NFSE_ISSUE_BATCH_TOOL),
       ),
@@ -576,10 +620,13 @@ export class McpService {
     this.server.registerTool(
       NFSE_CANCEL_TOOL,
       this.wrapWithScopeCheck(
-        byType(createNfseCancelHandler(this.invoiceService), {
-          nfe: createNfeCancelHandler(this.nfe),
-          nfce: createNfeCancelHandler(this.nfe, 'nfce'),
-        }),
+        this.confirmable(
+          NFSE_CANCEL_TOOL.name,
+          byType(createNfseCancelHandler(this.invoiceService), {
+            nfe: createNfeCancelHandler(this.nfe),
+            nfce: createNfeCancelHandler(this.nfe, 'nfce'),
+          }),
+        ),
         'nfse:write',
         toolPermission(NFSE_CANCEL_TOOL),
       ),
@@ -598,11 +645,14 @@ export class McpService {
     this.server.registerTool(
       COMPANY_CREATE_BATCH_TOOL,
       this.wrapWithScopeCheck(
-        createCompanyCreateBatchHandler({
-          batch: this.companyBatch,
-          requireCertificateView: this.requireCertificateView,
-          rateLimit: this.batchRateLimit,
-        }),
+        this.confirmable(
+          COMPANY_CREATE_BATCH_TOOL.name,
+          createCompanyCreateBatchHandler({
+            batch: this.companyBatch,
+            requireCertificateView: this.requireCertificateView,
+            rateLimit: this.batchRateLimit,
+          }),
+        ),
         'nfse:write',
         toolPermission(COMPANY_CREATE_BATCH_TOOL),
       ),
@@ -610,7 +660,10 @@ export class McpService {
     this.server.registerTool(
       WORKSPACE_SETTINGS_UPDATE_TOOL,
       this.wrapWithScopeCheck(
-        createWorkspaceSettingsUpdateHandler(this.workspaceSettings),
+        this.confirmable(
+          WORKSPACE_SETTINGS_UPDATE_TOOL.name,
+          createWorkspaceSettingsUpdateHandler(this.workspaceSettings),
+        ),
         'nfse:certificates',
         toolPermission(WORKSPACE_SETTINGS_UPDATE_TOOL),
       ),
@@ -626,7 +679,10 @@ export class McpService {
     this.server.registerTool(
       CERTIFICATE_REPLACE_TOOL,
       this.wrapWithScopeCheck(
-        createCertificateReplaceHandler(this.certificates),
+        this.confirmable(
+          CERTIFICATE_REPLACE_TOOL.name,
+          createCertificateReplaceHandler(this.certificates),
+        ),
         'nfse:certificates',
         toolPermission(CERTIFICATE_REPLACE_TOOL),
       ),
@@ -642,7 +698,10 @@ export class McpService {
     this.server.registerTool(
       NFSE_SUBSTITUTE_TOOL,
       this.wrapWithScopeCheck(
-        createNfseSubstituteHandler(this.substitutions, this.invoiceService),
+        this.confirmable(
+          NFSE_SUBSTITUTE_TOOL.name,
+          createNfseSubstituteHandler(this.substitutions, this.invoiceService),
+        ),
         'nfse:write',
         toolPermission(NFSE_SUBSTITUTE_TOOL),
       ),
@@ -653,7 +712,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          'nfse:write',
+          toolPermission(tool),
+        ),
       );
     this.server.registerTool(
       CUSTOMER_LIST_TOOL,
@@ -671,7 +734,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          'nfse:write',
+          toolPermission(tool),
+        ),
       );
     for (const [tool, handler] of [
       [SCHEDULE_LIST_TOOL, createScheduleListHandler(this.scheduleService)],
@@ -693,7 +760,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, 'nfse:write', toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          'nfse:write',
+          toolPermission(tool),
+        ),
       );
     for (const [tool, handler] of [
       [IMPORT_LIST_TOOL, createImportListHandler(this.importReview)],
@@ -889,14 +960,21 @@ export class McpService {
     this.server.registerTool(
       NFE_CORRECT_TOOL,
       this.wrapWithScopeCheck(
-        createNfeCorrectHandler(this.nfe),
+        this.confirmable(
+          NFE_CORRECT_TOOL.name,
+          createNfeCorrectHandler(this.nfe, this.companyService),
+        ),
         'nfse:write',
         toolPermission(NFE_CORRECT_TOOL),
       ),
     );
     for (const [tool, handler, scope] of [
       [NFE_VALIDATE_TOOL, createNfeValidateHandler(this.nfe), 'nfse:write'],
-      [NFE_REPEAT_TOOL, createNfeRepeatHandler(this.nfe), 'nfse:write'],
+      [
+        NFE_REPEAT_TOOL,
+        createNfeRepeatHandler(this.nfe, this.companyService),
+        'nfse:write',
+      ],
       [NFE_INUTILIZE_TOOL, createNfeInutilizeHandler(this.nfe), 'nfse:write'],
       [
         NFE_SETTINGS_UPDATE_TOOL,
@@ -912,7 +990,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, scope, toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          scope,
+          toolPermission(tool),
+        ),
       );
   }
 
@@ -930,7 +1012,11 @@ export class McpService {
     ] as const)
       this.server.registerTool(
         tool,
-        this.wrapWithScopeCheck(handler, scope, toolPermission(tool)),
+        this.wrapWithScopeCheck(
+          this.confirmable(tool.name, handler),
+          scope,
+          toolPermission(tool),
+        ),
       );
   }
 
@@ -940,7 +1026,13 @@ export class McpService {
     this.server.registerTool(
       CREDITS_PURCHASE_TOOL,
       this.wrapWithScopeCheck(
-        createCreditsPurchaseHandler(this.checkoutRouter, this.companyService),
+        this.confirmable(
+          CREDITS_PURCHASE_TOOL.name,
+          createCreditsPurchaseHandler(
+            this.checkoutRouter,
+            this.companyService,
+          ),
+        ),
         'billing:purchase',
         toolPermission(CREDITS_PURCHASE_TOOL),
       ),
@@ -959,6 +1051,14 @@ export class McpService {
     );
   }
 
+  /** Puts the confirmation in front of the tools that need it (see CONFIRMATION_POLICIES). */
+  private confirmable(name: string, handler: ToolHandler): ToolHandler {
+    const policy = CONFIRMATION_POLICIES[name];
+    return policy
+      ? withConfirmation(name, policy, this.confirmations, handler)
+      : handler;
+  }
+
   /**
    * Every tool names the member permission its HTTP route needs (a list means any one of them),
    * and the live role is checked on every call: a removed or demoted member loses it at once.
@@ -971,7 +1071,7 @@ export class McpService {
     const wrapped = async (params: unknown, ctx: AuthContext) => {
       const scopes = ctx.scope?.split(' ') ?? [];
       if (!scopes.includes(requiredScope)) {
-        throw new Error(missingScopeMessage(requiredScope));
+        throw new McpToolError(missingScopeMessage(requiredScope));
       }
       // The role may have changed since the person authorized the connection.
       const membership = await this.memberships.findByAuthUserAndTenant(
@@ -983,7 +1083,7 @@ export class McpService {
         ? permissionsForTenantRole(membership.role)
         : [];
       if (!needed.some((permission) => allowed.includes(permission))) {
-        throw new Error(missingMemberPermissionMessage(needed[0]));
+        throw new McpToolError(missingMemberPermissionMessage(needed[0]));
       }
       return handler(params, ctx);
     };

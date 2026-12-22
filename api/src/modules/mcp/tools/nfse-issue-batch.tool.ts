@@ -7,18 +7,19 @@ import { NfseIssueBatchInput, NfseIssueInput } from '../dto/tool-input.dto';
 import { NFSE_ISSUE_PROPERTIES, toCreateInvoiceDto } from './nfse-issue.tool';
 import {
   CONFIRM_NOTE,
-  CONFIRM_PROPERTY,
+  CONFIRMATION_PROPERTIES,
   previewResult,
   type PreviewResult,
 } from './confirmation';
 import { describeValidationErrors, invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const NFSE_ISSUE_BATCH_TOOL = {
   name: 'nfse_issue_batch',
   description:
     'Emit up to 50 NFS-e in one call, for one company or several. Use it for spreadsheets or any list of invoices instead of calling nfse_issue repeatedly; split longer lists into batches of 50. ' +
     'Each item takes the same fields as nfse_issue (company_tax_id or company_id, plus amount or services; customer, competence_date, service_code etc. are optional). ' +
-    'ALWAYS send a stable idempotency_key per item (for example "<file>-row-<n>"): if the call times out, repeat the same batch and nothing is issued twice. ' +
+    'ALWAYS send a stable idempotency_key per item (for example "<file>-row-<n>"): if a call times out, repeat it as it was, and even after a new preview and confirmation nothing is issued twice. ' +
     'Items are checked one by one: invalid items come back rejected with an error and are not saved, the valid ones are saved together. ' +
     'Read results by index (the item position, starting at 0), report the rejected rows with their error.message so the user can fix them, and resend only those. Accepted items are already saved: never resend them as new invoices. ' +
     'Items with replayed true were already saved by an earlier call with the same idempotency_key. Issuance is asynchronous: follow each invoice with nfse_query.' +
@@ -38,7 +39,7 @@ export const NFSE_ISSUE_BATCH_TOOL = {
           properties: NFSE_ISSUE_PROPERTIES,
         },
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['invoices'],
   },
@@ -176,10 +177,11 @@ async function mapItem(
       },
     };
   } catch (error) {
+    if (!(error instanceof McpToolError)) throw error;
     return {
       error: {
         code: 'ERROR_VALIDATION',
-        message: (error as Error).message.replace(/^Invalid input: /, ''),
+        message: error.message.replace(/^Invalid input: /, ''),
       },
     };
   }

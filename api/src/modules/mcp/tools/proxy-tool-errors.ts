@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { McpToolError } from './tool-error';
 
 /** What the agent can do about each office-mode refusal. Fixed texts: nothing here comes from user data. */
 const HINTS: Record<string, string> = {
@@ -31,12 +32,14 @@ export function explainProxyError(error: unknown): Error {
     typeof body === 'object' && body !== null && 'code' in body
       ? String(body.code)
       : null;
+  // A 500 stays as it is: it is unexpected, and the server reports it.
+  if (error.getStatus() === 500) return error;
   if (error.getStatus() >= 500 || code === null) {
     return error.getStatus() >= 500
-      ? new Error('Não foi possível concluir. Tente de novo.')
+      ? new McpToolError('Não foi possível concluir. Tente de novo.')
       : error;
   }
   const message = error.message;
   const hint = HINTS[code];
-  return new Error(`${code}: ${message}${hint ? ` ${hint}` : ''}`);
+  return new McpToolError(`${code}: ${message}${hint ? ` ${hint}` : ''}`);
 }

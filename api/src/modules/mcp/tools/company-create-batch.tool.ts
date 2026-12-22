@@ -19,9 +19,14 @@ import {
   type CompanyBatchService,
 } from '@/modules/company/application/company-batch.service';
 import type { TaxRegime } from '@/modules/company/domain/company';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
 import { explainProxyError } from './proxy-tool-errors';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const COMPANY_CREATE_BATCH_TOOL = {
   name: 'company_create_batch',
@@ -62,7 +67,7 @@ export const COMPANY_CREATE_BATCH_TOOL = {
         description:
           'UUID of the office (procurator) certificate all the companies will issue with.',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['items'],
   },
@@ -122,7 +127,7 @@ export function createCompanyCreateBatchHandler(deps: CompanyCreateBatchDeps) {
       // Each call looks up every CNPJ in the public registry: same limit as POST /companies/batch,
       // so a preview-confirm loop cannot be used to hammer it.
       if (!(await deps.rateLimit(tenantId)))
-        throw new Error(
+        throw new McpToolError(
           'RATE_LIMITED: muitas chamadas de company_create_batch neste minuto (limite de 5 por minuto). Espere um minuto e tente de novo.',
         );
 

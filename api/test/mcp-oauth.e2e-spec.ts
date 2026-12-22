@@ -200,7 +200,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     expect(connection!.revokedAt).toBeNull();
   });
 
-  it('rotates refresh tokens and invalidates the old one', async () => {
+  it('rotates refresh tokens; reusing an old one later revokes the connection', async () => {
     const { code, verifier } = await authorizeAndConsent();
 
     const first = await request(app.getHttpServer())
@@ -224,18 +224,29 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     expect(newRefresh).not.toBe(oldRefresh);
     expect(refreshed.body.access_token).toBeTruthy();
 
-    // Old refresh token is now dead.
-    const reuse = await request(app.getHttpServer())
-      .post('/v1/mcp/token')
-      .send({ grant_type: 'refresh_token', refresh_token: oldRefresh })
-      .expect(400);
-    expect(reuse.body.error).toBe('invalid_grant');
+    const refresh = (token: string) =>
+      request(app.getHttpServer())
+        .post('/v1/mcp/token')
+        .send({ grant_type: 'refresh_token', refresh_token: token });
 
-    // New refresh token still works.
+    // Right away (the client racing itself): the very same successor, never a second one.
+    const raced = await refresh(oldRefresh).expect(200);
+    expect(raced.body.refresh_token).toBe(newRefresh);
+
+    // Past the grace window the old token is a copy: the whole connection goes.
+    await dataSource.query(
+      `UPDATE "${process.env.DB_SCHEMA ?? 'corvo'}".auth_rotated_refresh_tokens
+          SET rotated_at = now() - interval '1 minute' WHERE token_hash = $1`,
+      [sha256Hex(oldRefresh)],
+    );
+    const reuse = await refresh(oldRefresh).expect(400);
+    expect(reuse.body.error).toBe('invalid_grant');
+    await refresh(newRefresh).expect(400);
     await request(app.getHttpServer())
-      .post('/v1/mcp/token')
-      .send({ grant_type: 'refresh_token', refresh_token: newRefresh })
-      .expect(200);
+      .post('/v1/mcp')
+      .set('Authorization', `Bearer ${String(refreshed.body.access_token)}`)
+      .send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+      .expect(401);
   });
 
   it('rejects a wrong PKCE code_verifier with invalid_grant', async () => {

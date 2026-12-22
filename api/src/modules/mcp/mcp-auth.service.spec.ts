@@ -8,7 +8,11 @@ import type { AccountAuditRecorder } from '@/modules/account-audit/domain/accoun
 import type { OAuthAuthorizationCode } from '../auth/domain/oauth-authorization-code';
 import type { AuthSession } from '../auth/domain/auth-session';
 import type { McpConnection } from './domain/mcp-connection';
-import { McpAuthService, verifyCodeChallenge } from './mcp-auth.service';
+import {
+  McpAuthService,
+  REFRESH_REUSE_GRACE_MS,
+  verifyCodeChallenge,
+} from './mcp-auth.service';
 
 const sha256 = (value: string): string =>
   createHash('sha256').update(value).digest('hex');
@@ -28,6 +32,10 @@ function createInMemoryRepos() {
   const codes: OAuthAuthorizationCode[] = [];
   const sessions: AuthSession[] = [];
   const connections: McpConnection[] = [];
+  const rotatedTokens = new Map<
+    string,
+    { sessionId: string; rotatedAt: Date }
+  >();
   const codesRepo = {
     findActiveByCodeHash: jest.fn(
       async (hash: string) =>
@@ -77,6 +85,9 @@ function createInMemoryRepos() {
       sessions.push(session);
       return session;
     }),
+    findRotatedRefreshToken: jest.fn(
+      async (hash: string) => rotatedTokens.get(hash) ?? null,
+    ),
     rotateRefreshToken: jest.fn(
       async (
         id: string,
@@ -100,6 +111,10 @@ function createInMemoryRepos() {
             row.expiresAt > new Date(),
         );
         if (!session) return false;
+        rotatedTokens.set(previousHash, {
+          sessionId: id,
+          rotatedAt: new Date(),
+        });
         session.refreshTokenHash = nextHash;
         if (nextExpiresAt) session.expiresAt = nextExpiresAt;
         return true;
@@ -171,6 +186,9 @@ function createInMemoryRepos() {
         return row;
       },
     ),
+    revoke: jest.fn(async (id: string) => {
+      connections.find((item) => item.id === id)!.revokedAt = new Date();
+    }),
     findByIdAndOwner: jest.fn(
       async (id: string, tenantId: string, userId: string) =>
         connections.find(
@@ -633,11 +651,108 @@ describe('McpAuthService.refreshTokens', () => {
     expect(payload.tenant_id).toBe(TENANT_ID);
     expect(payload.connection_id).toBe(connectionId);
     expect(payload.scopes).toEqual(['nfse:read', 'nfse:write']);
+  });
 
-    // Old refresh token no longer works.
-    await expect(
-      harness.service.refreshTokens(first.refreshToken),
-    ).rejects.toThrow(UnauthorizedException);
+  describe('a refresh token presented again', () => {
+    const afterGrace = () =>
+      jest.setSystemTime(Date.now() + REFRESH_REUSE_GRACE_MS + 1);
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick'] }));
+    afterEach(() => jest.useRealTimers());
+
+    it('within the grace window gets the same successor, never a second one', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      const second = await harness.service.refreshTokens(first.refreshToken);
+
+      const again = await harness.service.refreshTokens(first.refreshToken);
+
+      expect(again.refreshToken).toBe(second.refreshToken);
+      expect(harness.sessions[0].revokedAt).toBeNull();
+      expect(harness.connections[0].revokedAt).toBeNull();
+    });
+
+    it('after the successor was also exchanged, is refused within the window', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      const second = await harness.service.refreshTokens(first.refreshToken);
+      await harness.service.refreshTokens(second.refreshToken);
+
+      await expect(
+        harness.service.refreshTokens(first.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(harness.connections[0].revokedAt).toBeNull();
+    });
+
+    it('after the window revokes the whole connection', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      const second = await harness.service.refreshTokens(first.refreshToken);
+      afterGrace();
+
+      await expect(
+        harness.service.refreshTokens(first.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(harness.connections[0].revokedAt).not.toBeNull();
+      expect(harness.sessions[0].revokedAt).not.toBeNull();
+      await expect(
+        harness.service.refreshTokens(second.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+      await expect(
+        harness.service.validateAccessToken(second.accessToken),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(JSON.stringify(harness.audit)).toContain('agent.disconnected');
+    });
+
+    it('of a session replaced by a new consent leaves the new connection alone', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      await harness.service.refreshTokens(first.refreshToken);
+      const { raw } = seedCode(harness.codes, { id: randomUUID() });
+      await exchange(harness, raw);
+      afterGrace();
+
+      await expect(
+        harness.service.refreshTokens(first.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(harness.connections[0].revokedAt).toBeNull();
+    });
+  });
+
+  describe('180 days after the consent', () => {
+    const day = 24 * 60 * 60 * 1000;
+
+    it('never slides the expiry past the deadline', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      const deadline = new Date(Date.now() + 5 * day);
+      harness.sessions[0].absoluteExpiresAt = deadline;
+
+      await harness.service.refreshTokens(first.refreshToken);
+
+      expect(harness.sessions[0].expiresAt).toEqual(deadline);
+    });
+
+    it('refuses a refresh after it', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      harness.sessions[0].absoluteExpiresAt = new Date(Date.now() - 1);
+
+      await expect(
+        harness.service.refreshTokens(first.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('counts from the consent for a session saved without a deadline', async () => {
+      const harness = createHarness();
+      const first = await issueTokens(harness);
+      harness.sessions[0].absoluteExpiresAt = null;
+      harness.sessions[0].createdAt = new Date(Date.now() - 181 * day);
+
+      await expect(
+        harness.service.refreshTokens(first.refreshToken),
+      ).rejects.toThrow(UnauthorizedException);
+    });
   });
 
   it('grants 90 days at connect and slides the expiry on each refresh', async () => {
@@ -774,16 +889,18 @@ describe('MCP tenant boundaries and immediate revocation', () => {
     expect(harness.sessions).toHaveLength(1);
     expect(harness.connections).toHaveLength(1);
   });
-  it('rotates each refresh token once under concurrent requests', async () => {
+  it('concurrent exchanges of one refresh token agree on one successor', async () => {
     const harness = createHarness();
     const tokens = await issue(harness);
     const results = await Promise.allSettled([
       harness.service.refreshTokens(tokens.refreshToken),
       harness.service.refreshTokens(tokens.refreshToken),
     ]);
-    expect(
-      results.filter((result) => result.status === 'fulfilled'),
-    ).toHaveLength(1);
+    const issued = results.map((result) =>
+      result.status === 'fulfilled' ? result.value.refreshToken : result.status,
+    );
+    expect(issued[0]).toBe(issued[1]);
+    expect(harness.sessions[0].refreshTokenHash).toBe(sha256(issued[0]));
   });
   it('rejects an access token immediately after session revocation', async () => {
     const harness = createHarness();

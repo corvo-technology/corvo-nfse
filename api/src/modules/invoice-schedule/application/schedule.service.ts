@@ -55,6 +55,12 @@ interface ScheduleOptions {
   recurrence?: { frequency?: Frequency; endsOn?: string };
 }
 
+export interface ScheduleDraft {
+  schedule: InvoiceSchedule;
+  replay: boolean;
+  requestHash: string;
+}
+
 export interface UpdateSchedulePatch {
   /** Fields of the invoice body to change (merged over what is stored). */
   invoice?: Record<string, unknown>;
@@ -113,6 +119,34 @@ export class ScheduleService {
     now: Date = new Date(),
     idempotencyKey?: string,
   ): Promise<InvoiceSchedule> {
+    const draft = await this.draftFromEmission(
+      dto,
+      tenantId,
+      authContext,
+      now,
+      idempotencyKey,
+    );
+    if (draft.replay) return draft.schedule;
+    return this.insertReplaying(
+      draft.schedule,
+      tenantId,
+      executionEnvironment(authContext),
+      idempotencyKey,
+      draft.requestHash,
+    );
+  }
+
+  /**
+   * Everything `createFromEmission` checks, without saving: the schedule it would create, or
+   * (`replay`) the one this idempotency key already created.
+   */
+  async draftFromEmission(
+    dto: CreateInvoiceDto,
+    tenantId: string,
+    authContext: AuthContext,
+    now: Date = new Date(),
+    idempotencyKey?: string,
+  ): Promise<ScheduleDraft> {
     const options: ScheduleOptions =
       (dto as { options?: ScheduleOptions }).options ?? {};
     const kind = KIND_BY_TYPE[options.type ?? ''];
@@ -137,7 +171,7 @@ export class ScheduleService {
         idempotencyKey,
         requestHash,
       );
-      if (replay) return replay;
+      if (replay) return { schedule: replay, replay: true, requestHash };
     }
     await this.assertRoomForOne(tenantId);
 
@@ -160,13 +194,7 @@ export class ScheduleService {
       now,
       this.horizonDays,
     );
-    return this.insertReplaying(
-      schedule,
-      tenantId,
-      environment,
-      idempotencyKey,
-      requestHash,
-    );
+    return { schedule, replay: false, requestHash };
   }
 
   /**
@@ -181,6 +209,31 @@ export class ScheduleService {
     now: Date = new Date(),
     idempotencyKey?: string,
   ): Promise<InvoiceSchedule> {
+    const draft = await this.draftNfeFromEmission(
+      rawBody,
+      tenantId,
+      authContext,
+      now,
+      idempotencyKey,
+    );
+    if (draft.replay) return draft.schedule;
+    return this.insertReplaying(
+      draft.schedule,
+      tenantId,
+      executionEnvironment(authContext),
+      idempotencyKey,
+      draft.requestHash,
+    );
+  }
+
+  /** `draftFromEmission` for an NF-e. */
+  async draftNfeFromEmission(
+    rawBody: Record<string, unknown>,
+    tenantId: string,
+    authContext: AuthContext,
+    now: Date = new Date(),
+    idempotencyKey?: string,
+  ): Promise<ScheduleDraft> {
     const {
       type: _type,
       options: rawOptions,
@@ -219,7 +272,7 @@ export class ScheduleService {
         idempotencyKey,
         requestHash,
       );
-      if (replay) return replay;
+      if (replay) return { schedule: replay, replay: true, requestHash };
     }
     await this.assertRoomForOne(tenantId);
 
@@ -242,13 +295,7 @@ export class ScheduleService {
       now,
       this.horizonDays,
     );
-    return this.insertReplaying(
-      schedule,
-      tenantId,
-      environment,
-      idempotencyKey,
-      requestHash,
-    );
+    return { schedule, replay: false, requestHash };
   }
 
   private async insertReplaying(

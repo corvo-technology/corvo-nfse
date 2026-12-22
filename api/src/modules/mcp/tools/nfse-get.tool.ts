@@ -13,6 +13,7 @@ import type { InvoiceService } from '@/modules/invoice/application/invoice.servi
 import { toDetailedInvoice } from './public-shapes';
 import { TYPE_PROPERTY } from './nfe.tools';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 type Handler = (params: unknown, ctx: AuthContext) => Promise<unknown>;
 
@@ -67,19 +68,21 @@ export function withExternalId(
     const raw = (rawParams ?? {}) as Record<string, unknown>;
     if (raw.external_id === undefined) {
       if (raw.invoice_id === undefined)
-        throw new Error('Invalid input: invoice_id or external_id is required');
+        throw new McpToolError(
+          'Invalid input: invoice_id or external_id is required',
+        );
       return inner(rawParams, ctx);
     }
     const params = plainToInstance(ExternalIdInput, raw);
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     if (params.invoice_id !== undefined)
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: pass invoice_id or external_id, not both',
       );
     const matches = await find(ctx, params.external_id!);
     if (matches.length === 0)
-      throw new Error(
+      throw new McpToolError(
         `INVOICE_NOT_FOUND: no invoice with external_id "${params.external_id}" in this workspace and environment`,
       );
     if (matches.length > 1)

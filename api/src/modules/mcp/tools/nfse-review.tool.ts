@@ -11,6 +11,7 @@ import type { IInvoiceRepository } from '@/modules/invoice/domain/invoice.reposi
 import { toDetailedInvoice } from './public-shapes';
 import { TYPE_PROPERTY } from './nfe.tools';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export class NfseReviewInput {
   @IsUUID() invoice_id!: string;
@@ -65,9 +66,9 @@ export function createNfseReviewHandler(
       ctx.activeTenantId,
       environment,
     );
-    if (!current) throw new Error('Invoice not found');
+    if (!current) throw new McpToolError('Invoice not found');
     if (current.status !== 'manual_review')
-      throw new Error(
+      throw new McpToolError(
         `Invoice is in status "${current.status}"; nfse_review only works on invoices in "manual_review"`,
       );
     const [result] = await review.apply(
@@ -81,11 +82,11 @@ export function createNfseReviewHandler(
       result?.outcome === 'skipped' &&
       result.reason === 'dps_used_by_other_nfse'
     )
-      throw new Error(
+      throw new McpToolError(
         'Retry refused: the portal already has this DPS number on another NFS-e, so this invoice was never issued. Use action "discard" (credit refunded), then issue the sale again with nfse_repeat; the new invoice gets a new number.',
       );
     if (result?.outcome !== 'accepted')
-      throw new Error(
+      throw new McpToolError(
         `Review not applied (${result?.outcome === 'skipped' ? result.reason : 'unknown'}); check the invoice with nfse_get`,
       );
     const updated =

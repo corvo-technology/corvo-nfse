@@ -18,10 +18,10 @@ describe('nfse_issue out of credits', () => {
     for (const name of ['InsufficientCreditsError', 'QuotaExceededError']) {
       const error = Object.assign(new Error('No credits'), { name });
       const emit = jest.fn().mockRejectedValue(error);
-      const failure = await createNfseIssueHandler({ emit })(
-        input,
-        context,
-      ).catch((e: Error) => e);
+      const failure = await createNfseIssueHandler(
+        { emit, preview: jest.fn() },
+        { findById: jest.fn() },
+      )(input, context).catch((e: Error) => e);
       expect((failure as Error).message).toBe(`No credits${HINT}`);
     }
   });
@@ -29,7 +29,10 @@ describe('nfse_issue out of credits', () => {
   it('does not touch other errors', async () => {
     const emit = jest.fn().mockRejectedValue(new Error('Company not found'));
     await expect(
-      createNfseIssueHandler({ emit })(input, context),
+      createNfseIssueHandler(
+        { emit, preview: jest.fn() },
+        { findById: jest.fn() },
+      )(input, context),
     ).rejects.toThrow(/^Company not found$/);
   });
 
@@ -44,7 +47,10 @@ describe('nfse_issue out of credits', () => {
     });
     const emit = jest.fn().mockRejectedValue(error);
     await expect(
-      tool.createNfseIssueHandler({ emit })(input, context),
+      tool.createNfseIssueHandler(
+        { emit, preview: jest.fn() },
+        { findById: jest.fn() },
+      )(input, context),
     ).rejects.toThrow(/^No credits$/);
     jest.dontMock('@/shared/deployment-mode');
   });

@@ -17,6 +17,7 @@ import type { InvoiceRoutes } from '@/modules/fiscal-core/application/invoice-ro
 import { InvoiceTypeRouter } from '@/modules/fiscal-core/application/invoice-type.router';
 import type { InvoiceSummaryQuery } from '@/modules/fiscal-core/infra/typeorm-invoice-summaries';
 import { missingMemberPermissionMessage } from '../mcp-client-policy';
+import { McpToolError } from './tool-error';
 
 /** The document kinds of the fiscal-core routes that are not NFS-e. */
 export type McpGoodsType = 'nfe' | 'nfce';
@@ -35,9 +36,10 @@ export function unwrapData<T>(value: unknown): T {
 
 /** What an agent can act on from an HTTP error: the code, the message and the fields. */
 export function describeHttpError(error: unknown): Error {
-  if (!(error instanceof HttpException)) return error as Error;
+  if (!(error instanceof HttpException) || error.getStatus() === 500)
+    return error as Error;
   const body = error.getResponse();
-  if (typeof body === 'string') return new Error(body);
+  if (typeof body === 'string') return new McpToolError(body);
   const { code, message, details } = body as {
     code?: string;
     message?: unknown;
@@ -53,7 +55,7 @@ export function describeHttpError(error: unknown): Error {
         .map((d) => `${d.field ?? '?'}: ${d.message ?? d.code ?? 'invalid'}`)
         .join('; ')
     : '';
-  return new Error(
+  return new McpToolError(
     [code ? `${code}: ${text}` : text, fields].filter(Boolean).join(' | '),
   );
 }
@@ -100,7 +102,7 @@ export class McpNfe {
     permission: TenantPermission,
   ): Promise<void> {
     if (!(await this.hasPermission(ctx, permission)))
-      throw new Error(missingMemberPermissionMessage(permission));
+      throw new McpToolError(missingMemberPermissionMessage(permission));
   }
 
   /** Throws unless the member holds the permission right now (the live role, as on every MCP call). */

@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: fluxo dos agentes no MCP (quebra compatibilidade)
+- **Agentes que hoje emitem em uma chamada só passam a precisar de duas em conexões live.** `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat` e `nfe_correct` devolvem primeiro uma prévia com `confirmation_token`; só executam ao receber os mesmos argumentos, `confirm: true` e o token. Conexões de teste continuam diretas.
+- **A confirmação vale para a prévia mostrada.** Em todas as ferramentas com confirmação, envie `confirm: true` com o `confirmation_token` da prévia: o token é de uso único, dura 10 minutos e vale só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. Repetir uma confirmação já executada devolve o resultado da primeira. Sem Redis, nada é confirmado.
+- **Sem emissão em dobro.** Em live, sem `idempotency_key`, a Corvo deriva uma da confirmação.
+- **Sessão do MCP.** O refresh token é trocado uma vez; reenviar o anterior depois de 10 segundos revoga a conexão. A conexão dura no máximo 180 dias desde a autorização (as que já existem ganham pelo menos 30 dias a partir da atualização). Há uma migration (`HardenMcpRefreshSessions`), com `down`.
+- **Erros do MCP.** Recusas esperadas continuam legíveis; falhas inesperadas viram uma mensagem genérica com id de correlação, e o detalhe fica no log.
+
 ### Added
 - **Completar a venda escolhendo um cliente do cadastro.** Na tela de completar dados de uma venda de integração, uma busca no cadastro de clientes (nome, CPF/CNPJ ou e-mail) preenche o formulário com um clique, e a tela avisa que a Corvo vai lembrar o cliente para as próximas cobranças da assinatura. A busca de `GET /v1/customers?search=` (e da ferramenta MCP `customer_list`) passa a achar também por parte do e-mail, e o detalhe da venda (`integrationOperations_get`) ganha `remembersCustomer`.
 - **Woovi: ler o pagador da parcela do Pix Automático na API.** Nova credencial opcional `appId` (o AppID da Woovi, só leitura): quando o aviso da parcela chega sem pagador, a Corvo consulta `GET /api/v1/transaction/{endToEndId}` e usa o CPF/CNPJ que a Woovi devolve; sem a chave, com erro (401, tempo esgotado) ou sem documento, a venda segue como antes (memória do cliente da assinatura, e-mail ou espera pelos dados).

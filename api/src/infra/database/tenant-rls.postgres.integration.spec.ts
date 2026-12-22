@@ -403,9 +403,16 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       mcp.refreshTokens(tokens.refreshToken),
       mcp.refreshTokens(tokens.refreshToken),
     ]);
-    expect(
-      rotated.filter((result) => result.status === 'fulfilled'),
-    ).toHaveLength(1);
+    // Both get the one successor: the loser reads the hash the winner saved with the rotation.
+    const successors = rotated.map((result) =>
+      result.status === 'fulfilled' ? result.value.refreshToken : result.status,
+    );
+    expect(successors[0]).toBe(successors[1]);
+    await expect(
+      sessions.findRotatedRefreshToken(
+        createHash('sha256').update(tokens.refreshToken).digest('hex'),
+      ),
+    ).resolves.toMatchObject({ sessionId: payload.session_id });
     await mcp.revokeSession(payload.session_id!, tenantB, account.id);
     await expect(
       mcp.validateAccessToken(tokens.accessToken),

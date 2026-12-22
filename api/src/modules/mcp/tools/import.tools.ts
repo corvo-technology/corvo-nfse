@@ -18,8 +18,13 @@ import {
   ImportListInput,
   ImportRowsInput,
 } from '../dto/tool-input.dto';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 /** A spreadsheet sent through the assistant is text inside a message: bigger files go through the API upload. */
 export const MCP_IMPORT_MAX_BYTES = 1024 * 1024;
@@ -127,7 +132,7 @@ export const IMPORT_EMIT_TOOL = {
     ' The preview shows the rows to issue, the total amount, the companies and whether e-mails go out (they do not through this tool).',
   inputSchema: {
     type: 'object',
-    properties: { ...IMPORT_ID, confirm: CONFIRM_PROPERTY },
+    properties: { ...IMPORT_ID, ...CONFIRMATION_PROPERTIES },
     required: ['import_id'],
   },
 } as const;
@@ -157,7 +162,7 @@ export function createImportCreateHandler(intake: ImportIntakeService) {
   return async (raw: unknown, ctx: AuthContext) => {
     const p = await parse(ImportCreateInput, raw);
     if ((p.content === undefined) === (p.content_base64 === undefined))
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send exactly one of content or content_base64',
       );
     const bytes =
@@ -165,7 +170,7 @@ export function createImportCreateHandler(intake: ImportIntakeService) {
         ? Buffer.from(p.content, 'utf8')
         : Buffer.from(p.content_base64!, 'base64');
     if (bytes.length > MCP_IMPORT_MAX_BYTES)
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: the spreadsheet is over 1 MB. Use the API upload (POST /v1/imports) for bigger files',
       );
     return toStartResponse(

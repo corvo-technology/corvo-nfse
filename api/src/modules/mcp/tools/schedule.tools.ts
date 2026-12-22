@@ -16,6 +16,7 @@ import {
   ScheduleUpdateInput,
 } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 type Service = Pick<
   ScheduleService,
@@ -289,9 +290,9 @@ export function createScheduleUpdateHandler(service: Service) {
     const current = await owned(service, p.schedule_id, ctx);
     const isNfe = current.props.documentType === 'nfe';
     if (p.nfe && !isNfe)
-      throw new Error('Invalid input: nfe: only for an NF-e schedule');
+      throw new McpToolError('Invalid input: nfe: only for an NF-e schedule');
     if (isNfe && invoicePatch(p, {}))
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: this is an NF-e schedule: send the fields to change inside nfe (items, payments, recipient...)',
       );
     const updated = await service.update(p.schedule_id, ctx.tenantId, {
