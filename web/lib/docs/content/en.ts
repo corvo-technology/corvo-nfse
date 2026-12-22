@@ -3214,7 +3214,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse:read`",
               "Query, list and download the PDF of invoices",
-              "admin, developer, billing"
+              "admin, developer, billing, viewer"
             ],
             [
               "`nfse:write`",

@@ -906,6 +906,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Gerenciar créditos e formas de pagamento."
+      },
+      "viewer": {
+        "label": "Só consulta",
+        "desc": "Vê empresas, notas, documentos e créditos. Não emite nem altera nada."
       }
     },
     "modal": {
@@ -923,7 +927,8 @@
     "errors": {
       "loadFailed": "Falha ao carregar membros",
       "inviteFailed": "Falha ao enviar convite",
-      "removeFailed": "Falha ao remover membro"
+      "removeFailed": "Falha ao remover membro",
+      "roleFailed": "Não foi possível trocar o papel."
     },
     "codeLoginHint": "A pessoa recebe um e-mail com um link válido por 7 dias. Quando aceitar, você é avisado e ela já tem acesso.",
     "pending": {
@@ -942,6 +947,14 @@
         "revokeFailed": "Falha ao cancelar convite"
       },
       "actions": "Ações"
+    },
+    "owner": "Dono",
+    "changeRole": {
+      "select": "Papel de {name}",
+      "title": "Trocar papel",
+      "text": "{name} passa de {from} para {to}.",
+      "effects": "Vale a partir da próxima ação. Chaves de API criadas por essa pessoa ficam limitadas ao novo papel, e os assistentes de IA conectados precisam ser autorizados de novo.",
+      "confirm": "Trocar papel"
     }
   },
   "Login": {
@@ -2815,7 +2828,8 @@
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
     "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
     "workspace_plan_required": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
-    "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido."
+    "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido.",
+    "cannot_change_own_role": "Você não pode mudar o seu próprio papel."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",

@@ -906,6 +906,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Manage credits and payment methods."
+      },
+      "viewer": {
+        "label": "View only",
+        "desc": "Sees companies, invoices, documents and credits. Cannot issue or change anything."
       }
     },
     "modal": {
@@ -923,7 +927,8 @@
     "errors": {
       "loadFailed": "Failed to load members",
       "inviteFailed": "Invite failed",
-      "removeFailed": "Failed to remove member"
+      "removeFailed": "Failed to remove member",
+      "roleFailed": "Could not change the role."
     },
     "codeLoginHint": "They get an e-mail with a link valid for 7 days. When they accept, you are notified and they have access.",
     "pending": {
@@ -942,6 +947,14 @@
         "revokeFailed": "Failed to cancel invitation"
       },
       "actions": "Actions"
+    },
+    "owner": "Owner",
+    "changeRole": {
+      "select": "Role of {name}",
+      "title": "Change role",
+      "text": "{name} goes from {from} to {to}.",
+      "effects": "It applies from the next action on. API keys this person created are limited to the new role, and connected AI assistants must be authorized again.",
+      "confirm": "Change role"
     }
   },
   "Login": {
@@ -2815,7 +2828,8 @@
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
     "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
     "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
-    "workspace_owner_protected": "The workspace owner cannot be removed or demoted."
+    "workspace_owner_protected": "The workspace owner cannot be removed or demoted.",
+    "cannot_change_own_role": "You cannot change your own role."
   },
   "Legal": {
     "eyebrow": "LEGAL",

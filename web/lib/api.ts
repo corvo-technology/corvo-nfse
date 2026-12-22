@@ -496,13 +496,14 @@ export const integrations = {
   completeCustomer: async (saleId: string, data: { taxId: string; name?: string; email?: string }) => unwrap(await request<Envelope<IntegrationSale>>(`/integrations/operations/${idPath(saleId)}/customer`, json(data, "PATCH"))),
   retry: async (saleId: string) => unwrap(await request<Envelope<{ state: string; lastError?: string }>>(`/integrations/operations/${idPath(saleId)}/retry`, { method: "POST" })),
 };
-export interface Member { id: string; email: string; name: string; role: string; createdAt: string }
+export interface Member { id: string; email: string; name: string; role: string; isOwner?: boolean; createdAt: string }
 export interface InviteResult { id: string; email: string; name: string; role: string; expiresAt: string; createdAt: string; expired?: boolean }
 export type Invitation = InviteResult
 export interface InvitationPreview { role: string; invitedBy: string }
 export const members = {
   list: async (params: PageParams = {}) => toPage(await request<ListBody<Member>>(`/auth/members${query(params)}`)),
   invite: async (data: { name: string; email: string; role: string }) => unwrap(await request<Envelope<InviteResult>>("/auth/invite", json(data))),
+  changeRole: async (id: string, role: string) => unwrap(await request<Envelope<{ id: string; role: string }>>(`/auth/members/${idPath(id)}`, json({ role }, "PATCH"))),
   remove: async (id: string) => unwrap(await request<Envelope<{ deleted: boolean }>>(`/auth/members/${idPath(id)}`, { method: "DELETE" })),
 };
 export const invitations = {

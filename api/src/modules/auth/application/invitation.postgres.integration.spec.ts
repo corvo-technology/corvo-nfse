@@ -125,6 +125,7 @@ describePostgres('invitation links with strict RLS', () => {
         new TypeOrmTenantMembershipRepository(helper),
         bus,
         new FakeAccountAudit(),
+        new TypeOrmUnitOfWork(runtime, context),
       ),
       bus,
       new TypeOrmUnitOfWork(runtime, context),

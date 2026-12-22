@@ -3,8 +3,25 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { MARKER, type WorkspaceResources } from './two-workspaces.fixture';
 
-/** `GET companies/:id` for every controller method registered in the application. */
+/** Paths that need no session, or are another protocol: no workspace role applies to them. */
+export const PUBLIC_ROUTES = [
+  'auth/magic-link',
+  'public/',
+  'webhooks/stripe',
+  'webhooks/woovi',
+  'integrations/inbound',
+  'email-preferences/weekly-summary',
+  'mcp/token',
+  'mcp/revoke',
+  'mcp/register',
+];
+
 export function routesWithParameters(app: INestApplication): string[] {
+  return allRoutes(app).filter((route) => route.includes(':'));
+}
+
+/** `GET companies/:id` for every controller method registered in the application. */
+export function allRoutes(app: INestApplication): string[] {
   const { container } = app as unknown as {
     container: {
       getModules(): Map<
@@ -34,8 +51,7 @@ export function routesWithParameters(app: INestApplication): string[] {
         for (const base of bases)
           for (const path of paths) {
             const full = `${base}/${path}`.split('/').filter(Boolean).join('/');
-            if (full.includes(':'))
-              routes.add(`${RequestMethod[method]} ${full}`);
+            routes.add(`${RequestMethod[method]} ${full}`);
           }
       }
     }
@@ -308,6 +324,10 @@ export const TENANT_ROUTES: Record<string, TenantRoute> = {
     body: none,
   },
   'DELETE auth/invitations/:id': { params: (b) => [b.invitation] },
+  'PATCH auth/members/:id': {
+    params: (b) => [b.member],
+    body: () => ({ role: 'viewer' }),
+  },
   'DELETE auth/members/:id': { params: (b) => [b.member] },
   'DELETE mcp/connections/:id': { params: (b) => [b.mcpConnection] },
   'GET billing/payments/:paymentId/status': { params: (b) => [b.payment] },

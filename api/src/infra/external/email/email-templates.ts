@@ -780,6 +780,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'administrador',
   developer: 'desenvolvedor',
   billing: 'cobrança',
+  viewer: 'só consulta',
 };
 
 export function memberInvitedEmail(input: {

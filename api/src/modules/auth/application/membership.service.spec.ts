@@ -22,6 +22,7 @@ function setup(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     listPage: jest.fn(),
     listByTenant: jest.fn(),
     ownerUserId: jest.fn(),
+    lockMembers: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
   };
@@ -30,7 +31,9 @@ function setup(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     repository,
     events,
     audit: audit as FakeAccountAudit,
-    service: new MembershipService(repository, events as never, audit),
+    service: new MembershipService(repository, events as never, audit, {
+      execute: <T>(work: () => Promise<T>) => work(),
+    }),
   };
 }
 

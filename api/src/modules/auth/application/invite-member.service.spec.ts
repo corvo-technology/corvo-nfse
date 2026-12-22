@@ -22,6 +22,8 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     membershipService as never,
     apiKeyService as never,
     audit,
+    {} as never,
+    {} as never,
     sessions as never,
   );
   return {

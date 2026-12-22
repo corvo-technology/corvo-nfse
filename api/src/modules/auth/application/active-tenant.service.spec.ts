@@ -19,6 +19,7 @@ describe('ActiveTenantService', () => {
       listPage: jest.fn(),
       listByTenant: jest.fn(),
       ownerUserId: jest.fn(),
+      lockMembers: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
     };
@@ -50,6 +51,7 @@ describe('ActiveTenantService', () => {
       listPage: jest.fn(),
       listByTenant: jest.fn(),
       ownerUserId: jest.fn(),
+      lockMembers: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
     };

@@ -28,6 +28,7 @@ import { InvitationService } from '../application/invitation.service';
 import { InvitationTokenDto } from './invitation-token.dto';
 import { UpdateProfileDto } from './update-profile.dto';
 import { AuthUserService } from '../application/auth-user.service';
+import { ChangeRoleDto } from './change-role.dto';
 import { RequirePermission } from '../require-permission.decorator';
 
 @Controller('auth')
@@ -192,6 +193,25 @@ export class AuthController {
     return this.inviteMemberService.listMembersPage(
       authContext.activeTenantId,
       options,
+    );
+  }
+
+  @Patch('members/:id')
+  @ApiBearerAuth()
+  @RequirePermission('settings.manage')
+  async changeRole(
+    @Req() req: RequestWithAuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ChangeRoleDto,
+  ) {
+    const authContext = req.authContext!;
+    return data(
+      await this.inviteMemberService.changeRole(
+        authContext.activeTenantId,
+        authContext.authUserId,
+        id,
+        body.role,
+      ),
     );
   }
 

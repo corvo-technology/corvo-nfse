@@ -20,7 +20,13 @@ export type TenantPermission =
   | 'nfe.documents.manage';
 
 /** Roles supported for tenant memberships. */
-export type TenantMembershipRole = 'admin' | 'developer' | 'billing';
+export type TenantMembershipRole = 'admin' | 'developer' | 'billing' | 'viewer';
+export const TENANT_MEMBERSHIP_ROLES: readonly TenantMembershipRole[] = [
+  'admin',
+  'developer',
+  'billing',
+  'viewer',
+];
 
 export interface PermissionCatalogItem {
   id: TenantPermission;
@@ -85,12 +91,22 @@ const BILLING_PERMISSIONS: TenantPermission[] = [
   'nfe.documents.view',
 ];
 
+/** Read only: companies, invoices, documents and credits. Changes nothing. */
+const VIEWER_PERMISSIONS: TenantPermission[] = [
+  'credits.view',
+  'billing.view',
+  'nfse.companies.view',
+  'nfse.invoices.view',
+  'nfe.documents.view',
+];
+
 export const TENANT_ROLE_PERMISSIONS: Readonly<
   Record<TenantMembershipRole, readonly TenantPermission[]>
 > = {
   admin: TENANT_ADMIN_PERMISSIONS,
   developer: DEVELOPER_PERMISSIONS,
   billing: BILLING_PERMISSIONS,
+  viewer: VIEWER_PERMISSIONS,
 };
 
 export function permissionsForTenantRole(

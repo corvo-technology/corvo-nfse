@@ -10,6 +10,7 @@ import {
 } from '../domain/errors';
 import { ITenantMembershipRepository } from '../domain/tenant-membership.repository';
 import { permissionsForTenantRole } from '../domain/permission';
+import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { authorizationContextChanged } from './authorization.events';
@@ -25,6 +26,7 @@ export class MembershipService {
     private readonly membershipRepository: ITenantMembershipRepository,
     private readonly events: ApplicationEventBus,
     private readonly audit: AccountAuditRecorder,
+    private readonly unitOfWork: UnitOfWorkPort,
   ) {}
 
   async create(input: {
@@ -60,7 +62,36 @@ export class MembershipService {
     return this.membershipRepository.listByTenant(tenantId);
   }
 
+  /**
+   * One change at a time per workspace, so simultaneous requests can never leave it without an
+   * admin.
+   */
   async update(
+    membership: TenantMembership,
+    tenantId: string,
+  ): Promise<TenantMembership> {
+    return this.unitOfWork.execute(async () => {
+      await this.membershipRepository.lockMembers(tenantId);
+      return this.apply(membership, tenantId);
+    });
+  }
+
+  findByUser(
+    authUserId: string,
+    tenantId: string,
+  ): Promise<TenantMembership | null> {
+    return this.membershipRepository.findByAuthUserAndTenant(
+      authUserId,
+      tenantId,
+    );
+  }
+
+  /** Requires an active unit of work; see `update`. */
+  lock(tenantId: string): Promise<void> {
+    return this.membershipRepository.lockMembers(tenantId);
+  }
+
+  private async apply(
     membership: TenantMembership,
     tenantId: string,
   ): Promise<TenantMembership> {

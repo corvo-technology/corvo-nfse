@@ -14,6 +14,10 @@ import { Field } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useAuth } from "@/lib/auth";
+import { Select } from "@/components/ui/select";
+
+const ROLES = ["admin", "developer", "billing", "viewer"] as const;
 
 export default function MembersPage() {
   const t = useTranslations("Members");
@@ -33,6 +37,11 @@ export default function MembersPage() {
   const [pending, setPending] = useState<Invitation[]>([]);
   const [pendingBusyId, setPendingBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { session } = useAuth();
+  const myId = session?.context.authUserId;
+  // The role picked in the table, waiting for confirmation.
+  const [roleChange, setRoleChange] = useState<{ member: Member; role: string } | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
 
   const fetchMembers = useCallback(async () => {
     setLoading(true);
@@ -91,6 +100,22 @@ export default function MembersPage() {
     }
   }
 
+  async function handleRoleChange() {
+    if (!roleChange || changingRole) return;
+    const { member, role } = roleChange;
+    setChangingRole(true);
+    setError(null);
+    try {
+      await members.changeRole(member.id, role);
+      setMemberList((prev) => prev.map((m) => (m.id === member.id ? { ...m, role } : m)));
+    } catch (err: unknown) {
+      setError(apiError(err, t("errors.roleFailed")));
+    } finally {
+      setChangingRole(false);
+      setRoleChange(null);
+    }
+  }
+
   async function handleResend(id: string) {
     setPendingBusyId(id);
     setNotice(null);
@@ -119,7 +144,11 @@ export default function MembersPage() {
     }
   }
 
-  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info" };
+  const roleVariant: Record<string, BadgeVariant> = { admin: "accent", developer: "gray", billing: "info", viewer: "gray" };
+  const roleName = (role: string) => (t.has(`roles.${role}.label`) ? t(`roles.${role}.label`) : role);
+  const personName = (m: Member) => m.name || m.email;
+  // The owner keeps the role, and nobody changes their own.
+  const locked = (m: Member) => m.isOwner || m.id === myId;
 
   const openInvite = () => {
     setModalOpen(true);
@@ -149,7 +178,16 @@ export default function MembersPage() {
     {
       id: "role",
       header: t("table.role"),
-      cell: (m) => <Badge variant={roleVariant[m.role] ?? "gray"}>{m.role}</Badge>,
+      cell: (m) => locked(m) ? (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={roleVariant[m.role] ?? "gray"}>{roleName(m.role)}</Badge>
+          {m.isOwner && <Badge variant="info">{t("owner")}</Badge>}
+        </span>
+      ) : (
+        <Select aria-label={t("changeRole.select", { name: personName(m) })} className="max-w-44" value={m.role} onChange={(e) => setRoleChange({ member: m, role: e.target.value })}>
+          {ROLES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
+        </Select>
+      ),
     },
     {
       id: "joined",
@@ -161,7 +199,7 @@ export default function MembersPage() {
       header: tCommon("delete"),
       action: true,
       align: "right",
-      cell: (m) => (
+      cell: (m) => m.isOwner ? null : (
         <Button
           variant="danger"
           size="sm"
@@ -190,7 +228,7 @@ export default function MembersPage() {
     {
       id: "role",
       header: t("table.role"),
-      cell: (i) => <Badge variant={roleVariant[i.role] ?? "gray"}>{i.role}</Badge>,
+      cell: (i) => <Badge variant={roleVariant[i.role] ?? "gray"}>{roleName(i.role)}</Badge>,
     },
     {
       id: "expires",
@@ -244,7 +282,7 @@ export default function MembersPage() {
               <Check size={12} strokeWidth={3} />
             </span>
             <span className="text-[13.5px] text-text-2">
-              {t("invitationSent", { email: inviteResult.email, role: inviteResult.role })}
+              {t("invitationSent", { email: inviteResult.email, role: roleName(inviteResult.role) })}
             </span>
           </div>
           <p className="text-sm text-text-3">{t("codeLoginHint")}</p>
@@ -285,6 +323,19 @@ export default function MembersPage() {
           />
         </Card>
       )}
+
+      <Modal open={roleChange !== null} onClose={() => setRoleChange(null)} title={t("changeRole.title")}>
+        {roleChange && (
+          <div className="flex flex-col gap-4">
+            <p className="text-[13.5px] text-text-2">{t("changeRole.text", { name: personName(roleChange.member), from: roleName(roleChange.member.role), to: roleName(roleChange.role) })}</p>
+            <p className="text-[13px] text-text-3">{t("changeRole.effects")}</p>
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+              <Button variant="secondary" onClick={() => setRoleChange(null)}>{tCommon("cancel")}</Button>
+              <Button variant="accent" loading={changingRole} onClick={() => void handleRoleChange()}>{t("changeRole.confirm")}</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t("modal.title")}>
         <form className="flex flex-col gap-5" onSubmit={handleInvite}>
@@ -329,6 +380,7 @@ export default function MembersPage() {
               { value: "admin", label: t("roles.admin.label"), desc: t("roles.admin.desc") },
               { value: "developer", label: t("roles.developer.label"), desc: t("roles.developer.desc") },
               { value: "billing", label: t("roles.billing.label"), desc: t("roles.billing.desc") },
+              { value: "viewer", label: t("roles.viewer.label"), desc: t("roles.viewer.desc") },
             ].map((role) => (
               <label key={role.value} className="choice">
                 <input
