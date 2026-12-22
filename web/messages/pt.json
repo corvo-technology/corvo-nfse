@@ -2824,7 +2824,8 @@
     "invitation_email_mismatch": "Entre com o e-mail que recebeu o convite.",
     "invitation_limit_reached": "Há convites pendentes demais. Cancele alguns antes de convidar.",
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
-    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída."
+    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
+    "otp_issue_cooldown": "Aguarde um pouco antes de pedir outro código."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -5166,7 +5167,7 @@
       "actionFailed": "Não foi possível concluir.",
       "waiting": "Aguardando",
       "waitingNote": "{count, plural, =1 {# pedido} other {# pedidos}}",
-      "paidThisMonth": "Pago no mês",
+      "paidThisMonth": "Pago em {month}",
       "pendingRelease": "Pendente de liberação",
       "toPay": "Para pagar",
       "history": "Histórico",
@@ -5190,13 +5191,13 @@
         "pixKey": "Chave Pix",
         "requestedAt": "Pedido",
         "amount": "Valor",
-        "actions": "Ações",
+        "actions": "Ação",
         "status": "Situação",
-        "reason": "Motivo",
         "referrer": "Quem indicou",
         "referred": "Indicado",
         "paidAt": "Pagamento",
-        "commission": "Comissão"
+        "commission": "Comissão",
+        "decidedAt": "Data da decisão"
       },
       "statuses": {
         "requested": "Aguardando",
@@ -5223,7 +5224,15 @@
           "body": "A comissão de {amount} sai do saldo de quem indicou.",
           "confirm": "Cancelar comissão"
         }
-      }
+      },
+      "paidThisMonthNote": "{count, plural, =1 {# saque pago} other {# saques pagos}}",
+      "pendingReleaseNote": "Comissões com menos de {days} dias",
+      "sharedDocument": "Confira: um indicado tem o mesmo CPF/CNPJ de quem indicou.",
+      "audited": "Toda ação fica registrada, com quem fez e quando. Você não processa o próprio saque.",
+      "forPerson": "{action}: {person}",
+      "retry": "Tentar de novo",
+      "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado.",
+      "paidThisMonthNone": "Nenhum saque pago"
     }
   },
   "IntegrationsPage": {
@@ -6339,7 +6348,7 @@
     },
     "commissions": {
       "title": "Comissões",
-      "counts": "{signups, plural, one {# cadastro} other {# cadastros}}, {paying, plural, one {# já pagou} other {# já pagaram}}",
+      "counts": "{signups, plural, =1 {# cadastro} other {# cadastros}}, {paying, plural, =1 {# já pagou} other {# já pagaram}}",
       "empty": "Nenhuma indicação registrada ainda.",
       "referred": "Indicado",
       "purchase": "Compra",
@@ -6372,25 +6381,26 @@
         "requested": "Aguardando",
         "paid": "Pago",
         "rejected": "Recusado"
-      }
+      },
+      "paidOn": "Pago em {date}"
     },
     "how": {
       "title": "Como funciona",
       "send": {
         "title": "Copie e envie seu link",
-        "body": "Mande para quem emite nota e pode se interessar pela Corvo."
+        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
       },
       "signup": {
         "title": "A pessoa cria a conta",
-        "body": "Vale para quem ainda não tem conta na Corvo."
+        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
       },
       "pay": {
         "title": "Ela paga, você ganha",
-        "body": "A comissão fica disponível {days} dias depois de cada pagamento."
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
       },
       "receive": {
         "title": "Receba por Pix",
-        "body": "Peça o saque a partir de {minimum}."
+        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
       }
     },
     "payout": {
@@ -6399,8 +6409,8 @@
       "youReceive": "Você vai receber",
       "pixKey": "Chave Pix",
       "pixKeyHint": "CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória.",
-      "code": "Código enviado por e-mail",
-      "codeHint": "Peça o código para confirmar a chave.",
+      "code": "Código enviado ao seu e-mail",
+      "codeHint": "Pedimos o código ao cadastrar ou trocar a chave.",
       "codeSent": "Enviamos o código para o seu e-mail.",
       "sendCode": "Enviar código",
       "resendCode": "Enviar de novo",
@@ -6410,7 +6420,8 @@
       "confirm": "Confirmar pedido",
       "codeFailed": "Não foi possível enviar o código.",
       "failed": "Não foi possível pedir o saque."
-    }
+    },
+    "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado."
   },
   "ReferralTerms": {
     "title": "Termos do programa de indicação",

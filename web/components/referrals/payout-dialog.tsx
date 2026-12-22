@@ -68,9 +68,10 @@ export function PayoutDialog({
     }
   };
 
+  // A request on its way keeps the dialog open, so its answer is seen.
   return (
-    <Modal open onClose={onClose} title={t("title")}>
-      <form onSubmit={confirm} className="flex flex-col gap-4">
+    <Modal open onClose={() => { if (!busy) onClose(); }} title={t("title")}>
+      <form onSubmit={confirm} className="ph-no-capture flex flex-col gap-4">
         <p className="text-[13.5px] text-text-2">{t("wholeBalance")}</p>
         <div className="rounded-[10px] border border-accent-border bg-accent-surface px-4 py-3">
           <p className="text-[12.5px] text-text-3">{t("youReceive")}</p>
@@ -115,7 +116,7 @@ export function PayoutDialog({
         )}
         {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onClose}>{tc("cancel")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={busy !== null}>{tc("cancel")}</Button>
           <Button type="submit" variant="accent" loading={busy === "confirm"} disabled={changing && (!challengeId || code.length !== 6)}>
             {t("confirm")}
           </Button>
