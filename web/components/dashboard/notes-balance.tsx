@@ -15,7 +15,7 @@ export function availableNotes(plan: BillingPlan): number {
  * "How many notes can I issue right now": what is left of the plan plus the avulso balance.
  * The usage bar only exists when there is a plan quota to measure against.
  */
-export function NotesBalance({ plan, onNavigate }: { plan: BillingPlan; onNavigate?: () => void }) {
+export function NotesBalance({ plan, onNavigate, billingLink = true }: { plan: BillingPlan; onNavigate?: () => void; /** False for who cannot open the billing page. */ billingLink?: boolean }) {
   const t = useTranslations("Sidebar");
   const { usage } = plan;
   const total = usage.monthlyAllowance;
@@ -49,9 +49,11 @@ export function NotesBalance({ plan, onNavigate }: { plan: BillingPlan; onNaviga
       )}
       {usage.avulsoBalance > 0 && <p className="text-[12px] text-text-3">{t("avulsoLine", { count: usage.avulsoBalance })}</p>}
 
-      <Link href="/app/billing" onClick={onNavigate} className="text-[13px] text-accent transition-opacity hover:opacity-80">
-        {available === 0 ? t("buyNotes") : t("manageBilling")}
-      </Link>
+      {billingLink && (
+        <Link href="/app/billing" onClick={onNavigate} className="text-[13px] text-accent transition-opacity hover:opacity-80">
+          {available === 0 ? t("buyNotes") : t("manageBilling")}
+        </Link>
+      )}
     </div>
   );
 }

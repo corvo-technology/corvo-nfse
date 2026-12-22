@@ -96,6 +96,21 @@ export class TypeOrmTenantInvitationRepository implements ITenantInvitationRepos
     });
   }
 
+  async revokePendingByInviter(
+    tenantId: string,
+    invitedByUserId: string,
+  ): Promise<void> {
+    await runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      await this.db
+        .repository(TenantInvitationOrmEntity)
+        .update(
+          { tenantId, invitedByUserId, status: 'pending' },
+          { status: 'revoked' },
+        );
+    });
+  }
+
   async findByTokenHash(tokenHash: string): Promise<TenantInvitation | null> {
     const entity = await this.db
       .repository(TenantInvitationOrmEntity)

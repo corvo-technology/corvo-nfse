@@ -659,6 +659,64 @@ describeReal('isolation between the workspaces of one account', () => {
         ]);
     });
 
+    it('shows a viewer the balance, but no payments or billing details', async () => {
+      for (const path of [
+        'billing/payments',
+        `billing/payments/${randomUUID()}/status`,
+        'billing/checkout/cs_test_x',
+      ])
+        expect([path, (await viewer.call('GET', path)).status]).toEqual([
+          path,
+          403,
+        ]);
+      await admin.query(
+        `INSERT INTO "${schema}".tenant_billing (tenant_id, stripe_status, paid_until) VALUES ($1, 'active', now() + interval '10 days') ON CONFLICT (tenant_id) DO UPDATE SET stripe_status = 'active', paid_until = now() + interval '10 days'`,
+        [workspaceC],
+      );
+      await admin.query(
+        `UPDATE "${schema}".tenants SET plan_id = (SELECT id FROM "${schema}".plans WHERE slug = 'free') WHERE id = $1`,
+        [workspaceC],
+      );
+      const seen = await viewer.call('GET', 'billing/plan');
+      expect(seen.body.data.subscription.paid_until).toBeNull();
+      const full = await owner.call('GET', 'billing/plan');
+      expect(full.body.data.subscription.paid_until).not.toBeNull();
+    });
+
+    it('lets a viewer connect an assistant with the read scope only', async () => {
+      const oauth = {
+        client_id: 'corvo-mcp',
+        redirect_uri: 'http://localhost:9999/callback',
+        state: 'xyz',
+        code_challenge: createHash('sha256')
+          .update('v'.repeat(43))
+          .digest('base64url'),
+        code_challenge_method: 'S256',
+      };
+      const context = await viewer.call(
+        'GET',
+        `mcp/consent?${new URLSearchParams(oauth).toString()}`,
+      );
+      expect(context.status).toBe(200);
+      const [workspace] = context.body.data.tenants as Array<{
+        read_only: boolean;
+        allowed_scopes: string[];
+      }>;
+      expect(workspace).toMatchObject({
+        read_only: true,
+        allowed_scopes: ['nfse:read'],
+      });
+      const approve = (scope: string) =>
+        viewer.call('POST', 'mcp/consent').send({
+          ...oauth,
+          scope,
+          decision: 'allow',
+          tenant_id: workspaceC,
+        });
+      expect((await approve('nfse:read nfse:write')).status).toBe(403);
+      expect((await approve('nfse:read')).status).toBe(200);
+    });
+
     const change = (by: { call: Caller }, id: string, role: string) =>
       by.call('PATCH', `auth/members/${id}`).send({ role });
 
@@ -692,7 +750,8 @@ describeReal('isolation between the workspaces of one account', () => {
       expect((await listTools()).status).toBe(401);
 
       expect((await third.call('GET', 'auth/api-keys')).status).toBe(403);
-      expect((await withKey()).status).toBe(403);
+      // A read-only member keeps no key at all.
+      expect((await withKey()).status).toBe(401);
       const [event] = await admin.query(
         `SELECT metadata FROM "${schema}".account_audit_events WHERE tenant_id = $1 AND action = 'member.role_changed'`,
         [workspaceC],

@@ -9,8 +9,38 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
   const membershipService = {
     listForTenant: jest.fn().mockResolvedValue([membership]),
     update: jest.fn(),
+    lock: jest.fn(),
+    findByUser: jest.fn((userId: string) =>
+      Promise.resolve({
+        authUserId: userId,
+        isActive: true,
+        role: userId === 'admin-1' ? 'admin' : 'viewer',
+      }),
+    ),
+    ownerUserId: jest.fn().mockResolvedValue('owner-1'),
   };
-  const apiKeyService = { revokeCreatedBy: jest.fn() };
+  const apiKeyService = {
+    revokeCreatedBy: jest.fn(),
+    restrictCreatedBy: jest.fn(),
+    revokeEachCreatedBy: jest.fn(),
+  };
+  let committed = false;
+  const unitOfWork = {
+    execute: jest.fn(async (work: () => Promise<unknown>) => {
+      const result = await work();
+      committed = true;
+      return result;
+    }),
+  };
+  /** Stands for the authorization cache: who has a copy of their access stored. */
+  const cached = new Set<string>(['user-1']);
+  const events = {
+    publishAndWait: jest.fn((event: { authUserId: string }) => {
+      cached.delete(event.authUserId);
+      return Promise.resolve();
+    }),
+  };
+  const invitations = { revokePendingByInviter: jest.fn() };
   const sessions = { revokeMcpAccess: jest.fn().mockResolvedValue(undefined) };
   const authUserService = {
     getUsersByIds: jest
@@ -22,9 +52,10 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     membershipService as never,
     apiKeyService as never,
     audit,
-    {} as never,
-    {} as never,
+    unitOfWork as never,
+    events as never,
     sessions as never,
+    invitations as never,
   );
   return {
     service,
@@ -33,6 +64,11 @@ function build(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     authUserService,
     audit,
     sessions,
+    unitOfWork,
+    events,
+    invitations,
+    cached,
+    committed: () => committed,
   };
 }
 
@@ -87,6 +123,54 @@ describe('InviteMemberService', () => {
     membershipService.listForTenant.mockResolvedValue([]);
     await expect(service.removeMember('tenant-1', 'user-1')).rejects.toThrow();
     expect((audit as FakeAccountAudit).events).toHaveLength(0);
+  });
+
+  it('leaves no cached access when a request reads it before the commit', async () => {
+    const f = build();
+    // Another request of the removed person, served while the removal is not committed yet,
+    // still reads the old membership and stores it again.
+    f.membershipService.update.mockImplementation(() => {
+      expect(f.committed()).toBe(false);
+      f.cached.add('user-1');
+      return Promise.resolve();
+    });
+    await f.service.removeMember('tenant-1', 'user-1');
+    expect(f.cached.has('user-1')).toBe(false);
+  });
+
+  it('revokes the pending invitations of who is removed, in the same transaction', async () => {
+    const f = build();
+    f.invitations.revokePendingByInviter.mockImplementation(() => {
+      expect(f.committed()).toBe(false);
+      return Promise.resolve();
+    });
+    await f.service.removeMember('tenant-1', 'user-1');
+    expect(f.invitations.revokePendingByInviter).toHaveBeenCalledWith(
+      'tenant-1',
+      'user-1',
+    );
+  });
+
+  it('finishes a role change when repeated after a failure halfway', async () => {
+    const f = build();
+    // The role is already stored by the first attempt, which failed ending the connections.
+    f.sessions.revokeMcpAccess.mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      f.service.changeRole('tenant-1', 'admin-1', 'user-1', 'viewer'),
+    ).rejects.toThrow('db down');
+    await f.service.changeRole('tenant-1', 'admin-1', 'user-1', 'viewer');
+    expect(f.membershipService.update).not.toHaveBeenCalled();
+    expect(f.sessions.revokeMcpAccess).toHaveBeenCalledTimes(2);
+    expect(f.events.publishAndWait).toHaveBeenCalledTimes(2);
+    expect(f.apiKeyService.revokeEachCreatedBy).toHaveBeenCalledWith(
+      'tenant-1',
+      'user-1',
+    );
+    expect(f.apiKeyService.restrictCreatedBy).not.toHaveBeenCalled();
+    expect(f.invitations.revokePendingByInviter).toHaveBeenCalledWith(
+      'tenant-1',
+      'user-1',
+    );
   });
 
   it('keeps the action when the recorder fails', async () => {

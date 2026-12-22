@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { useAuth } from "@/lib/auth";
 import { Select } from "@/components/ui/select";
+import { RoleAbilities } from "@/components/members/role-abilities";
 
 const ROLES = ["admin", "developer", "billing", "viewer"] as const;
 
@@ -93,6 +94,8 @@ export default function MembersPage() {
     try {
       await members.remove(id);
       setMemberList((prev) => prev.filter((m) => m.id !== id));
+      // The invitations that person left pending were cancelled with the removal.
+      void fetchPending();
     } catch (err: unknown) {
       setError(apiError(err, t("errors.removeFailed")));
     } finally {
@@ -107,7 +110,8 @@ export default function MembersPage() {
     setError(null);
     try {
       await members.changeRole(member.id, role);
-      setMemberList((prev) => prev.map((m) => (m.id === member.id ? { ...m, role } : m)));
+      setMemberList((prev) => prev.map((m) => (m.id === member.id ? { ...m, role, hasActiveApiKeys: role === "viewer" ? false : m.hasActiveApiKeys } : m)));
+      void fetchPending();
     } catch (err: unknown) {
       setError(apiError(err, t("errors.roleFailed")));
     } finally {
@@ -169,8 +173,8 @@ export default function MembersPage() {
             {(m.name || m.email).slice(0, 1).toUpperCase()}
           </span>
           <div className="flex min-w-0 flex-col">
-            {m.name && <span className="truncate text-text">{m.name}</span>}
-            <span className={`truncate font-mono text-[12px] ${m.name ? "font-normal text-text-4" : "text-text"}`}>{m.email}</span>
+            {m.name && <span className="truncate text-text">{m.name}{m.id === myId && <span className="text-text-3"> {t("you")}</span>}</span>}
+            <span className={`truncate font-mono text-[12px] ${m.name ? "font-normal text-text-4" : "text-text"}`}>{m.email}{!m.name && m.id === myId && ` ${t("you")}`}</span>
           </div>
         </div>
       ),
@@ -199,7 +203,7 @@ export default function MembersPage() {
       header: tCommon("delete"),
       action: true,
       align: "right",
-      cell: (m) => m.isOwner ? null : (
+      cell: (m) => m.isOwner ? <span className="text-[12px] text-text-4">{t("cannotRemove")}</span> : (
         <Button
           variant="danger"
           size="sm"
@@ -324,11 +328,17 @@ export default function MembersPage() {
         </Card>
       )}
 
+      <RoleAbilities roles={ROLES} />
+
       <Modal open={roleChange !== null} onClose={() => setRoleChange(null)} title={t("changeRole.title")}>
         {roleChange && (
           <div className="flex flex-col gap-4">
             <p className="text-[13.5px] text-text-2">{t("changeRole.text", { name: personName(roleChange.member), from: roleName(roleChange.member.role), to: roleName(roleChange.role) })}</p>
             <p className="text-[13px] text-text-3">{t("changeRole.effects")}</p>
+            {roleChange.member.hasActiveApiKeys && (
+              <p className="text-[13px] text-warn">{t(roleChange.role === "viewer" ? "changeRole.keysStop" : "changeRole.keysNarrow")}</p>
+            )}
+            {roleChange.member.role === "admin" && <p className="text-[13px] text-text-3">{t("changeRole.invitations")}</p>}
             <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={() => setRoleChange(null)}>{tCommon("cancel")}</Button>
               <Button variant="accent" loading={changingRole} onClick={() => void handleRoleChange()}>{t("changeRole.confirm")}</Button>

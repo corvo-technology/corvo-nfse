@@ -780,7 +780,7 @@ export function subscriptionCanceledEmail(input: {
 const ROLE_LABELS: Record<string, string> = {
   admin: 'administrador',
   developer: 'desenvolvedor',
-  billing: 'cobrança',
+  billing: 'financeiro',
   viewer: 'só consulta',
 };
 

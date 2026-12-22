@@ -192,6 +192,7 @@ export class InvitationService {
     const user = await this.authUsers.findById(authUserId);
     return runAsSystem('invitation-accept', async () => {
       const invitation = await this.usable(token, user);
+      await this.assertInviterStillAdmin(invitation);
       const inviter = invitation.invitedByUserId
         ? await this.authUsers.findById(invitation.invitedByUserId)
         : null;
@@ -213,6 +214,9 @@ export class InvitationService {
     const result = await runAsSystem('invitation-accept', () =>
       this.unitOfWork.execute(async () => {
         const invitation = await this.usable(token, user);
+        // With the lock, a removal or demotion of the inviter cannot slip in before the commit.
+        await this.memberships.lock(invitation.tenantId);
+        await this.assertInviterStillAdmin(invitation);
         // Single use: only one concurrent accept gets past this line.
         if (
           !(await this.invitations.claim(
@@ -315,6 +319,19 @@ export class InvitationService {
         message: 'Sign in with the e-mail address that received the invitation',
       });
     return invitation;
+  }
+
+  /** An invitation is only as good as the admin who sent it. */
+  private async assertInviterStillAdmin(
+    invitation: TenantInvitation,
+  ): Promise<void> {
+    const inviter = invitation.invitedByUserId
+      ? await this.memberships.findByUser(
+          invitation.invitedByUserId,
+          invitation.tenantId,
+        )
+      : null;
+    if (!inviter?.isActive || inviter.role !== 'admin') throw invalid();
   }
 
   private async findOpen(

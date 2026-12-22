@@ -883,6 +883,9 @@
     }
   },
   "Members": {
+    "you": "(você)",
+    "cannotRemove": "Não pode ser removido",
+    "abilities": {"title": "O que cada papel pode fazer", "ability": "Ação", "yes": "Sim", "no": "Não", "viewInvoices": "Ver notas", "issueInvoices": "Emitir notas", "manageNfe": "Cancelar e corrigir NF-e", "viewCompanies": "Ver empresas", "manageCompanies": "Cadastrar e editar empresas", "certificates": "Gerenciar certificados", "apiKeys": "Criar chaves de API", "integrations": "Configurar integrações", "viewCredits": "Ver saldo de créditos", "viewPayments": "Ver pagamentos e cobrança", "manageBilling": "Comprar créditos e mudar o plano", "team": "Gerenciar equipe e configurações"},
     "title": "Membros",
     "subtitle": "Gerencie quem tem acesso ao seu workspace.",
     "invite": "Convidar",
@@ -896,15 +899,15 @@
     },
     "roles": {
       "admin": {
-        "label": "Admin",
+        "label": "Administrador",
         "desc": "Acesso total a todas as configurações e membros."
       },
       "developer": {
-        "label": "Developer",
+        "label": "Desenvolvedor",
         "desc": "Acesso a chaves de API, templates e mensagens."
       },
       "billing": {
-        "label": "Billing",
+        "label": "Financeiro",
         "desc": "Gerenciar créditos e formas de pagamento."
       },
       "viewer": {
@@ -950,10 +953,13 @@
     },
     "owner": "Dono",
     "changeRole": {
+      "keysStop": "As chaves de API criadas por ela vão parar de funcionar",
+      "keysNarrow": "As chaves de API criadas por ela ficam limitadas ao novo papel",
+      "invitations": "Os convites pendentes enviados por ela são cancelados.",
       "select": "Papel de {name}",
       "title": "Trocar papel",
       "text": "{name} passa de {from} para {to}.",
-      "effects": "Vale a partir da próxima ação. Chaves de API criadas por essa pessoa ficam limitadas ao novo papel, e os assistentes de IA conectados precisam ser autorizados de novo.",
+      "effects": "Vale a partir da próxima ação. Os assistentes de IA conectados por essa pessoa precisam ser autorizados de novo.",
       "confirm": "Trocar papel"
     }
   },
@@ -3234,6 +3240,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Seu papel é Só consulta: o assistente poderá apenas ler.",
     "loading": "Carregando…",
     "wants": "{name} quer acessar sua conta Corvo",
     "returnTo": "Depois de decidir, você volta para {host}.",

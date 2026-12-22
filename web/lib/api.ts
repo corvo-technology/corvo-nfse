@@ -502,11 +502,14 @@ export const integrations = {
   completeCustomer: async (saleId: string, data: { taxId: string; name?: string; email?: string }) => unwrap(await request<Envelope<IntegrationSale>>(`/integrations/operations/${idPath(saleId)}/customer`, json(data, "PATCH"))),
   retry: async (saleId: string) => unwrap(await request<Envelope<{ state: string; lastError?: string }>>(`/integrations/operations/${idPath(saleId)}/retry`, { method: "POST" })),
 };
-export interface Member { id: string; email: string; name: string; role: string; isOwner?: boolean; createdAt: string }
+export interface Member { id: string; email: string; name: string; role: string; isOwner?: boolean; hasActiveApiKeys?: boolean; createdAt: string }
 export interface InviteResult { id: string; email: string; name: string; role: string; expiresAt: string; createdAt: string; expired?: boolean }
 export type Invitation = InviteResult
 export interface InvitationPreview { role: string; invitedBy: string; workspaceName?: string }
+/** What each role may do, as the API enforces it. */
+export type RolePermissions = Record<string, string[]>;
 export const members = {
+  rolePermissions: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ roles?: RolePermissions }>>("/auth/permissions", { signal })).roles ?? null,
   list: async (params: PageParams = {}) => toPage(await request<ListBody<Member>>(`/auth/members${query(params)}`)),
   invite: async (data: { name: string; email: string; role: string }) => unwrap(await request<Envelope<InviteResult>>("/auth/invite", json(data))),
   changeRole: async (id: string, role: string) => unwrap(await request<Envelope<{ id: string; role: string }>>(`/auth/members/${idPath(id)}`, json({ role }, "PATCH"))),
@@ -525,7 +528,7 @@ export interface McpConsentContext {
   scopes: { name: string; description: string }[];
   /** Extra permissions, offered unchecked. Absent on an older API. */
   optional_scopes?: { name: string; description: string }[];
-  tenants: { id: string; name: string; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
+  tenants: { id: string; name: string; read_only?: boolean; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
 }
 export interface McpConsentParams { client_id: string; redirect_uri: string; scope?: string; state: string; code_challenge: string; code_challenge_method: string }
 export interface McpConnection {

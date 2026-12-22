@@ -200,7 +200,7 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | POST   | `/workspaces`                                          | S                               | JSON: `name` (2 a 60, sem caracteres de controle); header `Idempotency-Key` obrigatório (8 a 64). Cria um workspace e a sessão passa para ele; sem plano pago ativo responde `403 ERROR_WORKSPACE_PLAN_REQUIRED` |
 | PATCH  | `/workspaces/current`                                  | S, `settings.manage`            | JSON: `name`; renomeia o workspace da sessão                                                                                 |
 | GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, isOwner, createdAt                   |
-| PATCH  | `/auth/members/{id}`                                   | S, `settings.manage`            | JSON: `role`; só admin, nunca o próprio papel nem o do dono; vale na requisição seguinte |
+| PATCH  | `/auth/members/{id}`                                   | S, `settings.manage`            | JSON: `role`; só admin, nunca o próprio papel nem o do dono; vale na requisição seguinte. Quem vira `viewer` tem as chaves de API revogadas |
 | DELETE | `/auth/members/{id}`                                   | S, `settings.manage`            | ID do usuário; desativa membership                                                 |
 | POST   | `/auth/logout`                                         | S                               | Legado: apenas retorna `loggedOut`; usar `/auth/session/logout`                    |
 | GET    | `/auth/api-keys`                                       | S, `api_keys.manage`            | Lista sem hashes/chaves completas                                                  |
@@ -213,7 +213,7 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | GET    | `/plans`                                               | Público                         | Query: `cycle=monthly\|annual`                                                     |
 | GET    | `/plans/quote`                                         | Público                         | Query: `volume`, `cycle?`; recomendação para volume                                |
 | GET    | `/plans/{slug}`                                        | Público                         | Query: `cycle?`; detalhes/preço do plano                                           |
-| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização                                                           |
+| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização; datas e meios de pagamento só com `billing.payments.view` |
 | GET    | `/billing/usage`                                       | S/K, `billing.view`             | Quotas e utilização                                                                |
 | POST   | `/billing/upgrade`                                     | S/K, `billing.manage`           | JSON: `plan_slug`; altera plano; 201; pagamento pendente                           |
 | POST   | `/billing/downgrade`                                   | S/K, `billing.manage`           | JSON: `plan_slug`; agenda mudança ao fim do período; 201                           |

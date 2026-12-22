@@ -21,7 +21,10 @@ import { AuthContext } from '@/modules/auth/auth-context';
 import { data } from '@/shared/http/response';
 import { AuthContextService } from '../application/auth-context.service';
 import { MembershipService } from '../application/membership.service';
-import { TENANT_PERMISSION_CATEGORY_CATALOG } from '../domain/permission';
+import {
+  TENANT_PERMISSION_CATEGORY_CATALOG,
+  TENANT_ROLE_PERMISSIONS,
+} from '../domain/permission';
 import { InviteMemberDto } from './invite-member.dto';
 import { InviteMemberService } from '../application/invite-member.service';
 import { InvitationService } from '../application/invitation.service';
@@ -97,7 +100,11 @@ export class AuthController {
   @Get('permissions')
   @ApiBearerAuth()
   getPermissions() {
-    return data({ categories: TENANT_PERMISSION_CATEGORY_CATALOG });
+    // `roles` is what the team screen shows as "what each role can do".
+    return data({
+      categories: TENANT_PERMISSION_CATEGORY_CATALOG,
+      roles: TENANT_ROLE_PERMISSIONS,
+    });
   }
 
   @Post('invite')

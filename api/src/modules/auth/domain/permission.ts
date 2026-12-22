@@ -8,6 +8,7 @@ export type TenantPermission =
   | 'api_keys.manage'
   | 'settings.manage'
   | 'billing.view'
+  | 'billing.payments.view'
   | 'billing.manage'
   | 'nfse.companies.view'
   | 'nfse.companies.manage'
@@ -50,6 +51,7 @@ export const TENANT_ADMIN_PERMISSIONS: TenantPermission[] = [
   'api_keys.manage',
   'settings.manage',
   'billing.view',
+  'billing.payments.view',
   'billing.manage',
   'nfse.companies.view',
   'nfse.companies.manage',
@@ -70,6 +72,7 @@ const DEVELOPER_PERMISSIONS: TenantPermission[] = [
   'integrations.manage',
   'api_keys.manage',
   'billing.view',
+  'billing.payments.view',
   'nfse.companies.view',
   'nfse.companies.manage',
   'nfse.certificates.view',
@@ -85,6 +88,7 @@ const BILLING_PERMISSIONS: TenantPermission[] = [
   'credits.manage',
   'webhooks.view',
   'billing.view',
+  'billing.payments.view',
   'billing.manage',
   'nfse.companies.view',
   'nfse.invoices.view',
@@ -174,6 +178,11 @@ const PERMISSION_LABELS: Record<
   'billing.manage': {
     name: 'Manage billing',
     description: 'Can manage billing and subscriptions',
+    category: 'billing',
+  },
+  'billing.payments.view': {
+    name: 'View payments',
+    description: 'Can view payment history and billing details',
     category: 'billing',
   },
   'billing.view': {

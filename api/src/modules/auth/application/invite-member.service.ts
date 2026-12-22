@@ -14,6 +14,7 @@ import {
   type TenantMembershipRole,
 } from '../domain/permission';
 import { IAuthSessionRepository } from '../domain/auth-session.repository';
+import { ITenantInvitationRepository } from '../domain/tenant-invitation.repository';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { AuthUserService } from './auth-user.service';
 import { MembershipService } from './membership.service';
@@ -28,7 +29,9 @@ export class InviteMemberService {
       members.data.map((m) => m.authUserId),
       tenantId,
     );
+    const withKeys = await this.apiKeyService.creatorsWithActiveKeys(tenantId);
     return members.map((m) => ({
+      hasActiveApiKeys: withKeys.has(m.authUserId),
       id: m.authUserId,
       email: usersMap.get(m.authUserId)?.email ?? '',
       name: usersMap.get(m.authUserId)?.name ?? '',
@@ -47,6 +50,7 @@ export class InviteMemberService {
     private readonly events: ApplicationEventBus,
     @Inject(IAuthSessionRepository)
     private readonly sessions: IAuthSessionRepository,
+    private readonly invitations: ITenantInvitationRepository,
   ) {}
 
   async listMembers(tenantId: string): Promise<any[]> {
@@ -71,8 +75,8 @@ export class InviteMemberService {
 
   /**
    * Only an admin, never on themselves or on the owner. It takes effect on the next request: the
-   * member's API keys keep at most what the new role allows, and their connected assistants have
-   * to be authorized again.
+   * member's API keys keep at most what the new role allows (none for a read-only one), and their
+   * connected assistants have to be authorized again.
    */
   async changeRole(
     tenantId: string,
@@ -80,7 +84,7 @@ export class InviteMemberService {
     userId: string,
     role: TenantMembershipRole,
   ): Promise<{ id: string; role: TenantMembershipRole }> {
-    const changed = await this.unitOfWork.execute(async () => {
+    await this.unitOfWork.execute(async () => {
       await this.membershipService.lock(tenantId);
       // Read again under the lock: the actor may have just lost the admin role.
       const actor = await this.membershipService.findByUser(
@@ -105,24 +109,29 @@ export class InviteMemberService {
         });
       if ((await this.membershipService.ownerUserId(tenantId)) === userId)
         throw new WorkspaceOwnerProtectedError();
-      if (target.role === role) return false;
-      await this.membershipService.update(
-        { ...target, role, updatedAt: new Date() },
-        tenantId,
-      );
-      return true;
+      if (target.role !== role)
+        await this.membershipService.update(
+          { ...target, role, updatedAt: new Date() },
+          tenantId,
+        );
+      // Only admins invite: what they left pending ends with the role.
+      if (role !== 'admin')
+        await this.invitations.revokePendingByInviter(tenantId, userId);
     });
-    // Repeating the same role finishes a change whose follow-up failed.
-    await this.apiKeyService.restrictCreatedBy(
-      tenantId,
-      userId,
-      permissionsForTenantRole(role),
-    );
-    if (changed) {
-      await this.sessions.revokeMcpAccess(userId, tenantId);
-      // Again after commit, so no cached copy of the old role survives.
-      await this.events.publishAndWait(authorizationContextChanged(userId));
-    }
+    // Everything below also runs when the role was already stored, so that repeating the request
+    // finishes a change that failed halfway.
+    // Again after commit, so no cached copy of the old role survives.
+    await this.events.publishAndWait(authorizationContextChanged(userId));
+    await this.sessions.revokeMcpAccess(userId, tenantId);
+    // A read-only member keeps no key at all.
+    if (role === 'viewer')
+      await this.apiKeyService.revokeEachCreatedBy(tenantId, userId);
+    else
+      await this.apiKeyService.restrictCreatedBy(
+        tenantId,
+        userId,
+        permissionsForTenantRole(role),
+      );
     return { id: userId, role };
   }
 
@@ -139,15 +148,17 @@ export class InviteMemberService {
       .getUsersByIds([userId], tenantId)
       .then((users) => users.get(userId)?.name)
       .catch(() => undefined);
-    // Mark as inactive
-    await this.membershipService.update(
-      {
-        ...membership,
-        isActive: false,
-        updatedAt: new Date(),
-      },
-      tenantId,
-    );
+    // Mark as inactive, together with the invitations the person left pending.
+    await this.unitOfWork.execute(async () => {
+      await this.membershipService.lock(tenantId);
+      await this.membershipService.update(
+        { ...membership, isActive: false, updatedAt: new Date() },
+        tenantId,
+      );
+      await this.invitations.revokePendingByInviter(tenantId, userId);
+    });
+    // Again after commit: a request in between may have cached the access that just ended.
+    await this.events.publishAndWait(authorizationContextChanged(userId));
     // A removed member must not keep API access through keys they created.
     await this.apiKeyService.revokeCreatedBy(tenantId, userId);
     // The same for the AI assistants (MCP) the member connected to this workspace.

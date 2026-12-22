@@ -17,6 +17,7 @@ const MATRIX: Record<TenantPermission, [0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
   'api_keys.manage': [1, 1, 0, 0],
   'settings.manage': [1, 0, 0, 0],
   'billing.view': [1, 1, 1, 1],
+  'billing.payments.view': [1, 1, 1, 0],
   'billing.manage': [1, 0, 1, 0],
   'nfse.companies.view': [1, 1, 1, 1],
   'nfse.companies.manage': [1, 1, 0, 0],

@@ -883,6 +883,9 @@
     }
   },
   "Members": {
+    "you": "(you)",
+    "cannotRemove": "Cannot be removed",
+    "abilities": {"title": "What each role can do", "ability": "Action", "yes": "Yes", "no": "No", "viewInvoices": "View invoices", "issueInvoices": "Issue invoices", "manageNfe": "Cancel and correct NF-e", "viewCompanies": "View companies", "manageCompanies": "Add and edit companies", "certificates": "Manage certificates", "apiKeys": "Create API keys", "integrations": "Set up integrations", "viewCredits": "View credit balance", "viewPayments": "View payments and billing", "manageBilling": "Buy credits and change the plan", "team": "Manage team and settings"},
     "title": "Members",
     "subtitle": "Manage who has access to your workspace.",
     "invite": "Invite",
@@ -950,10 +953,13 @@
     },
     "owner": "Owner",
     "changeRole": {
+      "keysStop": "API keys this person created will stop working",
+      "keysNarrow": "API keys this person created are limited to the new role",
+      "invitations": "Pending invitations this person sent are cancelled.",
       "select": "Role of {name}",
       "title": "Change role",
       "text": "{name} goes from {from} to {to}.",
-      "effects": "It applies from the next action on. API keys this person created are limited to the new role, and connected AI assistants must be authorized again.",
+      "effects": "It applies from the next action on. AI assistants this person connected must be authorized again.",
       "confirm": "Change role"
     }
   },
@@ -3234,6 +3240,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Your role is View only: the assistant will only be able to read.",
     "loading": "Loading…",
     "wants": "{name} wants to access your Corvo account",
     "returnTo": "After you decide, you go back to {host}.",
