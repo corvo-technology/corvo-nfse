@@ -704,6 +704,35 @@ describe('McpAuthService.refreshTokens', () => {
       expect(JSON.stringify(harness.audit)).toContain('agent.disconnected');
     });
 
+    it.each(['exchanged', 'current'] as const)(
+      'revoking with the %s token revokes the connection',
+      async (which) => {
+        const harness = createHarness();
+        const first = await issueTokens(harness);
+        const second = await harness.service.refreshTokens(first.refreshToken);
+
+        await harness.service.revokeRefreshToken(
+          which === 'exchanged' ? first.refreshToken : second.refreshToken,
+        );
+
+        expect(harness.connections[0].revokedAt).not.toBeNull();
+        expect(harness.sessions[0].revokedAt).not.toBeNull();
+        await expect(
+          harness.service.refreshTokens(second.refreshToken),
+        ).rejects.toThrow(UnauthorizedException);
+      },
+    );
+
+    it('revoking an unknown token does nothing', async () => {
+      const harness = createHarness();
+      await issueTokens(harness);
+
+      await harness.service.revokeRefreshToken('unknown-token');
+
+      expect(harness.connections[0].revokedAt).toBeNull();
+      expect(harness.sessions[0].revokedAt).toBeNull();
+    });
+
     it('of a session replaced by a new consent leaves the new connection alone', async () => {
       const harness = createHarness();
       const first = await issueTokens(harness);

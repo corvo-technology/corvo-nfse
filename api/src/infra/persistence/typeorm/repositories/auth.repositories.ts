@@ -114,6 +114,9 @@ export class TypeOrmAuthUserRepository implements IAuthUserRepository {
   }
 }
 
+/** For how long an exchanged refresh token is remembered. */
+const ROTATED_TOKEN_MEMORY_MS = 7 * 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
   constructor(private readonly db: TypeOrmRepositoryHelper) {}
@@ -152,6 +155,11 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
         `INSERT INTO ${this.rotatedTokensTable()} (token_hash, session_id, rotated_at)
          VALUES ($1, $2, $3) ON CONFLICT (token_hash) DO NOTHING`,
         [previousHash, id, now],
+      );
+      // Nothing else erases them while the session lives: keep a week of them to notice reuse.
+      await manager.query(
+        `DELETE FROM ${this.rotatedTokensTable()} WHERE session_id = $1 AND rotated_at < $2`,
+        [id, new Date(now.getTime() - ROTATED_TOKEN_MEMORY_MS)],
       );
       return true;
     });

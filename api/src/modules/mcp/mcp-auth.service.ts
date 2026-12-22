@@ -66,7 +66,7 @@ const REFRESH_SESSION_MAX_MS = 180 * 24 * 60 * 60 * 1000;
  * client racing itself (parallel requests, a lost response) and gets the very same new token;
  * after it, as a copied token, and the whole connection is revoked.
  */
-export const REFRESH_REUSE_GRACE_MS = 10_000;
+export const REFRESH_REUSE_GRACE_MS = 30_000;
 const CODE_SIZE = 32;
 const REFRESH_TOKEN_SIZE = 48;
 
@@ -499,6 +499,43 @@ export class McpAuthService {
       userId,
       clientId,
     );
+  }
+
+  /**
+   * RFC 7009: revokes the connection of a refresh token, the current one or one already
+   * exchanged (the client may not have stored the newest). An unknown token does nothing.
+   */
+  async revokeRefreshToken(refreshToken: string): Promise<void> {
+    await runAsSystem('oauth-bootstrap', async () => {
+      const hash = sha256(refreshToken);
+      let session = await this.sessionsRepo.findActiveByRefreshTokenHash(hash);
+      if (!session) {
+        const used = await this.sessionsRepo.findRotatedRefreshToken(hash);
+        session = used
+          ? await this.sessionsRepo.findActiveById(used.sessionId)
+          : null;
+      }
+      if (!session?.activeTenantId) return;
+      const tenantId = session.activeTenantId;
+      const connection = await this.connectionsRepo.findBySession(
+        session.id,
+        tenantId,
+        session.authUserId,
+        session.clientId,
+      );
+      if (connection && !connection.revokedAt)
+        await this.connectionsRepo.revoke(
+          connection.id,
+          tenantId,
+          session.authUserId,
+        );
+      await this.revokeSession(
+        session.id,
+        tenantId,
+        session.authUserId,
+        session.clientId,
+      );
+    });
   }
 
   /**
