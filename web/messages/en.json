@@ -949,6 +949,7 @@
     "signInWithGoogle": "Sign in with Google",
     "signUpWithGitHub": "Sign up with GitHub",
     "signInWithGitHub": "Sign in with GitHub",
+    "lastUsed": "Last used",
     "namePlaceholder": "Ana Ribeiro",
     "emailPlaceholder": "your@email.com",
     "passwordPlaceholder": "Min. 6 characters",

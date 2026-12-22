@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { promotePendingLogin } from "./last-login";
 import { posthogConfigured, withPostHog } from "./posthog";
 import { ApiError, auth, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
 
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       identifiedUserId.current = userId;
     }
     setCsrfToken(value.csrfToken); setSession(value); setStatus("authenticated"); setError(null);
+    promotePendingLogin();
   }, []);
   const refreshSession = useCallback(async () => {
     if (transition.current) return;

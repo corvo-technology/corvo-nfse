@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useCookieConsent } from "@/lib/consent";
 import { markPendingCompleteRegistration } from "@/lib/complete-registration";
 import { safeNextPath } from "@/lib/safe-next";
+import { clearPendingLogin, markPendingLogin, rememberLogin, useLastLogin } from "@/lib/last-login";
 import { cn } from "@/lib/utils";
 import { trackMeta } from "@/components/MetaPixel";
 import { CorvoWordmark } from "@/components/ui/corvo-logo";
@@ -44,6 +45,26 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
+// Stacks in two lines on narrow screens so that it never covers the button's label.
+function LastUsedBadge({ className }: { className: string }) {
+  const t = useTranslations("Login");
+  return (
+    <>
+      {" "}
+      <span
+        className={cn(
+          "absolute right-1.5 top-1/2 w-min -translate-y-1/2 rounded-md border px-1 py-0.5 text-right text-[10px] font-medium leading-[1.2] min-[440px]:right-2 min-[440px]:w-auto min-[440px]:px-1.5",
+          className,
+        )}
+      >
+        {t("lastUsed")}
+      </span>
+    </>
+  );
+}
+
+const darkBadge = "border-accent/30 bg-accent/10 text-accent";
+
 const OAUTH_ERRORS = new Set(["oauth_failed", "oauth_denied", "oauth_unavailable", "oauth_email_unverified", "signup_disabled"]);
 
 function LoginPageContent() {
@@ -52,9 +73,14 @@ function LoginPageContent() {
   const apiError = useApiErrorText();
   const tCommon = useTranslations("Common");
   const searchParams = useSearchParams();
-  const initialMode = searchParams.get("mode") === "login" ? "login" : "signup";
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const urlMode = searchParams.get("mode");
+  const lastLogin = useLastLogin();
+  // null until the person picks a tab: the address decides, then what this browser remembers.
+  const [chosenMode, setMode] = useState<Mode | null>(null);
+  const mode: Mode = chosenMode ?? (urlMode === "login" || (urlMode === null && lastLogin) ? "login" : "signup");
   const [step, setStep] = useState<Step>("email");
+  // Animates the card on tabs picked by hand only, not when the remembered method opens "sign in".
+  const [tabPicks, setTabPicks] = useState(0);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState(() => {
@@ -82,6 +108,9 @@ function LoginPageContent() {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => { if (isAuthenticated) router.replace(afterLogin); }, [isAuthenticated, router, afterLogin]);
+  // The provider sent the person back with an error: that attempt did not sign them in.
+  const failedReturn = searchParams.get("error") !== null;
+  useEffect(() => { if (failedReturn) clearPendingLogin(); }, [failedReturn]);
   // Social buttons only work when the server has the provider configured.
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +118,7 @@ function LoginPageContent() {
     return () => { cancelled = true; };
   }, []);
   const startSocial = (provider: OAuthProvider) => {
+    markPendingLogin(provider);
     window.location.assign(auth.oauthStartUrl(provider, afterLogin === "/app" ? undefined : afterLogin));
   };
   const showError = (cause: unknown) => {
@@ -112,6 +142,8 @@ function LoginPageContent() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(t("errors.invalidEmail")); return; }
     const isFirstSend = mode === "signup" && !challenge;
     busy.current = true; setError(""); setLoading(true);
+    // From here on the tab stays put, even if what the browser remembers changes.
+    setMode(mode);
     try {
       const issued = await auth.magicLinkRequest(email.trim());
       if (isFirstSend) trackMeta("Lead", {}, crypto.randomUUID());
@@ -127,8 +159,11 @@ function LoginPageContent() {
     try {
       await verifyCode(email.trim(), challenge.challengeId, candidate, (isNewUser) => {
         setCookieIssued(true);
+        // Replaces an abandoned social click, also if loading the session fails and is retried.
+        markPendingLogin("email");
         if (isNewUser && consent === "accepted") markPendingCompleteRegistration(crypto.randomUUID());
       });
+      rememberLogin("email");
       if (posthogConfigured) posthog.capture("authentication_completed", { method: "magic_link", mode });
       router.replace(afterLogin);
     } catch (cause) { showError(cause); }
@@ -141,7 +176,7 @@ function LoginPageContent() {
   };
   const changeMode = (next: Mode) => {
     if (busy.current) return;
-    setMode(next); setStep("email"); setEmail(""); setCode(""); setChallenge(null); setError(""); setCookieIssued(false);
+    setMode(next); setTabPicks((n) => n + 1); setStep("email"); setEmail(""); setCode(""); setChallenge(null); setError(""); setCookieIssued(false);
   };
 
   const title =
@@ -212,7 +247,7 @@ function LoginPageContent() {
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={`${step}-${mode}`}
+                key={`${step}-${tabPicks}`}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -243,6 +278,7 @@ function LoginPageContent() {
                           <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                         </svg>
                         {mode === "signup" ? t("signUpWithGoogle") : t("signInWithGoogle")}
+                        {mode === "login" && lastLogin === "google" && providers.google && <LastUsedBadge className={darkBadge} />}
                       </button>
 
                       <button
@@ -256,6 +292,7 @@ function LoginPageContent() {
                           <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
                         </svg>
                         {mode === "signup" ? t("signUpWithGitHub") : t("signInWithGitHub")}
+                        {mode === "login" && lastLogin === "github" && providers.github && <LastUsedBadge className={darkBadge} />}
                       </button>
                     </div>
 
@@ -290,9 +327,10 @@ function LoginPageContent() {
                       type="button"
                       onClick={handleSendCode}
                       disabled={loading || !email.trim() || waitSeconds > 0}
-                      className="w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] shadow-[inset_0_-1px_0_rgba(0,0,0,0.15)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="relative w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] shadow-[inset_0_-1px_0_rgba(0,0,0,0.15)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#ededec]/40"
                     >
                       {loading ? t("magicLink.sending") : t("magicLink.sendCode")}
+                      {mode === "login" && lastLogin === "email" && <LastUsedBadge className="border-transparent bg-[#0a0a0a] text-accent" />}
                     </button>
                   </>
                 )}

@@ -53,3 +53,12 @@ it("replaces tenant, permissions and CSRF with the switch response", async () =>
   await act(() => result.current.switchTenant("tenant-2")); expect(result.current.tenantId).toBe("tenant-2"); expect(result.current.can("nfse.invoices.issue")).toBe(false); expect(getCsrfToken()).toBe("new-csrf");
   expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ tenantId: "tenant-2" });
 });
+it("remembers the pending sign-in method only once the session is confirmed, and keeps it after logout", async () => {
+  sessionStorage.setItem("corvo_pending_login", "google"); fetchMock.mockResolvedValueOnce(reply({}, 401));
+  const { result } = renderHook(useAuth, { wrapper }); await waitFor(() => expect(result.current.status).toBe("anonymous"));
+  expect(localStorage.getItem("corvo_last_login")).toBeNull();
+  fetchMock.mockResolvedValueOnce(reply({ data: session })); await act(() => result.current.refreshSession());
+  expect(localStorage.getItem("corvo_last_login")).toBe("google"); expect(sessionStorage.getItem("corvo_pending_login")).toBeNull();
+  fetchMock.mockResolvedValueOnce(reply(null, 204)); await act(() => result.current.logout());
+  expect(localStorage.getItem("corvo_last_login")).toBe("google");
+});
