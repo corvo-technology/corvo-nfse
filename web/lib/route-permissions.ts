@@ -3,7 +3,7 @@
  * this table only keeps the screens in step so a member is never sent to a page that would just fail.
  * The menu and the page guard both read it, so they cannot drift apart.
  *
- * Pages that are not listed (the overview, AI agents and the roadmap) are open to every member: each shows only
+ * Pages that are not listed (the overview, AI agents, the roadmap and referrals, which are the person's own) are open to every member: each shows only
  * what the member's permissions allow.
  */
 const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: string]> = [

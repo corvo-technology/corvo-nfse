@@ -141,7 +141,8 @@
       "customers": "Customers",
       "nfe": "Product invoices (NF-e)",
       "roadmap": "Roadmap",
-      "admin": "Admin"
+      "admin": "Admin",
+      "referrals": "Refer and earn"
     },
     "selfHosted": "Self-hosted",
     "account": "ACCOUNT",
@@ -2835,7 +2836,7 @@
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: October 12, 2026",
+    "effectiveDate": "Last updated: December 22, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -2860,7 +2861,7 @@
       },
       "s6": {
         "title": "6. Cookies and browser storage",
-        "content": "We use session cookies for authentication and browser storage for language, fiscal environment and cookie preferences. When configured, Google Analytics loads on the public website after cookie acceptance and does not load on login or dashboard routes. It helps analyze navigation and traffic. You can remove cookies and the saved preference in browser settings to choose again on a later visit. Restricting necessary cookies may prevent login or features from working."
+        "content": "We use session cookies for authentication and browser storage for language, fiscal environment and cookie preferences. When configured, Google Analytics loads on the public website after cookie acceptance and does not load on login or dashboard routes. It helps analyze navigation and traffic. You can remove cookies and the saved preference in browser settings to choose again on a later visit. Restricting necessary cookies may prevent login or features from working. If you open a referral link, a first-party cookie keeps the referrer code for a limited time, only to attribute the account creation to the referral program."
       },
       "s7": {
         "title": "7. International transfers",
@@ -4841,7 +4842,8 @@
       "attention": "Needs attention",
       "audit": "History",
       "health": "Health",
-      "roadmap": "Roadmap"
+      "roadmap": "Roadmap",
+      "referrals": "Referrals"
     },
     "business": {
       "title": "This month's numbers",
@@ -5071,7 +5073,13 @@
         "nfe_access_changed": "Changed NF-e release",
         "nfce_access_set": "Changed NFC-e release",
         "svc_forced_exit": "Left the SVC contingency",
-        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" }
+        "roadmap": { "create": "Created a roadmap item", "update": "Changed a roadmap item", "delete": "Deleted a roadmap item" },
+        "referral": {
+          "payout_paid": "Referral payout paid",
+          "payout_rejected": "Referral payout refused",
+          "pix_key_viewed": "Payout Pix key viewed",
+          "commission_cancelled": "Referral commission canceled"
+        }
       },
       "success": "Done",
       "failure": "Failed"
@@ -5149,6 +5157,72 @@
       "errorReason": "The reason must have 5 to 500 characters.",
       "errorNotFound": "That state is no longer in contingency.",
       "errorGeneric": "Could not leave the contingency. Nothing was changed. Try again."
+    },
+    "referrals": {
+      "title": "Referral payouts",
+      "subtitle": "Make the Pix at your bank and mark it as paid here.",
+      "loadFailed": "It could not be loaded.",
+      "actionFailed": "It could not be completed.",
+      "waiting": "Waiting",
+      "waitingNote": "{count, plural, =1 {# request} other {# requests}}",
+      "paidThisMonth": "Paid this month",
+      "pendingRelease": "Pending release",
+      "toPay": "To pay",
+      "history": "History",
+      "emptyToPay": "No payout waiting.",
+      "emptyHistory": "No payout decided yet.",
+      "payingReferrals": "{count, plural, =1 {# paying referral} other {# paying referrals}}",
+      "showKey": "Show the whole key",
+      "reject": "Refuse",
+      "markPaid": "Mark paid",
+      "own": "Your request: another admin handles it",
+      "refundedAfter": "A refund arrived after the request",
+      "reason": "Reason",
+      "reasonHint": "At least 5 characters.",
+      "refunded": "Refunded",
+      "commissionsTitle": "Commissions",
+      "commissionsHint": "Cancel a commission when the payment was returned outside the system, such as a Pix sent back by hand.",
+      "emptyCommissions": "No commission yet.",
+      "cancelCommission": "Cancel commission",
+      "columns": {
+        "person": "Person",
+        "pixKey": "Pix key",
+        "requestedAt": "Requested",
+        "amount": "Amount",
+        "actions": "Actions",
+        "status": "Status",
+        "reason": "Reason",
+        "referrer": "Referrer",
+        "referred": "Referred",
+        "paidAt": "Payment",
+        "commission": "Commission"
+      },
+      "statuses": {
+        "requested": "Waiting",
+        "paid": "Paid",
+        "rejected": "Refused"
+      },
+      "methods": {
+        "pix": "Pix",
+        "card": "Card"
+      },
+      "dialog": {
+        "paid": {
+          "title": "Mark as paid",
+          "body": "Confirm that you already made the Pix of {amount} to {person}. It cannot be undone.",
+          "confirm": "Mark paid"
+        },
+        "reject": {
+          "title": "Refuse payout",
+          "body": "The balance of {amount} goes back to {person}, who sees the reason.",
+          "confirm": "Refuse"
+        },
+        "cancel": {
+          "title": "Cancel commission",
+          "body": "The commission of {amount} leaves the referrer balance.",
+          "confirm": "Cancel commission"
+        }
+      }
     }
   },
   "IntegrationsPage": {
@@ -6229,6 +6303,159 @@
     "unavailable": {
       "title": "Roadmap unavailable right now",
       "body": "We could not load the list at the moment. Please try again in a few minutes."
+    }
+  },
+  "ReferralLink": {
+    "fieldLabel": "Your referral link",
+    "placeholder": "Your link appears here",
+    "copy": "Copy my link",
+    "copied": "Link copied",
+    "consent": "By copying the link, you agree to the <terms>program terms</terms>.",
+    "copyFailed": "It could not be copied automatically. Select the link and copy it.",
+    "acceptFailed": "We could not record your acceptance, so the link was not copied. Try again."
+  },
+  "Referrals": {
+    "title": "Refer and earn",
+    "subtitle": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "disabled": "The program is not accepting new referrals. Your balance stays here and can be withdrawn.",
+    "linkTitle": "Your referral link",
+    "loadFailed": "Your referrals could not be loaded.",
+    "retry": "Try again",
+    "termsLink": "Referral program terms",
+    "back": "Back to Refer and earn",
+    "balance": {
+      "available": "Available",
+      "availableNote": "Ready to withdraw",
+      "debt": "Refunds will be taken from your next commissions.",
+      "pending": "Pending",
+      "pendingNote": "Released {days} days after each payment",
+      "paid": "Already received",
+      "paidNote": "{count, plural, =0 {No payouts paid} one {# payout paid} other {# payouts paid}}",
+      "ask": "Request payout",
+      "missing": "{amount} more to reach the minimum payout.",
+      "openPayout": "You already have a request in progress.",
+      "acceptFirst": "Copy your link to accept the current terms and be able to withdraw."
+    },
+    "commissions": {
+      "title": "Commissions",
+      "counts": "{signups, plural, one {# signup} other {# signups}}, {paying, plural, one {# has paid} other {# have paid}}",
+      "empty": "No referrals recorded yet.",
+      "referred": "Referred",
+      "purchase": "Purchase",
+      "date": "Date",
+      "amount": "Commission",
+      "status": "Status",
+      "unnamed": "No name",
+      "kind": {
+        "first_monthly": "First monthly fee",
+        "renewal": "Renewal",
+        "annual": "Annual plan",
+        "avulso": "One-off invoices"
+      },
+      "statuses": {
+        "pending": "Released on {date}",
+        "available": "Available",
+        "in_payout": "In a payout",
+        "received": "Received",
+        "cancelled": "Canceled"
+      }
+    },
+    "payouts": {
+      "title": "Payouts",
+      "empty": "No payouts requested yet.",
+      "requestedAt": "Requested on",
+      "pixKey": "Pix key",
+      "amount": "Amount",
+      "status": "Status",
+      "statuses": {
+        "requested": "Waiting",
+        "paid": "Paid",
+        "rejected": "Refused"
+      }
+    },
+    "how": {
+      "title": "How it works",
+      "send": {
+        "title": "Copy and send your link",
+        "body": "Send it to someone who issues invoices and may like Corvo."
+      },
+      "signup": {
+        "title": "The person creates an account",
+        "body": "It counts for people who do not have a Corvo account yet."
+      },
+      "pay": {
+        "title": "They pay, you earn",
+        "body": "The commission becomes available {days} days after each payment."
+      },
+      "receive": {
+        "title": "Get paid by Pix",
+        "body": "Request a payout from {minimum}."
+      }
+    },
+    "payout": {
+      "title": "Request payout",
+      "wholeBalance": "The payout takes your whole available balance.",
+      "youReceive": "You will receive",
+      "pixKey": "Pix key",
+      "pixKeyHint": "CPF, CNPJ, e-mail, phone with +55 or random key.",
+      "code": "Code sent by e-mail",
+      "codeHint": "Request the code to confirm the key.",
+      "codeSent": "We sent the code to your e-mail.",
+      "sendCode": "Send code",
+      "resendCode": "Send again",
+      "changeKey": "Change key",
+      "manual": "The Corvo team checks it and makes the Pix. You can follow the status in the dashboard.",
+      "acceptTerms": "By confirming the request, you agree to the <terms>program terms</terms>.",
+      "confirm": "Confirm request",
+      "codeFailed": "The code could not be sent.",
+      "failed": "The payout could not be requested."
+    }
+  },
+  "ReferralTerms": {
+    "title": "Referral program terms",
+    "version": "Version {version} · in force since {date}",
+    "intro": "These terms apply to the Corvo referral program, run by Greenflow Desenvolvimento de Software LTDA, CNPJ 61.469.487/0001-40. They supplement the Corvo Terms of Use.",
+    "sections": {
+      "who": {
+        "title": "1. Who can take part",
+        "content": "Anyone with a Corvo account who agrees to these terms can take part. You agree by copying your referral link, and the acceptance is recorded with the terms version and date. You do not need to be a paying customer. Only a new account, created after opening your link within {attribution} days in the same browser, can be referred by you. The first link opened counts, the referral never changes and nobody can refer themselves."
+      },
+      "rates": {
+        "title": "2. How much you get and when",
+        "content": "You get {first}% of the first monthly fee paid by the referred person and {recurring}% of everything else they pay Corvo (renewals, plan changes, annual plans and one-off invoices), for {months} months from their first payment. The {first}% rate applies only once per referred person. One-off invoices bought before the first monthly fee pay {recurring}% and do not use it up. If the first paid plan is annual, {first}% applies to 1/12 of the amount and {recurring}% to the rest. It is computed on the amount actually paid, after discounts, in cents, rounded down. Each commission becomes available {days} days after the payment. Rates and deadlines are recorded on each commission when it is created."
+      },
+      "none": {
+        "title": "3. What earns no commission",
+        "content": "No commission is earned on: payments of zero, free invoices, payments made more than {months} months after the first one, payments from someone who already had an account before opening your link, payments confirmed while the program is closed or suspended, and your own purchases."
+      },
+      "refunds": {
+        "title": "4. Refunds and disputes",
+        "content": "If a payment is refunded or disputed, the commission is canceled. A partial refund reduces it in the same proportion. If the commission was already withdrawn, the amount becomes a debt taken from your next commissions. With a negative balance you cannot request another payout."
+      },
+      "payout": {
+        "title": "5. Payout by Pix",
+        "content": "You can request a payout once you have at least {minimum} available. A request always takes the whole available balance and only one can be open at a time. The Corvo team checks it and makes the Pix by hand to the key you gave, or refuses it with a reason, in which case the balance returns. You must have accepted the current version of these terms to request a payout. Check your Pix key: it is confirmed with a code sent to your e-mail when it is added or changed."
+      },
+      "taxes": {
+        "title": "6. Taxes",
+        "content": "Taxes and obligations on the amounts received are the responsibility of whoever receives them. Taking part creates no employment, partnership or sales representation relationship with Corvo, and no minimum earnings are promised."
+      },
+      "conduct": {
+        "title": "7. Forbidden conduct",
+        "content": "You may not send spam or unsolicited messages, pose as Corvo or imply that you speak for it, advertise using the Corvo brand (including on search engines and social networks), refer yourself or create accounts to do so, promise conditions Corvo does not offer or use any deceptive means."
+      },
+      "suspension": {
+        "title": "8. Suspension",
+        "content": "Corvo may suspend participation and cancel commissions obtained against these terms or the Terms of Use. When possible we will tell you why and you can respond at contato@corvo.tech."
+      },
+      "changes": {
+        "title": "9. Changes and end of the program",
+        "content": "Corvo may change rates, deadlines and conditions, or end the program. Changes of rates and deadlines apply to future payments; commissions already created do not change. When these terms change, the new version has to be accepted the next time you copy your link or before requesting a payout; the previous link keeps working. If the program ends, there are no new referrals or commissions, and the balance already earned can still be viewed and withdrawn as above."
+      },
+      "privacy": {
+        "title": "10. Privacy",
+        "content": "To run the program we record your acceptance, your code, referrals, commissions and payout requests. The Pix key is stored encrypted and seen in full only by whoever processes the payment. The referrer sees only the first name and last initial of the referred person, the signup date, the status and the commission: never the e-mail, CNPJ, invoices or tax data. A first-party cookie keeps the link code for up to {attribution} days. Processing follows the Corvo Privacy Notice. Questions: contato@corvo.tech."
+      }
     }
   }
 }

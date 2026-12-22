@@ -9,6 +9,7 @@ import type { BillingPlan } from "@/lib/types";
 import { OfficeModeCard } from "@/components/settings/office-mode-card";
 import { useOfficeMode } from "@/lib/use-office-mode";
 import { PaymentsCard } from "@/components/settings/payments-card";
+import { ReferralSettingsTermsLink } from "@/components/referrals/settings-terms-link";
 import { NameForm } from "@/components/profile/name-form";
 import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
 import { Button } from "@/components/ui/button";
@@ -109,6 +110,8 @@ export default function SettingsPage() {
           {tc("delete")}
         </Button>
       </section>
+
+      <ReferralSettingsTermsLink />
     </div>
   );
 }
