@@ -1,10 +1,13 @@
 import {
   CanActivate,
+  ConflictException,
   ExecutionContext,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthContextService } from './auth-context.service';
+import { resolveSessionContext, sessionOnlyContext } from './session-context';
+import { SESSION_ROUTE_KEY } from './session-route.decorator';
 import { CookieSessionService } from './cookie-session.service';
 import { CookiePolicyService } from './cookie-policy.service';
 import { extractCookie } from './cookie-reader';
@@ -57,16 +60,31 @@ export class CookieAuthGuard implements CanActivate {
       });
     }
 
-    request.authContext = {
-      ...(await this.authContextService.buildForAuthUser(
-        session.authUserId,
-        'corvo',
-        session.activeTenantId ?? undefined,
-      )),
-      sessionId: session.id,
-    };
     request.authSession = session;
     request.authMode = 'cookie';
+    if (
+      this.reflector.getAllAndOverride<boolean>(SESSION_ROUTE_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      request.authContext = sessionOnlyContext(session);
+      return true;
+    }
+
+    const resolved = await resolveSessionContext(
+      this.authContextService,
+      this.cookieSessionService,
+      session,
+    );
+    // Whatever was asked was meant for the other workspace: never answered or written in this one.
+    if (resolved.moved)
+      throw new ConflictException({
+        code: 'WORKSPACE_CHANGED',
+        message: 'You no longer have access to that workspace',
+      });
+    request.authContext = { ...resolved.context, sessionId: session.id };
+    request.authSession = resolved.session;
     return true;
   }
 }

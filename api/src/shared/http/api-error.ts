@@ -152,6 +152,11 @@ export const DOMAIN_ERRORS: Record<
     code: 'ERROR_LAST_TENANT_ADMIN',
     message: 'Cannot remove the last active tenant admin',
   },
+  WorkspaceOwnerProtectedError: {
+    status: 409,
+    code: 'ERROR_WORKSPACE_OWNER_PROTECTED',
+    message: 'The workspace owner cannot be removed or demoted',
+  },
   DuplicatePendingInvitationError: {
     status: 409,
     code: 'ERROR_DUPLICATE_INVITATION',

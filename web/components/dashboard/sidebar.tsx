@@ -167,7 +167,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
       {!billingEnabled && (
         <p className="px-3 text-[12.5px] text-text-4">{t("Sidebar.selfHosted")}</p>
       )}
-      {billingEnabled && plan && <NotesBalance plan={plan} onNavigate={onClose} />}
+      {billingEnabled && plan && <NotesBalance plan={plan} onNavigate={onClose} billingLink={can("billing.payments.view")} />}
     </aside>
   );
 }

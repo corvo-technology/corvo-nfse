@@ -62,6 +62,11 @@ export class BillingController {
         message: 'No plan assigned',
       });
 
+    // Payment dates and methods are only for who may see the payments.
+    const payments = req.authContext!.permissions.includes(
+      'billing.payments.view',
+    );
+
     return data({
       plan: {
         slug: plan.slug,
@@ -71,18 +76,18 @@ export class BillingController {
         max_active_companies: plan.maxActiveCompanies,
         monthly_price_cents: this.pricingService.monthlyPriceCents(plan.slug),
       },
-      subscription: {
-        status: billing.billing?.stripeStatus ?? 'none',
-        paid_until: billing.billing?.paidUntil?.toISOString() ?? null,
-        cancel_at_period_end: billing.billing?.cancelAtPeriodEnd ?? false,
-        scheduled_plan: billing.billing?.pendingPlanSlug ?? null,
-        blocked: billing.blocked,
-        // The Stripe portal needs a Stripe customer: accounts that only paid by Pix have none.
-        stripe_portal_available: !!billing.billing?.stripeCustomerId,
-        // Plan changes (upgrade/downgrade) are Stripe subscription changes: only with a live subscription.
-        stripe_subscription: !!billing.billing?.stripeSubscriptionId,
-        pix_subscription: await this.pix.pixSubscriptionState(tenantId),
-      },
+      subscription: payments
+        ? await this.subscriptionDetails(tenantId, billing)
+        : {
+            status: billing.billing?.stripeStatus ?? 'none',
+            paid_until: null,
+            cancel_at_period_end: false,
+            scheduled_plan: null,
+            blocked: billing.blocked,
+            stripe_portal_available: false,
+            stripe_subscription: false,
+            pix_subscription: null,
+          },
       usage: {
         hard_limit: billing.hard_limit,
         avulso_balance: billing.avulsoBalance,
@@ -98,6 +103,24 @@ export class BillingController {
         period_end: status.periodEnd?.toISOString(),
       },
     });
+  }
+
+  private async subscriptionDetails(
+    tenantId: string,
+    billing: Awaited<ReturnType<BillingUsageService['status']>>,
+  ) {
+    return {
+      status: billing.billing?.stripeStatus ?? 'none',
+      paid_until: billing.billing?.paidUntil?.toISOString() ?? null,
+      cancel_at_period_end: billing.billing?.cancelAtPeriodEnd ?? false,
+      scheduled_plan: billing.billing?.pendingPlanSlug ?? null,
+      blocked: billing.blocked,
+      // The Stripe portal needs a Stripe customer: accounts that only paid by Pix have none.
+      stripe_portal_available: !!billing.billing?.stripeCustomerId,
+      // Plan changes (upgrade/downgrade) are Stripe subscription changes: only with a live subscription.
+      stripe_subscription: !!billing.billing?.stripeSubscriptionId,
+      pix_subscription: await this.pix.pixSubscriptionState(tenantId),
+    };
   }
 
   /**
@@ -126,7 +149,7 @@ export class BillingController {
   }
 
   @Get('payments')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.payments.view')
   async payments(@Req() req: RequestWithAuthContext) {
     return data(
       await this.paymentHistory.list(req.authContext!.activeTenantId),
@@ -135,7 +158,7 @@ export class BillingController {
 
   /** Polled by the Pix screen: tenant-scoped, so another account's payment id answers 404. */
   @Get('payments/:paymentId/status')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.payments.view')
   async paymentStatus(
     @Param() params: PaymentStatusParams,
     @Req() req: RequestWithAuthContext,
@@ -211,7 +234,7 @@ export class BillingController {
   }
 
   @Get('checkout/:sessionId')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.payments.view')
   async checkoutStatus(
     @Param() params: CheckoutSessionParams,
     @Req() req: RequestWithAuthContext,

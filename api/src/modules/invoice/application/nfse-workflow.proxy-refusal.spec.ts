@@ -64,6 +64,7 @@ describe('NfseWorkflowService with a procurador certificate', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
       saveSigningTrace: jest.fn(),
     },
     sequences: { reserveNext: jest.fn() },

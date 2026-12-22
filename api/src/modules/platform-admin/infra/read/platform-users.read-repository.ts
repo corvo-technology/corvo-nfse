@@ -8,6 +8,8 @@ import {
   normalizeLimit,
 } from '@/shared/http/pagination';
 import { cursorScope, readKeysetCursor } from '@/shared/http/keyset-pagination';
+import { ownedWorkspaceSql } from '@/modules/auth/domain/workspace-owner';
+import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
 import type { PlatformUserRow } from '../../platform-admin.contract';
 import { PlatformReadSession } from '../platform-read-session';
 import { schemaQualifier } from './schema-qualifier';
@@ -164,7 +166,7 @@ function present(d: DerivedRow): PlatformUserRow {
 const derivedSql = (t: (name: string) => string) => `
 SELECT u.id, u.email, u.name, u.created_at,
        w.tid AS tenant_id,
-       p.slug AS plan_slug,
+       COALESCE(paid.slug, p.slug) AS plan_slug,
        COALESCE(inv.live_count, 0) AS live_invoices,
        COALESCE(bal.balance, 0) AS avulso_balance,
        COALESCE(co.n, 0) AS companies_count,
@@ -180,6 +182,18 @@ SELECT u.id, u.email, u.name, u.created_at,
   ) w ON true
   LEFT JOIN ${t('tenants')} tn ON tn.id = w.tid
   LEFT JOIN ${t('plans')} p ON p.id = tn.plan_id
+  -- Someone who pays in any workspace they own is not shown as without a plan: the row's own
+  -- workspace first, then a paid one with a payment period still running.
+  LEFT JOIN LATERAL (
+    SELECT op.slug
+      FROM ${t('tenants')} ot
+      JOIN ${t('plans')} op ON op.id = ot.plan_id
+      LEFT JOIN ${t('tenant_billing')} ob ON ob.tenant_id = ot.id
+     WHERE ${ownedWorkspaceSql('ot', { id: 'id', owner: 'owner_user_id' }, 'u.id')}
+       AND op.slug IN (${PAID_PLAN_SLUGS.map((slug) => `'${slug}'`).join(', ')})
+     ORDER BY (ot.id = w.tid) DESC, ob.paid_until DESC NULLS LAST, ot.created_at, ot.id
+     LIMIT 1
+  ) paid ON true
   LEFT JOIN LATERAL (
     SELECT count(*) FILTER (
              WHERE i.environment = 'live' AND i.status = 'authorized'

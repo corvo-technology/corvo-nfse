@@ -2,7 +2,12 @@ import { EntityNotFoundError } from 'typeorm';
 import { BillingController } from './billing.controller';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 
-const req = { authContext: { activeTenantId: 'tenant-1' } } as never;
+const req = {
+  authContext: {
+    activeTenantId: 'tenant-1',
+    permissions: ['billing.view', 'billing.payments.view'],
+  },
+} as never;
 
 function build(
   plan: { slug: string; name: string },

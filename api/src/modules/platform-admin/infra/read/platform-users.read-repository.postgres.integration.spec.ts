@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import { RlsConnectionScopeService } from '@/infra/database/rls-connection-scope.service';
+import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
 import { PlatformReadSession } from '../platform-read-session';
 import { PlatformUsersReadRepository } from './platform-users.read-repository';
 
@@ -138,6 +139,25 @@ describePostgres('PlatformUsersReadRepository (PostgreSQL)', () => {
     await admin.query(
       `TRUNCATE ${table('auth_users')}, ${table('tenants')} CASCADE`,
     );
+  });
+
+  it('quem paga em um workspace adicional não aparece sem plano', async () => {
+    const id = await addUser('ana@example.com', 'Ana', '2026-11-01T10:00:00Z');
+    const paid = { id: randomUUID(), slug: PAID_PLAN_SLUGS[0] };
+    await admin.query(
+      `INSERT INTO ${table('plans')} (id,slug,name) VALUES ($1,$2,'Pago') ON CONFLICT (slug) DO NOTHING`,
+      [paid.id, paid.slug],
+    );
+    const [plan]: Array<{ id: string }> = await admin.query(
+      `SELECT id FROM ${table('plans')} WHERE slug = $1`,
+      [paid.slug],
+    );
+    expect((await repo.list({ limit: 1 })).data[0].planSlug).toBeNull();
+    await admin.query(
+      `INSERT INTO ${table('tenants')} (id,plan_id,owner_user_id) VALUES ($1,$2,$3)`,
+      [randomUUID(), plan.id, id],
+    );
+    expect((await repo.list({ limit: 1 })).data[0].planSlug).toBe(paid.slug);
   });
 
   it('buscar "%" não devolve todo mundo', async () => {

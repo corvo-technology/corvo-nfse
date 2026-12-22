@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { posthogConfigured, withPostHog } from "./posthog";
-import { ApiError, auth, onUnauthorized, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
+import { ApiError, auth, workspaces, onUnauthorized, onWorkspaceChanged, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 interface AuthContextType {
@@ -11,6 +11,7 @@ interface AuthContextType {
   refreshSession: () => Promise<void>;
   verifyCode: (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => Promise<void>;
   logout: () => Promise<void>; switchTenant: (tenantId: string) => Promise<void>;
+  createWorkspace: (name: string, creationKey: string) => Promise<void>; renameWorkspace: (name: string) => Promise<void>;
   can: (permission: string) => boolean;
 }
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -67,6 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // One-time cleanup of the old identity cache; it is never an auth source.
     try { localStorage.removeItem("corvo_user"); sessionStorage.removeItem("corvo_user"); } catch {}
     const unsubscribe = onUnauthorized(clear);
+    // Same as switching: nothing of the old workspace stays on screen while the new one loads.
+    const unsubscribeWorkspace = onWorkspaceChanged(() => {
+      if (transition.current) return;
+      setStatus("loading");
+      void refreshSession().then(() => channel.current?.postMessage("refresh"));
+    });
     const lifecycle = generation;
     queueMicrotask(() => { void refreshSession(); });
     const onFocus = () => { void refreshSession(); };
@@ -84,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("storage", onEnvironmentChange);
-    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); window.removeEventListener("focus", onFocus); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
+    return () => { lifecycle.current++; controller.current?.abort(); unsubscribe(); unsubscribeWorkspace(); window.removeEventListener("focus", onFocus); channel.current?.close(); window.removeEventListener("storage", onEnvironmentChange); };
   }, [clear, refreshSession]);
   const verifyCode = async (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => {
     if (transition.current) throw new Error("Session update in progress.");
@@ -122,12 +129,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw cause;
     } finally { transition.current = false; }
   };
+  const createWorkspace = async (name: string, creationKey: string) => {
+    const created = await workspaces.create(name, creationKey);
+    // The server already moved the session: this loads the new workspace from scratch.
+    await switchTenant(created.id);
+  };
+  const renameWorkspace = async (name: string) => {
+    await workspaces.rename(name);
+    await refreshSession();
+    channel.current?.postMessage("refresh");
+  };
   const can = useCallback((permission: string) => session?.permissions.includes(permission) ?? false, [session]);
   const switchFiscalEnvironment = useCallback((env: "test" | "live") => {
     setFiscalEnv(env);
     setFiscalEnvironment(env);
   }, []);
-  return <AuthContext.Provider value={{ session, status, error, tenantId: session?.activeTenantId ?? null, permissions: session?.permissions ?? [], features: { nfeProduction: session?.features?.nfeProduction === true }, isPlatformAdmin: session?.isPlatformAdmin === true, profile: session?.profile ?? null, isLoading: status === "loading", isAuthenticated: status === "authenticated", fiscalEnvironment, switchFiscalEnvironment, refreshSession, verifyCode, logout, switchTenant, can }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ session, status, error, tenantId: session?.activeTenantId ?? null, permissions: session?.permissions ?? [], features: { nfeProduction: session?.features?.nfeProduction === true }, isPlatformAdmin: session?.isPlatformAdmin === true, profile: session?.profile ?? null, isLoading: status === "loading", isAuthenticated: status === "authenticated", fiscalEnvironment, switchFiscalEnvironment, refreshSession, verifyCode, logout, switchTenant, createWorkspace, renameWorkspace, can }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const context = useContext(AuthContext);

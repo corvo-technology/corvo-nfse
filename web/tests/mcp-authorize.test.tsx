@@ -152,3 +152,17 @@ describe("MCP authorize screen", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 });
+
+describe("MCP authorize screen for a read-only member", () => {
+  it("shows the workspace name and grants the read scope only", async () => {
+    mocks.consentContext.mockResolvedValue({ ...context, optional_scopes: [], tenants: [{ id: "t-1", name: "Acme", read_only: true, allowed_scopes: ["nfse:read"], allowed_optional_scopes: [] }] });
+    mocks.decide.mockResolvedValue({ redirect_url: "http://localhost:7001/callback?code=c1&state=st" });
+    renderPage();
+    await screen.findByText(/will only be able to read/);
+    expect(screen.getByLabelText("Acme")).toBeTruthy();
+    expect(screen.queryByText("Create and change operations")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    await waitFor(() => expect(mocks.decide).toHaveBeenCalled());
+    expect(mocks.decide.mock.calls[0][4]).toEqual(["nfse:read"]);
+  });
+});
