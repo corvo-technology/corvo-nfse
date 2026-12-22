@@ -30,6 +30,7 @@ async function ready() {
   for (let attempt = 0; attempt < 120; attempt++) {
     if (server.exitCode !== null) break;
     try {
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- loopback preview server, no TLS needed
       await fetch(`${ORIGIN}/robots.txt`, { signal: AbortSignal.timeout(2_000) });
       return;
     } catch {
