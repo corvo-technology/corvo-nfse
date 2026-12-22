@@ -5,7 +5,6 @@ import {
   ReferralRepository,
   type FlaggedPayment,
 } from '../domain/referral.repository';
-import { ownerUserIdOfWorkspace } from '../domain/workspace-owner';
 import { ReferralRulesService } from './referral-rules.service';
 
 /** One monthly charge can be confirmed twice under two references; real cycles are a month apart. */
@@ -60,9 +59,11 @@ export class ReferralCommissionService {
     const { paidAt, paidCents } = payment;
     if (!paidAt || (await this.applyRefund(payment))) return;
 
-    const referral = await this.repository.lockReferralOf(
-      await ownerUserIdOfWorkspace(payment.tenantId),
-    );
+    // The referred person is whoever owns the workspace that paid, not whoever clicked "pay".
+    const owner = await this.repository.ownerOfWorkspace(payment.tenantId);
+    // A workspace that is gone has nobody to earn from: the flag is cleared all the same.
+    if (!owner) return;
+    const referral = await this.repository.lockReferralOf(owner);
     // A payment of zero is not a payment: it neither earns nor uses up anything.
     if (!referral || paidCents <= 0) return;
     await this.repository.lockPerson(referral.referrerUserId);

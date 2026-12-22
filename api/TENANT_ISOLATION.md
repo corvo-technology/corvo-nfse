@@ -130,7 +130,7 @@ that operate across accounts. Repository `synchronize` stays disabled.
 
 ## Person data (referral program)
 
-`referral_participants`, `referrals`, `referral_commissions` and `referral_payouts` belong to a person, not to a workspace. Their `tenant_isolation_policy` allows only the system context (every write of the `referrals` module), and `account_owner_read_policy` lets the signed-in person (`app.current_auth_user_id`) read their own rows. A referred person cannot read the rows about them.
+`referral_participants`, `referrals`, `referral_commissions` and `referral_payouts` belong to a person, not to a workspace. Their `tenant_isolation_policy` allows only the system context (every write of the `referrals` module), and `account_owner_read_policy` lets the signed-in person (`app.current_auth_user_id`) read their own rows. A referred person cannot read the rows about them. A commission goes to the person who owns the workspace that paid (`owner_user_id`, else the workspace id), looked up in the system context.
 
 ## Platform admin reads
 

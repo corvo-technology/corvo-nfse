@@ -554,6 +554,10 @@ describeReal('isolation between the workspaces of one account', () => {
       'PUT roadmap/items/:id/like',
       'DELETE roadmap/items/:id/like',
       'POST roadmap/suggestions',
+      // Referrals are the person's own, not the workspace's.
+      'POST referrals/link',
+      'POST referrals/pix-key-code',
+      'POST referrals/payouts',
       // The MCP protocol: the role is checked for each tool.
       'POST mcp',
       'DELETE mcp/connections/:id',
@@ -657,6 +661,27 @@ describeReal('isolation between the workspaces of one account', () => {
           path,
           403,
         ]);
+    });
+
+    it('shows each person only their own referrals, in any workspace', async () => {
+      for (const [id, code, mask] of [
+        [owner.id, 'ownercode234', 'do•••@example.com'],
+        [viewer.id, 'viewercode23', 'le•••@example.com'],
+      ])
+        await admin.query(
+          `INSERT INTO "${schema}".referral_participants
+             (auth_user_id, code, terms_version, terms_accepted_at, pix_key_enc, pix_key_mask)
+           VALUES ($1, $2, 'old', now(), 'x', $3)`,
+          [id, code, mask],
+        );
+      for (const [who, mask] of [
+        [viewer, 'le•••@example.com'],
+        [owner, 'do•••@example.com'],
+        [second, null],
+      ] as const) {
+        const seen = await who.call('GET', 'referrals/me');
+        expect([seen.status, seen.body.data.pixKeyMask]).toEqual([200, mask]);
+      }
     });
 
     it('shows a viewer the balance, but no payments or billing details', async () => {

@@ -34,7 +34,6 @@ import { ReferralAdminService } from './application/referral-admin.service';
 import { ReferralAttributionService } from './application/referral-attribution.service';
 import { ReferralCommissionService } from './application/referral-commission.service';
 import { ReferralRulesService } from './application/referral-rules.service';
-import * as workspaceOwner from './domain/workspace-owner';
 import { REFERRAL_TERMS_VERSION } from './domain/terms';
 import { TypeOrmReferralRepository } from './infra/typeorm-referral.repository';
 import { PlatformReferralAdminAudit } from './infra/platform-referral-admin-audit';
@@ -205,14 +204,24 @@ describePostgres('referral program on real PostgreSQL', () => {
     );
     return { id, email };
   }
-  async function workspace(id: string) {
+  /** With no owner, the workspace belongs to the person whose user id it has. */
+  async function workspace(id: string, ownerUserId: string | null = null) {
     const plan = await pooled.billing.plan('free');
     await database.admin.manager.insert(TenantOrmEntity, {
       id,
       planId: plan!.id,
+      ownerUserId,
     });
     return id;
   }
+  /** Another workspace of a person: an id of its own and them as the owner. */
+  const extraWorkspace = (ownerUserId: string) =>
+    workspace(randomUUID(), ownerUserId);
+  const member = (userId: string, tenantId: string) =>
+    database.admin.query(
+      `INSERT INTO ${t('tenant_memberships')} (auth_user_id, tenant_id, role) VALUES ($1, $2, 'admin')`,
+      [userId, tenantId],
+    );
   /** A referrer who accepted the terms, and someone who signed up through their link. */
   async function pair() {
     const referrer = await person(undefined, 'Rita Referrer');
@@ -576,15 +585,93 @@ describePostgres('referral program on real PostgreSQL', () => {
       expect((await amounts(referrer.id)).sort()).toEqual([1_000, 3_000]);
     });
 
-    it('counts two workspaces of the same person, with one 30%', async () => {
+    it('a second workspace of the referred person earns 10%', async () => {
       const { referrer, referred } = await pair();
-      const second = await workspace(randomUUID());
-      jest
-        .spyOn(workspaceOwner, 'ownerUserIdOfWorkspace')
-        .mockResolvedValue(referred.id);
+      const second = await extraWorkspace(referred.id);
+      // Same plan, price and week: each workspace is billed on its own.
       await pay(referred.id);
       await pay(second);
       expect(await amounts(referrer.id)).toEqual([3_000, 1_000]);
+      expect((await app.account.summary(referrer.id)).signups).toBe(1);
+    });
+
+    it('gives the 30% to the first monthly fee, whichever workspace pays it', async () => {
+      const { referrer, referred } = await pair();
+      const second = await extraWorkspace(referred.id);
+      await pay(second, {}, new Date(Date.now() - 2 * DAY));
+      await pay(referred.id);
+      expect(
+        (await commissionsOf(referrer.id)).map((c) => [c.kind, c.amount_cents]),
+      ).toEqual([
+        ['first_monthly', 3_000],
+        ['renewal', 1_000],
+      ]);
+    });
+
+    it('earns nothing from a workspace of another person where the referred one is a member', async () => {
+      const { referrer, referred } = await pair();
+      const stranger = await person();
+      const theirs = await workspace(stranger.id, stranger.id);
+      await member(referred.id, theirs);
+      const row = await pay(theirs);
+      expect(await commissionsOf(referrer.id)).toEqual([]);
+      const [{ flagged }] = await database.admin.query<
+        Array<{ flagged: boolean }>
+      >(
+        `SELECT referral_sync AS flagged FROM ${t('payment_intents')} WHERE id = $1`,
+        [row.id],
+      );
+      expect(flagged).toBe(false);
+      // The 30% is still there for their own first payment.
+      await pay(referred.id);
+      expect(await amounts(referrer.id)).toEqual([3_000]);
+    });
+
+    it('two workspaces confirmed at once share one 30%', async () => {
+      const { referrer, referred } = await pair();
+      const second = await extraWorkspace(referred.id);
+      const a = await intent(referred.id);
+      const b = await intent(second);
+      await pooled.store.markPaid(a.id, new Date());
+      await pooled.store.markPaid(b.id, new Date());
+      await Promise.all([
+        pooled.commissions.process(a.id),
+        pooled.commissions.process(b.id),
+      ]);
+      expect((await amounts(referrer.id)).sort()).toEqual([1_000, 3_000]);
+    });
+
+    it('takes a recorded owner and a missing one alike', async () => {
+      const { referrer, referred } = await pair();
+      // `pair` leaves the first workspace with no owner recorded.
+      await pay(referred.id, {}, new Date(Date.now() - 30 * DAY));
+      await database.admin.query(
+        `UPDATE ${t('tenants')} SET owner_user_id = $1 WHERE id = $1`,
+        [referred.id],
+      );
+      await pay(referred.id);
+      expect(await amounts(referrer.id)).toEqual([3_000, 1_000]);
+    });
+
+    it('earns nothing from a second workspace of the referrer', async () => {
+      const { referrer } = await pair();
+      const second = await extraWorkspace(referrer.id);
+      await pay(second);
+      expect(await commissionsOf(referrer.id)).toEqual([]);
+    });
+
+    it('lets go of the payment of a workspace that no longer exists', async () => {
+      const { referrer, referred } = await pair();
+      const second = await extraWorkspace(referred.id);
+      const row = await intent(second);
+      await pooled.store.markPaid(row.id, new Date());
+      await database.admin.query(`DELETE FROM ${t('tenants')} WHERE id = $1`, [
+        second,
+      ]);
+      // Whether the payment goes with the workspace or stays, nothing is left to retry.
+      await app.commissions.processPending();
+      expect(await app.db.write(() => app.db.flaggedPayments(10))).toEqual([]);
+      expect(await commissionsOf(referrer.id)).toEqual([]);
     });
 
     it('stops 12 months after the first payment', async () => {
@@ -609,7 +696,7 @@ describePostgres('referral program on real PostgreSQL', () => {
       const row = await intent(referred.id);
       await pooled.store.markPaid(row.id, new Date());
       jest
-        .spyOn(workspaceOwner, 'ownerUserIdOfWorkspace')
+        .spyOn(app.db, 'createCommission')
         .mockRejectedValueOnce(new Error('boom'));
       expect(await app.commissions.processPending()).toBe(0);
       expect(await app.commissions.processPending()).toBe(1);
@@ -942,6 +1029,45 @@ describePostgres('referral program on real PostgreSQL', () => {
       expect(await flags()).toEqual([true]);
       const overview = await app.admin.overview(admin);
       expect(JSON.stringify(overview)).not.toContain('99888777000100');
+    });
+
+    it('looks for the shared document in every workspace each one owns', async () => {
+      const company = (tenantId: string, taxId: string) =>
+        database.admin.query(
+          `INSERT INTO ${t('nfse_companies')} (tenant_id, legal_name, tax_id, environment, status)
+           VALUES ($1, 'Empresa Fictícia', $2, 'test', 'pending_setup')`,
+          [tenantId, taxId],
+        );
+      const admin = await actor();
+      const flags = async () =>
+        (await app.admin.overview(admin)).toPay.map((p) => p.sharedDocument);
+      const { referrer, referred } = await withBalance();
+      await app.account.requestPayout(
+        referrer,
+        request('a', '11222333000181'),
+        released(),
+      );
+      // A workspace of someone else, where both are only members, does not count.
+      const stranger = await person();
+      const theirs = await workspace(stranger.id, stranger.id);
+      await member(referred.id, theirs);
+      await member(referrer.id, theirs);
+      await company(theirs, '11222333000181');
+      expect(await flags()).toEqual([false]);
+
+      // The same document as a second workspace of each of them.
+      const mine = await extraWorkspace(referrer.id);
+      const yours = await extraWorkspace(referred.id);
+      await company(mine, '55666777000188');
+      await company(yours, '55666777000188');
+      expect(await flags()).toEqual([true]);
+      await database.admin.query(
+        `DELETE FROM ${t('nfse_companies')} WHERE tax_id = '55666777000188'`,
+      );
+      expect(await flags()).toEqual([false]);
+      // The Pix key itself, in a second workspace of the referred person.
+      await company(yours, '11222333000181');
+      expect(await flags()).toEqual([true]);
     });
 
     it('pages every commission, newest first', async () => {
