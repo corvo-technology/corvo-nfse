@@ -1,5 +1,8 @@
 import { EmailPreferencesService } from '@/modules/auth/application/email-preferences.service';
 import type { AuthUser } from '@/modules/auth/domain/auth-user';
+import { emailFrom } from '@/infra/external/email/email-provider';
+import type { RenderedEmail } from '@/infra/external/email/email-templates';
+import type { WeeklySummaryJobRef } from '@/infra/queues/email-job.types';
 import { LifecycleEmailsService } from './lifecycle-emails.service';
 import type { IssuedRow } from './infra/weekly-stats.repository';
 
@@ -51,6 +54,7 @@ function build(
     claimed?: boolean;
     dailyCount?: number;
     publicApi?: string | null;
+    from?: string;
   } = {},
 ) {
   const rows = new Set<string>();
@@ -114,6 +118,21 @@ function build(
     PUBLIC_API_URL:
       options.publicApi === null ? undefined : 'https://api.corvo.tech',
     AUTH_CSRF: 'unused',
+    WEEKLY_SUMMARY_FROM: options.from,
+  };
+  const held = new Map<string, string>();
+  let tokens = 0;
+  const locks = {
+    acquire: jest.fn(async (key: string, { ttlMs }: { ttlMs: number }) => {
+      if (held.has(key)) return null;
+      const token = `t${++tokens}`;
+      held.set(key, token);
+      return { key, token, ttlMs };
+    }),
+    release: jest.fn(async (lock: { key: string; token: string }) => {
+      if (held.get(lock.key) !== lock.token) return false;
+      return held.delete(lock.key);
+    }),
   };
   const config = {
     get: jest.fn((key: string, fallback?: string) => env[key] ?? fallback),
@@ -156,7 +175,7 @@ function build(
     usage as never,
     email as never,
     config as never,
-    { acquire: jest.fn(), release: jest.fn() } as never,
+    locks as never,
     weekly as never,
     preferences,
     pace as never,
@@ -172,7 +191,7 @@ function build(
             subject: string;
             html: string;
             text: string;
-            from: string;
+            from?: string;
             replyTo: string;
             headers: Record<string, string>;
           },
@@ -280,11 +299,26 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
     expect(fine.sent()[0].html).not.toContain('Pede atenção');
   });
 
-  it('sends from Pedro with reply-to and the unsubscribe headers', async () => {
+  it('without WEEKLY_SUMMARY_FROM it goes out from EMAIL_FROM', async () => {
     const f = build();
     await f.service.sendWeeklySummary(tenantId, now);
+    const [[, message]] = f.email.enqueueNotice.mock.calls as unknown as Array<
+      [string, RenderedEmail]
+    >;
+    expect(message.from).toBeUndefined();
+    expect(
+      emailFrom(
+        { ...message, to: ['dono@example.com'] },
+        'Acme <no-reply@example.com>',
+      ),
+    ).toBe('Acme <no-reply@example.com>');
+  });
+
+  it('sends from WEEKLY_SUMMARY_FROM when set, with reply-to and the unsubscribe headers', async () => {
+    const f = build({ from: 'Ana <ana@example.com>' });
+    await f.service.sendWeeklySummary(tenantId, now);
     const [mail] = f.sent();
-    expect(mail.from).toBe('Pedro da Corvo <pedro@news.corvo.tech>');
+    expect(mail.from).toBe('Ana <ana@example.com>');
     expect(mail.replyTo).toBe('pedro@corvo.tech');
     expect(mail.headers['List-Unsubscribe-Post']).toBe(
       'List-Unsubscribe=One-Click',
@@ -398,6 +432,64 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
       '2026-11-27',
     );
     expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('sent');
+  });
+
+  describe('after a queued copy fails for good', () => {
+    const later = new Date('2026-11-27T21:00:00Z');
+    type Call = [string, unknown, WeeklySummaryJobRef];
+    const calls = (f: ReturnType<typeof build>) =>
+      f.email.enqueueNotice.mock.calls as unknown as Call[];
+
+    it('the next run of the week sends it', async () => {
+      const f = build();
+      await f.service.sendWeeklySummary(tenantId, now);
+      const [to, , ref] = calls(f)[0];
+      expect(ref).toEqual({
+        tenantId,
+        kind: 'weekly-summary',
+        period: '2026-11-27',
+        markerToken: expect.any(String) as string,
+      });
+      await f.service.releaseWeeklySummary(ref, to);
+      expect(f.ledger.release).toHaveBeenCalledWith(
+        tenantId,
+        'weekly-summary',
+        '2026-11-27',
+      );
+      expect(await f.service.sendWeeklySummary(tenantId, later)).toBe('sent');
+      expect(f.email.enqueueNotice).toHaveBeenCalledTimes(2);
+    });
+
+    it('with two readers, only the one who missed it gets a new copy', async () => {
+      const f = build({
+        users: [owner(), owner({ id: 'u2', email: 'b@example.com' })],
+      });
+      await f.service.sendWeeklySummary(tenantId, now);
+      const [to, , ref] = calls(f)[1];
+      await f.service.releaseWeeklySummary(ref, to);
+      expect(await f.service.sendWeeklySummary(tenantId, later)).toBe('sent');
+      expect(calls(f).map((call) => call[0])).toEqual([
+        'dono@example.com',
+        'b@example.com',
+        'b@example.com',
+      ]);
+    });
+
+    it('a queueing failure halfway does not repeat the copy already queued', async () => {
+      const f = build({
+        users: [owner(), owner({ id: 'u2', email: 'b@example.com' })],
+      });
+      f.email.enqueueNotice
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('queue down'));
+      expect(await f.service.sendWeeklySummary(tenantId, now)).toBe('failed');
+      expect(await f.service.sendWeeklySummary(tenantId, later)).toBe('sent');
+      expect(calls(f).map((call) => call[0])).toEqual([
+        'dono@example.com',
+        'b@example.com',
+        'b@example.com',
+      ]);
+    });
   });
 
   it('counts live notes only: the queries are asked for the week and the one before', async () => {
