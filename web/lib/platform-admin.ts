@@ -57,7 +57,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */

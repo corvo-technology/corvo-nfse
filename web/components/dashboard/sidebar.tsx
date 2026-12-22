@@ -19,12 +19,14 @@ import {
   X,
   type LucideIcon,
   Contact,
+  Gift,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { canOpenPath } from "@/lib/route-permissions";
 import { billing } from "@/lib/api";
+import { useReferralMenu } from "@/lib/use-referral-menu";
 import type { BillingPlan } from "@/lib/types";
 import { useBillingEnabled, useDeploymentConfig } from "@/lib/deployment-config-context";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
@@ -52,6 +54,7 @@ const navAccount: NavItem[] = [
   { key: "Sidebar.nav.agents", href: "/app/agents", icon: Bot },
   { key: "Sidebar.nav.billing", href: "/app/billing", icon: CreditCard },
   { key: "Sidebar.nav.members", href: "/app/members", icon: Users },
+  { key: "Sidebar.nav.referrals", href: "/app/referrals", icon: Gift },
   { key: "Sidebar.nav.roadmap", href: "/app/roadmap", icon: Lightbulb },
   { key: "Sidebar.nav.settings", href: "/app/settings", icon: Settings },
 ];
@@ -81,6 +84,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
   const billingEnabled = useBillingEnabled();
   const { deploymentMode } = useDeploymentConfig();
   const canViewBilling = billingEnabled && can("billing.view");
+  const showReferrals = useReferralMenu(deploymentMode === "cloud");
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +106,8 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
     if (!billingEnabled && href === "/app/billing") return null;
     // The roadmap exists only in the cloud.
     if (deploymentMode !== "cloud" && href === "/app/roadmap") return null;
+    // Only with the program on, or for someone with money in it.
+    if (!showReferrals && href === "/app/referrals") return null;
     const active = isActive(href);
     return (
       <li key={href}>
