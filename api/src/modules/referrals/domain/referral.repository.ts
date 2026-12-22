@@ -150,6 +150,11 @@ export abstract class ReferralRepository {
     referrerUserId: string,
     referredUserId: string,
   ): Promise<void>;
+  /**
+   * The person a workspace belongs to, or null when it no longer exists. Call inside `write`: the
+   * database hides other people's workspaces from everyone else.
+   */
+  abstract ownerOfWorkspace(tenantId: string): Promise<string | null>;
   /** Locks the row: two payments of the same person cannot both be "the first". */
   abstract lockReferralOf(referredUserId: string): Promise<Referral | null>;
   abstract saveMilestones(

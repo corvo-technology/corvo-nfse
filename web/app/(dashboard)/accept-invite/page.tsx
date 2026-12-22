@@ -35,6 +35,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 export default function AcceptInvitePage() {
   const t = useTranslations("AcceptInvite");
   const tc = useTranslations("Members.roles");
+  const tw = useTranslations("Workspace");
   const router = useRouter();
   const { status, switchTenant, logout } = useAuth();
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -106,13 +107,14 @@ export default function AcceptInvitePage() {
   if (!preview) return <Shell><p role="alert" className="text-[14.5px] text-text-2">{t("missing")}</p></Shell>;
 
   const role = tc.has(`${preview.role}.label`) ? tc(`${preview.role}.label`) : preview.role;
+  const workspace = preview.workspaceName || tw("unnamed");
   return (
     <Shell>
       <div className="flex flex-col gap-4">
         <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-bg"><MailCheck size={18} /></span>
         <h1 className="text-[18px] font-semibold">{t("title")}</h1>
         <p className="text-[14.5px] text-text-2">
-          {preview.invitedBy ? t("subtitle", { invitedBy: preview.invitedBy, role }) : t("subtitleNoName", { role })}
+          {preview.invitedBy ? t("subtitle", { invitedBy: preview.invitedBy, role, workspace }) : t("subtitleNoName", { role, workspace })}
         </p>
         <Button variant="accent" loading={accepting} onClick={() => void accept()}>
           {accepting ? t("accepting") : t("accept")}

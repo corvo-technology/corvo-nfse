@@ -22,7 +22,7 @@ const ROUTE_PERMISSIONS: ReadonlyArray<readonly [prefix: string, permission: str
   ["/app/integrations", "integrations.view"],
   ["/app/webhooks", "webhooks.view"],
   ["/app/api-keys", "api_keys.manage"],
-  ["/app/billing", "billing.view"],
+  ["/app/billing", "billing.payments.view"],
   ["/app/members", "settings.manage"],
   ["/app/settings/audit", "settings.manage"],
   ["/app/settings", "billing.view"],

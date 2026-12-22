@@ -151,7 +151,7 @@ export default function OverviewPage() {
               </Link>
             </li>
           ))}
-          {creditsLow && <li>
+          {creditsLow && can("billing.payments.view") && <li>
             <Link href="/app/billing" className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <span className="text-[14px] text-text">{t("attention.creditsLow")}</span>
               <span className="font-mono text-[12px] text-warn">{t("attention.creditsLowDetail", { used, allowance })}</span>

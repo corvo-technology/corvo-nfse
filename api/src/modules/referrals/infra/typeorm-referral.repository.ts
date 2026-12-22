@@ -4,6 +4,10 @@ import { DataSource } from 'typeorm';
 import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
+import {
+  ownedWorkspaceSql,
+  workspaceOwnerId,
+} from '@/modules/auth/domain/workspace-owner';
 import { schemaQualifier } from '@/modules/platform-admin/infra/read/schema-qualifier';
 import {
   ReferralRepository,
@@ -119,6 +123,17 @@ export class TypeOrmReferralRepository extends ReferralRepository {
        VALUES ($1, $2) ON CONFLICT (referred_user_id) DO NOTHING`,
       [referrerUserId, referredUserId],
     );
+  }
+
+  async ownerOfWorkspace(tenantId: string) {
+    const workspace = await this.one<{
+      id: string;
+      ownerUserId: string | null;
+    }>(
+      `SELECT id, owner_user_id AS "ownerUserId" FROM ${this.t('tenants')} WHERE id = $1`,
+      [tenantId],
+    );
+    return workspace && workspaceOwnerId(workspace);
   }
 
   lockReferralOf(referredUserId: string) {
@@ -453,21 +468,24 @@ export class TypeOrmReferralRepository extends ReferralRepository {
     }>,
   ) {
     if (payouts.length === 0) return [];
-    // A person's own workspace has their user id as tenant id (see `ownerUserIdOfWorkspace`).
     const digits = (column: string) =>
       `regexp_replace(upper(${column}), '[^0-9A-Z]', '', 'g')`;
+    // Every workspace a person owns counts; being a member of someone else's does not.
+    const companiesOf = (alias: string, userId: string) =>
+      `${this.t('tenants')} ${alias}_workspace
+         JOIN ${this.t('nfse_companies')} ${alias}
+           ON ${alias}.tenant_id = ${alias}_workspace.id AND ${alias}.deleted_at IS NULL
+          AND ${ownedWorkspaceSql(`${alias}_workspace`, { id: 'id', owner: 'owner_user_id' }, userId)}`;
     const rows = await this.query<{ id: string }>(
       `SELECT q.id
          FROM unnest($1::uuid[], $2::uuid[], $3::text[]) AS q(id, referrer, pix_document)
         WHERE EXISTS (
           SELECT 1 FROM ${this.t('referrals')} r
-            JOIN ${this.t('nfse_companies')} c
-              ON c.tenant_id = r.referred_user_id AND c.deleted_at IS NULL
+           CROSS JOIN ${companiesOf('c', 'r.referred_user_id')}
            WHERE r.referrer_user_id = q.referrer
              AND (${digits('c.tax_id')} = q.pix_document
-                  OR EXISTS (SELECT 1 FROM ${this.t('nfse_companies')} mine
-                              WHERE mine.tenant_id = q.referrer AND mine.deleted_at IS NULL
-                                AND ${digits('mine.tax_id')} = ${digits('c.tax_id')})))`,
+                  OR EXISTS (SELECT 1 FROM ${companiesOf('mine', 'q.referrer')}
+                              WHERE ${digits('mine.tax_id')} = ${digits('c.tax_id')})))`,
       [
         payouts.map((p) => p.id),
         payouts.map((p) => p.referrerUserId),

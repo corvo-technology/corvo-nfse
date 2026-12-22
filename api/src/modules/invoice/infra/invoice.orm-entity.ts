@@ -50,6 +50,9 @@ import {
   `"requested_by_type" IS NULL OR "requested_by_type" IN ('user', 'agent', 'api_key', 'schedule', 'system')`,
 )
 @Index('idx_nfse_invoices_company_status', ['companyId', 'status'])
+@Index('idx_nfse_invoices_access_key', ['accessKey'], {
+  where: '"access_key" IS NOT NULL',
+})
 @Index('idx_nfse_invoices_environment_created', [
   'tenantId',
   'environment',

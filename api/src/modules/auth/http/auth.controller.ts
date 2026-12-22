@@ -21,13 +21,17 @@ import { AuthContext } from '@/modules/auth/auth-context';
 import { data } from '@/shared/http/response';
 import { AuthContextService } from '../application/auth-context.service';
 import { MembershipService } from '../application/membership.service';
-import { TENANT_PERMISSION_CATEGORY_CATALOG } from '../domain/permission';
+import {
+  TENANT_PERMISSION_CATEGORY_CATALOG,
+  TENANT_ROLE_PERMISSIONS,
+} from '../domain/permission';
 import { InviteMemberDto } from './invite-member.dto';
 import { InviteMemberService } from '../application/invite-member.service';
 import { InvitationService } from '../application/invitation.service';
 import { InvitationTokenDto } from './invitation-token.dto';
 import { UpdateProfileDto } from './update-profile.dto';
 import { AuthUserService } from '../application/auth-user.service';
+import { ChangeRoleDto } from './change-role.dto';
 import { RequirePermission } from '../require-permission.decorator';
 
 @Controller('auth')
@@ -96,7 +100,11 @@ export class AuthController {
   @Get('permissions')
   @ApiBearerAuth()
   getPermissions() {
-    return data({ categories: TENANT_PERMISSION_CATEGORY_CATALOG });
+    // `roles` is what the team screen shows as "what each role can do".
+    return data({
+      categories: TENANT_PERMISSION_CATEGORY_CATALOG,
+      roles: TENANT_ROLE_PERMISSIONS,
+    });
   }
 
   @Post('invite')
@@ -192,6 +200,25 @@ export class AuthController {
     return this.inviteMemberService.listMembersPage(
       authContext.activeTenantId,
       options,
+    );
+  }
+
+  @Patch('members/:id')
+  @ApiBearerAuth()
+  @RequirePermission('settings.manage')
+  async changeRole(
+    @Req() req: RequestWithAuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ChangeRoleDto,
+  ) {
+    const authContext = req.authContext!;
+    return data(
+      await this.inviteMemberService.changeRole(
+        authContext.activeTenantId,
+        authContext.authUserId,
+        id,
+        body.role,
+      ),
     );
   }
 

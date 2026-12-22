@@ -535,6 +535,7 @@ describe('AccountNoticeListener', () => {
         name: 'Maria <b>Silva</b>',
         role: 'billing',
         token: 'tok_123',
+        workspaceName: 'Estúdio <i>Exemplo</i>',
         inviterName: 'Ana',
       }),
     );
@@ -553,6 +554,11 @@ describe('AccountNoticeListener', () => {
     // The invitee is greeted by the name the admin typed, and it cannot inject markup.
     expect(message.html).toContain('Olá, Maria &lt;b&gt;Silva&lt;/b&gt;.');
     expect(message.html).not.toContain('<b>Silva</b>');
+    expect(message.subject).toBe(
+      'Convite para Estúdio <i>Exemplo</i> no Corvo',
+    );
+    expect(message.html).toContain('Estúdio &lt;i&gt;Exemplo&lt;/i&gt;');
+    expect(message.html).not.toContain('<i>Exemplo</i>');
   });
 
   it('tells only the main admin that the invite was accepted', async () => {

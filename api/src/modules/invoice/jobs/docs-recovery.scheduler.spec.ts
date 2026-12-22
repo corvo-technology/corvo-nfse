@@ -14,6 +14,7 @@ describe('DocsRecoveryScheduler', () => {
   const findAuthorizedWithoutDocuments = jest.fn();
   const mockInvoiceRepo: IInvoiceRepository = {
     findByAccessKeyAndTenantId: jest.fn(),
+    isAccessKeyHeldByAnother: jest.fn(),
     listPage: jest.fn(),
     findByIdAndTenantId: jest.fn(),
     findByIdempotencyKey: jest.fn(),
