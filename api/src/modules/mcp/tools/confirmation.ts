@@ -13,7 +13,7 @@ export const CONFIRM_PROPERTY = {
 export const CONFIRMATION_TOKEN_PROPERTY = {
   type: 'string',
   description:
-    'The confirmation_token returned by the preview. Single use, valid for 10 minutes, and only for exactly the same arguments.',
+    'The confirmation_token returned by the preview. Single use, valid for 10 minutes, and only for exactly the same arguments and the same preview: if what would be done changed, a new preview comes back.',
 } as const;
 
 export const CONFIRMATION_PROPERTIES = {

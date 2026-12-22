@@ -49,7 +49,9 @@ import {
 import { toDetailedNfe, toPublicNfe } from './public-shapes';
 import { invalidInput } from './tool-input-errors';
 import { McpToolError } from './tool-error';
+import { isOtherAddress } from './nfse-email-resend.tool';
 import {
+  compact,
   goodsSummary,
   previewCompany,
   todayInBrazil,
@@ -84,6 +86,15 @@ export const NFE_PROPERTY = {
   type: 'object',
   description: NFE_BODY_DESCRIPTION,
 } as const;
+
+/** `byType` for the check of whether a call needs a confirmation. */
+export function byTypeCheck(
+  nfse: (raw: unknown, ctx: AuthContext) => Promise<boolean>,
+  other: Record<string, (raw: unknown, ctx: AuthContext) => Promise<boolean>>,
+) {
+  return async (raw: unknown, ctx: AuthContext): Promise<boolean> =>
+    (other[typeOf(raw)] ?? nfse)(raw, ctx);
+}
 
 /** Reads `type`; anything else than the allowed values is an input error. */
 export function typeOf(
@@ -270,6 +281,35 @@ type NfeScheduler = Pick<
   'scheduleNfe' | 'previewScheduleNfe'
 >;
 
+/** What the note takes from the company settings, so that a change there asks for a new confirmation. */
+async function goodsDefaults(
+  nfe: McpNfe,
+  ctx: AuthContext,
+  companyId: string,
+  kind: McpGoodsType,
+  body: Record<string, unknown>,
+) {
+  try {
+    const view = await nfe.withSettings(ctx, 'nfe.documents.view', (settings) =>
+      settings.get(companyId, ctx.activeTenantId, executionEnvironment(ctx)),
+    );
+    return compact({
+      series: kind === 'nfce' ? view.nfceDefaultSeries : view.defaultSeries,
+      nature_of_operation:
+        kind === 'nfe' && !body.natOp ? view.defaultNatOp : undefined,
+      crt: view.crt,
+      csosn: view.defaultCsosn,
+      origin: view.defaultOrigin,
+      pis_cst: view.defaultPisCst,
+      cofins_cst: view.defaultCofinsCst,
+      credit_rate: view.pCredSN,
+    });
+  } catch {
+    // Without access to the settings the preview goes without them.
+    return undefined;
+  }
+}
+
 async function scheduleNfe(
   nfe: McpNfe,
   scheduler: NfeScheduler,
@@ -326,7 +366,14 @@ async function scheduleNfe(
       type: 'nfe',
       environment: 'live',
       company: await previewCompany(companies, params.company_id, ctx),
-      ...goodsSummary(params.nfe),
+      ...goodsSummary(body),
+      company_defaults: await goodsDefaults(
+        nfe,
+        ctx,
+        params.company_id,
+        'nfe',
+        params.nfe,
+      ),
       kind: draft.schedule.props.kind,
       frequency: draft.schedule.props.frequency,
       first_run_on: draft.schedule.props.nextRunOn,
@@ -395,6 +442,13 @@ export function createNfeIssueHandler(
         environment: 'live',
         company: await previewCompany(companies, params.company_id, ctx),
         ...goodsSummary(body),
+        company_defaults: await goodsDefaults(
+          nfe,
+          ctx,
+          params.company_id,
+          kind,
+          body,
+        ),
         issue_date: todayInBrazil(),
         ...(checked.warnings ? { warnings: checked.warnings } : {}),
       });
@@ -471,15 +525,76 @@ export function createNfeListHandler(
   };
 }
 
+const parseEmailResend = (raw: unknown) => {
+  const input = { ...((raw ?? {}) as Record<string, unknown>) };
+  if (typeof input.email === 'string') input.email = input.email.trim();
+  return parse(NfeEmailResendInput, input);
+};
+
+async function noteEmail(
+  nfe: McpNfe,
+  ctx: AuthContext,
+  id: string,
+  kind: McpGoodsType,
+) {
+  const note = await nfe.run<{ recipient?: { email?: string | null } | null }>(
+    ctx,
+    'nfe.documents.view',
+    (r, c) => r.get(id, c),
+    kind,
+  );
+  return { note, onNote: note.recipient?.email };
+}
+
+/** A live resend of an NF-e or NFC-e needs a confirmation only when it goes somewhere new. */
+export function nfeEmailResendNeedsConfirmation(
+  nfe: McpNfe,
+  kind: McpGoodsType,
+) {
+  return async (raw: unknown, ctx: AuthContext): Promise<boolean> => {
+    const { invoice_id, email } = await parseEmailResend(raw);
+    if (!email) return false;
+    const { onNote } = await noteEmail(nfe, ctx, invoice_id, kind);
+    return isOtherAddress(email, onNote);
+  };
+}
+
 /** `nfse_email_resend` for an NF-e or a NFC-e: the XML and the DANFE (DANFCE) again, by e-mail. */
 export function createNfeEmailResendHandler(
   nfe: McpNfe,
   kind: McpGoodsType = 'nfe',
 ): Handler {
   return async (raw, ctx) => {
-    const input = (raw ?? {}) as Record<string, unknown>;
-    if (typeof input.email === 'string') input.email = input.email.trim();
-    const params = await parse(NfeEmailResendInput, input);
+    const params = await parseEmailResend(raw);
+    // Only reached without confirm in live when the address is a new one.
+    if (
+      isLivePreview(ctx, (raw as { confirm?: boolean }).confirm) &&
+      params.email
+    ) {
+      const { note, onNote } = await noteEmail(
+        nfe,
+        ctx,
+        params.invoice_id,
+        kind,
+      );
+      if (isOtherAddress(params.email, onNote)) {
+        const view = toPublicNfe(note);
+        return previewResult(
+          compact({
+            action: 'email_resend',
+            type: kind,
+            invoice_id: view.id,
+            status: view.status,
+            series: view.series,
+            number: view.number,
+            customer_name: view.recipientName,
+            amount: view.amount,
+            email_on_note: onNote,
+            send_to: params.email,
+          }),
+        );
+      }
+    }
     const result = await nfe.run<{ emailId: string; status: string }>(
       ctx,
       'nfe.documents.issue',
@@ -637,6 +752,35 @@ export function createNfeReviewHandler(
 ): Handler {
   return async (raw, ctx) => {
     const params = await parse(NfeReviewInput, raw);
+    if (isLivePreview(ctx, (raw as { confirm?: boolean }).confirm)) {
+      const note = toPublicNfe(
+        await nfe.run(
+          ctx,
+          'nfe.documents.manage',
+          (r, c) => r.get(params.invoice_id, c),
+          kind,
+        ),
+      );
+      return previewResult(
+        compact({
+          action: 'review',
+          review_action: params.action,
+          type: kind,
+          invoice_id: note.id,
+          status: note.status,
+          series: note.series,
+          number: note.number,
+          customer_name: note.recipientName,
+          amount: note.amount,
+          error_code: note.errorCode,
+          error_message: note.errorMessage,
+          effect:
+            params.action === 'retry'
+              ? 'The SEFAZ is asked for the note by its access key, and the note takes the answer.'
+              : 'The rejected note is dropped, to be fixed and sent again.',
+        }),
+      );
+    }
     const doc = await nfe.run<{ id: string; status: string }>(
       ctx,
       'nfe.documents.manage',
@@ -961,6 +1105,13 @@ export function createNfeRepeatHandler(
         environment: 'live',
         company: await previewCompany(companies, String(draft.companyId), ctx),
         ...goodsSummary(draft),
+        company_defaults: await goodsDefaults(
+          nfe,
+          ctx,
+          String(draft.companyId),
+          kind,
+          draft,
+        ),
         issue_date: todayInBrazil(),
         copied_from_invoice_id: params.invoice_id,
         ...(checked.warnings ? { warnings: checked.warnings } : {}),

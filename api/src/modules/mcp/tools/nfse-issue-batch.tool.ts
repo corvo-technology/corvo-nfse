@@ -11,6 +11,8 @@ import {
   previewResult,
   type PreviewResult,
 } from './confirmation';
+import { contentDigest } from './confirmation-store';
+import { invoiceContent } from './emission-preview';
 import { describeValidationErrors, invalidInput } from './tool-input-errors';
 import { McpToolError } from './tool-error';
 
@@ -24,7 +26,7 @@ export const NFSE_ISSUE_BATCH_TOOL = {
     'Read results by index (the item position, starting at 0), report the rejected rows with their error.message so the user can fix them, and resend only those. Accepted items are already saved: never resend them as new invoices. ' +
     'Items with replayed true were already saved by an earlier call with the same idempotency_key. Issuance is asynchronous: follow each invoice with nfse_query.' +
     CONFIRM_NOTE +
-    ' The preview shows the number of invoices, the total amount, the companies and how many e-mails go out; items that would be rejected are listed with their error.',
+    ' The preview checks every item and shows the number of invoices, the total amount, the companies, the competence dates and how many e-mails go out; items that would be rejected are listed with their error.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -88,7 +90,8 @@ export function createNfseIssueBatchHandler(batchService: InvoiceBatchService) {
       sentIndexes.push(index);
     }
 
-    if (input.confirm !== true) return batchPreview(toSend, results);
+    if (input.confirm !== true)
+      return batchPreview(batchService, toSend, sentIndexes, results, ctx);
 
     if (toSend.length > 0) {
       const outcome = await batchService.emitBatch(toSend, ctx.tenantId, ctx);
@@ -118,32 +121,64 @@ export function createNfseIssueBatchHandler(batchService: InvoiceBatchService) {
   };
 }
 
-type PreviewDto = {
-  companyId?: string;
-  companyTaxId?: string;
-  amount?: number;
-  options?: { email?: boolean };
-};
+/** Items resolved in parallel for the preview. */
+const PREVIEW_CONCURRENCY = 5;
 
-/** What the batch would do, from the items alone: nothing is saved or sent. */
-function batchPreview(valid: unknown[], results: BatchToolResult[]) {
+/** What the batch would do: every item is checked and resolved, nothing is saved or sent. */
+async function batchPreview(
+  batchService: Pick<InvoiceBatchService, 'resolveItem'>,
+  toSend: unknown[],
+  sentIndexes: number[],
+  results: BatchToolResult[],
+  ctx: AuthContext,
+) {
+  const resolved: Awaited<ReturnType<InvoiceBatchService['resolveItem']>>[] =
+    [];
+  for (let start = 0; start < toSend.length; start += PREVIEW_CONCURRENCY)
+    resolved.push(
+      ...(await Promise.all(
+        toSend
+          .slice(start, start + PREVIEW_CONCURRENCY)
+          .map((dto) => batchService.resolveItem(dto, ctx.tenantId, ctx)),
+      )),
+    );
+
   const companies = new Map<string, number>();
+  const dates = new Set<string>();
+  const rows: object[] = [];
   let total = 0;
   let emails = 0;
-  for (const dto of valid as PreviewDto[]) {
-    const company = dto.companyId ?? dto.companyTaxId ?? 'unknown';
-    companies.set(company, (companies.get(company) ?? 0) + 1);
-    total += Number(dto.amount ?? 0);
-    if (dto.options?.email) emails += 1;
-  }
+  resolved.forEach((item, position) => {
+    const index = sentIndexes[position];
+    if (!item.ok) {
+      results[index] = { index, status: 'rejected', error: item.error };
+      return;
+    }
+    const { companyId } = item.invoice.toSnapshot();
+    const content = invoiceContent(item.invoice);
+    companies.set(companyId, (companies.get(companyId) ?? 0) + 1);
+    dates.add(content.competence_date);
+    total += Number(content.amount);
+    if (content.send_email) emails += 1;
+    rows.push({
+      index,
+      company_id: companyId,
+      ...content,
+      // A repeated key only answers with the note it already issued.
+      ...(item.replay ? { already_done: item.invoice.id } : {}),
+    });
+  });
   return previewResult({
     action: 'issue_batch',
-    invoices_to_issue: valid.length,
+    invoices_to_issue: rows.length,
     total_amount: Math.round(total * 100) / 100,
     currency: 'BRL',
     companies: [...companies].map(([company, count]) => ({ company, count })),
+    competence_dates: [...dates].sort(),
     emails_to_send: emails,
     would_be_rejected: results.filter((r) => r),
+    // Changes with any change in any line.
+    rows_digest: contentDigest(rows),
   });
 }
 

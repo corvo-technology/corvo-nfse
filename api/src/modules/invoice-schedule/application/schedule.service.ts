@@ -398,30 +398,66 @@ export class ScheduleService {
     patch: UpdateSchedulePatch,
     now: Date = new Date(),
   ): Promise<InvoiceSchedule> {
-    return this.mutate(id, tenantId, async (schedule) => {
-      const change: UpdateScheduleInput = {
-        endsOn: patch.endsOn,
-        frequency: patch.frequency,
-        anchorOn: patch.anchorOn,
-      };
-      if (patch.invoice) {
-        const merged = { ...schedule.props.invoiceInput, ...patch.invoice };
-        if (schedule.props.documentType === 'nfe') {
-          assertEditableNfePatch(patch.invoice);
-          await this.nfe.validate(tenantId, schedule.props.environment, merged);
-        } else {
-          await assertEditableInvoicePatch(patch.invoice);
-          await this.validate(
-            merged,
-            tenantId,
-            schedule.props.environment,
-            now,
-          );
-        }
-        change.invoiceInput = merged;
+    return this.mutate(id, tenantId, (schedule) =>
+      this.applyUpdate(schedule, tenantId, patch, now),
+    );
+  }
+
+  /** `update` without saving: the schedule as it is and as it would be, after the same checks. */
+  async draftUpdate(
+    id: string,
+    tenantId: string,
+    patch: UpdateSchedulePatch,
+    now: Date = new Date(),
+  ): Promise<{ before: InvoiceSchedule; after: InvoiceSchedule }> {
+    const before = await this.get(id, tenantId);
+    const after = InvoiceSchedule.restore(before.props);
+    await this.applyUpdate(after, tenantId, patch, now);
+    return { before, after };
+  }
+
+  /** `resume` without saving. */
+  async draftResume(
+    id: string,
+    tenantId: string,
+    now: Date = new Date(),
+  ): Promise<InvoiceSchedule> {
+    const draft = InvoiceSchedule.restore((await this.get(id, tenantId)).props);
+    await this.assertRoomForOne(tenantId);
+    draft.resume(todayInSaoPaulo(now));
+    return draft;
+  }
+
+  /** `cancel` without saving: the schedule that would be cancelled, as it is now. */
+  async draftCancel(id: string, tenantId: string): Promise<InvoiceSchedule> {
+    const schedule = await this.get(id, tenantId);
+    InvoiceSchedule.restore(schedule.props).cancel();
+    return schedule;
+  }
+
+  private async applyUpdate(
+    schedule: InvoiceSchedule,
+    tenantId: string,
+    patch: UpdateSchedulePatch,
+    now: Date,
+  ): Promise<void> {
+    const change: UpdateScheduleInput = {
+      endsOn: patch.endsOn,
+      frequency: patch.frequency,
+      anchorOn: patch.anchorOn,
+    };
+    if (patch.invoice) {
+      const merged = { ...schedule.props.invoiceInput, ...patch.invoice };
+      if (schedule.props.documentType === 'nfe') {
+        assertEditableNfePatch(patch.invoice);
+        await this.nfe.validate(tenantId, schedule.props.environment, merged);
+      } else {
+        await assertEditableInvoicePatch(patch.invoice);
+        await this.validate(merged, tenantId, schedule.props.environment, now);
       }
-      schedule.update(change, todayInSaoPaulo(now), this.horizonDays);
-    });
+      change.invoiceInput = merged;
+    }
+    schedule.update(change, todayInSaoPaulo(now), this.horizonDays);
   }
 
   async pause(id: string, tenantId: string): Promise<InvoiceSchedule> {

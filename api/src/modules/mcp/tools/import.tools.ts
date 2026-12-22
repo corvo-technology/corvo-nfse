@@ -5,6 +5,8 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { ImportEmitService } from '@/modules/import/application/import-emit.service';
 import type { ImportIntakeService } from '@/modules/import/application/import-intake.service';
 import type { ImportReviewService } from '@/modules/import/application/import-review.service';
+import type { CompanyService } from '@/modules/company/application/company.service';
+import { LIMIT_CODES } from '@/modules/import/domain/import';
 import {
   toImportResponse,
   toRowResponse,
@@ -23,6 +25,8 @@ import {
   CONFIRMATION_PROPERTIES,
   previewResult,
 } from './confirmation';
+import { contentDigest } from './confirmation-store';
+import { compact } from './emission-preview';
 import { invalidInput } from './tool-input-errors';
 import { McpToolError } from './tool-error';
 
@@ -241,40 +245,100 @@ export function createImportFixRowHandler(review: ImportReviewService) {
   };
 }
 
+type ImportPreviewCompanies = Pick<CompanyService, 'findById' | 'findByTaxId'>;
+
 const PREVIEW_PAGE = 200;
 const PREVIEW_MAX_PAGES = 10;
 
-/** The companies of the rows ready to issue: the one of the import, or the ones named in the rows. */
-async function companiesOf(
+type Row = Awaited<
+  ReturnType<ImportReviewService['listRows']>
+>['items'][number];
+
+/** The rows `import_emit` would send: valid, already waiting, or turned away by the plan limit. */
+async function rowsToIssue(
   review: Pick<ImportReviewService, 'listRows'>,
   ctx: AuthContext,
   importId: string,
-  defaultCompanyId: string | null,
-): Promise<{ company: string; rows: number }[]> {
-  const counts = new Map<string, number>();
-  let cursor: string | undefined;
-  for (let page = 0; page < PREVIEW_MAX_PAGES; page += 1) {
-    const rows = await review.listRows(
-      ctx.tenantId,
-      executionEnvironment(ctx),
-      importId,
-      { status: 'valid', cursor, limit: PREVIEW_PAGE },
-    );
-    for (const row of rows.items) {
-      const data = row.data as { companyId?: string; companyTaxId?: string };
-      const company =
-        data.companyId ?? data.companyTaxId ?? defaultCompanyId ?? 'unknown';
-      counts.set(company, (counts.get(company) ?? 0) + 1);
+): Promise<Row[]> {
+  const found: Row[] = [];
+  for (const status of ['valid', 'queued', 'rejected'] as const) {
+    let cursor: string | undefined;
+    for (let page = 0; page < PREVIEW_MAX_PAGES; page += 1) {
+      const rows = await review.listRows(
+        ctx.tenantId,
+        executionEnvironment(ctx),
+        importId,
+        { status, cursor, limit: PREVIEW_PAGE },
+      );
+      found.push(
+        ...rows.items.filter(
+          (row) =>
+            status !== 'rejected' || LIMIT_CODES.includes(row.errorCode ?? ''),
+        ),
+      );
+      if (!rows.nextCursor) break;
+      cursor = rows.nextCursor;
     }
-    if (!rows.nextCursor) break;
-    cursor = rows.nextCursor;
   }
-  return [...counts].map(([company, count]) => ({ company, rows: count }));
+  return found.sort((a, b) => a.line - b.line);
+}
+
+/**
+ * The companies of those rows, with the defaults a note takes from each when the row says
+ * nothing: a change there changes what is issued.
+ */
+async function companiesOf(
+  companies: ImportPreviewCompanies,
+  ctx: AuthContext,
+  rows: Row[],
+  defaultCompanyId: string | null,
+) {
+  const counts = new Map<string, { byId: boolean; rows: number }>();
+  for (const row of rows) {
+    const data = row.data as { companyId?: string; companyTaxId?: string };
+    const id =
+      data.companyId ?? (data.companyTaxId ? undefined : defaultCompanyId);
+    const company = id ?? data.companyTaxId ?? 'unknown';
+    const entry = counts.get(company) ?? { byId: !!id, rows: 0 };
+    entry.rows += 1;
+    counts.set(company, entry);
+  }
+  return Promise.all(
+    [...counts].map(async ([company, { byId, rows: count }]) => {
+      const found = await (
+        byId
+          ? companies.findById(
+              company,
+              ctx.activeTenantId,
+              executionEnvironment(ctx),
+            )
+          : companies.findByTaxId(
+              company,
+              ctx.activeTenantId,
+              executionEnvironment(ctx),
+            )
+      )
+        // A company that is gone shows up when its rows are sent.
+        .then((result) => result.toSnapshot())
+        .catch(() => undefined);
+      return compact({
+        company,
+        rows: count,
+        legal_name: found?.legalName,
+        default_service_code: found?.defaultServiceCode,
+        municipality_code: found?.municipalityCode,
+        simples_rate: found?.simplesRate,
+        simples_iss_rate: found?.simplesIssRate,
+        send_municipal_registration: found?.sendMunicipalReg,
+      });
+    }),
+  );
 }
 
 export function createImportEmitHandler(
   emitter: ImportEmitService,
   review: Pick<ImportReviewService, 'get' | 'listRows'>,
+  companies: ImportPreviewCompanies,
 ) {
   return async (raw: unknown, ctx: AuthContext) => {
     const p = await parse(ImportEmitInput, raw);
@@ -285,6 +349,7 @@ export function createImportEmitHandler(
         p.import_id,
       );
       const { counters } = view;
+      const rows = await rowsToIssue(review, ctx, view.id);
       return previewResult({
         action: 'import_emit',
         import_id: view.id,
@@ -294,7 +359,20 @@ export function createImportEmitHandler(
         total_amount: counters.validAmount + counters.awaitingAmount,
         currency: 'BRL',
         rows_with_problems: counters.invalid,
-        companies: await companiesOf(review, ctx, view.id, view.companyId),
+        companies: await companiesOf(companies, ctx, rows, view.companyId),
+        competence_dates: [
+          ...new Set(
+            rows.flatMap((row) => {
+              const date = (row.data as { competenceDate?: unknown })
+                .competenceDate;
+              return typeof date === 'string' ? [date.slice(0, 10)] : [];
+            }),
+          ),
+        ].sort(),
+        // Changes with any change in any line.
+        rows_digest: contentDigest(
+          rows.map((row) => ({ line: row.line, data: row.data })),
+        ),
         emails_will_be_sent: false,
       });
     }

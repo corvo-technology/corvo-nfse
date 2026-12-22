@@ -9,9 +9,16 @@ import { DOMAIN_ERRORS } from '@/shared/http/api-error';
  * treated as unexpected and never reaches the client.
  */
 export class McpToolError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
+  /** The refusal came before anything was written or sent. */
+  readonly nothingDone: boolean;
+
+  constructor(
+    message: string,
+    options?: ErrorOptions & { nothingDone?: boolean },
+  ) {
     super(message, options);
     this.name = 'McpToolError';
+    this.nothingDone = options?.nothingDone ?? false;
   }
 }
 
@@ -25,6 +32,31 @@ const OTHER_DOMAIN_ERRORS = new Set([
   'NfeNumberingExhaustedError',
   'InvalidNfeTransitionError',
 ]);
+
+/** Errors of `OTHER_DOMAIN_ERRORS` that can come after something was already sent outside. */
+const OUTCOME_OPEN_ERRORS = new Set([
+  'PortalUnavailableError',
+  'NumberingCheckUnavailableError',
+]);
+
+/**
+ * True only for errors that guarantee the call did nothing: input validation and the refusals of
+ * the domain, which come before the write. Everything else leaves the outcome open.
+ */
+export function guaranteesNothingDone(error: unknown): boolean {
+  if (error instanceof McpToolError)
+    return error.nothingDone || guaranteesNothingDone(error.cause);
+  if (error instanceof HttpException)
+    return error.getStatus() < Number(HttpStatus.INTERNAL_SERVER_ERROR);
+  if (error instanceof FiscalValidationError) return true;
+  if (isApplicationError(error))
+    return error.kind !== 'internal' && error.kind !== 'dependency';
+  if (!(error instanceof Error) || OUTCOME_OPEN_ERRORS.has(error.name))
+    return false;
+  if (Object.hasOwn(DOMAIN_ERRORS, error.name))
+    return DOMAIN_ERRORS[error.name].status < 500;
+  return OTHER_DOMAIN_ERRORS.has(error.name);
+}
 
 /** The message of an expected error, or undefined when the error is unexpected. */
 export function expectedErrorMessage(error: unknown): string | undefined {

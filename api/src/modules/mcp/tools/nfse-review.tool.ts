@@ -8,7 +8,14 @@ import {
   type ReviewAction,
 } from '@/modules/invoice/application/invoice-review.service';
 import type { IInvoiceRepository } from '@/modules/invoice/domain/invoice.repository';
-import { toDetailedInvoice } from './public-shapes';
+import {
+  CONFIRMATION_PROPERTIES,
+  LIVE_CONFIRM_NOTE,
+  previewResult,
+  type PreviewResult,
+} from './confirmation';
+import { compact } from './emission-preview';
+import { toDetailedInvoice, toPublicInvoice } from './public-shapes';
 import { TYPE_PROPERTY } from './nfe.tools';
 import { invalidInput } from './tool-input-errors';
 import { McpToolError } from './tool-error';
@@ -21,7 +28,8 @@ export class NfseReviewInput {
 export const NFSE_REVIEW_TOOL = {
   name: 'nfse_review',
   description:
-    'Resolve one invoice stuck in status "manual_review" (the portal did not confirm whether the NFS-e exists). Only valid in that status; otherwise it fails and tells the current status. Actions: "retry" sends the invoice back to reconciliation with the same DPS: the portal is asked for that DPS before anything is sent, so it never issues a second NFS-e; it ends authorized, rejected, or back in review if the portal is still silent. It is safe. "discard" asks the portal about the DPS: if the NFS-e exists the invoice becomes authorized; only when the portal confirms it was never registered is the invoice rejected (credit refunded); otherwise it stays in review. A discarded invoice leaves its number (DPS) skipped. When the invoice error code is DPS_NUMBER_USED_BY_OTHER_NFSE the portal already has that DPS number on ANOTHER NFS-e (error_message says which one): this invoice was never issued, "retry" is refused, and "discard" rejects it and refunds the credit; then the sale can be issued again with nfse_repeat (the new invoice gets a new number) after the person confirms. Before discard, explain to the person that the invoice number will be skipped and ask for confirmation. Otherwise prefer retry first. The platform also checks the portal automatically every 30 minutes. The result is asynchronous: call nfse_get later to see the final status. With type "nfe" or "nfce": "retry" asks the SEFAZ for the note by its access key (for an NF-e in reconciliation_required or manual_review) and "discard" drops a rejected NF-e so it can be fixed and sent again.',
+    'Resolve one invoice stuck in status "manual_review" (the portal did not confirm whether the NFS-e exists). Only valid in that status; otherwise it fails and tells the current status. Actions: "retry" sends the invoice back to reconciliation with the same DPS: the portal is asked for that DPS before anything is sent, so it never issues a second NFS-e; it ends authorized, rejected, or back in review if the portal is still silent. It is safe. "discard" asks the portal about the DPS: if the NFS-e exists the invoice becomes authorized; only when the portal confirms it was never registered is the invoice rejected (credit refunded); otherwise it stays in review. A discarded invoice leaves its number (DPS) skipped. When the invoice error code is DPS_NUMBER_USED_BY_OTHER_NFSE the portal already has that DPS number on ANOTHER NFS-e (error_message says which one): this invoice was never issued, "retry" is refused, and "discard" rejects it and refunds the credit; then the sale can be issued again with nfse_repeat (the new invoice gets a new number) after the person confirms. Before discard, explain to the person that the invoice number will be skipped and ask for confirmation. Otherwise prefer retry first. The platform also checks the portal automatically every 30 minutes. The result is asynchronous: call nfse_get later to see the final status. With type "nfe" or "nfce": "retry" asks the SEFAZ for the note by its access key (for an NF-e in reconciliation_required or manual_review) and "discard" drops a rejected NF-e so it can be fixed and sent again.' +
+    LIVE_CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -35,6 +43,7 @@ export const NFSE_REVIEW_TOOL = {
         enum: [...REVIEW_ACTIONS],
         description: '"retry" (safe, same DPS) or "discard" (skips the number)',
       },
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['invoice_id', 'action'],
   },
@@ -47,13 +56,16 @@ export function createNfseReviewHandler(
   return async function nfseReviewHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<{
-    invoice_id: string;
-    action: ReviewAction;
-    outcome: 'accepted';
-    status: string;
-    invoice: Record<string, unknown>;
-  }> {
+  ): Promise<
+    | PreviewResult<object>
+    | {
+        invoice_id: string;
+        action: ReviewAction;
+        outcome: 'accepted';
+        status: string;
+        invoice: Record<string, unknown>;
+      }
+  > {
     const params = plainToInstance(
       NfseReviewInput,
       rawParams as Record<string, unknown>,
@@ -66,11 +78,37 @@ export function createNfseReviewHandler(
       ctx.activeTenantId,
       environment,
     );
-    if (!current) throw new McpToolError('Invoice not found');
+    if (!current)
+      throw new McpToolError('Invoice not found', { nothingDone: true });
     if (current.status !== 'manual_review')
       throw new McpToolError(
         `Invoice is in status "${current.status}"; nfse_review only works on invoices in "manual_review"`,
+        { nothingDone: true },
       );
+    if (
+      environment === 'live' &&
+      (rawParams as { confirm?: unknown }).confirm !== true
+    ) {
+      const note = toPublicInvoice(current);
+      return previewResult(
+        compact({
+          action: 'review',
+          review_action: params.action,
+          type: 'nfse',
+          invoice_id: note.id,
+          status: note.status,
+          number: note.number,
+          customer_name: note.customer_name,
+          amount: note.amount,
+          error_code: note.error_code,
+          error_message: note.error_message,
+          effect:
+            params.action === 'retry'
+              ? 'The note goes back to reconciliation and may be issued at the government portal.'
+              : 'If the portal confirms the note was never registered, it is rejected, the credit is refunded and its DPS number is skipped.',
+        }),
+      );
+    }
     const [result] = await review.apply(
       ctx.activeTenantId,
       environment,
@@ -84,10 +122,12 @@ export function createNfseReviewHandler(
     )
       throw new McpToolError(
         'Retry refused: the portal already has this DPS number on another NFS-e, so this invoice was never issued. Use action "discard" (credit refunded), then issue the sale again with nfse_repeat; the new invoice gets a new number.',
+        { nothingDone: true },
       );
     if (result?.outcome !== 'accepted')
       throw new McpToolError(
         `Review not applied (${result?.outcome === 'skipped' ? result.reason : 'unknown'}); check the invoice with nfse_get`,
+        { nothingDone: result?.outcome === 'skipped' },
       );
     const updated =
       (await invoiceRepo.findByIdAndTenantId(

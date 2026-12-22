@@ -157,6 +157,8 @@ const DESTRUCTIVE = [
   'nfse_review',
   'nfse_substitute',
   'schedule_cancel',
+  'schedule_resume',
+  'schedule_update',
   'service_favorite_delete',
 ];
 

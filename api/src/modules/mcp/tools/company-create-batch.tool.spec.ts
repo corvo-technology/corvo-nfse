@@ -161,15 +161,12 @@ describe('company_create_batch', () => {
     ).rejects.toThrow(/tax_regime/);
   });
 
-  it('answers RATE_LIMITED, on preview and on confirm, and looks nothing up', async () => {
+  it('answers RATE_LIMITED on the preview, which a confirmation makes again, and looks nothing up', async () => {
     const { batch, rateLimit, handler } = setup();
     rateLimit.mockResolvedValue(false);
     await expect(handler({ items: [{ cnpj: A }] }, ctx)).rejects.toThrow(
       /RATE_LIMITED/,
     );
-    await expect(
-      handler({ items: [{ cnpj: A }], confirm: true }, ctx),
-    ).rejects.toThrow(/RATE_LIMITED/);
     expect(rateLimit).toHaveBeenCalledWith('tenant-1');
     expect(batch.preview).not.toHaveBeenCalled();
     expect(batch.create).not.toHaveBeenCalled();

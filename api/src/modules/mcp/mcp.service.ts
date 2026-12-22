@@ -102,6 +102,7 @@ import {
 } from './tools/company-create.tool';
 import {
   CERTIFICATE_UPLOAD_TOOL,
+  certificateUploadNeedsConfirmation,
   createCertificateUploadHandler,
 } from './tools/certificate-upload.tool';
 import {
@@ -161,6 +162,7 @@ import {
 import {
   NFSE_EMAIL_RESEND_TOOL,
   createNfseEmailResendHandler,
+  nfseEmailResendNeedsConfirmation,
 } from './tools/nfse-email-resend.tool';
 import {
   NFSE_REVIEW_TOOL,
@@ -271,6 +273,7 @@ import { ConfirmationStore } from './tools/confirmation-store';
 import {
   CONFIRMATION_POLICIES,
   withConfirmation,
+  type ConfirmationCheck,
 } from './tools/confirmation-gate';
 import {
   NFE_CORRECT_TOOL,
@@ -281,6 +284,8 @@ import {
   NFE_SETTINGS_UPDATE_TOOL,
   NFE_VALIDATE_TOOL,
   byType,
+  byTypeCheck,
+  nfeEmailResendNeedsConfirmation,
   createAllListHandler,
   createNfeCancelHandler,
   createNfeCorrectHandler,
@@ -434,10 +439,17 @@ export class McpService {
     this.server.registerTool(
       NFSE_EMAIL_RESEND_TOOL,
       this.wrapWithScopeCheck(
-        byType(createNfseEmailResendHandler(this.invoiceService), {
-          nfe: createNfeEmailResendHandler(this.nfe),
-          nfce: createNfeEmailResendHandler(this.nfe, 'nfce'),
-        }),
+        this.confirmable(
+          NFSE_EMAIL_RESEND_TOOL.name,
+          byType(createNfseEmailResendHandler(this.invoiceService), {
+            nfe: createNfeEmailResendHandler(this.nfe),
+            nfce: createNfeEmailResendHandler(this.nfe, 'nfce'),
+          }),
+          byTypeCheck(nfseEmailResendNeedsConfirmation(this.invoiceService), {
+            nfe: nfeEmailResendNeedsConfirmation(this.nfe, 'nfe'),
+            nfce: nfeEmailResendNeedsConfirmation(this.nfe, 'nfce'),
+          }),
+        ),
         'nfse:write',
         toolPermission(NFSE_EMAIL_RESEND_TOOL),
       ),
@@ -445,10 +457,16 @@ export class McpService {
     this.server.registerTool(
       NFSE_REVIEW_TOOL,
       this.wrapWithScopeCheck(
-        byType(createNfseReviewHandler(this.invoiceReview, this.invoiceRepo), {
-          nfe: createNfeReviewHandler(this.nfe),
-          nfce: createNfeReviewHandler(this.nfe, 'nfce'),
-        }),
+        this.confirmable(
+          NFSE_REVIEW_TOOL.name,
+          byType(
+            createNfseReviewHandler(this.invoiceReview, this.invoiceRepo),
+            {
+              nfe: createNfeReviewHandler(this.nfe),
+              nfce: createNfeReviewHandler(this.nfe, 'nfce'),
+            },
+          ),
+        ),
         'nfse:write',
         toolPermission(NFSE_REVIEW_TOOL),
       ),
@@ -690,7 +708,17 @@ export class McpService {
     this.server.registerTool(
       CERTIFICATE_UPLOAD_TOOL,
       this.wrapWithScopeCheck(
-        createCertificateUploadHandler(this.companyService, this.certificates),
+        this.confirmable(
+          CERTIFICATE_UPLOAD_TOOL.name,
+          createCertificateUploadHandler(
+            this.companyService,
+            this.certificates,
+          ),
+          certificateUploadNeedsConfirmation(
+            this.companyService,
+            this.certificates,
+          ),
+        ),
         'nfse:certificates',
         toolPermission(CERTIFICATE_UPLOAD_TOOL),
       ),
@@ -727,10 +755,19 @@ export class McpService {
       ),
     );
     for (const [tool, handler] of [
-      [SCHEDULE_UPDATE_TOOL, createScheduleUpdateHandler(this.scheduleService)],
+      [
+        SCHEDULE_UPDATE_TOOL,
+        createScheduleUpdateHandler(this.scheduleService, this.companyService),
+      ],
       [SCHEDULE_PAUSE_TOOL, createSchedulePauseHandler(this.scheduleService)],
-      [SCHEDULE_RESUME_TOOL, createScheduleResumeHandler(this.scheduleService)],
-      [SCHEDULE_CANCEL_TOOL, createScheduleCancelHandler(this.scheduleService)],
+      [
+        SCHEDULE_RESUME_TOOL,
+        createScheduleResumeHandler(this.scheduleService, this.companyService),
+      ],
+      [
+        SCHEDULE_CANCEL_TOOL,
+        createScheduleCancelHandler(this.scheduleService, this.companyService),
+      ],
     ] as const)
       this.server.registerTool(
         tool,
@@ -754,7 +791,11 @@ export class McpService {
       [IMPORT_FIX_ROW_TOOL, createImportFixRowHandler(this.importReview)],
       [
         IMPORT_EMIT_TOOL,
-        createImportEmitHandler(this.importEmit, this.importReview),
+        createImportEmitHandler(
+          this.importEmit,
+          this.importReview,
+          this.companyService,
+        ),
       ],
       [IMPORT_DISCARD_TOOL, createImportDiscardHandler(this.importReview)],
     ] as const)
@@ -1052,10 +1093,14 @@ export class McpService {
   }
 
   /** Puts the confirmation in front of the tools that need it (see CONFIRMATION_POLICIES). */
-  private confirmable(name: string, handler: ToolHandler): ToolHandler {
+  private confirmable(
+    name: string,
+    handler: ToolHandler,
+    required?: ConfirmationCheck,
+  ): ToolHandler {
     const policy = CONFIRMATION_POLICIES[name];
     return policy
-      ? withConfirmation(name, policy, this.confirmations, handler)
+      ? withConfirmation(name, policy, this.confirmations, handler, required)
       : handler;
   }
 

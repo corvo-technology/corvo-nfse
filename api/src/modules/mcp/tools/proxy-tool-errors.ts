@@ -41,5 +41,7 @@ export function explainProxyError(error: unknown): Error {
   }
   const message = error.message;
   const hint = HINTS[code];
-  return new McpToolError(`${code}: ${message}${hint ? ` ${hint}` : ''}`);
+  return new McpToolError(`${code}: ${message}${hint ? ` ${hint}` : ''}`, {
+    cause: error,
+  });
 }

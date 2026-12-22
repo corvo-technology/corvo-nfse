@@ -27,7 +27,7 @@ describe('MCP emission confirmation in the live environment (e2e)', () => {
   const companyId = randomUUID();
   const schema = process.env.DB_SCHEMA ?? 'corvo';
 
-  const call = async (args: Record<string, unknown>) => {
+  const call = async (args: Record<string, unknown>, name = 'nfse_issue') => {
     const res = await request(app.getHttpServer())
       .post('/v1/mcp')
       .set('Authorization', `Bearer ${token.accessToken}`)
@@ -35,7 +35,7 @@ describe('MCP emission confirmation in the live environment (e2e)', () => {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'nfse_issue', arguments: args },
+        params: { name, arguments: args },
       })
       .expect(200);
     const text = res.body.result.content[0].text as string;
@@ -127,5 +127,92 @@ describe('MCP emission confirmation in the live environment (e2e)', () => {
       confirmation_replayed: true,
     });
     expect(await invoices()).toBe(1);
+  });
+
+  it('previews a batch from the real preparation and confirms it unchanged', async () => {
+    const before = await invoices();
+    const args = {
+      invoices: [
+        {
+          company_id: companyId,
+          amount: 11,
+          service_code: '010101',
+          municipality_code: '3550308',
+        },
+      ],
+    };
+
+    const shown = await call(args, 'nfse_issue_batch');
+    expect(shown).toMatchObject({
+      status: 'preview',
+      preview: { invoices_to_issue: 1, total_amount: 11 },
+    });
+    expect(await invoices()).toBe(before);
+
+    const done = await call(
+      {
+        ...args,
+        confirm: true,
+        confirmation_token: shown.confirmation_token,
+      },
+      'nfse_issue_batch',
+    );
+    expect(done).toMatchObject({ accepted: 1 });
+    expect(await invoices()).toBe(before + 1);
+  });
+
+  it('creates, changes, pauses and resumes a schedule, confirming all but the pause', async () => {
+    const confirmed = async (name: string, args: Record<string, unknown>) => {
+      const shown = await call(args, name);
+      expect(shown.status).toBe('preview');
+      const done = await call(
+        {
+          ...args,
+          confirm: true,
+          confirmation_token: shown.confirmation_token,
+        },
+        name,
+      );
+      return { shown, done };
+    };
+    const tomorrow = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+    }).format(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
+    const { done: created } = await confirmed('nfse_issue', {
+      company_id: companyId,
+      amount: 10,
+      service_code: '010101',
+      municipality_code: '3550308',
+      emission_type: 'RECURRING',
+      recurrence_frequency: 'MONTHLY',
+      competence_date: tomorrow,
+    });
+    const schedule_id = created.schedule_id as string;
+    expect(schedule_id).toEqual(expect.any(String));
+
+    const { shown, done: updated } = await confirmed('schedule_update', {
+      schedule_id,
+      amount: 25,
+    });
+    expect(shown.preview).toMatchObject({
+      changes: [{ field: 'amount', before: 10, after: 25 }],
+      after: { next_run_on: tomorrow },
+    });
+    expect(updated.invoice).toMatchObject({ amount: 25 });
+
+    await expect(
+      call({ schedule_id }, 'schedule_pause'),
+    ).resolves.toMatchObject({ status: 'paused' });
+
+    const resumed = await confirmed('schedule_resume', { schedule_id });
+    expect(resumed.shown.preview).toMatchObject({
+      amount: 25,
+      frequency: 'MONTHLY',
+    });
+    expect(resumed.done).toMatchObject({ status: 'active' });
+
+    const cancelled = await confirmed('schedule_cancel', { schedule_id });
+    expect(cancelled.done).toMatchObject({ status: 'cancelled' });
   });
 });

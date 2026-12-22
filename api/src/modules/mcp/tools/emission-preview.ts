@@ -3,7 +3,9 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { EmissionRouterService } from '@/modules/invoice-schedule/application/emission-router.service';
 import type { InvoiceSchedule } from '@/modules/invoice-schedule/domain/invoice-schedule';
+import type { Invoice } from '@/modules/invoice/domain/invoice';
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
+import { DEFAULT_SERVICE_CODE } from '@/modules/invoice/infra/fiscal/service-defaults';
 import { previewResult, type PreviewResult } from './confirmation';
 
 /** What the previews need to name the issuing company. */
@@ -15,7 +17,31 @@ const SAO_PAULO_DATE = new Intl.DateTimeFormat('en-CA', {
 
 export const todayInBrazil = (): string => SAO_PAULO_DATE.format(new Date());
 
-export async function previewCompany(
+/** Drops what is empty, so a preview only lists what the note will carry. */
+export function compact<T>(value: T): T {
+  if (Array.isArray(value))
+    return value.map((item: unknown) => compact(item)) as T;
+  if (!value || typeof value !== 'object' || value instanceof Date)
+    return value;
+  const entries = Object.entries(value)
+    .map(([key, item]) => [key, compact<unknown>(item)] as const)
+    .filter(
+      ([, item]) =>
+        item !== undefined &&
+        item !== null &&
+        item !== '' &&
+        !(isPlainObject(item) && Object.keys(item).length === 0),
+    );
+  return Object.fromEntries(entries) as T;
+}
+
+const isPlainObject = (value: unknown): value is object =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !(value instanceof Date);
+
+export async function companySnapshot(
   companies: PreviewCompanies,
   companyId: string,
   ctx: AuthContext,
@@ -25,17 +51,114 @@ export async function previewCompany(
     ctx.activeTenantId,
     executionEnvironment(ctx),
   );
-  const snapshot = company.toSnapshot();
-  return {
-    company_id: snapshot.id,
-    legal_name: snapshot.legalName,
-    tax_id: snapshot.taxId,
-  };
+  return company.toSnapshot();
 }
 
-function scheduleView(schedule: InvoiceSchedule) {
-  const { kind, frequency, nextRunOn, endsOn } = schedule.props;
-  return { kind, frequency, first_run_on: nextRunOn, ends_on: endsOn };
+type CompanyData = Awaited<ReturnType<typeof companySnapshot>>;
+
+const companyView = (snapshot: CompanyData) => ({
+  company_id: snapshot.id,
+  legal_name: snapshot.legalName,
+  tax_id: snapshot.taxId,
+});
+
+export async function previewCompany(
+  companies: PreviewCompanies,
+  companyId: string,
+  ctx: AuthContext,
+) {
+  return companyView(await companySnapshot(companies, companyId, ctx));
+}
+
+/** What a note issued from a saved invoice will carry. */
+export function invoiceContent(invoice: Invoice) {
+  const note = invoice.toSnapshot();
+  const customer = note.customerSnapshot;
+  const service = note.serviceSnapshot;
+  return compact({
+    customer: customer && {
+      name: customer.name,
+      tax_id: customer.taxId,
+      email: customer.email,
+      address: customer.address,
+      foreign: customer.foreign,
+    },
+    amount: note.amount,
+    discount: note.discount,
+    deduction: note.deduction,
+    currency: 'BRL',
+    service: {
+      code: service.code,
+      description: service.description,
+      municipality_code: service.municipalityCode,
+      service_profile_id: service.serviceProfileId,
+    },
+    purchase_order: service.purchaseOrder,
+    notes: service.notes,
+    foreign_trade: service.foreignTrade,
+    // Retentions and the rest of the tax block, as they go in the DPS.
+    fiscal: service.fiscal,
+    competence_date: note.competenceDate.toISOString().slice(0, 10),
+    external_id: note.externalId,
+    send_email: note.emailSnapshot?.send ?? false,
+  });
+}
+
+/**
+ * What the next run of a schedule will issue. The service code and the municipality left out of
+ * the stored body come from the company on the day it runs, so they are resolved here.
+ */
+export async function scheduleContent(
+  schedule: InvoiceSchedule,
+  companies: PreviewCompanies,
+  ctx: AuthContext,
+) {
+  const { kind, frequency, nextRunOn, endsOn, companyId, documentType } =
+    schedule.props;
+  const company = await companySnapshot(companies, companyId, ctx);
+  const timing = {
+    kind,
+    frequency,
+    next_run_on: nextRunOn,
+    ends_on: endsOn,
+  };
+  if (documentType === 'nfe')
+    return compact({
+      type: 'nfe',
+      company: companyView(company),
+      ...goodsSummary(schedule.props.invoiceInput),
+      ...timing,
+    });
+  const body = schedule.props.invoiceInput as unknown as CreateInvoiceDto;
+  const { customer, service } = body;
+  return compact({
+    type: 'nfse',
+    company: companyView(company),
+    customer: customer && {
+      name: customer.name,
+      tax_id: customer.taxId,
+      email: customer.email,
+      address: customer.address,
+      foreign: customer.foreign,
+    },
+    amount: body.amount,
+    discount: body.discount,
+    deduction: body.deduction,
+    currency: 'BRL',
+    service: {
+      code: service?.code ?? company.defaultServiceCode ?? DEFAULT_SERVICE_CODE,
+      description: service?.description,
+      municipality_code: service?.municipalityCode ?? company.municipalityCode,
+      service_profile_id: service?.serviceProfileId,
+    },
+    purchase_order: body.purchaseOrder,
+    notes: body.notes,
+    foreign_trade: service?.foreignTrade,
+    fiscal: service?.fiscal,
+    external_id: body.externalId,
+    send_email: body.options?.email?.send ?? body.email ?? false,
+    ...timing,
+  });
 }
 
 /** The preview of one NFS-e (immediate, scheduled or recurring): checked, nothing written. */
@@ -49,55 +172,29 @@ export async function previewNfse(
 ): Promise<PreviewResult<object>> {
   const result = await emitter.preview(dto, ctx.tenantId, ctx, idempotencyKey);
   if (result.kind === 'schedule') {
-    const body = result.schedule.props
-      .invoiceInput as unknown as CreateInvoiceDto;
-    return previewResult({
-      action: 'schedule',
-      type: 'nfse',
-      environment: executionEnvironment(ctx),
-      company: await previewCompany(
-        companies,
-        result.schedule.props.companyId,
-        ctx,
-      ),
-      customer: body.customer
-        ? {
-            name: body.customer.name ?? null,
-            tax_id: body.customer.taxId ?? null,
-          }
-        : null,
-      amount: body.amount,
-      currency: 'BRL',
-      service: {
-        code: body.service?.code ?? null,
-        description: body.service?.description ?? null,
-      },
-      ...scheduleView(result.schedule),
-      ...extra,
-      ...(result.replay ? { already_done: true } : {}),
-    });
+    const { next_run_on: firstRunOn, ...content } = await scheduleContent(
+      result.schedule,
+      companies,
+      ctx,
+    );
+    return previewResult(
+      compact({
+        action: 'schedule',
+        environment: executionEnvironment(ctx),
+        ...content,
+        first_run_on: firstRunOn,
+        ...extra,
+        ...(result.replay ? { already_done: true } : {}),
+      }),
+    );
   }
   const note = result.invoice.toSnapshot();
-  const customer = note.customerSnapshot;
   return previewResult({
     action: 'issue',
     type: 'nfse',
     environment: executionEnvironment(ctx),
     company: await previewCompany(companies, note.companyId, ctx),
-    customer: customer
-      ? { name: customer.name ?? null, tax_id: customer.taxId ?? null }
-      : null,
-    amount: note.amount,
-    discount: note.discount ?? null,
-    deduction: note.deduction ?? null,
-    currency: 'BRL',
-    service: {
-      code: note.serviceSnapshot.code,
-      description: note.serviceSnapshot.description,
-      municipality_code: note.serviceSnapshot.municipalityCode,
-    },
-    competence_date: note.competenceDate.toISOString().slice(0, 10),
-    send_email: dto.options?.email?.send ?? false,
+    ...invoiceContent(result.invoice),
     ...(result.warnings ? { warnings: result.warnings } : {}),
     ...extra,
     // The idempotency key already issued it: confirming only answers with that note.
@@ -112,35 +209,56 @@ export async function previewNfse(
 }
 
 interface GoodsBody {
-  recipient?: { name?: string; taxId?: string } | null;
+  recipient?: {
+    name?: string;
+    taxId?: string;
+    email?: string;
+    stateRegistration?: string;
+    address?: object;
+  } | null;
   items?: { description?: string; quantity?: number; unitPrice?: number }[];
-  payments?: { amount?: number }[];
+  payments?: { tPag?: string; amount?: number }[];
+  intermediary?: { cnpj?: string; id?: string } | null;
   change?: number;
   natOp?: string;
+  additionalInfo?: string;
+  externalId?: string;
+  sendEmail?: boolean;
 }
 
 /** What a preview shows of an NF-e or NFC-e body that was already validated. */
 export function goodsSummary(body: unknown) {
   const goods = body as GoodsBody;
+  const recipient = goods.recipient;
   // The validation requires the payments minus the change to equal the total of the note.
   const paid = (goods.payments ?? []).reduce(
     (sum, payment) => sum + Math.round((payment.amount ?? 0) * 100),
     0,
   );
-  return {
-    customer: goods.recipient
-      ? {
-          name: goods.recipient.name ?? null,
-          tax_id: goods.recipient.taxId ?? null,
-        }
-      : null,
+  return compact({
+    customer: recipient && {
+      name: recipient.name,
+      tax_id: recipient.taxId,
+      email: recipient.email,
+      state_registration: recipient.stateRegistration,
+      address: recipient.address,
+    },
     amount: (paid - Math.round((goods.change ?? 0) * 100)) / 100,
     currency: 'BRL',
     items: (goods.items ?? []).map((item) => ({
-      description: item.description ?? null,
-      quantity: item.quantity ?? null,
-      unit_price: item.unitPrice ?? null,
+      description: item.description,
+      quantity: item.quantity,
+      unit_price: item.unitPrice,
     })),
-    ...(goods.natOp ? { nature_of_operation: goods.natOp } : {}),
-  };
+    payments: (goods.payments ?? []).map((payment) => ({
+      method: payment.tPag,
+      amount: payment.amount,
+    })),
+    change: goods.change,
+    intermediary: goods.intermediary,
+    nature_of_operation: goods.natOp,
+    additional_info: goods.additionalInfo,
+    external_id: goods.externalId,
+    send_email: goods.sendEmail,
+  });
 }

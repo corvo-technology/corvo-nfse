@@ -39,7 +39,7 @@ export function describeHttpError(error: unknown): Error {
   if (!(error instanceof HttpException) || error.getStatus() === 500)
     return error as Error;
   const body = error.getResponse();
-  if (typeof body === 'string') return new McpToolError(body);
+  if (typeof body === 'string') return new McpToolError(body, { cause: error });
   const { code, message, details } = body as {
     code?: string;
     message?: unknown;
@@ -57,6 +57,7 @@ export function describeHttpError(error: unknown): Error {
     : '';
   return new McpToolError(
     [code ? `${code}: ${text}` : text, fields].filter(Boolean).join(' | '),
+    { cause: error },
   );
 }
 

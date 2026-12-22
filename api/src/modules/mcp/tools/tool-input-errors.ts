@@ -18,6 +18,7 @@ export function describeValidationErrors(
 export function invalidInput(errors: ValidationError[]): Error {
   return new McpToolError(
     `Invalid input: ${describeValidationErrors(errors).join('; ')}`,
+    { nothingDone: true },
   );
 }
 
