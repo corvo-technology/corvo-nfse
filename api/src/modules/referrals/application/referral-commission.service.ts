@@ -67,7 +67,8 @@ export class ReferralCommissionService {
     if (!referral || paidCents <= 0) return;
     await this.repository.lockPerson(referral.referrerUserId);
 
-    const rules = this.rules.current();
+    // The rules of the day it was paid, however late the commission is written.
+    const rules = payment.rules ?? this.rules.current();
     const firstPaymentAt =
       referral.firstPaymentAt && referral.firstPaymentAt < paidAt
         ? referral.firstPaymentAt
