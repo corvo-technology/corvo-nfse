@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import type { BillingPlan } from "@/lib/types";
 import { OfficeModeCard } from "@/components/settings/office-mode-card";
 import { useOfficeMode } from "@/lib/use-office-mode";
+import { WorkspaceNameCard } from "@/components/settings/workspace-name-card";
 import { PaymentsCard } from "@/components/settings/payments-card";
 import { NameForm } from "@/components/profile/name-form";
 import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
@@ -21,7 +22,7 @@ export default function SettingsPage() {
   const apiError = useApiErrorText();
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
-  const { can, profile } = useAuth();
+  const { can, profile, tenantId } = useAuth();
   const tp = useTranslations("Profile");
   const { error: toastError, success } = useToast();
   const billingEnabled = useBillingEnabled();
@@ -90,6 +91,8 @@ export default function SettingsPage() {
         <NameForm key={profile?.name ?? ""} initial={profile?.name ?? ""} submitLabel={tp("save")} />
         {billingEnabled && <WeeklySummaryToggle key={String(profile?.weeklySummary)} initial={profile?.weeklySummary !== false} />}
       </section>
+
+      {isAdmin && <WorkspaceNameCard key={tenantId} />}
 
       {isAdmin && officeSettings && (officeSettings.proxyModeAvailable || officeSettings.proxyMode) && <OfficeModeCard settings={officeSettings} onChange={setOfficeSettings} />}
 

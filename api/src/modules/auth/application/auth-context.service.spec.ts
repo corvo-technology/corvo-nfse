@@ -22,6 +22,7 @@ function createService() {
     listActiveByTenant: jest.fn(),
     listPage: jest.fn(),
     listByTenant: jest.fn(),
+    ownerUserId: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
   };

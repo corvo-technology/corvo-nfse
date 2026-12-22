@@ -4,7 +4,10 @@ import {
   TenantMembership,
   TenantMembershipRole,
 } from '../domain/tenant-membership';
-import { LastTenantAdminError } from '../domain/errors';
+import {
+  LastTenantAdminError,
+  WorkspaceOwnerProtectedError,
+} from '../domain/errors';
 import { ITenantMembershipRepository } from '../domain/tenant-membership.repository';
 import { permissionsForTenantRole } from '../domain/permission';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
@@ -49,6 +52,10 @@ export class MembershipService {
     return membership;
   }
 
+  ownerUserId(tenantId: string): Promise<string | null> {
+    return this.membershipRepository.ownerUserId(tenantId);
+  }
+
   async listForTenant(tenantId: string): Promise<TenantMembership[]> {
     return this.membershipRepository.listByTenant(tenantId);
   }
@@ -61,8 +68,22 @@ export class MembershipService {
       membership.id,
       tenantId,
     );
+    if (!current)
+      throw new NotFoundException({
+        code: 'MEMBER_NOT_FOUND',
+        message: 'Member not found',
+      });
+    // The owner is never removed or demoted, whoever asks.
     if (
-      current?.isActive &&
+      current.isActive &&
+      current.role === 'admin' &&
+      (!membership.isActive || membership.role !== 'admin') &&
+      (await this.membershipRepository.ownerUserId(current.tenantId)) ===
+        current.authUserId
+    )
+      throw new WorkspaceOwnerProtectedError();
+    if (
+      current.isActive &&
       current.role === 'admin' &&
       (!membership.isActive || membership.role !== 'admin')
     ) {
@@ -74,11 +95,6 @@ export class MembershipService {
       }
     }
 
-    if (!current)
-      throw new NotFoundException({
-        code: 'MEMBER_NOT_FOUND',
-        message: 'Member not found',
-      });
     const updated = await this.membershipRepository.update(
       {
         ...membership,

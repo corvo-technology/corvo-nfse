@@ -84,6 +84,13 @@ the public plan catalog and provider webhook ingestion remain outside business
 RLS. RLS complements authorization and SQL predicates; custom PostgreSQL
 settings are not protection against arbitrary SQL execution by the runtime.
 
+A person may belong to several workspaces. To list their names, the policy
+`account_workspace_read_policy` lets an account read its own workspaces only
+while no tenant is in scope. `workspace-isolation.postgres.integration.spec.ts`
+asks every route that receives an id for a record of another workspace, with a
+session, an API key and an MCP connection; a new route with an id must be
+classified in `modules/auth/testing/workspace-routes.ts`.
+
 MCP connection listing/revocation requires both the active tenant and account.
 Bearer validation checks the persisted connection, session and active membership
 on every request. Revoked sessions/connections immediately lose access.

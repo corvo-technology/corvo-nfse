@@ -26,7 +26,7 @@ export class TenantRecipientsService {
   }
 
   /**
-   * The workspace's main admin: the account that created it (its id is the tenant id).
+   * The workspace's main admin: its owner.
    * If that account is no longer an active admin, every active admin is told instead.
    */
   async ownerEmailsFor(tenantId: string): Promise<string[]> {
@@ -37,17 +37,18 @@ export class TenantRecipientsService {
 
   /** Same people as `ownerEmailsFor`, with their account (name and e-mail preferences). */
   async ownerUsersFor(tenantId: string): Promise<AuthUser[]> {
+    const ownerId = await this.memberships.ownerUserId(tenantId);
     const members = await this.memberships.listForTenant(tenantId);
     const owner = members.find(
       (member) =>
-        member.authUserId === tenantId &&
+        member.authUserId === ownerId &&
         member.isActive &&
         member.role === 'admin',
     );
     if (owner) {
-      const user = (await this.users.getUsersByIds([tenantId], tenantId)).get(
-        tenantId,
-      );
+      const user = (
+        await this.users.getUsersByIds([owner.authUserId], tenantId)
+      ).get(owner.authUserId);
       if (user?.email?.trim()) return [user];
     }
     return this.usersWithRoles(tenantId, ADMIN_ROLES);

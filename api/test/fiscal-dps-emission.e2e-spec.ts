@@ -461,6 +461,26 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
     expect(emitirDpsProntaCalls).toHaveBeenCalledTimes(1);
   });
 
+  it('names a repeated DPS number, so the invoice can take the next free one', async () => {
+    // Another emission (here or elsewhere) already used this CNPJ, series and number.
+    recordPosts(() => ({
+      statusCode: 400,
+      data: JSON.stringify({
+        idDps: preparedDps.infDPS.Id,
+        erros: [{ codigo: 'E0014', descricao: 'DPS já existe' }],
+      }),
+    }));
+
+    const result = await provider.issue(payload());
+
+    expect(result).toMatchObject({
+      success: false,
+      requiresReconciliation: false,
+      errorCode: 'DPS_NUMBER_ALREADY_USED',
+    });
+    expect(result.accessKey).toBeUndefined();
+  });
+
   it('the SDK fake signs in dryRun without registering any transmission', async () => {
     const fake = new NfseClientFake();
     const preview = await fake.emitirDpsPronta(preparedDps, { dryRun: true });

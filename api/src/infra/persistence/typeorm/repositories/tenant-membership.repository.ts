@@ -1,10 +1,13 @@
 import { runWithAuthUser } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import { runWithoutDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { persistTenantEntity } from '@/infra/persistence/typeorm/tenant-scope';
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { queryCursorPage } from '@/shared/http/keyset-pagination';
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
+import { TenantOrmEntity } from '../entities/tenant.orm-entity';
 import { TenantMembershipOrmEntity } from '../entities/tenant-membership.orm-entity';
 import {
   ITenantMembershipRepository,
@@ -99,14 +102,37 @@ export class TypeOrmTenantMembershipRepository implements ITenantMembershipRepos
     authUserId: string,
     _productKey: string,
   ): Promise<TenantMembershipWithEstablishmentName[]> {
-    return runWithAuthUser(authUserId, async () => {
-      const entities = await this.db
-        .repository(TenantMembershipOrmEntity)
-        .find({ where: { authUserId, isActive: true } });
-      return entities.map((e) => ({
-        ...this.toDomain(e),
-        establishmentName: '',
-      }));
+    // No tenant in scope: the account reads its own memberships and the names of those workspaces.
+    return runWithoutDatabaseScope(() =>
+      runWithAuthUser(authUserId, async () => {
+        const entities = await this.db
+          .repository(TenantMembershipOrmEntity)
+          .find({
+            where: { authUserId, isActive: true },
+            order: { createdAt: 'ASC', id: 'ASC' },
+          });
+        if (entities.length === 0) return [];
+        const tenants = await this.db.repository(TenantOrmEntity).find({
+          select: { id: true, name: true },
+          where: { id: In(entities.map((e) => e.tenantId)) },
+        });
+        const names = new Map(tenants.map((t) => [t.id, t.name]));
+        return entities.map((e) => ({
+          ...this.toDomain(e),
+          establishmentName: names.get(e.tenantId) ?? '',
+        }));
+      }),
+    );
+  }
+
+  async ownerUserId(tenantId: string): Promise<string | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const tenant = await this.db.repository(TenantOrmEntity).findOne({
+        select: { id: true, ownerUserId: true },
+        where: { id: tenantId },
+      });
+      return tenant?.ownerUserId ?? null;
     });
   }
 

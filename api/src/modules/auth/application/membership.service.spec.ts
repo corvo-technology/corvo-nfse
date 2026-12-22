@@ -2,7 +2,10 @@ import * as sentry from '@/infra/observability/sentry-reporter';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import { failingAccountAudit } from '@/modules/account-audit/testing/failing-account-audit';
-import { LastTenantAdminError } from '../domain/errors';
+import {
+  LastTenantAdminError,
+  WorkspaceOwnerProtectedError,
+} from '../domain/errors';
 import { ITenantMembershipRepository } from '../domain/tenant-membership.repository';
 import { makeMembership } from './auth-test-fixtures';
 import { MembershipService } from './membership.service';
@@ -18,6 +21,7 @@ function setup(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     listActiveByTenant: jest.fn(),
     listPage: jest.fn(),
     listByTenant: jest.fn(),
+    ownerUserId: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
   };
@@ -57,6 +61,23 @@ describe(MembershipService.name, () => {
     await expect(
       service.update({ ...admin, isActive: false }, admin.tenantId),
     ).rejects.toThrow(LastTenantAdminError);
+  });
+
+  it.each([
+    ['removal', { isActive: false }],
+    ['demotion', { role: 'developer' as const }],
+  ])('does not permit the %s of the workspace owner', async (_, change) => {
+    const { service, repository } = setup();
+    const owner = makeMembership({ role: 'admin' });
+    const other = makeMembership({ role: 'admin', authUserId: 'other' });
+    repository.findByIdAndTenantId.mockResolvedValue(owner);
+    repository.listActiveByTenant.mockResolvedValue([owner, other]);
+    repository.ownerUserId.mockResolvedValue(owner.authUserId);
+
+    await expect(
+      service.update({ ...owner, ...change }, owner.tenantId),
+    ).rejects.toThrow(WorkspaceOwnerProtectedError);
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   describe('audit', () => {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
@@ -11,6 +12,7 @@ import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
 import {
   IWorkspaceRepository,
   type NewWorkspace,
+  type OwnedPlan,
 } from '../domain/workspace.repository';
 
 @Injectable()
@@ -69,10 +71,55 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
     return (result.raw as unknown[]).length > 0;
   }
 
-  async create(workspace: NewWorkspace): Promise<void> {
-    await this.db
+  async findByCreationKey(
+    ownerUserId: string,
+    creationKey: string,
+  ): Promise<{ id: string; name: string | null } | null> {
+    return this.db.repository(TenantOrmEntity).findOne({
+      select: { id: true, name: true },
+      where: { ownerUserId, creationKey },
+    });
+  }
+
+  async ownedPlans(ownerUserId: string): Promise<OwnedPlan[]> {
+    const tenants = await this.db
       .repository(TenantOrmEntity)
-      .insert({ id: workspace.tenantId, planId: workspace.planId });
+      .createQueryBuilder('tenant')
+      .innerJoin(
+        TenantMembershipOrmEntity,
+        'membership',
+        'membership.tenantId = tenant.id AND membership.authUserId = tenant.ownerUserId AND membership.isActive',
+      )
+      .innerJoin(PlanOrmEntity, 'plan', 'plan.id = tenant.planId')
+      .leftJoin(
+        TenantBillingOrmEntity,
+        'billing',
+        'billing.tenantId = tenant.id',
+      )
+      .select('plan.slug', 'planSlug')
+      .addSelect('billing.stripeStatus', 'status')
+      .addSelect('billing.paidUntil', 'paidUntil')
+      .where('tenant.ownerUserId = :ownerUserId', { ownerUserId })
+      .getRawMany<OwnedPlan>();
+    return tenants;
+  }
+
+  async rename(tenantId: string, name: string): Promise<void> {
+    await runWithTenant(tenantId, async () => {
+      await this.db
+        .repository(TenantOrmEntity)
+        .update({ id: tenantId }, { name });
+    });
+  }
+
+  async create(workspace: NewWorkspace): Promise<void> {
+    await this.db.repository(TenantOrmEntity).insert({
+      id: workspace.tenantId,
+      planId: workspace.planId,
+      ownerUserId: workspace.ownerUserId,
+      name: workspace.name ?? null,
+      creationKey: workspace.creationKey ?? null,
+    });
     await this.db.repository(TenantBillingOrmEntity).insert({
       tenantId: workspace.tenantId,
       billingEmail: workspace.billingEmail,

@@ -210,6 +210,11 @@ const enWithRetiredCredits: DocsTree = {
           body: "Credits, plan and webhook settings belong to the account. A `test` key with `full_access` can manage webhooks and read credits and billing. Plan changes, checkout and the billing portal exist only in the dashboard.",
         },
         { kind: "callout", tone: "accent", body: "The server resolves the account from authentication; resources of another account return `404`." },
+        { kind: "heading", level: 2, body: "Workspaces" },
+        {
+          kind: "text",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person: API keys and MCP connections do not create workspaces.",
+        },
         { kind: "heading", level: 2, body: "Scopes" },
         {
           kind: "table",

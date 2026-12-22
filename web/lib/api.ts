@@ -134,6 +134,12 @@ export function query(params: object): string {
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") qs.set(key, String(value));
   return qs.size ? `?${qs}` : "";
 }
+export interface Workspace { id: string; name: string }
+export const workspaces = {
+  /** Creates a workspace and moves the session into it; the same key never creates two. */
+  create: async (name: string, creationKey: string) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name }), headers: { "Idempotency-Key": creationKey } })),
+  rename: async (name: string) => unwrap(await request<Envelope<Workspace>>("/workspaces/current", json({ name }, "PATCH"))),
+};
 export const auth = {
   session: async (signal?: AbortSignal) => {
     const { data } = await request<Envelope<SessionPayload>>("/auth/session", { signal });

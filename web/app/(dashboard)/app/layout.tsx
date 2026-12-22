@@ -11,6 +11,7 @@ import { NoAccess } from "@/components/dashboard/no-access";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
+import { sectionRoot } from "@/lib/workspaces";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
 
@@ -78,6 +79,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => window.removeEventListener("fiscal-environment-change", onEnvironmentChange);
   }, [router]);
 
+  // Records on screen belong to one workspace: when it changes (here or in another tab), a page
+  // about one record, or filtered by one, goes back to its list.
+  const [shownTenant, setShownTenant] = useState(tenantId);
+  const changedWorkspace = Boolean(shownTenant && tenantId && shownTenant !== tenantId);
+  const leaving = changedWorkspace && pathname !== sectionRoot(pathname);
+  if (tenantId && shownTenant !== tenantId && !leaving) setShownTenant(tenantId);
+  useEffect(() => {
+    if (!changedWorkspace) return;
+    router.replace(sectionRoot(window.location.pathname));
+  }, [changedWorkspace, router]);
+
   // Auth gate
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -140,7 +152,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>

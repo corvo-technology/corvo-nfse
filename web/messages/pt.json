@@ -875,7 +875,11 @@
       "api_key": { "created": "Criou chave de API", "revoked": "Revogou chave de API" },
       "agent": { "connected": "Conectou agente", "disconnected": "Desconectou agente" },
       "accountant": { "package_sent": "Enviou pacote ao contador", "email_changed": "Mudou e-mail do contador" },
-      "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" }
+      "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" },
+      "workspace": {
+        "created": "Criou o workspace",
+        "renamed": "Renomeou o workspace"
+      }
     }
   },
   "Members": {
@@ -2809,7 +2813,9 @@
     "invitation_email_mismatch": "Entre com o e-mail que recebeu o convite.",
     "invitation_limit_reached": "Há convites pendentes demais. Cancele alguns antes de convidar.",
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
-    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída."
+    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
+    "workspace_plan_required": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
+    "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -6217,5 +6223,24 @@
       "title": "Roadmap indisponível agora",
       "body": "Não conseguimos carregar a lista neste momento. Tente de novo em alguns minutos."
     }
+  },
+  "Workspace": {
+    "switcherLabel": "Workspace atual: {name}. Trocar de workspace",
+    "list": "Seus workspaces",
+    "unnamed": "Meu workspace",
+    "create": "Criar workspace",
+    "rename": "Renomear workspace",
+    "createTitle": "Novo workspace",
+    "createHint": "Cada workspace tem empresas, notas, equipe, plano e créditos próprios. O novo começa sem plano pago.",
+    "nameLabel": "Nome do workspace",
+    "submit": "Criar",
+    "createFailed": "Não foi possível criar o workspace.",
+    "planRequired": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
+    "seePlans": "Ver planos",
+    "cardTitle": "Nome do workspace",
+    "cardSubtitle": "Aparece no seletor para toda a equipe.",
+    "save": "Salvar",
+    "saved": "Nome salvo.",
+    "renameFailed": "Não foi possível renomear o workspace."
   }
 }

@@ -126,6 +126,8 @@ O código é validado no Redis, vinculado a e-mail/finalidade/produto, expira e
 só pode ser usado uma vez. A solicitação não retorna o código. O worker envia
 o e-mail. O primeiro login verificado cria um workspace Free e membership
 admin em transação; contas com membership ativo usam o workspace existente.
+Outros workspaces são criados por `POST /workspaces`; cada um é um tenant próprio, e a
+troca é feita por `POST /auth/session/tenant`.
 Memberships inativos não são reativados pelo login.
 
 4. Buscar `GET /auth/session`, carregar contexto/permissões e abrir o dashboard.
@@ -190,6 +192,8 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel e quem convidou; só para o e-mail convidado                   |
 | POST   | `/auth/invitations/accept`                             | S                               | JSON: `token`; cria a membership, avisa o admin principal; devolve `tenantId`      |
 | PATCH  | `/auth/profile`                                        | S                               | JSON: `name` (1 a 100); o nome da própria pessoa. `GET /auth/session` devolve `profile: {name, email}` |
+| POST   | `/workspaces`                                          | S                               | JSON: `name` (2 a 60, sem caracteres de controle); header `Idempotency-Key` obrigatório (8 a 64). Cria um workspace e a sessão passa para ele; sem plano pago ativo responde `403 ERROR_WORKSPACE_PLAN_REQUIRED` |
+| PATCH  | `/workspaces/current`                                  | S, `settings.manage`            | JSON: `name`; renomeia o workspace da sessão                                                                                 |
 | GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, createdAt                            |
 | DELETE | `/auth/members/{id}`                                   | S, `settings.manage`            | ID do usuário; desativa membership                                                 |
 | POST   | `/auth/logout`                                         | S                               | Legado: apenas retorna `loggedOut`; usar `/auth/session/logout`                    |

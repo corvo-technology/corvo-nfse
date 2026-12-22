@@ -875,7 +875,11 @@
       "api_key": { "created": "Created an API key", "revoked": "Revoked an API key" },
       "agent": { "connected": "Connected an agent", "disconnected": "Disconnected an agent" },
       "accountant": { "package_sent": "Sent the package to the accountant", "email_changed": "Changed the accountant's email" },
-      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
+      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" },
+      "workspace": {
+        "created": "Created the workspace",
+        "renamed": "Renamed the workspace"
+      }
     }
   },
   "Members": {
@@ -2809,7 +2813,9 @@
     "invitation_email_mismatch": "Sign in with the e-mail that received the invitation.",
     "invitation_limit_reached": "Too many pending invitations. Cancel some before inviting.",
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
-    "invoice_not_substitutable": "Only an authorized invoice can be substituted."
+    "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
+    "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
+    "workspace_owner_protected": "The workspace owner cannot be removed or demoted."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -6217,5 +6223,24 @@
       "title": "Roadmap unavailable right now",
       "body": "We could not load the list at the moment. Please try again in a few minutes."
     }
+  },
+  "Workspace": {
+    "switcherLabel": "Current workspace: {name}. Switch workspace",
+    "list": "Your workspaces",
+    "unnamed": "My workspace",
+    "create": "Create workspace",
+    "rename": "Rename workspace",
+    "createTitle": "New workspace",
+    "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
+    "nameLabel": "Workspace name",
+    "submit": "Create",
+    "createFailed": "Could not create the workspace.",
+    "planRequired": "To create another workspace, one of yours needs an active paid plan.",
+    "seePlans": "See plans",
+    "cardTitle": "Workspace name",
+    "cardSubtitle": "Shown in the switcher to the whole team.",
+    "save": "Save",
+    "saved": "Name saved.",
+    "renameFailed": "Could not rename the workspace."
   }
 }

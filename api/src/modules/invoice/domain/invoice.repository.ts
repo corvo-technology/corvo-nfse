@@ -62,6 +62,14 @@ export interface IInvoiceRepository {
   ): Promise<boolean>;
   /** True when a substitute NFS-e (one with an access key) replaces this invoice. */
   hasSubstitute(originalId: string, tenantId: string): Promise<boolean>;
+  /**
+   * Whether another invoice, of any workspace, already holds this NFS-e. Workspaces may share a
+   * CNPJ, and a note that belongs to one of them is never accepted by another.
+   */
+  isAccessKeyHeldByAnother(
+    accessKey: string,
+    invoiceId: string,
+  ): Promise<boolean>;
   findByAccessKeyAndTenantId(
     accessKey: string,
     tenantId: string,
