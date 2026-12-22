@@ -279,14 +279,22 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
   async revokeMcpAccess(authUserId: string, tenantId: string): Promise<void> {
     requireTenantId(tenantId);
     await runWithTenant(tenantId, async () => {
+      const { connection } = this.db.manager();
+      const metadata = connection.getMetadata(AuthSessionOrmEntity);
+      const { driver } = connection;
+      // Raw SQL names the configured schema: the database role's search_path may not include it.
+      const table = (name: string) =>
+        metadata.schema
+          ? `${driver.escape(metadata.schema)}.${driver.escape(name)}`
+          : driver.escape(name);
       // One statement: the connections and the sessions behind them end together.
       await this.repository().query(
         `WITH revoked AS (
-           UPDATE mcp_connections SET revoked_at = now()
+           UPDATE ${table('mcp_connections')} SET revoked_at = now()
            WHERE auth_user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL
            RETURNING session_id
          )
-         UPDATE auth_sessions SET revoked_at = now(), updated_at = now()
+         UPDATE ${table(metadata.tableName)} SET revoked_at = now(), updated_at = now()
          WHERE kind = 'oauth_refresh' AND revoked_at IS NULL
            AND id IN (SELECT session_id FROM revoked)`,
         [authUserId, tenantId],

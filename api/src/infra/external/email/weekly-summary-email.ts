@@ -37,6 +37,8 @@ export type WeeklyAttention = {
 export type WeeklySummaryEmailInput = {
   /** The reader's first name; empty when the account has none. */
   name: string;
+  /** Given only to a reader who belongs to more than one workspace. */
+  workspaceName?: string;
   /** "23/11 – 29/11" */
   weekLabel: string;
   attention: WeeklyAttention[];
@@ -210,7 +212,9 @@ const DARK_CSS = `
 export function weeklySummaryEmail(
   input: WeeklySummaryEmailInput,
 ): RenderedEmail {
-  const subject = subjectOf(input);
+  const subject = input.workspaceName
+    ? `${input.workspaceName}: ${subjectOf(input)}`
+    : subjectOf(input);
   const who = firstName(input.name);
   const stats = input.stats;
   const change = stats ? changeLine(stats) : null;
@@ -270,6 +274,7 @@ ${change ? `<tr><td style="padding:10px 32px 0;font-family:${FONT};font-size:14p
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td bgcolor="#0a0a0a" style="background:#0a0a0a;padding:14px 32px;font-family:${FONT};font-size:12px;line-height:16px;letter-spacing:0.1em;font-weight:700;color:${MINT}">RESUMO DA SEMANA &nbsp;&middot;&nbsp; ${escapeHtml(input.weekLabel)}</td></tr>
 <tr><td style="padding:26px 0 0"></td></tr>
+${input.workspaceName ? `<tr><td class="muted" style="padding:0 32px 4px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;word-break:break-word;color:${MUTED}">${escapeHtml(input.workspaceName)}</td></tr>` : ''}
 ${headline}
 ${attentionBlock(input.attention)}
 ${tables}
@@ -281,6 +286,7 @@ ${tables}
 </table></td></tr></table></body></html>`;
 
   const lines: string[] = [`RESUMO DA SEMANA · ${input.weekLabel}`, ''];
+  if (input.workspaceName) lines.push(input.workspaceName);
   if (stats) {
     lines.push(
       `${greeting} ${plural(stats.count, 'nota', 'notas')}, ${stats.total}`,

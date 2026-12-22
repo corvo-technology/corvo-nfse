@@ -28,7 +28,9 @@ export function toPage<T>(body: { data: T[]; pagination?: { limit?: number; hasM
   const pagination = body?.pagination;
   return { items, hasMore: pagination?.hasMore === true && typeof pagination?.nextCursor === "string", nextCursor: typeof pagination?.nextCursor === "string" ? pagination.nextCursor : null };
 }
-export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string }
+export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string;
+  /** Sent with the session: whether the person owns it and, for an owner in the cloud, whether its plan is active. */
+  isOwner?: boolean; planActive?: boolean | null }
 export interface AuthContext { authUserId: string; activeTenantId: string; role: string; permissions: string[]; availableTenants: AvailableTenant[] }
 export interface Profile { name: string; email: string; weeklySummary?: boolean }
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
@@ -68,6 +70,9 @@ export function onUnauthorized(listener: () => void) { unauthorizedListeners.add
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
 const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
+const workspaceListeners = new Set<() => void>();
+/** The session's workspace stopped being available and the API moved it to another one. */
+export function onWorkspaceChanged(listener: () => void) { workspaceListeners.add(listener); return () => { workspaceListeners.delete(listener); }; }
 function invalidateSession() { setCsrfToken(null); for (const listener of unauthorizedListeners) listener(); }
 async function ensureCsrf() {
   if (csrfToken) return;
@@ -98,6 +103,7 @@ async function responseError(response: Response, publicRequest: boolean, generat
   const body = await response.json().catch(() => null);
   if (generation === csrfGeneration) {
     if (response.status === 401 && !publicRequest) invalidateSession();
+    if (response.status === 409 && /^(ERROR_)?WORKSPACE_CHANGED$/.test(String(body?.code))) for (const listener of workspaceListeners) listener();
     if (response.status === 403 && typeof body?.message === "string" && /CSRF token/i.test(body.message)) setCsrfToken(null);
   }
   const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status})`;
@@ -134,6 +140,12 @@ export function query(params: object): string {
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") qs.set(key, String(value));
   return qs.size ? `?${qs}` : "";
 }
+export interface Workspace { id: string; name: string }
+export const workspaces = {
+  /** Creates a workspace and moves the session into it; the same key never creates two. */
+  create: async (name: string, creationKey: string) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name }), headers: { "Idempotency-Key": creationKey } })),
+  rename: async (name: string) => unwrap(await request<Envelope<Workspace>>("/workspaces/current", json({ name }, "PATCH"))),
+};
 export const auth = {
   session: async (signal?: AbortSignal) => {
     const { data } = await request<Envelope<SessionPayload>>("/auth/session", { signal });
@@ -490,13 +502,17 @@ export const integrations = {
   completeCustomer: async (saleId: string, data: { taxId: string; name?: string; email?: string }) => unwrap(await request<Envelope<IntegrationSale>>(`/integrations/operations/${idPath(saleId)}/customer`, json(data, "PATCH"))),
   retry: async (saleId: string) => unwrap(await request<Envelope<{ state: string; lastError?: string }>>(`/integrations/operations/${idPath(saleId)}/retry`, { method: "POST" })),
 };
-export interface Member { id: string; email: string; name: string; role: string; createdAt: string }
+export interface Member { id: string; email: string; name: string; role: string; isOwner?: boolean; hasActiveApiKeys?: boolean; createdAt: string }
 export interface InviteResult { id: string; email: string; name: string; role: string; expiresAt: string; createdAt: string; expired?: boolean }
 export type Invitation = InviteResult
-export interface InvitationPreview { role: string; invitedBy: string }
+export interface InvitationPreview { role: string; invitedBy: string; workspaceName?: string }
+/** What each role may do, as the API enforces it. */
+export type RolePermissions = Record<string, string[]>;
 export const members = {
+  rolePermissions: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ roles?: RolePermissions }>>("/auth/permissions", { signal })).roles ?? null,
   list: async (params: PageParams = {}) => toPage(await request<ListBody<Member>>(`/auth/members${query(params)}`)),
   invite: async (data: { name: string; email: string; role: string }) => unwrap(await request<Envelope<InviteResult>>("/auth/invite", json(data))),
+  changeRole: async (id: string, role: string) => unwrap(await request<Envelope<{ id: string; role: string }>>(`/auth/members/${idPath(id)}`, json({ role }, "PATCH"))),
   remove: async (id: string) => unwrap(await request<Envelope<{ deleted: boolean }>>(`/auth/members/${idPath(id)}`, { method: "DELETE" })),
 };
 export const invitations = {
@@ -512,7 +528,7 @@ export interface McpConsentContext {
   scopes: { name: string; description: string }[];
   /** Extra permissions, offered unchecked. Absent on an older API. */
   optional_scopes?: { name: string; description: string }[];
-  tenants: { id: string; name: string; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
+  tenants: { id: string; name: string; read_only?: boolean; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
 }
 export interface McpConsentParams { client_id: string; redirect_uri: string; scope?: string; state: string; code_challenge: string; code_challenge_method: string }
 export interface McpConnection {

@@ -875,10 +875,17 @@
       "api_key": { "created": "Created an API key", "revoked": "Revoked an API key" },
       "agent": { "connected": "Connected an agent", "disconnected": "Disconnected an agent" },
       "accountant": { "package_sent": "Sent the package to the accountant", "email_changed": "Changed the accountant's email" },
-      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" }
+      "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" },
+      "workspace": {
+        "created": "Created the workspace",
+        "renamed": "Renamed the workspace"
+      }
     }
   },
   "Members": {
+    "you": "(you)",
+    "cannotRemove": "Cannot be removed",
+    "abilities": {"title": "What each role can do", "ability": "Action", "yes": "Yes", "no": "No", "viewInvoices": "View invoices", "issueInvoices": "Issue invoices", "manageNfe": "Cancel and correct NF-e", "viewCompanies": "View companies", "manageCompanies": "Add and edit companies", "certificates": "Manage certificates", "apiKeys": "Create API keys", "integrations": "Set up integrations", "viewCredits": "View credit balance", "viewPayments": "View payments and billing", "manageBilling": "Buy credits and change the plan", "team": "Manage team and settings"},
     "title": "Members",
     "subtitle": "Manage who has access to your workspace.",
     "invite": "Invite",
@@ -902,6 +909,10 @@
       "billing": {
         "label": "Billing",
         "desc": "Manage credits and payment methods."
+      },
+      "viewer": {
+        "label": "View only",
+        "desc": "Sees companies, invoices, documents and credits. Cannot issue or change anything."
       }
     },
     "modal": {
@@ -919,7 +930,8 @@
     "errors": {
       "loadFailed": "Failed to load members",
       "inviteFailed": "Invite failed",
-      "removeFailed": "Failed to remove member"
+      "removeFailed": "Failed to remove member",
+      "roleFailed": "Could not change the role."
     },
     "codeLoginHint": "They get an e-mail with a link valid for 7 days. When they accept, you are notified and they have access.",
     "pending": {
@@ -938,6 +950,17 @@
         "revokeFailed": "Failed to cancel invitation"
       },
       "actions": "Actions"
+    },
+    "owner": "Owner",
+    "changeRole": {
+      "keysStop": "API keys this person created will stop working",
+      "keysNarrow": "API keys this person created are limited to the new role",
+      "invitations": "Pending invitations this person sent are cancelled.",
+      "select": "Role of {name}",
+      "title": "Change role",
+      "text": "{name} goes from {from} to {to}.",
+      "effects": "It applies from the next action on. AI assistants this person connected must be authorized again.",
+      "confirm": "Change role"
     }
   },
   "Login": {
@@ -2823,7 +2846,11 @@
     "invitation_email_mismatch": "Sign in with the e-mail that received the invitation.",
     "invitation_limit_reached": "Too many pending invitations. Cancel some before inviting.",
     "invitation_recently_sent": "An invitation was just sent. Try again in a minute.",
-    "invoice_not_substitutable": "Only an authorized invoice can be substituted."
+    "invoice_not_substitutable": "Only an authorized invoice can be substituted.",
+    "workspace_changed": "Your access changed. We opened another workspace.",
+    "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
+    "workspace_owner_protected": "The workspace owner cannot be removed or demoted.",
+    "cannot_change_own_role": "You cannot change your own role."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3227,6 +3254,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Your role is View only: the assistant will only be able to read.",
     "loading": "Loading…",
     "wants": "{name} wants to access your Corvo account",
     "returnTo": "After you decide, you go back to {host}.",
@@ -4161,8 +4189,8 @@
   "AcceptInvite": {
     "loading": "Checking the invitation…",
     "title": "You have been invited",
-    "subtitle": "{invitedBy} invited you to an account on Corvo as {role}.",
-    "subtitleNoName": "You have been invited to an account on Corvo as {role}.",
+    "subtitle": "{invitedBy} invited you to the \"{workspace}\" workspace on Corvo as {role}.",
+    "subtitleNoName": "You were invited to the \"{workspace}\" workspace on Corvo as {role}.",
     "accept": "Accept invitation",
     "accepting": "Joining…",
     "switchAccount": "Sign out and use another e-mail",
@@ -6231,5 +6259,29 @@
       "title": "Roadmap unavailable right now",
       "body": "We could not load the list at the moment. Please try again in a few minutes."
     }
+  },
+  "Workspace": {
+    "switcherLabel": "Current workspace: {name}. Switch workspace",
+    "list": "Your workspaces",
+    "unnamed": "My workspace",
+    "create": "Create workspace",
+    "rename": "Rename workspace",
+    "createTitle": "New workspace",
+    "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
+    "ownPlanHint": "Each workspace has its own plan: subscribe to a plan or buy loose invoices.",
+    "owner": "You own it",
+    "ownerWithPlan": "You own it · Active plan",
+    "ownerWithoutPlan": "You own it · No plan",
+    "guest": "Guest · {role}",
+    "nameLabel": "Workspace name",
+    "submit": "Create",
+    "createFailed": "Could not create the workspace.",
+    "planRequired": "To create another workspace, one of yours needs an active paid plan.",
+    "seePlans": "See plans",
+    "cardTitle": "Workspace name",
+    "cardSubtitle": "Shown in the switcher to the whole team.",
+    "save": "Save",
+    "saved": "Name saved.",
+    "renameFailed": "Could not rename the workspace."
   }
 }

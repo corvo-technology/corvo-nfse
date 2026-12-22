@@ -875,10 +875,17 @@
       "api_key": { "created": "Criou chave de API", "revoked": "Revogou chave de API" },
       "agent": { "connected": "Conectou agente", "disconnected": "Desconectou agente" },
       "accountant": { "package_sent": "Enviou pacote ao contador", "email_changed": "Mudou e-mail do contador" },
-      "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" }
+      "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" },
+      "workspace": {
+        "created": "Criou o workspace",
+        "renamed": "Renomeou o workspace"
+      }
     }
   },
   "Members": {
+    "you": "(você)",
+    "cannotRemove": "Não pode ser removido",
+    "abilities": {"title": "O que cada papel pode fazer", "ability": "Ação", "yes": "Sim", "no": "Não", "viewInvoices": "Ver notas", "issueInvoices": "Emitir notas", "manageNfe": "Cancelar e corrigir NF-e", "viewCompanies": "Ver empresas", "manageCompanies": "Cadastrar e editar empresas", "certificates": "Gerenciar certificados", "apiKeys": "Criar chaves de API", "integrations": "Configurar integrações", "viewCredits": "Ver saldo de créditos", "viewPayments": "Ver pagamentos e cobrança", "manageBilling": "Comprar créditos e mudar o plano", "team": "Gerenciar equipe e configurações"},
     "title": "Membros",
     "subtitle": "Gerencie quem tem acesso ao seu workspace.",
     "invite": "Convidar",
@@ -892,16 +899,20 @@
     },
     "roles": {
       "admin": {
-        "label": "Admin",
+        "label": "Administrador",
         "desc": "Acesso total a todas as configurações e membros."
       },
       "developer": {
-        "label": "Developer",
+        "label": "Desenvolvedor",
         "desc": "Acesso a chaves de API, templates e mensagens."
       },
       "billing": {
-        "label": "Billing",
+        "label": "Financeiro",
         "desc": "Gerenciar créditos e formas de pagamento."
+      },
+      "viewer": {
+        "label": "Só consulta",
+        "desc": "Vê empresas, notas, documentos e créditos. Não emite nem altera nada."
       }
     },
     "modal": {
@@ -919,7 +930,8 @@
     "errors": {
       "loadFailed": "Falha ao carregar membros",
       "inviteFailed": "Falha ao enviar convite",
-      "removeFailed": "Falha ao remover membro"
+      "removeFailed": "Falha ao remover membro",
+      "roleFailed": "Não foi possível trocar o papel."
     },
     "codeLoginHint": "A pessoa recebe um e-mail com um link válido por 7 dias. Quando aceitar, você é avisado e ela já tem acesso.",
     "pending": {
@@ -938,6 +950,17 @@
         "revokeFailed": "Falha ao cancelar convite"
       },
       "actions": "Ações"
+    },
+    "owner": "Dono",
+    "changeRole": {
+      "keysStop": "As chaves de API criadas por ela vão parar de funcionar",
+      "keysNarrow": "As chaves de API criadas por ela ficam limitadas ao novo papel",
+      "invitations": "Os convites pendentes enviados por ela são cancelados.",
+      "select": "Papel de {name}",
+      "title": "Trocar papel",
+      "text": "{name} passa de {from} para {to}.",
+      "effects": "Vale a partir da próxima ação. Os assistentes de IA conectados por essa pessoa precisam ser autorizados de novo.",
+      "confirm": "Trocar papel"
     }
   },
   "Login": {
@@ -2823,7 +2846,11 @@
     "invitation_email_mismatch": "Entre com o e-mail que recebeu o convite.",
     "invitation_limit_reached": "Há convites pendentes demais. Cancele alguns antes de convidar.",
     "invitation_recently_sent": "Um convite acabou de ser enviado. Tente de novo em um minuto.",
-    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída."
+    "invoice_not_substitutable": "Só uma nota autorizada pode ser substituída.",
+    "workspace_changed": "Seu acesso mudou. Abrimos outro workspace.",
+    "workspace_plan_required": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
+    "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido.",
+    "cannot_change_own_role": "Você não pode mudar o seu próprio papel."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -3227,6 +3254,7 @@
     }
   },
   "McpAuthorize": {
+    "readOnly": "Seu papel é Só consulta: o assistente poderá apenas ler.",
     "loading": "Carregando…",
     "wants": "{name} quer acessar sua conta Corvo",
     "returnTo": "Depois de decidir, você volta para {host}.",
@@ -4161,8 +4189,8 @@
   "AcceptInvite": {
     "loading": "Verificando o convite…",
     "title": "Você foi convidado",
-    "subtitle": "{invitedBy} convidou você para uma conta no Corvo como {role}.",
-    "subtitleNoName": "Você foi convidado para uma conta no Corvo como {role}.",
+    "subtitle": "{invitedBy} convidou você para o workspace \"{workspace}\" no Corvo como {role}.",
+    "subtitleNoName": "Você foi convidado para o workspace \"{workspace}\" no Corvo como {role}.",
     "accept": "Aceitar convite",
     "accepting": "Entrando…",
     "switchAccount": "Sair e entrar com outro e-mail",
@@ -6231,5 +6259,29 @@
       "title": "Roadmap indisponível agora",
       "body": "Não conseguimos carregar a lista neste momento. Tente de novo em alguns minutos."
     }
+  },
+  "Workspace": {
+    "switcherLabel": "Workspace atual: {name}. Trocar de workspace",
+    "list": "Seus workspaces",
+    "unnamed": "Meu workspace",
+    "create": "Criar workspace",
+    "rename": "Renomear workspace",
+    "createTitle": "Novo workspace",
+    "createHint": "Cada workspace tem empresas, notas, equipe, plano e créditos próprios. O novo começa sem plano pago.",
+    "ownPlanHint": "Cada workspace tem o próprio plano: assine um plano ou compre notas avulsas.",
+    "owner": "Você é dono",
+    "ownerWithPlan": "Você é dono · Plano ativo",
+    "ownerWithoutPlan": "Você é dono · Sem plano",
+    "guest": "Convidado · {role}",
+    "nameLabel": "Nome do workspace",
+    "submit": "Criar",
+    "createFailed": "Não foi possível criar o workspace.",
+    "planRequired": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
+    "seePlans": "Ver planos",
+    "cardTitle": "Nome do workspace",
+    "cardSubtitle": "Aparece no seletor para toda a equipe.",
+    "save": "Salvar",
+    "saved": "Nome salvo.",
+    "renameFailed": "Não foi possível renomear o workspace."
   }
 }

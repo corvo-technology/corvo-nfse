@@ -102,6 +102,8 @@ const allowlist: Record<string, string> = {
     'platform-wide plan move at bootstrap (runAsSystem workspace-bootstrap), no single tenant',
   'modules/auth/infra/typeorm-api-key.repository.ts#findByKeyPrefix#findOne':
     'the key prefix is the credential: it is how the tenant is discovered (runAsSystem credential-lookup)',
+  'modules/auth/infra/typeorm-workspace.repository.ts#findByCreationKey#findOne':
+    'scoped by the owner: the workspace this person already created with the same key (runAsSystem workspace-bootstrap)',
   'modules/auth/infra/typeorm-workspace.repository.ts#freePlanId#findOneByOrFail':
     'plans is a global catalog',
   'modules/auth/infra/typeorm-workspace.repository.ts#selfHostedPlanId#findOneByOrFail':

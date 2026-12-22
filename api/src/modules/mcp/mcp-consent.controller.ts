@@ -73,6 +73,8 @@ export class McpConsentController {
       tenants: rows.map((row) => ({
         id: row.tenantId,
         name: row.establishmentName,
+        // A read-only member may connect with part of what was asked: the read scopes.
+        read_only: row.role === 'viewer',
         allowed_scopes: requested.filter((scope) =>
           permissionsForTenantRole(row.role).includes(SCOPE_PERMISSION[scope]),
         ),

@@ -32,6 +32,7 @@ function build(invoice: Invoice, transition: jest.Mock) {
     findByIdAndTenantId: jest.fn().mockResolvedValue(invoice),
     save: jest.fn(),
     saveDpsInfo: jest.fn(),
+    isAccessKeyHeldByAnother: jest.fn(),
   };
   const provider = { issue: jest.fn() };
   const service = new NfseWorkflowService(

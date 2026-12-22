@@ -16,7 +16,7 @@ import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
 import { PaymentReversalService } from './payment-reversal.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import { hasLivePaidPlan } from './live-paid-plan';
 
 @Injectable()
 export class BillingService {
@@ -182,9 +182,9 @@ export class BillingService {
     // Only a current plan counts: an account left on a retired plan (or on no plan)
     // must be able to buy one, whatever its old subscription still says.
     const { plan } = await this.repository.current(tenantId);
-    if (!(PAID_PLAN_SLUGS as string[]).includes(plan.slug)) return false;
     const billing = await this.repository.billing(tenantId);
-    return hasPaidAccess(
+    return hasLivePaidPlan(
+      plan.slug,
       billing?.stripeStatus ?? null,
       billing?.paidUntil ?? null,
     );
