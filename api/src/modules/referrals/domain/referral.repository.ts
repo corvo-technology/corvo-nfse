@@ -112,6 +112,7 @@ export interface AdminTotals {
   waitingCount: number;
   waitingCents: number;
   paidThisMonthCents: number;
+  paidThisMonthCount: number;
   pendingReleaseCents: number;
 }
 

@@ -20,6 +20,7 @@ import {
   ReferralRepository,
   type AdminPayout,
 } from '../domain/referral.repository';
+import { ReferralRulesService } from './referral-rules.service';
 
 const HISTORY_LIMIT = 200;
 const COMMISSIONS_PAGE = 200;
@@ -74,6 +75,7 @@ export class ReferralAdminService {
     private readonly repository: ReferralRepository,
     private readonly cipher: SecretsCipherService,
     private readonly audit: ReferralAdminAudit,
+    private readonly rules: ReferralRulesService,
   ) {}
 
   overview(actor: PlatformAdminActor, now = new Date()) {
@@ -111,7 +113,8 @@ export class ReferralAdminService {
           sharedDocument: shared.has(payout.id),
         });
       }
-      return { ...totals, toPay, history: history.map(toView) };
+      const { holdDays } = this.rules.current();
+      return { ...totals, holdDays, toPay, history: history.map(toView) };
     });
   }
 
