@@ -107,14 +107,25 @@ ${
 export function otpEmail(input: {
   code: string;
   expiresInMinutes: number;
+  pixKeyMask?: string;
 }): RenderedEmail {
-  return emailLayout(`Seu código de acesso ao ${brandName()}`, [
-    paragraph(`Digite este código para entrar no ${brandName()}:`),
-    code(input.code),
-    note(
-      `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
-    ),
-  ]);
+  const pix = input.pixKeyMask;
+  return emailLayout(
+    pix
+      ? `Seu código para confirmar a chave Pix no ${brandName()}`
+      : `Seu código de acesso ao ${brandName()}`,
+    [
+      paragraph(
+        pix
+          ? `Digite este código para confirmar a chave Pix ${pix} no seu saque:`
+          : `Digite este código para entrar no ${brandName()}:`,
+      ),
+      code(input.code),
+      note(
+        `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
+      ),
+    ],
+  );
 }
 
 export function welcomeEmail(input: {

@@ -184,6 +184,7 @@ export class ReferralAccountService {
       const issued = await this.otp.request({
         ...this.otpScope(user, key),
         requestIp,
+        pixKeyMask: maskPixKey(key),
       });
       return {
         challengeId: issued.challengeId,

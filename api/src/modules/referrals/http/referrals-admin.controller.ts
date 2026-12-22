@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import {
   PlatformAdminGuard,
   type RequestWithPlatformAdmin,
 } from '@/modules/platform-admin/platform-admin.guard';
+import { CursorQuery } from '@/shared/http/pagination';
 import { data } from '@/shared/http/response';
 import { ReferralAdminService } from '../application/referral-admin.service';
 import { ReferralReasonDto } from './referrals.dto';
@@ -34,8 +36,8 @@ export class ReferralsAdminController {
 
   @Get('commissions')
   @Header('Cache-Control', 'no-store')
-  async commissions() {
-    return data({ items: await this.admin.commissions() });
+  commissions(@Query() query: CursorQuery) {
+    return this.admin.commissions(query);
   }
 
   @Post('payouts/:id/pix-key')

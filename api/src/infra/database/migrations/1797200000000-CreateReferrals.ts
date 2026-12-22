@@ -8,7 +8,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * `payment_intents` gains what the commission needs, written in the same statement that confirms
  * or reverses the payment, so a commission can be late but never lost.
  */
-export class CreateReferrals1797100000000 implements MigrationInterface {
+export class CreateReferrals1797200000000 implements MigrationInterface {
   private schema(runner: QueryRunner): string {
     const options = runner.connection.options;
     return runner.connection.driver.escape(

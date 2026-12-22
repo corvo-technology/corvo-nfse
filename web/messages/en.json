@@ -2467,6 +2467,7 @@
     "referral_below_minimum": "The available balance is below the minimum payout.",
     "referral_session_required": "Sign in to the dashboard to see your referrals.",
     "referral_own_payout": "Another administrator has to handle your own payout.",
+    "referral_payout_negative_balance": "A refund after this request left the balance negative. Refuse the payout so the person can ask again.",
     "referral_payout_decided": "This request was already paid or refused.",
     "referral_commission_cancelled": "This commission was already cancelled.",
     "certificate_already_exists": "This certificate was already uploaded for the office.",

@@ -12,6 +12,7 @@ export interface OtpDeliveryAdapter {
     productKey?: string;
     tenantId?: string;
     challengeId?: string;
+    pixKeyMask?: string;
   }): Promise<void>;
 }
 
