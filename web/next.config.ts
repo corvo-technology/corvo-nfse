@@ -18,6 +18,14 @@ const publicCache = [{ key: "Cache-Control", value: "public, max-age=0, s-maxage
 
 const staticAssetCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
 
+/** Added by the hosting proxy in front of the Docker image. On Workers nothing sits in front, so the site sends them. */
+const securityHeaders = [
+  { key: "Strict-Transport-Security", value: "max-age=15552000; includeSubDomains; preload" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
   // Standalone is for the Docker image. The Cloudflare Workers build (vite.config.ts) does not use it.
   output: process.env.CLOUDFLARE_BUILD ? undefined : "standalone",
@@ -42,6 +50,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...(process.env.CLOUDFLARE_BUILD ? [{ source: "/:path*", headers: securityHeaders }] : []),
       // Images and logos in /public: the browser keeps them for 30 days instead of 4 hours.
       { source: "/:dir(dash|integrations|logos|brand)/:file*", headers: staticAssetCache },
       { source: "/app/:path*", headers: noIndex },

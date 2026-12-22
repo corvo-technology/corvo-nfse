@@ -52,7 +52,10 @@ try {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, Buffer.from(await response.arrayBuffer()));
     const rule = path.replace(/^\/pt\/blog\/[^/]+\/(opengraph-image|twitter-image)$/, "/pt/blog/:slug/$1");
-    rules.set(rule, ["content-type", "cache-control", "x-robots-tag"].flatMap((name) => {
+    rules.set(rule, [
+      "content-type", "cache-control", "x-robots-tag",
+      "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy",
+    ].flatMap((name) => {
       const value = response.headers.get(name);
       return value ? [`  ${name}: ${value}`] : [];
     }));
