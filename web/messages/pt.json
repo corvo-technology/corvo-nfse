@@ -1056,11 +1056,29 @@
       "annual": "Anual, {percent}% de desconto",
       "choose": "Escolher {plan}",
       "single": "Sem plano, cada nota avulsa custa {price}, a partir de {min} notas.",
-      "find": "Descubra o plano certo para você"
+      "find": "Descubra o plano certo para você",
+      "fullPrice": "Preço no plano mensal",
+      "save": "Economize {amount} por ano",
+      "perNote": "{price} por nota",
+      "yearlyPrice": "No anual, {price} por mês",
+      "chargedYearly": "{total} uma vez por ano",
+      "chargedMonthly": "Cobrado todo mês",
+      "included": "Tudo incluso:",
+      "features": {
+        "types": "NFS-e, NF-e e NFC-e",
+        "companies": "Empresas ilimitadas",
+        "email": "Nota por e-mail ao cliente",
+        "integrations": "Integração com Hotmart, Kiwify e Stripe",
+        "api": "API, webhook e IA (MCP)",
+        "downloads": "XML e PDF para baixar"
+      }
     }
   },
   "Home": {
     "startFree": "Começar grátis",
+    "bar": {
+      "note": "5 notas grátis, sem cartão"
+    },
     "hero": {
       "titleFirst": "Vendeu?",
       "titleRest": "A\u00a0nota fiscal sai sozinha.",
@@ -1179,6 +1197,30 @@
           "reply": "É a nota de R$ 450,00, emitida hoje. Confirma o cancelamento?"
         }
       }
+    },
+    "proof": {
+      "title": "O que falam da Corvo.",
+      "quotes": {
+        "agent": {
+          "text": "Suporte perfeito. Consegui emitir as NFS que precisava e continuarei usando a Corvo pelo meu agente.",
+          "author": "Cliente da Corvo",
+          "context": "Emite por um agente de IA"
+        },
+        "tester": {
+          "text": "Funcionando. Vai ser meu motor de emissão de NF-e.",
+          "author": "Quem testou",
+          "context": "Comentário no X, dezembro de 2026"
+        },
+        "friend": {
+          "text": "Tem a Corvo, e ainda dá pra rodar self-hosted também.",
+          "author": "Quem recomendou a um amigo",
+          "context": "Comentário no X, dezembro de 2026"
+        }
+      },
+      "invoices": "notas processadas em testes",
+      "stars": "estrelas no GitHub",
+      "languages": "linguagens com biblioteca",
+      "code": "Ver o código no GitHub"
     },
     "cases": {
       "title": "Qual é o seu caso?",
@@ -1356,7 +1398,7 @@
     },
     "plans": {
       "title": "Planos",
-      "lead": "Todos os planos têm empresas ilimitadas, API, IA, webhook, envio por e-mail e download de XML e PDF.",
+      "lead": "O que muda de um plano para outro é só a quantidade de notas.",
       "docs": "Ver a documentação"
     },
     "extras": {

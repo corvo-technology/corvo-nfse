@@ -1,16 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Section, SectionIntro } from "@/components/site/blocks";
 import { Tabs } from "@/components/site/tabs";
 import { BUTTON_GREEN, BUTTON_OUTLINE, SIGNUP_HREF } from "@/components/site/ui";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, perMonthCents, type BillingCycle } from "@/lib/plans-catalog";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, PLAN_CYCLES, chargeTotalCents, perMonthCents, perNoteCents, yearlySavingsCents, type BillingCycle } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
 import { cn } from "@/lib/utils";
 
 const HIGHLIGHTED = "equipe";
+/** Every paid plan has the same features; only the number of notes changes. */
+const FEATURES = ["types", "companies", "email", "integrations", "api", "downloads"] as const;
 /** The yearly discount, read from the catalog. */
 const annualDiscount = Math.round((1 - PLANS[0].annualMonthlyCents / PLANS[0].monthlyCents) * 100);
+/** The yearly savings are whole reais for every plan, so they are shown without cents. */
+const wholeBrl = (cents: number) => brl(cents).replace(/,00$/, "");
 
 function PlanCards({ cycle }: { cycle: BillingCycle }) {
   const t = useTranslations("Site.plans");
@@ -28,14 +33,38 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
               <h3 className="text-[20px] font-semibold tracking-[-0.02em]">{name}</h3>
               {highlighted && <span className="whitespace-nowrap text-[13px] font-semibold text-accent">{plans("plans.equipe.badge")}</span>}
             </div>
-            <p className="mt-4 whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+            {/* Both cycles have the same lines, so the cards keep their height and the buttons line up. */}
+            <p className="mt-3.5 min-h-6 text-[16px] text-text-2 tabular-nums">
+              {cycle === "annual" && (
+                <>
+                  <span className="sr-only">{t("fullPrice")} </span>
+                  <s>{brl(plan.monthlyCents)}</s>
+                </>
+              )}
+            </p>
+            <p className="whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
               {brl(perMonthCents(plan, cycle))}
               <span className="ml-1 text-[15px] font-normal tracking-normal text-text-2">{plans("perMonth")}</span>
             </p>
-            <p className="mt-3 text-[16px] text-text-2">{plans("notesPerMonth", { count: nf.format(plan.credits) })}</p>
-            {cycle === "annual" && <p className="mt-1 text-pretty text-[14px] text-text-2">{plans("billedOnce", { total: brl(chargeTotalCents(plan, cycle)) })}</p>}
-            <div className="mt-auto pt-6">
-              <Link href={SIGNUP_HREF} className={cn(highlighted ? BUTTON_GREEN : BUTTON_OUTLINE, "w-full")}>{t("choose", { plan: name })}</Link>
+            <p className={cn("mt-2.5 whitespace-nowrap text-[15px]", cycle === "annual" ? "font-semibold text-accent" : "text-text-2")}>
+              {cycle === "annual" ? t("save", { amount: wholeBrl(yearlySavingsCents(plan)) }) : t("yearlyPrice", { price: brl(perMonthCents(plan, "annual")) })}
+            </p>
+            <p className="mt-[18px] text-[17px] font-semibold">{plans("notesPerMonth", { count: nf.format(plan.credits) })}</p>
+            <p className="mt-1 text-[14.5px] text-text-2">{t("perNote", { price: brl(perNoteCents(plan, cycle)) })}</p>
+            <Link href={SIGNUP_HREF} className={cn(highlighted ? BUTTON_GREEN : BUTTON_OUTLINE, "mt-[22px] w-full")}>{t("choose", { plan: name })}</Link>
+            <p className="mt-2.5 whitespace-nowrap text-center text-[13.5px] text-text-2">
+              {cycle === "annual" ? t("chargedYearly", { total: brl(chargeTotalCents(plan, cycle)) }) : t("chargedMonthly")}
+            </p>
+            <div className={cn("mt-4 border-t pt-5", highlighted ? "border-[#2f7a61]" : "border-[#262626]")}>
+              <p className="text-[14.5px] font-semibold">{t("included")}</p>
+              <ul className="mt-3 flex flex-col gap-2.5 text-[15px] leading-snug text-[#d6d6d6]">
+                {FEATURES.map((feature) => (
+                  <li key={feature} className="flex gap-2">
+                    <Check aria-hidden className="mt-px size-[18px] shrink-0 text-accent" />
+                    <span className="min-w-0">{t(`features.${feature}`)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </li>
         );
@@ -44,20 +73,17 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
   );
 }
 
-/** Plans with a monthly and a yearly tab. Prices and quotas always come from the catalog. */
-export function PlansSection({ title, headingId = "site-plans", lead, footer }: { title?: string; headingId?: string; lead?: string; footer?: ReactNode } = {}) {
+/** Plans with a yearly and a monthly tab, in the order of `PLAN_CYCLES`. Prices and quotas always come from the catalog. */
+export function PlansSection({ title, headingId = "site-plans", lead, footer, className }: { title?: string; headingId?: string; lead?: string; footer?: ReactNode; className?: string } = {}) {
   const t = useTranslations("Site.plans");
   const locale = useLocale();
   return (
-    <Section id="pricing" labelledBy={headingId}>
+    <Section id="pricing" labelledBy={headingId} className={className}>
       <Tabs
         label={t("cycle")}
         heading={<SectionIntro id={headingId} title={title ?? t("title")} lead={lead} />}
-        listClassName="w-full max-w-[440px] lg:shrink-0 lg:basis-[420px]"
-        items={[
-          { id: "monthly", label: t("monthly"), content: <PlanCards cycle="monthly" /> },
-          { id: "annual", label: t("annual", { percent: annualDiscount }), content: <PlanCards cycle="annual" /> },
-        ]}
+        listClassName="w-full max-w-[440px] lg:w-auto lg:shrink-0 [&>button]:flex-auto [&>button]:whitespace-nowrap"
+        items={PLAN_CYCLES.map((cycle) => ({ id: cycle, label: t(cycle, { percent: annualDiscount }), content: <PlanCards cycle={cycle} /> }))}
       />
       <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-[16px] text-text-2">
         {footer ?? (

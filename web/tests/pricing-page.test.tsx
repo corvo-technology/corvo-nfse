@@ -38,7 +38,8 @@ const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 const page = async (locale: "pt" | "en") => (
   <NextIntlClientProvider locale={locale} messages={locale === "pt" ? pt : en}>{await PricingPage(params(locale))}</NextIntlClientProvider>
 );
-const text = (node: Element) => (node.textContent ?? "").replace(/\u00a0/g, " ");
+const spaced = (value: string) => value.replace(/\u00a0/g, " ");
+const text = (node: Element) => spaced(node.textContent ?? "");
 afterEach(cleanup);
 
 function jsonLd(html: string) {
@@ -80,15 +81,20 @@ describe("pricing page", () => {
     const html = renderToStaticMarkup(await page("pt"));
     expect(html).toContain("Quantas notas você emite por mês?");
     expect(html).toContain("Plano Equipe");
-    expect(html).toContain("R$ 119,90");
+    // The yearly price, since that tab opens selected.
+    expect(html).toContain("R$ 83,90</p>");
   });
 
-  it("recalculates on the slider and follows the monthly or yearly tab", async () => {
+  it("opens the calculator on the yearly price, recalculates on the slider and follows the tab", async () => {
     render(await page("pt"));
     const slider = screen.getByRole("slider", { name: "Notas por mês" });
     const result = () => text(screen.getByTestId("calculator-result"));
     const move = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
+    expect(screen.getByRole("tab", { name: "Anual, 30% de desconto" }).getAttribute("aria-selected")).toBe("true");
     expect(slider.getAttribute("aria-valuetext")).toBe("180 notas");
+    expect(result()).toContain("R$ 83,90");
+    expect(result()).toContain("no plano anual");
+    fireEvent.click(screen.getByRole("tab", { name: "Mensal" }));
     expect(result()).toContain("Plano Equipe");
     expect(result()).toContain("R$ 0,67 por nota");
     move(3);
@@ -104,6 +110,7 @@ describe("pricing page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Anual, 30% de desconto" }));
     expect(result()).toContain("R$ 279,90");
     expect(result()).toContain("no plano anual");
+    expect(result()).not.toContain("R$ 399,90");
   });
 
   it("finds the cheapest option at the limits of the slider and of each plan", () => {
@@ -117,6 +124,20 @@ describe("pricing page", () => {
     expect(at(101)).toEqual({ planSlug: "solo", avulsoUnits: 3, totalCents: 6287 });
     expect(at(250)).toEqual({ planSlug: "equipe", avulsoUnits: 0, totalCents: 11_990 });
     expect(at(1200)).toEqual({ planSlug: "escala", avulsoUnits: 0, totalCents: 39_990 });
+  });
+
+  it("shows the savings without cents, the yearly price on the monthly tab and the charge under each button", async () => {
+    const { container } = render(await page("pt"));
+    const [annual, monthly] = [...container.querySelectorAll<HTMLElement>('#pricing [role="tabpanel"]')];
+    const savings = { solo: "R$ 216", equipe: "R$ 432", empresa: "R$ 864", escala: "R$ 1.440" } as const;
+    for (const plan of PLANS) {
+      const card = (panel: HTMLElement) => panel.querySelector<HTMLElement>(`[data-plan="${plan.slug}"]`)!;
+      const below = (panel: HTMLElement) => text(card(panel).querySelector("a")!.nextElementSibling as HTMLElement);
+      expect(text(card(annual))).toContain(`Economize ${savings[plan.slug]} por ano`);
+      expect(text(card(monthly))).toContain(spaced(`No anual, ${brl(plan.annualMonthlyCents)} por mês`));
+      expect(below(annual)).toBe(spaced(`${brl(plan.annualMonthlyCents * 12)} uma vez por ano`));
+      expect(below(monthly)).toBe("Cobrado todo mês");
+    }
   });
 
   it("keeps the plans, the extras and the closing call, with the docs link", async () => {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { HomePage } from "@/components/home/home-page";
 import { JsonLd } from "@/components/seo/json-ld";
+import { fetchGithubStars } from "@/lib/github-stars";
 import { faqPageJsonLd } from "@/lib/landing-faq";
 import { fetchNfeStatus } from "@/lib/nfe-availability";
 import { paidPlanOffers } from "@/lib/pricing-jsonld";
@@ -28,7 +29,7 @@ export default async function Page({ params }: Props) {
   const locale = seoLocale((await params).locale);
   setRequestLocale(locale);
   const copy = SITE_COPY[locale];
-  const nfe = await fetchNfeStatus();
+  const [nfe, stars] = await Promise.all([fetchNfeStatus(), fetchGithubStars()]);
 
   const software = {
     "@context": "https://schema.org",
@@ -80,7 +81,7 @@ export default async function Page({ params }: Props) {
     <>
       <JsonLd data={software} />
       <JsonLd data={faqPageJsonLd(locale, nfe)} />
-      <HomePage nfe={nfe} />
+      <HomePage nfe={nfe} stars={stars} />
     </>
   );
 }

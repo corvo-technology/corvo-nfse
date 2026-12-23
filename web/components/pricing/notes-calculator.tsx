@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSharedTab } from "@/components/site/tabs";
 import { CONTAINER, H1 } from "@/components/site/ui";
-import { recommendForNotes } from "@/lib/plans-catalog";
+import { PLAN_CYCLES, recommendForNotes } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
 import { cn } from "@/lib/utils";
 
@@ -12,12 +12,12 @@ export const CALCULATOR_NOTES = { min: 3, max: 1200, initial: 180 };
 
 /**
  * The opening of the pricing page: how many notes a month, and the cheapest way to get them. The
- * billing cycle is the one picked in the plans section (tab 0 monthly, tab 1 yearly).
+ * billing cycle is the one picked in the plans section, whose tabs follow `PLAN_CYCLES`.
  */
 export function NotesCalculator() {
   const t = useTranslations("SitePricing.calculator");
   const locale = useLocale();
-  const cycle = useSharedTab() === 1 ? "annual" : "monthly";
+  const cycle = PLAN_CYCLES[useSharedTab()];
   const [notes, setNotes] = useState(CALCULATOR_NOTES.initial);
   const { option } = recommendForNotes(notes, cycle)!;
   const count = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US").format(notes);
