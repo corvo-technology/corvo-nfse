@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 export type NoteKind = "nfse" | "nfe" | "nfce";
 
@@ -29,10 +30,10 @@ export function useNewNoteHref(): string | null {
   return kinds.length === 1 ? NEW_NOTE_HREF[kinds[0]] : "/app/invoices/choose";
 }
 
-/** "Nova nota" of a page header. */
-export function NewInvoiceMenu() {
+/** "Nova nota" of a page header. `triggerClassName` makes the button bigger on a screen that asks for it. */
+export function NewInvoiceMenu({ triggerClassName }: { triggerClassName?: string } = {}) {
   const t = useTranslations("Overview");
   const href = useNewNoteHref();
   if (!href) return null;
-  return <Link href={href} className="btn btn-accent"><Plus size={15} aria-hidden />{t("newInvoice")}</Link>;
+  return <Link href={href} className={cn("btn btn-accent", triggerClassName)}><Plus size={15} aria-hidden />{t("newInvoice")}</Link>;
 }

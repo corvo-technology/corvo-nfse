@@ -320,6 +320,8 @@ export const invoices = {
     const result = unwrap(await request<Envelope<Omit<InvoiceOverview, "recentInvoices"> & { recentInvoices: (InvoiceWire | OverviewNfeWire)[] }>>(`/invoices/overview${query({ period })}`, { signal }));
     return { ...result, recentInvoices: result.recentInvoices.map((item) => (item.type === "nfe" || item.type === "nfce" ? adaptOverviewNfe(item as OverviewNfeWire) : adaptInvoice(item as InvoiceWire))) };
   },
+  /** Whether the environment has any note at all: NFS-e, NF-e or NFC-e, in any status. */
+  hasAny: async (environment: FiscalEnvironment, signal?: AbortSignal): Promise<boolean> => (await request<ListBody<unknown>>(`/invoices${query({ type: "all", limit: 1 })}`, { signal, headers: { "X-Corvo-Environment": environment } })).data.length > 0,
   /** `environment` overrides the active one for this call only (used to look at both environments). */
   list: async (params: InvoiceQuery = {}, signal?: AbortSignal, environment?: FiscalEnvironment): Promise<Page<Invoice>> => { const page = toPage(await request<ListBody<InvoiceBody>>(`/invoices${query(params)}`, { signal, ...(environment ? { headers: { "X-Corvo-Environment": environment } } : {}) })); return { ...page, items: page.items.map(adaptInvoice) }; },
   get: async (id: string, signal?: AbortSignal) => adaptInvoice(unwrap(await request<Envelope<InvoiceBody>>(`/invoices/${idPath(id)}`, { signal }))),

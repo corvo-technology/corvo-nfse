@@ -108,7 +108,7 @@ export function NotesTable({ rows, showType, caption }: { rows: NoteRow[]; showT
                 <td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{money.format(note.amount)}</td>
                 <td className={`${cell} whitespace-nowrap text-text-2`}>{when(note)}</td>
                 <td className={`${cell} text-right`}>
-                  {action && <Link href={action.href} className="btn btn-secondary" aria-label={t(`${action.label}Label`, { name: name(note) })}>{t(action.label)}</Link>}
+                  {action && <Link href={action.href} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold text-accent hover:underline hover:underline-offset-4" aria-label={t(`${action.label}Label`, { name: name(note) })}>{t(action.label)}</Link>}
                 </td>
               </tr>
             );

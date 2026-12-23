@@ -22,6 +22,8 @@ interface Props {
 }
 
 const LABEL_MAX = 80;
+/** How many favorites show before "see all". */
+const SHOWN = 4;
 const defaultLabel = (description: string) => description.trim().replace(/\s+/g, " ").slice(0, 40);
 
 /** Favorites of the company and the last invoice of the customer: two ways to fill the service in one click. */
@@ -36,6 +38,8 @@ export function ServiceShortcuts({ companyId, savedCustomerTaxId, current, onApp
   const [label, setLabel] = useState("");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
+  const ti = useTranslations("InvoiceIssue");
 
   useEffect(() => {
     if (!companyId) return;
@@ -94,24 +98,25 @@ export function ServiceShortcuts({ companyId, savedCustomerTaxId, current, onApp
   if (favorites.length === 0 && !last && !canSave) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border-soft bg-surface-alt p-3" data-testid="service-shortcuts">
+    <div className="flex flex-col gap-3" data-testid="service-shortcuts">
       {last && (
         <div>
-          <Button variant="accent" size="sm" onClick={() => onApply(last)}>{t("useLast")}</Button>
-          <p className="mt-1 text-[12.5px] text-text-4">{t("useLastHint")}</p>
+          <Button variant="secondary" onClick={() => onApply(last)}>{t("useLast")}</Button>
+          <p className="mt-1 text-[13px] text-text-3">{t("useLastHint")}</p>
         </div>
       )}
       {favorites.length > 0 && (
         <div>
-          <p className="mb-2 text-[12.5px] text-text-4">{t("favorites")}</p>
+          <p className="mb-2 text-[13px] font-medium text-text-2">{ti("recent")}</p>
           <ul className="flex flex-wrap gap-2">
-            {favorites.map((favorite) => (
-              <li key={favorite.id} className="inline-flex items-center overflow-hidden rounded-full border border-border-soft bg-surface">
-                <button type="button" className="px-3 py-1 text-[13px] text-text-2 hover:bg-surface-alt" onClick={() => apply(favorite)}>{favorite.label}</button>
-                <button type="button" className="px-2 py-1 text-text-4 hover:text-text" aria-label={t("remove", { name: favorite.label })} onClick={() => remove(favorite)}><X size={12} aria-hidden /></button>
+            {(all ? favorites : favorites.slice(0, SHOWN)).map((favorite) => (
+              <li key={favorite.id} className="inline-flex max-w-full items-center overflow-hidden rounded-[12px] border note-outline">
+                <button type="button" className="min-h-11 min-w-0 truncate pl-3.5 pr-1 text-[14px] text-text hover:bg-hover" onClick={() => apply(favorite)}>{favorite.label}</button>
+                <button type="button" className="flex min-h-11 w-11 flex-none items-center justify-center text-text-3 hover:text-text" aria-label={t("remove", { name: favorite.label })} onClick={() => remove(favorite)}><X size={14} aria-hidden /></button>
               </li>
             ))}
           </ul>
+          {favorites.length > SHOWN && <button type="button" aria-expanded={all} className="note-link" onClick={() => setAll((open) => !open)}>{all ? ti("fewer") : ti("all", { count: favorites.length })}</button>}
         </div>
       )}
       {canSave && !naming && (
