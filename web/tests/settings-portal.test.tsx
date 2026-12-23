@@ -20,6 +20,9 @@ vi.mock("@/lib/api", async (original) => ({
   billing: { plan: mocks.plan, portal: mocks.portal, cancelPix: mocks.cancelPix },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => (permission === "billing.manage" && mocks.canManage) || (permission === "billing.payments.view" && mocks.canSeePayments) }) }));
+vi.mock("@/lib/deletion", () => ({
+  deletion: { status: async () => ({ days: 30, workspace: { id: "w", confirmName: "Acme", isOwner: true, scheduledAt: null, scope: null }, account: { scheduledAt: null, ownedWorkspaces: [] } }) },
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ error: mocks.toastError, success: mocks.toastSuccess }) }));
 
 const assign = vi.fn();
@@ -139,10 +142,9 @@ describe("Settings payments: nothing to configure, permissions, errors", () => {
     await screen.findByText("Could not load your payments.");
   });
 
-  it("the delete-workspace section stays as it was", async () => {
+  it("offers to delete the workspace to its owner", async () => {
     mocks.plan.mockResolvedValue(account());
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Delete workspace" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByRole("button", { name: "Delete workspace" })).toBeTruthy();
   });
 });

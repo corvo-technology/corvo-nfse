@@ -33,6 +33,7 @@ export class EmailOtpDeliveryAdapter implements OtpDeliveryAdapter {
       expiresInMinutes,
       productKey: input.productKey ?? 'corvo',
       pixKeyMask: input.pixKeyMask,
+      ...(input.purpose === 'account_deletion' ? { deletion: true } : {}),
     });
   }
 }

@@ -140,7 +140,10 @@ export class TypeOrmReferralRepository extends ReferralRepository {
     return this.one<Referral>(
       `SELECT id, referrer_user_id AS "referrerUserId", referred_user_id AS "referredUserId",
               first_payment_at AS "firstPaymentAt", first_plan_payment_id AS "firstPlanPaymentId"
-         FROM ${this.t('referrals')} WHERE referred_user_id = $1 FOR UPDATE`,
+         FROM ${this.t('referrals')} r WHERE referred_user_id = $1
+          -- A referrer whose account was deleted earns nothing more.
+          AND EXISTS (SELECT 1 FROM ${this.t('auth_users')} u WHERE u.id = r.referrer_user_id)
+          FOR UPDATE OF r`,
       [referredUserId],
     );
   }

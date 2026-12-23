@@ -9,6 +9,7 @@ export const OTP_PURPOSES = [
   'consent_confirmation',
   'account_recovery',
   'magic_link_login',
+  'account_deletion',
 ] as const;
 
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];

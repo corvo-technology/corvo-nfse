@@ -37,6 +37,7 @@ export const TENANT_RLS_TABLES = [
   'lifecycle_email_sends',
   'invoice_download_links',
   'nfe_marketplaces',
+  'retained_payments',
   // Person data (not workspace data): RLS by signed-in user, writes by system context.
   'referral_participants',
   'referrals',

@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import { ApiCursorResponse } from '@/infra/openapi/swagger';
 import { CursorQuery } from '@/shared/http/pagination';
 import {
@@ -46,6 +47,7 @@ export class AuthController {
     private readonly authUserService: AuthUserService,
   ) {}
 
+  @AllowedWhileDeleting()
   @Post('logout')
   @HttpCode(200)
   @ApiBearerAuth()
@@ -73,6 +75,7 @@ export class AuthController {
   }
 
   /** The signed-in person's own name. Any member may change it. */
+  @AllowedWhileDeleting()
   @Patch('profile')
   @ApiBearerAuth()
   async updateProfile(
@@ -158,6 +161,7 @@ export class AuthController {
   }
 
   /** Any signed-in user may try a token; it only works for the e-mail it was sent to. */
+  @AllowedWhileDeleting()
   @Post('invitations/preview')
   @HttpCode(200)
   @ApiBearerAuth()
@@ -173,6 +177,7 @@ export class AuthController {
     );
   }
 
+  @AllowedWhileDeleting()
   @Post('invitations/accept')
   @HttpCode(200)
   @ApiBearerAuth()
