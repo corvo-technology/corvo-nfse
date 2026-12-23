@@ -454,7 +454,10 @@ export class McpService {
     );
     for (const [tool, handler] of [
       [WORKSPACE_CREATE_TOOL, createWorkspaceCreateHandler(account)],
-      [WORKSPACE_RENAME_TOOL, createWorkspaceRenameHandler(account)],
+      [
+        WORKSPACE_RENAME_TOOL,
+        createWorkspaceRenameHandler(account, this.memberships),
+      ],
       [TEAM_INVITE_TOOL, createTeamInviteHandler(account)],
       [
         TEAM_MEMBER_ROLE_UPDATE_TOOL,
