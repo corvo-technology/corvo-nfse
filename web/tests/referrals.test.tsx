@@ -32,7 +32,7 @@ describe("copy my link", () => {
   it("has no link before the acceptance, and says what copying means", () => {
     card(null);
     expect(field().value).toBe("");
-    expect(field().placeholder).toBe("Seu link aparece aqui");
+    expect(field().placeholder).toBe("Clique em Copiar meu link para criar o seu");
     expect(screen.getByRole("link", { name: "termos do programa" }).getAttribute("href")).toBe("/terms");
   });
 

@@ -6374,7 +6374,7 @@
   },
   "ReferralLink": {
     "fieldLabel": "Seu link de indicação",
-    "placeholder": "Seu link aparece aqui",
+    "placeholder": "Clique em Copiar meu link para criar o seu",
     "copy": "Copiar meu link",
     "copied": "Link copiado",
     "consent": "Ao copiar o link, você concorda com os <terms>termos do programa</terms>.",
