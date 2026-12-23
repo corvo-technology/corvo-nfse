@@ -537,7 +537,7 @@ export interface McpConnection {
 }
 export const mcp = {
   consentContext: async (params: McpConsentParams, signal?: AbortSignal) => unwrap(await request<Envelope<McpConsentContext>>(`/mcp/consent${query(params)}`, { signal })),
-  decide: async (params: McpConsentParams, decision: "allow" | "deny", tenantId?: string, environment?: "test" | "live", scopes?: string[]) => unwrap(await request<Envelope<{ redirect_url: string }>>("/mcp/consent", json({ ...params, ...(scopes ? { scope: scopes.join(" ") } : {}), decision, ...(tenantId ? { tenant_id: tenantId } : {}), ...(environment ? { environment } : {}) }))),
+  decide: async (params: McpConsentParams, decision: "allow" | "deny", tenantId?: string, environment?: "test" | "live", scopes?: string[]) => unwrap(await request<Envelope<{ redirect_url: string }>>("/mcp/consent", json({ ...params, ...(scopes ? { scope: scopes.join(" "), requested_scope: params.scope } : {}), decision, ...(tenantId ? { tenant_id: tenantId } : {}), ...(environment ? { environment } : {}) }))),
   connections: async (params: PageParams = {}, signal?: AbortSignal) => toPage(await request<ListBody<McpConnection>>(`/mcp/connections${query(params)}`, { signal })),
   revoke: async (id: string) => unwrap(await request<Envelope<{ revoked: boolean }>>(`/mcp/connections/${idPath(id)}`, { method: "DELETE" })),
 };

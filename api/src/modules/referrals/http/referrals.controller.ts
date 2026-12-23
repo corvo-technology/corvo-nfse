@@ -25,8 +25,10 @@ import {
 type Request = RequestWithAuthContext & { authMode?: string };
 
 /**
- * The person's own referrals. Only a browser session (with CSRF on writes): no API key, no MCP,
- * not in the public API contract. The data is the person's, whatever workspace is active.
+ * The person's own referrals. Only a browser session (with CSRF on writes): no API key and no MCP
+ * connection on these routes, which are not in the public API contract. The data is the person's,
+ * whatever workspace is active. Connected assistants use their own tools (`referral_*`), which
+ * call the service with the person of the connection.
  */
 @ApiExcludeController()
 @Controller('referrals')

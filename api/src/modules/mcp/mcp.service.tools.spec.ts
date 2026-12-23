@@ -8,6 +8,7 @@ import { McpServer, type ToolAnnotations } from './mcp.server';
 import { TOOL_ANNOTATIONS } from './tool-annotations';
 import { McpService } from './mcp.service';
 import { CONFIRMATION_POLICIES } from './tools/confirmation-gate';
+import { allToolsDeps } from './testing/all-tools-deps';
 
 describe('McpService tool registration', () => {
   it('registers every tool exactly once (no duplicate names)', () => {
@@ -17,7 +18,7 @@ describe('McpService tool registration', () => {
       .mockImplementation((definition) => {
         names.push(definition.name);
       });
-    const deps = Array.from({ length: 40 }, () => ({}));
+    const deps = allToolsDeps();
     new (McpService as unknown as new (...args: unknown[]) => McpService)(
       ...deps,
     );
@@ -103,6 +104,10 @@ describe('McpService tool registration', () => {
 });
 
 const READ_ONLY = [
+  'referral_list',
+  'referral_summary',
+  'team_list',
+  'workspace_list',
   'roadmap_list',
   'billing_usage',
   'certificate_list',
@@ -160,11 +165,16 @@ const DESTRUCTIVE = [
   'schedule_resume',
   'schedule_update',
   'service_favorite_delete',
+  'referral_payout_request',
+  'team_invitation_cancel',
+  'team_invite',
+  'team_member_remove',
+  'team_member_role_update',
 ];
 
 describe('McpService tool annotations', () => {
   async function listed() {
-    const deps = Array.from({ length: 40 }, () => ({}));
+    const deps = allToolsDeps();
     const service = new (
       McpService as unknown as new (...args: unknown[]) => McpService
     )(...deps);
@@ -217,5 +227,22 @@ describe('McpService tool annotations', () => {
       expect(tool.description).toContain('confirm: true');
       expect(tool.description).toContain('confirmation_token');
     }
+  });
+});
+
+describe('McpService with the referral program off', () => {
+  it('neither registers the referral tools nor mentions them', async () => {
+    const deps = allToolsDeps().map((dep) =>
+      dep && typeof dep === 'object' && 'rules' in dep
+        ? { referrals: {}, rules: { current: () => ({ enabled: false }) } }
+        : dep,
+    );
+    const server = new (
+      McpService as unknown as new (...args: unknown[]) => McpService
+    )(...deps).getServer();
+
+    const names = (await server.getToolDefinitions()).map((tool) => tool.name);
+    expect(names.filter((name) => name.startsWith('referral_'))).toEqual([]);
+    expect(names).toContain('workspace_list');
   });
 });

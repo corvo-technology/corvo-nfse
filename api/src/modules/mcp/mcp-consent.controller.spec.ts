@@ -11,7 +11,7 @@ type ContextBody = {
   tenants: { allowed_optional_scopes: string[] }[];
 };
 
-function setup(role: 'admin' | 'developer') {
+function setup(role: 'admin' | 'developer' | 'viewer', referrals = true) {
   const createAuthorizationCode = jest.fn().mockResolvedValue('code-1');
   const memberships = {
     listActiveWithEstablishmentByAuthUserAndProduct: jest
@@ -36,6 +36,7 @@ function setup(role: 'admin' | 'developer') {
     memberships as never,
     clients as never,
     { createAuthorizationCode } as never,
+    { get: () => ({ enabled: referrals }) } as never,
   );
   const req = {
     authContext: {
@@ -130,5 +131,70 @@ describe('McpConsentController optional scopes', () => {
     await expect(call).rejects.toMatchObject({
       response: { code: 'MCP_SCOPE_NOT_ALLOWED' },
     });
+  });
+});
+
+describe('McpConsentController money and team scopes', () => {
+  const all = 'referral:read referral:write workspace:read workspace:manage';
+
+  async function offered(
+    role: 'admin' | 'viewer',
+    scope: string | undefined,
+    referrals = true,
+  ) {
+    const { controller, req, base } = setup(role, referrals);
+    const res = (await controller.context(
+      { ...base, scope },
+      req,
+    )) as unknown as { data: ContextBody };
+    return {
+      listed: res.data.optional_scopes.map((s) => s.name).slice(2),
+      allowed: res.data.tenants[0].allowed_optional_scopes,
+    };
+  }
+
+  it('offers them only when the app asks', async () => {
+    expect((await offered('admin', undefined)).listed).toEqual([]);
+    expect((await offered('admin', `nfse:read ${all}`)).listed).toEqual(
+      all.split(' '),
+    );
+  });
+
+  it('does not offer the referral ones while the program is off', async () => {
+    expect((await offered('admin', all, false)).listed).toEqual([
+      'workspace:read',
+      'workspace:manage',
+    ]);
+  });
+
+  it('lets a read-only member grant only the reading ones', async () => {
+    expect((await offered('viewer', all)).allowed).toEqual([
+      'referral:read',
+      'workspace:read',
+    ]);
+  });
+
+  it.each([
+    ['the app did not ask', undefined, 'nfse:read'],
+    [
+      'the app asked and the person ticked it',
+      'referral:read',
+      'nfse:read referral:read',
+    ],
+  ])('grants a ticked scope only when %s', async (_name, asked, granted) => {
+    const { controller, req, base, createAuthorizationCode } = setup('admin');
+    await controller.decide(
+      {
+        ...base,
+        decision: 'allow',
+        tenant_id: TENANT,
+        scope: 'nfse:read referral:read',
+        requested_scope: asked,
+      },
+      req,
+    );
+    expect(createAuthorizationCode).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: granted }),
+    );
   });
 });

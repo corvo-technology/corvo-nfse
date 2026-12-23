@@ -62,10 +62,6 @@ import {
   missingMemberPermissionMessage,
   missingScopeMessage,
 } from './mcp-client-policy';
-import {
-  permissionsForTenantRole,
-  type TenantPermission,
-} from '../auth/domain/permission';
 import { ITenantMembershipRepository } from '../auth/domain/tenant-membership.repository';
 import {
   NFSE_ISSUE_TOOL,
@@ -246,7 +242,11 @@ import { CheckoutRouterService } from '@/modules/billing/application/checkout-ro
 import { BillingService } from '@/modules/billing/application/billing.service';
 import { WooviPaymentsService } from '@/modules/billing/application/woovi-payments.service';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
-import { toolPermission, type MemberPermission } from './mcp-client-policy';
+import {
+  roleAllows,
+  toolPermission,
+  type MemberPermission,
+} from './mcp-client-policy';
 import {
   NFSE_GET_TOOL,
   createNfseGetHandler,
@@ -269,6 +269,37 @@ import {
 } from './tools/cnpj-lookup.tool';
 
 import { McpNfe } from './tools/nfe-access';
+import { McpAccount } from './tools/account-access';
+import {
+  REFERRAL_LINK_CREATE_TOOL,
+  REFERRAL_LIST_TOOL,
+  REFERRAL_PAYOUT_CODE_TOOL,
+  REFERRAL_PAYOUT_REQUEST_TOOL,
+  REFERRAL_SUMMARY_TOOL,
+  createReferralLinkHandler,
+  createReferralListHandler,
+  createReferralPayoutCodeHandler,
+  createReferralPayoutRequestHandler,
+  createReferralSummaryHandler,
+} from './tools/referral.tools';
+import {
+  TEAM_INVITATION_CANCEL_TOOL,
+  TEAM_INVITE_TOOL,
+  TEAM_LIST_TOOL,
+  TEAM_MEMBER_REMOVE_TOOL,
+  TEAM_MEMBER_ROLE_UPDATE_TOOL,
+  WORKSPACE_CREATE_TOOL,
+  WORKSPACE_LIST_TOOL,
+  WORKSPACE_RENAME_TOOL,
+  createTeamInvitationCancelHandler,
+  createTeamInviteHandler,
+  createTeamListHandler,
+  createTeamMemberRemoveHandler,
+  createTeamMemberRoleUpdateHandler,
+  createWorkspaceCreateHandler,
+  createWorkspaceListHandler,
+  createWorkspaceRenameHandler,
+} from './tools/workspace.tools';
 import { ConfirmationStore } from './tools/confirmation-store';
 import {
   CONFIRMATION_POLICIES,
@@ -366,15 +397,104 @@ export class McpService {
     private readonly nfeMarketplaces: NfeMarketplacesService,
     private readonly roadmap: RoadmapService,
     private readonly confirmations: ConfirmationStore,
+    private readonly account: McpAccount,
     @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {
     this.server = new McpServer({
-      instructions: mcpInstructions(IS_SELF_HOSTED),
+      instructions: mcpInstructions(IS_SELF_HOSTED, this.referralsOn()),
     });
     this.registerTools();
     this.registerNfeTools();
     this.registerBillingTools();
     this.registerRoadmapTools();
+    this.registerWorkspaceTools();
+    this.registerReferralTools();
+  }
+
+  private referralsOn(): boolean {
+    return Boolean(
+      this.account.referrals && this.account.rules?.current?.().enabled,
+    );
+  }
+
+  /**
+   * Tools about money and people are listed only for a connection that was granted their scope;
+   * each call checks the scope and the live role again.
+   */
+  private registerScoped(
+    tool: Parameters<McpServer['registerTool']>[0],
+    scope: string,
+    handler: ToolHandler,
+  ): void {
+    this.server.registerTool(
+      tool,
+      this.wrapWithScopeCheck(
+        this.confirmable(tool.name, handler),
+        scope,
+        toolPermission(tool),
+      ),
+      {
+        visibleWhen: (ctx) =>
+          Promise.resolve((ctx.scope?.split(' ') ?? []).includes(scope)),
+      },
+    );
+  }
+
+  private registerWorkspaceTools(): void {
+    const account = this.account;
+    this.registerScoped(
+      WORKSPACE_LIST_TOOL,
+      'workspace:read',
+      createWorkspaceListHandler(this.memberships),
+    );
+    this.registerScoped(
+      TEAM_LIST_TOOL,
+      'workspace:read',
+      createTeamListHandler(account),
+    );
+    for (const [tool, handler] of [
+      [WORKSPACE_CREATE_TOOL, createWorkspaceCreateHandler(account)],
+      [WORKSPACE_RENAME_TOOL, createWorkspaceRenameHandler(account)],
+      [TEAM_INVITE_TOOL, createTeamInviteHandler(account)],
+      [
+        TEAM_MEMBER_ROLE_UPDATE_TOOL,
+        createTeamMemberRoleUpdateHandler(account),
+      ],
+      [TEAM_MEMBER_REMOVE_TOOL, createTeamMemberRemoveHandler(account)],
+      [TEAM_INVITATION_CANCEL_TOOL, createTeamInvitationCancelHandler(account)],
+    ] as const)
+      this.registerScoped(tool, 'workspace:manage', handler);
+  }
+
+  /** Only while REFERRAL_ENABLED is on. */
+  private registerReferralTools(): void {
+    const { referrals, rules, users, limiter, urls } = this.account;
+    if (!referrals || !this.referralsOn()) return;
+    const deps = { referrals, rules, users, limiter, urls };
+    for (const [tool, handler, scope] of [
+      [
+        REFERRAL_SUMMARY_TOOL,
+        createReferralSummaryHandler(deps),
+        'referral:read',
+      ],
+      [REFERRAL_LIST_TOOL, createReferralListHandler(deps), 'referral:read'],
+      [
+        REFERRAL_LINK_CREATE_TOOL,
+        createReferralLinkHandler(deps),
+        'referral:write',
+      ],
+      [
+        REFERRAL_PAYOUT_CODE_TOOL,
+        createReferralPayoutCodeHandler(deps),
+        'referral:write',
+      ],
+      [
+        REFERRAL_PAYOUT_REQUEST_TOOL,
+        createReferralPayoutRequestHandler(deps),
+        'referral:write',
+      ],
+    ] as const)
+      this.registerScoped(tool, scope, handler);
   }
 
   /**
@@ -1124,10 +1244,10 @@ export class McpService {
         ctx.activeTenantId,
       );
       const needed = [memberPermission].flat();
-      const allowed: TenantPermission[] = membership?.isActive
-        ? permissionsForTenantRole(membership.role)
-        : [];
-      if (!needed.some((permission) => allowed.includes(permission))) {
+      const allowed =
+        membership?.isActive &&
+        needed.some((rule) => roleAllows(membership.role, rule));
+      if (!allowed) {
         throw new McpToolError(missingMemberPermissionMessage(needed[0]));
       }
       return handler(params, ctx);

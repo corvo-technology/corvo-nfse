@@ -213,7 +213,7 @@ const enWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person: API keys and MCP connections do not create workspaces.",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
         },
         { kind: "heading", level: 2, body: "Scopes" },
         {
@@ -3230,6 +3230,26 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`billing:purchase` (optional, unchecked by default)",
               "Create credit charges (Pix or card). The payment is always made by you.",
               "admin, billing"
+            ],
+            [
+              "`referral:read` (optional, only if the app asks)",
+              "See the referral program: link, balance, referred people, commissions and payouts",
+              "everyone"
+            ],
+            [
+              "`referral:write` (optional, only if the app asks)",
+              "Create the referral link and request Pix payouts",
+              "admin, developer, billing"
+            ],
+            [
+              "`workspace:read` (optional, only if the app asks)",
+              "See the workspaces and this workspace's team",
+              "everyone (the team for admins only)"
+            ],
+            [
+              "`workspace:manage` (optional, only if the app asks)",
+              "Create workspaces, rename this one and manage the team",
+              "admin"
             ]
           ]
         },
@@ -3540,6 +3560,108 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`pending`, `paid` (with the new credit balance) or `expired`/`cancelled`"
             ]
           ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Referrals, workspaces and team"
+        },
+        {
+          "kind": "text",
+          "body": "The `referral:*` and `workspace:*` permissions are about money and people: they only show on the approval screen when the app asks for them, start unchecked and are never granted by default. Existing connections do not get them, and refreshing a token never widens permissions. Every call checks the current role again. What they do is real, also in a test connection."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Tool",
+            "Scope",
+            "Main input",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`workspace_list`",
+              "`workspace:read`",
+              "none",
+              "Name and role in each workspace, and which one the connection is in"
+            ],
+            [
+              "`team_list`",
+              "`workspace:read` (admin)",
+              "`limit?`, `cursor?`",
+              "Members and pending invitations"
+            ],
+            [
+              "`workspace_create`",
+              "`workspace:manage`",
+              "`name`",
+              "Creates a workspace; the connection stays where it is (connect again to use the new one). Up to 20 an hour"
+            ],
+            [
+              "`workspace_rename`",
+              "`workspace:manage`",
+              "`name`",
+              "Renames the workspace of the connection"
+            ],
+            [
+              "`team_invite`",
+              "`workspace:manage`",
+              "`email`, `name`, `role`",
+              "Sends an invitation"
+            ],
+            [
+              "`team_member_role_update`",
+              "`workspace:manage`",
+              "`member_id`, `role`",
+              "Changes a role; not the owner's, nor your own"
+            ],
+            [
+              "`team_member_remove`",
+              "`workspace:manage`",
+              "`member_id`",
+              "Removes a member; the owner cannot be removed"
+            ],
+            [
+              "`team_invitation_cancel`",
+              "`workspace:manage`",
+              "`invitation_id`",
+              "Cancels a pending invitation"
+            ],
+            [
+              "`referral_summary`",
+              "`referral:read`",
+              "none",
+              "Link (when it exists), balance, amounts still waiting and rules"
+            ],
+            [
+              "`referral_list`",
+              "`referral:read`",
+              "none",
+              "Referred people, commissions and payouts, masked"
+            ],
+            [
+              "`referral_link_create`",
+              "`referral:write`",
+              "`terms_version`",
+              "Creates the link after you accept the terms; the agent never accepts for you"
+            ],
+            [
+              "`referral_payout_code`",
+              "`referral:write`",
+              "`pix_key`",
+              "E-mails you the code; the agent never receives it"
+            ],
+            [
+              "`referral_payout_request`",
+              "`referral:write`",
+              "`pix_key?`, `challenge_id`, `code`",
+              "Requests a payout of the available balance"
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "body": "Tools that change something, except `referral_payout_code`, first return a preview and only run with `confirm: true` and the `confirmation_token`. The referral ones only exist while the referral program is on."
         },
         {
           "kind": "text",

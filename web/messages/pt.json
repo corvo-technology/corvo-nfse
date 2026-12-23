@@ -3243,7 +3243,11 @@
       "revokedToast": "Acesso revogado.",
       "scopes": {
         "nfse:read": "Consultar e baixar notas",
-        "nfse:write": "Emitir notas"
+        "nfse:write": "Emitir notas",
+        "referral:read": "Ver o programa de indicação",
+        "referral:write": "Criar link de indicação e pedir saques",
+        "workspace:read": "Ver workspaces e equipe",
+        "workspace:manage": "Administrar workspaces e equipe"
       },
       "errors": {
         "loadFailed": "Não foi possível carregar as conexões.",
@@ -3254,7 +3258,11 @@
       "activity": "Atividade",
       "scopesShort": {
         "nfse:read": "Leitura",
-        "nfse:write": "Emissão"
+        "nfse:write": "Emissão",
+        "referral:read": "Indicação",
+        "referral:write": "Saques",
+        "workspace:read": "Equipe",
+        "workspace:manage": "Administração"
       },
       "usageCompact": "{calls, plural, one {# chamada} other {# chamadas}} · {invoices, plural, one {# nota emitida} other {# notas emitidas}}",
       "connectedOn": "Conectado em {date}"
@@ -3287,7 +3295,11 @@
       "nfse:read": "Consultar e preparar operações",
       "nfse:write": "Criar e alterar operações",
       "nfse:certificates": "Enviar o certificado digital da empresa",
-      "billing:purchase": "Gerar cobranças de créditos (Pix ou cartão). O pagamento é sempre feito por você."
+      "billing:purchase": "Gerar cobranças de créditos (Pix ou cartão). O pagamento é sempre feito por você.",
+      "referral:read": "Ver o programa de indicação",
+      "referral:write": "Criar seu link de indicação e pedir saques por Pix",
+      "workspace:read": "Ver seus workspaces e a equipe",
+      "workspace:manage": "Criar workspaces e administrar a equipe"
     },
     "tools": {
       "read": {
@@ -3313,6 +3325,18 @@
       "purchase": {
         "credits": "Cobrança de créditos",
         "creditsDetail": "gerar Pix ou link de cartão; você paga"
+      },
+      "referral": {
+        "view": "Indicação",
+        "viewDetail": "seu link, saldo, indicados, comissões e saques",
+        "act": "Link e saques",
+        "actDetail": "vale de verdade, mesmo em teste; você aceita os termos e o saque pede o código do seu e-mail"
+      },
+      "workspace": {
+        "view": "Workspaces e equipe",
+        "viewDetail": "nomes, e-mails e papéis da equipe deste workspace",
+        "manage": "Administração",
+        "manageDetail": "vale de verdade, mesmo em teste; criar workspaces, renomear este, convidar, mudar papel e remover"
       }
     },
     "errors": {

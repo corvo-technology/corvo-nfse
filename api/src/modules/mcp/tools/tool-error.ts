@@ -77,6 +77,21 @@ export function expectedErrorMessage(error: unknown): string | undefined {
   return undefined;
 }
 
+/** Turns a refusal of a service into `CODE: message`, so that the agent can act on the code. */
+export async function withErrorCode<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error: unknown) {
+    if (!(error instanceof HttpException) || error.getStatus() >= 500)
+      throw error;
+    const body = error.getResponse();
+    const code =
+      typeof body === 'object' ? (body as { code?: unknown }).code : undefined;
+    if (typeof code !== 'string') throw error;
+    throw new McpToolError(`${code}: ${error.message}`, { cause: error });
+  }
+}
+
 const logger = new Logger('McpError');
 
 /** Logs the detail of an unexpected error and returns the only text the client gets. */

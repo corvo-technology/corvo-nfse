@@ -25,6 +25,8 @@ export interface ConfirmationPolicy {
    * can never issue twice.
    */
   withKey?: (args: Args, key: string) => Args;
+  /** `withKey` also in a test connection: what the tool does is real in both environments. */
+  keyAlways?: true;
 }
 
 const singleKey = (args: Args, key: string): Args =>
@@ -48,6 +50,13 @@ export type ConfirmationCheck = (
 ) => Promise<boolean>;
 
 const ALWAYS: ConfirmationPolicy = { when: 'always' };
+
+/** The key always comes from the confirmation, whatever the caller sent. */
+const KEYED_BY_CONFIRMATION: ConfirmationPolicy = {
+  when: 'always',
+  withKey: (args, key) => ({ ...args, idempotency_key: key }),
+  keyAlways: true,
+};
 
 /**
  * Tools annotated as destructive that run without a confirmation, on purpose: both only throw
@@ -73,6 +82,14 @@ export const CONFIRMATION_POLICIES: Readonly<
   nfse_issue_batch: { when: 'always', withKey: keyPerItem },
   nfse_substitute: ALWAYS,
   workspace_settings_update: ALWAYS,
+  referral_link_create: ALWAYS,
+  referral_payout_request: KEYED_BY_CONFIRMATION,
+  team_invitation_cancel: ALWAYS,
+  team_invite: ALWAYS,
+  team_member_remove: ALWAYS,
+  team_member_role_update: ALWAYS,
+  workspace_create: KEYED_BY_CONFIRMATION,
+  workspace_rename: ALWAYS,
   nfe_correct: { when: 'live' },
   nfe_repeat: { when: 'live', withKey: singleKey },
   nfse_issue: { when: 'live', withKey: singleKey },
@@ -105,13 +122,13 @@ const OPEN_OUTCOMES = {
     status: 'in_progress',
     done: false,
     message:
-      'This confirmation_token was already used and that call is still running or its result was not recorded. Nothing was done now. Check what happened (nfse_list, nfse_get, schedule_get...) before asking for a new preview.',
+      'This confirmation_token was already used and that call is still running or its result was not recorded. Nothing was done now. Check what happened (nfse_list, nfse_get, schedule_get, team_list, referral_list...) before asking for a new preview.',
   },
   unknown: {
     status: 'result_unknown',
     done: false,
     message:
-      'This confirmation_token was already used and it is not known whether that call went through. Nothing was done now. Check what happened (nfse_list, nfse_get, schedule_get...) before asking for a new preview.',
+      'This confirmation_token was already used and it is not known whether that call went through. Nothing was done now. Check what happened (nfse_list, nfse_get, schedule_get, team_list, referral_list...) before asking for a new preview.',
   },
 } as const;
 
@@ -205,7 +222,7 @@ export function withConfirmation(
         switch (outcome.kind) {
           case 'claimed': {
             const withKey =
-              environment === 'live' && policy.withKey
+              (environment === 'live' || policy.keyAlways) && policy.withKey
                 ? policy.withKey(args, confirmationIdempotencyKey(token))
                 : args;
             let result: unknown;

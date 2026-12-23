@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Calculator, Check, CreditCard, FileKey2, FileSearch, Loader2, ReceiptText, ShieldCheck, WalletCards, X } from "lucide-react";
+import { Building2, Calculator, Check, CreditCard, FileKey2, FileSearch, Gift, Loader2, ReceiptText, ShieldCheck, Users, WalletCards, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ApiError, mcp, type McpConsentContext, type McpConsentParams } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -49,6 +49,18 @@ const TOOL_GROUPS = {
   ],
   "billing:purchase": [
     { icon: CreditCard, title: "tools.purchase.credits", detail: "tools.purchase.creditsDetail" },
+  ],
+  "referral:read": [
+    { icon: Gift, title: "tools.referral.view", detail: "tools.referral.viewDetail" },
+  ],
+  "referral:write": [
+    { icon: WalletCards, title: "tools.referral.act", detail: "tools.referral.actDetail" },
+  ],
+  "workspace:read": [
+    { icon: Users, title: "tools.workspace.view", detail: "tools.workspace.viewDetail" },
+  ],
+  "workspace:manage": [
+    { icon: Users, title: "tools.workspace.manage", detail: "tools.workspace.manageDetail" },
   ],
 } as const;
 

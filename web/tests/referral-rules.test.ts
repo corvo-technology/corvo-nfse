@@ -23,16 +23,25 @@ describe("reading the referral rules", () => {
     expect(await fetchReferralRules()).toBeNull();
   });
 
-  it.each([["an error answer", () => answers({}, 503)], ["no answer", () => api.mockRejectedValue(new Error("down"))], ["a strange body", () => answers({ nope: true })]])("is not 'off' on %s: the page fails and the links stay", async (_name, fail) => {
+  const failures = [["an error answer", () => answers({}, 503)], ["no answer", () => api.mockRejectedValue(new Error("down"))], ["a strange body", () => answers({ nope: true })]] as const;
+
+  it.each(failures)("keeps the last known rules on %s", async (_name, fail) => {
     answers({ data: rules });
     expect(await requireReferralRules()).toEqual(rules);
     fail();
-    await expect(requireReferralRules()).rejects.toThrow();
+    expect(await requireReferralRules()).toEqual(rules);
     expect(await fetchReferralRules()).toEqual(rules);
   });
 
-  it("does not break the build", async () => {
-    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+  it.each(failures)("is an error, not 'off', on %s with nothing known", async (_name, fail) => {
+    fail();
+    expect(await fetchReferralRules()).toBeNull();
+    await expect(requireReferralRules()).rejects.toThrow();
+  });
+
+  it("stays off through a failure when the last known answer was off", async () => {
+    answers({ data: { ...rules, enabled: false } });
+    expect(await requireReferralRules()).toBeNull();
     api.mockRejectedValue(new Error("down"));
     expect(await requireReferralRules()).toBeNull();
   });

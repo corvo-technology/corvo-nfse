@@ -93,6 +93,9 @@ export function blogPages(): SitemapPage[] {
   ];
 }
 
+/** Built per request: a build without the API would leave the referral pages out. */
+export const dynamic = "force-dynamic";
+
 /** One entry per language the page exists in, each listing its translations (hreflang). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cloud = (await fetchDeploymentConfig()).deploymentMode === "cloud";
