@@ -141,7 +141,7 @@ export function ImportReview({ job, duplicateOf, onChanged, onEmitted, onDiscard
         {list.hasMore && <div><Button variant="secondary" loading={list.loadingMore} onClick={() => void list.loadMore()}>{t("review.loadMore")}</Button></div>}
       </section>
 
-      <div data-testid="action-bar" className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div data-testid="action-bar" className="sticky bottom-[var(--bottom-bar,0px)] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         {confirmDiscard ? (
           <span role="group" aria-label={t("review.discard")} className="flex items-center gap-2">
             <Button variant="danger" size="sm" loading={busy === "discard"} onClick={() => run("discard", () => imports.discard(job.id), onDiscarded, t("review.discardFailed"))}>{t("review.discard")}</Button>

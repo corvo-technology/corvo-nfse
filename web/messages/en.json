@@ -109,7 +109,7 @@
   },
   "Sidebar": {
     "nav": {
-      "overview": "Overview",
+      "overview": "Home",
       "connections": "Connections",
       "templates": "Templates",
       "messages": "Messages",
@@ -119,18 +119,18 @@
       "members": "Members",
       "settings": "Settings",
       "companies": "Companies",
-      "invoices": "Service invoices (NFS-e)",
+      "invoices": "Service invoices",
       "billing": "Plan",
       "agents": "AI agents",
       "integrations": "Integrations",
       "customers": "Customers",
-      "nfe": "Product invoices (NF-e)",
+      "nfe": "Product invoices",
       "roadmap": "Roadmap",
       "admin": "Admin",
       "referrals": "Refer and earn"
     },
     "selfHosted": "Self-hosted",
-    "account": "ACCOUNT",
+    "account": "Account",
     "balance": "BALANCE",
     "buyCredits": "Buy credits →",
     "signOut": "Sign out",
@@ -140,25 +140,24 @@
     "planLine": "Plan: {left} of {total}",
     "avulsoLine": "Single: {count}",
     "buyNotes": "Buy invoices",
-    "manageBilling": "Plan and usage"
+    "developers": "For developers"
   },
   "Support": {
-    "community": "Community",
-    "communityHint": "WhatsApp group",
-    "needHelp": "Need help?",
-    "needHelpHint": "Chat on WhatsApp",
     "help": "Help",
     "whatsapp": "Chat on WhatsApp",
     "group": "Community group",
     "email": "Send an e-mail"
   },
   "Topbar": {
-    "docs": "Docs",
     "user": "User",
-    "docsLabel": "API documentation",
     "environment": "Fiscal environment",
     "test": "Test",
-    "live": "Production"
+    "live": "Production",
+    "documentation": "Documentation",
+    "account": "Account",
+    "accountMenu": "{name}: account menu",
+    "switchLanguage": "Switch to Portuguese",
+    "environmentButton": "{env}. Switch fiscal environment"
   },
   "GettingStarted": {
     "progress": "{done} of {total}",
@@ -173,7 +172,7 @@
     }
   },
   "Overview": {
-    "title": "Overview",
+    "title": "Home",
     "last7days": "Last 7 days",
     "last30days": "Last 30 days",
     "allPhones": "All phones",
@@ -6790,5 +6789,13 @@
       "lead": "The test environment is free and doesn't use your balance.",
       "cta": "Create a test key"
     }
+  },
+  "BottomBar": {
+    "label": "Shortcuts",
+    "home": "Home",
+    "notes": "Invoices",
+    "newNote": "New invoice",
+    "customers": "Customers",
+    "menu": "Menu"
   }
 }

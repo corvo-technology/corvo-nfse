@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: menu, barra do topo e barra inferior do painel
+- **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
+- **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.
+- **Celular.** Barra fixa embaixo com Início, Notas, Nova nota, Clientes e Menu; o ambiente atual aparece escrito no topo.
+
 ### Fixed: campos sem caixa e fonte do painel
 - **Campos do painel.** Campos da emissão de NFS-e, do agendamento e da repetição de NF-e que apareciam sem borda, fundo nem altura mínima voltam a ter caixa, e o ícone dos campos de data fica visível no fundo escuro.
 - **Fonte do painel e do login.** As telas passam a carregar Instrument Sans e JetBrains Mono, como o site, em vez das fontes do sistema.

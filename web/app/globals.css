@@ -491,3 +491,13 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .row-flash { animation: none; }
 }
+
+/* Dashboard on phones: room taken by the fixed bottom bar. Pages and sticky bars offset by --bottom-bar. */
+@media (max-width: 63.999rem) {
+  .has-bottom-bar:has([data-bottom-bar]) { --bottom-bar: calc(57px + env(safe-area-inset-bottom)); }
+  /* With the on-screen keyboard open (a text field focused on a touch screen) the bar gets out of the way. */
+  @media (pointer: coarse) {
+    .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) { --bottom-bar: 0px; }
+    .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) [data-bottom-bar] { display: none; }
+  }
+}
