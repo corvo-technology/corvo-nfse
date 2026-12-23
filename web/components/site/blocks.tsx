@@ -86,11 +86,11 @@ export function Steps({ items }: { items: { key: string; title: string; body: st
 }
 
 /** "Terminal" window: title on the left of the bar, green tag on the right. */
-export function TerminalWindow({ title, tag, children, className }: { title: string; tag: string; children: ReactNode; className?: string }) {
+export function TerminalWindow({ title, tag, children, className, wrapTitle }: { title: string; tag: string; children: ReactNode; className?: string; wrapTitle?: boolean }) {
   return (
     <div className={cn("min-w-0 overflow-hidden rounded-[10px] border border-border-strong bg-[#101010] text-text", className)}>
       <div className="flex items-center justify-between gap-3 border-b border-border-strong px-4 py-3 font-mono text-[13px]">
-        <span className="min-w-0 truncate text-text-2"><NoBreakTerms text={title} /></span>
+        <span className={cn("min-w-0 text-text-2", wrapTitle ? "[overflow-wrap:anywhere]" : "truncate")}><NoBreakTerms text={title} /></span>
         <span className="shrink-0 rounded-[4px] border border-accent/40 px-2 py-0.5 text-accent"><NoBreakTerms text={tag} /></span>
       </div>
       {children}

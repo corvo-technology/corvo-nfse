@@ -6553,5 +6553,214 @@
     "save": "Salvar",
     "saved": "Nome salvo.",
     "renameFailed": "Não foi possível renomear o workspace."
+  },
+  "SiteSales": {
+    "meta": {
+      "title": "Nota fiscal automática para vendas online",
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Stripe, Woovi, AbacatePay ou PushinPay e a NFS-e sai sozinha."
+    },
+    "crumb": "Vendas online",
+    "hero": {
+      "title": "Você vende. A Corvo cuida da nota.",
+      "lead": "Para quem vende curso, mentoria, assinatura ou serviço pela internet. Conecte a plataforma uma vez e pare de emitir nota à mão.",
+      "connect": "Conectar minha plataforma",
+      "see": "Ver as plataformas",
+      "note": "5 notas grátis. Sem cartão de crédito.",
+      "window": "Pagamento aprovado",
+      "product": "Curso de fotografia",
+      "customer": "Maria Souza",
+      "buyer": "Maria Souza, pela Hotmart",
+      "amount": "R$ 497,00"
+    },
+    "platforms": {
+      "title": "Escolha onde você vende.",
+      "tabs": "Plataformas de venda",
+      "labels": {
+        "when": "A nota sai quando",
+        "quit": "Se o cliente desistir",
+        "know": "Bom saber"
+      },
+      "more": "Ver a integração com a {name}",
+      "items": {
+        "hotmart": {
+          "when": "Compra aprovada ou completa.",
+          "quit": "Reembolso ou chargeback cancela a nota.",
+          "know": "Emite pelo valor total ou só pela sua parte, sem afiliados e coprodutores."
+        },
+        "kiwify": {
+          "when": "Compra aprovada.",
+          "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor total ou só pela sua parte."
+        },
+        "stripe": {
+          "when": "Cobrança paga.",
+          "quit": "Reembolso cancela a nota. Disputa marca a venda para você decidir.",
+          "know": "Busca CPF ou CNPJ, e-mail e itens com uma chave só de leitura, opcional."
+        },
+        "woovi": {
+          "when": "Cobrança Pix paga.",
+          "quit": "Devolução total cancela a nota. Devolução parcial é ignorada.",
+          "know": "Sem CPF na cobrança, usa os dados de quem pagou o Pix."
+        },
+        "abacatepay": {
+          "when": "Pagamento concluído, por Pix, cartão ou boleto.",
+          "quit": "Reembolso cancela a nota. Disputa marca a venda para você decidir.",
+          "know": "Busca o CPF ou CNPJ completo e o nome dos produtos com a chave de API."
+        },
+        "pushinpay": {
+          "when": "Cobrança paga, por Pix ou boleto.",
+          "quit": "Cobrança cancelada depois de paga cancela a nota.",
+          "know": "A plataforma não manda o e-mail do comprador, então a nota não segue sozinha por e-mail."
+        }
+      },
+      "rule": "O cancelamento automático é uma regra que você liga em cada conexão.",
+      "soon": "Em breve: {names}.",
+      "all": "Ver todas as integrações"
+    },
+    "share": {
+      "title": "Tem coprodutor ou afiliado?",
+      "lead": "Na Hotmart e na Kiwify, você escolhe se a nota sai pelo total pago ou só pela parte que ficou com você.",
+      "paid": "O cliente pagou",
+      "paidAmount": "R$ 497,00",
+      "partner": "Parte do coprodutor",
+      "partnerAmount": "R$ 149,10",
+      "mine": "Sua parte, e o valor da sua nota",
+      "mineAmount": "R$ 347,90",
+      "note": "Exemplo com coprodução de 30%."
+    },
+    "month": {
+      "title": "O mês fecha sem correria.",
+      "missing": {
+        "title": "Você vê o que falta",
+        "body": "Vendas sem CPF ou CNPJ ficam em uma lista só. Complete e a nota sai."
+      },
+      "customer": {
+        "title": "Seu cliente recebe",
+        "body": "Se a plataforma informar o e-mail, o PDF e o XML vão para ele quando a nota é autorizada."
+      },
+      "accountant": {
+        "title": "Seu contador também",
+        "body": "Ligue o envio ao contador e o pacote do mês anterior chega por link no dia 1."
+      }
+    },
+    "faq": {
+      "title": "Antes de conectar",
+      "items": {
+        "need": {
+          "q": "O que eu preciso ter?",
+          "a": "CNPJ MEI ou do Simples Nacional, certificado digital A1 e conta em uma das plataformas conectadas."
+        },
+        "goods": {
+          "q": "Vendo produto físico. Funciona?",
+          "a": "A emissão automática pelas plataformas é de NFS-e, de serviço. Para produto, a Corvo emite NF-e e NFC-e pelo painel, pela API ou pela IA.",
+          "aTest": "Nesta instalação, NF-e e NFC-e estão só em teste."
+        },
+        "old": {
+          "q": "E as vendas antigas?",
+          "a": "A conexão vale para os pagamentos aprovados depois que ela é ligada."
+        },
+        "missing": {
+          "q": "Minha plataforma não está na lista.",
+          "a": "Dá para emitir pela API ou importar uma planilha no painel."
+        }
+      }
+    },
+    "closing": {
+      "title": "Conecte hoje. A próxima venda já sai com nota.",
+      "lead": "As 5 primeiras notas são grátis, sem cartão de crédito.",
+      "cta": "Conectar minha plataforma"
+    }
+  },
+  "SiteDevelopers": {
+    "meta": {
+      "title": "API de nota fiscal para desenvolvedores",
+      "description": "Emita NFS-e, NF-e e NFC-e pela mesma API REST, com bibliotecas oficiais, webhooks assinados e ambiente de teste grátis. Código aberto, sob a AGPL-3.0."
+    },
+    "crumb": "Desenvolvedores",
+    "hero": {
+      "title": "A API de nota fiscal que cabe no seu sprint.",
+      "lead": "NFS-e, NF-e e NFC-e na mesma chamada. Teste de graça, sem limite de notas, e troque de chave para emitir de verdade.",
+      "leadTest": "Nesta instalação, NF-e e NFC-e estão só em teste.",
+      "key": "Criar chave de teste",
+      "docs": "Ler a documentação",
+      "tabs": "Linguagem do exemplo"
+    },
+    "more": "Também em Ruby, Rust, Java, Elixir e .NET. Ou chame a API REST direto.",
+    "moreSdks": "Ver as bibliotecas",
+    "moreApi": "Ver a referência da API",
+    "solved": {
+      "title": "Já resolvemos a parte que dá trabalho.",
+      "duplicate": {
+        "title": "Nota duplicada",
+        "body": "Mande uma chave de idempotência. Repetir a chamada não cria outra nota."
+      },
+      "webhook": {
+        "title": "Saber quando a nota saiu",
+        "body": "Um webhook assinado avisa quando a nota é autorizada, rejeitada ou cancelada. As bibliotecas já conferem a assinatura."
+      },
+      "errors": {
+        "title": "Erro que não diz nada",
+        "body": "Cada erro traz status HTTP, código e id da requisição."
+      },
+      "certificates": {
+        "title": "Um certificado por cliente",
+        "body": "Cada empresa tem certificado, numeração e notas próprios, na mesma integração."
+      },
+      "taxes": {
+        "title": "Imposto antes de emitir",
+        "body": "Calcule os tributos da NFS-e antes de enviar a nota."
+      }
+    },
+    "path": {
+      "title": "O caminho de uma nota",
+      "send": {
+        "title": "POST /v1/invoices",
+        "body": "Sua aplicação manda a venda"
+      },
+      "queue": {
+        "title": "Na fila",
+        "body": "A Corvo assina e envia ao governo"
+      },
+      "authorized": {
+        "title": "Autorizada",
+        "body": "O governo aprova a nota"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "body": "Sua aplicação recebe o aviso"
+      }
+    },
+    "agent": {
+      "title": "Dê a Corvo ao seu agente.",
+      "lead": "O servidor MCP emite, consulta e cancela notas como a API. O login é no navegador, sem chave no arquivo de configuração.",
+      "cta": "Ver a página de IA",
+      "window": "Terminal"
+    },
+    "host": {
+      "title": "Use o nosso servidor ou o seu.",
+      "cloud": {
+        "title": "Corvo Cloud",
+        "price": "A partir de {price} por mês.",
+        "body": "A gente cuida de servidor, certificados, atualizações e filas.",
+        "cta": "Começar na Cloud"
+      },
+      "self": {
+        "title": "No seu servidor",
+        "body": "O código é aberto, sob a AGPL-3.0, e roda com Docker Compose. Você paga só a sua infraestrutura.",
+        "cta": "Ver no GitHub"
+      }
+    },
+    "start": {
+      "title": "Da conta à primeira nota",
+      "key": "Crie a conta e gere uma chave de teste.",
+      "company": "Cadastre a empresa e envie o certificado A1.",
+      "issue": "Emita uma nota de teste e receba o webhook.",
+      "live": "Troque pela chave de produção."
+    },
+    "closing": {
+      "title": "Emita a primeira nota de teste hoje.",
+      "lead": "O ambiente de teste é grátis e não usa o seu saldo.",
+      "cta": "Criar chave de teste"
+    }
   }
 }

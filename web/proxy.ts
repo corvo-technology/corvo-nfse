@@ -65,6 +65,8 @@ const publicPaths = new Set([
   "/about",
   "/accountants",
   "/ai",
+  "/online-sales",
+  "/developers",
   "/api-docs",
   "/brand",
   "/dpa",

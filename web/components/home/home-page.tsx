@@ -19,9 +19,9 @@ const LEDGER_STATE = { course: "authorized", consulting: "authorized", subscript
 const AFTER_SALE = ["refund", "taxId", "accountant", "companies"] as const;
 const CHAT = ["pending", "cancel"] as const;
 const CASES = [
-  { key: "online", path: "/integrations" },
+  { key: "online", path: "/online-sales" },
   { key: "services", path: "/ai" },
-  { key: "developers", path: "/docs" },
+  { key: "developers", path: "/developers" },
   { key: "accountants", path: "/accountants" },
 ] as const;
 
@@ -34,7 +34,7 @@ function Ledger() {
         {LEDGER.map((row) => (
           <li key={row} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 border-b border-border px-5 py-4 text-[15px] last:border-b-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_0.8fr_0.7fr_100px] md:items-center">
             <span className="font-semibold"><NoBreakTerms text={t(`rows.${row}.service`)} /></span>
-            <span className="text-right tabular-nums md:order-4">{t(`rows.${row}.amount`)}</span>
+            <span className="whitespace-nowrap text-right tabular-nums md:order-4">{t(`rows.${row}.amount`)}</span>
             <span className="text-text-2 md:order-2"><NoBreakTerms text={t(`rows.${row}.customer`)} /></span>
             <span className="text-right text-text-2 md:order-3 md:text-left"><NoBreakTerms text={t(`rows.${row}.source`)} /></span>
             <span className={cn("col-span-2 md:order-5 md:col-span-1 md:text-right", LEDGER_STATE[row] === "authorized" ? "text-accent" : LEDGER_STATE[row] === "pending" ? "text-warn" : "text-text-2")}>
