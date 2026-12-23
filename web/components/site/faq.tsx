@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Rows, Section, SectionIntro } from "@/components/site/blocks";
+import { ChevronDown } from "lucide-react";
+import { Section, SectionIntro } from "@/components/site/blocks";
 import { landingFaq } from "@/lib/landing-faq";
 import { NoBreakTerms } from "@/lib/blog/inline";
 import type { NfeStatus } from "@/lib/nfe-availability";
 import { SITE_URL, seoLocale } from "@/lib/seo";
 
-/** The home FAQ, every answer visible: the same entries that go into the structured data. */
+/**
+ * The home FAQ: the same entries that go into the structured data. Only the first one starts open;
+ * every answer is in the HTML either way.
+ */
 export function FaqSection({ nfe }: { nfe?: NfeStatus }) {
   const t = useTranslations("LandingFaq");
   const locale = seoLocale(useLocale());
@@ -26,7 +30,17 @@ export function FaqSection({ nfe }: { nfe?: NfeStatus }) {
   return (
     <Section id="faq" labelledBy="site-faq">
       <SectionIntro id="site-faq" title={t("title")} />
-      <Rows items={items} className="mt-10" />
+      <div className="mt-10 border-b border-border">
+        {items.map((item, index) => (
+          <details key={item.key} open={index === 0} className="group border-t border-border">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
+              <h3 className="min-w-0 text-balance text-[18px] font-semibold leading-snug tracking-[-0.01em]"><NoBreakTerms text={item.title} /></h3>
+              <ChevronDown aria-hidden className="size-5 shrink-0 text-text-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="max-w-[720px] text-pretty pb-6 text-[16px] leading-[1.55] text-text-2">{item.body}</div>
+          </details>
+        ))}
+      </div>
     </Section>
   );
 }

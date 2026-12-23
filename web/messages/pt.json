@@ -1078,6 +1078,9 @@
   },
   "Home": {
     "startFree": "Começar grátis",
+    "bar": {
+      "note": "5 notas grátis, sem cartão"
+    },
     "hero": {
       "titleFirst": "Vendeu?",
       "titleRest": "A\u00a0nota fiscal sai sozinha.",

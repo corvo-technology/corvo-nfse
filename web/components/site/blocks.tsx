@@ -44,7 +44,7 @@ export function GreenCta({ title, lead, cta, href = SIGNUP_HREF }: { title: stri
       <div className={cn(CONTAINER, "flex flex-col items-start")}>
         <h2 id="site-cta" className={cn(H2, "max-w-[720px]")}><NoBreakTerms text={title} /></h2>
         <p className={cn(LEAD, "mt-4")}><NoBreakTerms text={lead} /></p>
-        <Link href={href} className={cn(BUTTON_INK, "mt-8")}>{cta}</Link>
+        <Link href={href} className={cn(BUTTON_INK, "mt-8")} data-signup-bar="until">{cta}</Link>
       </div>
     </section>
   );
@@ -132,15 +132,21 @@ export function InvoiceNote({ amount, service, customer, text }: { amount: strin
   );
 }
 
-/** Large links in a two-column grid, separated only by a top line. */
-export function BigLinks({ items }: { items: { key: string; title: string; body: string; cta: string; href: string }[] }) {
+/**
+ * Large links in a two-column grid, separated only by a top line. With `mobileRows`, below md each
+ * one is a row with the arrow on the right.
+ */
+export function BigLinks({ items, mobileRows }: { items: { key: string; title: string; body: string; cta: string; href: string }[]; mobileRows?: boolean }) {
   return (
     <div className="grid gap-x-10 md:grid-cols-2">
       {items.map((item) => (
-        <Link key={item.key} href={item.href} className="group flex flex-col gap-3 border-t border-border py-8">
-          <span className="text-[clamp(24px,2.6vw,32px)] font-semibold leading-tight tracking-[-0.025em]"><NoBreakTerms text={item.title} /></span>
-          <span className="max-w-[440px] text-pretty text-[16px] leading-[1.55] text-text-2"><NoBreakTerms text={item.body} /></span>
-          <span className="text-[15px] font-semibold text-accent group-hover:underline group-hover:underline-offset-4"><NoBreakTerms text={item.cta} /> <span aria-hidden>→</span></span>
+        <Link key={item.key} href={item.href} className={cn("group border-t border-border py-8", mobileRows ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:flex md:flex-col md:items-stretch md:gap-3" : "flex flex-col gap-3")}>
+          <span className={cn("flex min-w-0 flex-col gap-3", mobileRows ? "md:contents" : "contents")}>
+            <span className="text-[clamp(24px,2.6vw,32px)] font-semibold leading-tight tracking-[-0.025em]"><NoBreakTerms text={item.title} /></span>
+            <span className="max-w-[440px] text-pretty text-[16px] leading-[1.55] text-text-2"><NoBreakTerms text={item.body} /></span>
+            <span className="text-[15px] font-semibold text-accent group-hover:underline group-hover:underline-offset-4"><NoBreakTerms text={item.cta} /> <span aria-hidden className={cn(mobileRows && "hidden md:inline")}>→</span></span>
+          </span>
+          {mobileRows && <span aria-hidden data-row-arrow className="text-[22px] text-accent md:hidden">→</span>}
         </Link>
       ))}
     </div>

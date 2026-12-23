@@ -1078,6 +1078,9 @@
   },
   "Home": {
     "startFree": "Start free",
+    "bar": {
+      "note": "5 free invoices, no card"
+    },
     "hero": {
       "titleFirst": "Made a sale?",
       "titleRest": "The\u00a0invoice issues itself.",

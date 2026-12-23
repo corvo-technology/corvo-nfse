@@ -5,6 +5,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: navegação da página inicial
+- "Qual é o seu caso?" passa a vir logo depois da faixa de plataformas; no celular, cada caso é uma linha com seta. Também no celular, uma barra fixa com "Começar grátis" aparece depois que o botão do topo sai da tela, some no fim da página e não aparece enquanto o aviso de cookies está aberto. As perguntas frequentes começam recolhidas, com a primeira aberta.
+
 ### Changed: cartões de plano do site
 - Na página inicial e em `/pricing`, a aba anual vem primeiro e já marcada, e a calculadora de notas abre no preço anual. Cada cartão mostra o preço por nota e a lista do que está incluso; no anual, também o preço mensal riscado e quanto se economiza por ano; no mensal, o preço por mês do anual. A cobrança aparece embaixo do botão.
 

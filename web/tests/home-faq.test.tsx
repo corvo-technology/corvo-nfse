@@ -14,12 +14,14 @@ const wrap = (locale: "en" | "pt") => render(<NextIntlClientProvider locale={loc
 
 afterEach(cleanup);
 
-const rows = (container: HTMLElement) => [...container.querySelectorAll("h3")].map((h3) => h3.parentElement!);
+const rows = (container: HTMLElement) => [...container.querySelectorAll("details")];
 
 describe("home FAQ", () => {
-  it.each(["pt", "en"] as const)("shows the five questions and their answers, without a click, in %s", (locale) => {
+  it.each(["pt", "en"] as const)("starts with only the first of five open, with every answer in the HTML, in %s", (locale) => {
     const { container } = wrap(locale);
     expect(rows(container)).toHaveLength(5);
+    expect(rows(container).map((row) => row.open)).toEqual([true, false, false, false, false]);
+    for (const row of rows(container)) expect(row.querySelector("summary h3")).toBeTruthy();
     for (const row of rows(container)) expect(row.querySelector("p")?.textContent?.trim().length).toBeGreaterThan(40);
   });
 
