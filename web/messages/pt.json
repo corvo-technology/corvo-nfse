@@ -1337,85 +1337,76 @@
       "avulsoCompanies": "Sem plano: 1 empresa. Os planos recorrentes têm empresas ilimitadas."
     }
   },
-  "PricingPage": {
+  "SitePricing": {
     "meta": {
       "title": "Preço da API de NFS-e e nota fiscal: planos",
       "description": "Preço da API de nota fiscal (NFS-e, NF-e, NFC-e): planos de {from} a {to} por mês, notas avulsas a {unit} e 5 notas grátis. Cartão ou Pix."
     },
     "crumb": "Preços",
-    "hero": {
-      "eyebrow": "PREÇOS",
-      "title": "Preço da API de nota fiscal da Corvo",
-      "lead": "Escolha um plano mensal ou anual, ou compre só as notas que usar. NFS-e, NF-e e NFC-e usam o mesmo crédito. As 5 primeiras notas são grátis.",
-      "cta": "Começar grátis",
-      "docs": "Ver a documentação"
+    "calculator": {
+      "title": "Quantas notas você emite por mês?",
+      "unit": "notas",
+      "slider": "Notas por mês",
+      "value": "{count} notas",
+      "plan": "Plano {plan}",
+      "planExtra": "Plano {plan} + {count, plural, one {# avulsa} other {# avulsas}}",
+      "avulsoOnly": "Só notas avulsas",
+      "perMonth": "no mês",
+      "perMonthAnnual": "por mês, no plano anual",
+      "perNote": "{price} por nota"
     },
     "plans": {
       "title": "Planos",
-      "lead": "Planos de {from} a {to} por mês. No plano anual você paga 12 meses de uma vez e tem 30% de desconto.",
-      "notes": "{count} notas por mês",
-      "monthly": "{price} por mês",
-      "annual": "{price} por mês no plano anual",
-      "annualTotal": "{total} cobrados uma vez por ano",
-      "listLabel": "Planos da Corvo"
+      "lead": "Todos os planos têm empresas ilimitadas, API, IA, webhook, envio por e-mail e download de XML e PDF.",
+      "docs": "Ver a documentação"
     },
     "extras": {
       "title": "Notas grátis, avulsas e de teste",
-      "items": {
-        "free": {
-          "title": "5 notas grátis",
-          "body": "Cada pessoa recebe 5 notas de produção, uma única vez, sem cartão e sem plano."
-        },
-        "avulso": {
-          "title": "Notas avulsas",
-          "body": "Sem plano e sem mensalidade: {price} por nota, a partir de {min} notas. As notas não expiram."
-        },
-        "test": {
-          "title": "Ambiente de teste",
-          "body": "As notas de teste (homologação) são grátis, sem limite e não usam notas."
-        }
+      "free": {
+        "title": "5 notas grátis",
+        "body": "Para emitir de verdade, uma vez por pessoa. Sem cartão e sem plano."
+      },
+      "avulso": {
+        "title": "Avulsas a {unit}",
+        "body": "A partir de {min} notas, sem mensalidade. Elas não expiram. Sem plano, a conta tem 1 empresa."
+      },
+      "test": {
+        "title": "Testes de graça",
+        "body": "Notas de teste (homologação) não têm limite, não usam saldo e não têm valor fiscal."
       }
     },
-    "counts": {
-      "title": "O que conta como uma nota",
-      "body": "Cada NFS-e, NF-e ou NFC-e autorizada em produção usa uma nota. Se a emissão for rejeitada ou falhar, a nota volta para o saldo. Cancelar uma nota já emitida não devolve a nota."
-    },
-    "payment": {
-      "title": "Como pagar",
-      "body": "Com cartão ou Pix. O plano mensal renova sozinho, no cartão ou no Pix Automático. O plano anual e as notas avulsas são pagos uma vez, no cartão ou no Pix. O plano só ativa depois que o pagamento é confirmado."
-    },
     "faq": {
-      "title": "Perguntas sobre preços",
+      "title": "Sem letra miúda",
       "items": {
-        "cost": {
-          "q": "Quanto custa emitir nota fiscal pela Corvo?",
-          "a": "Os planos custam de {from} a {to} por mês e incluem de {minNotes} a {maxNotes} notas por mês. Sem plano, cada nota avulsa custa {unit}, a partir de {min} notas. As 5 primeiras notas são grátis, sem cartão. Não há cobrança de excedente."
-        },
         "counts": {
           "q": "O que conta como uma nota?",
-          "a": "Cada NFS-e, NF-e ou NFC-e autorizada em produção usa uma nota. Se a emissão for rejeitada ou falhar, a nota volta para o saldo. Cancelar uma nota já emitida não devolve a nota."
-        },
-        "test": {
-          "q": "As notas de teste contam?",
-          "a": "Não. O ambiente de teste (homologação) é grátis, sem limite e não usa notas. As notas de teste não têm valor fiscal."
+          "a": "Cada nota autorizada em produção, seja NFS-e, NF-e ou NFC-e. Se ela for recusada ou falhar, volta para o saldo. Cancelar uma nota já emitida não devolve a nota."
         },
         "limit": {
-          "q": "O que acontece se acabar o limite?",
-          "a": "A emissão é bloqueada até o plano renovar, você trocar de plano ou comprar notas avulsas. Nada é cobrado a mais por conta própria. As notas do plano não passam para o mês seguinte. As avulsas não expiram e são usadas depois das notas do plano."
+          "q": "E se eu passar do plano?",
+          "a": "A emissão para até o plano renovar, você trocar de plano ou comprar avulsas. Não cobramos excedente."
+        },
+        "accumulate": {
+          "q": "As notas acumulam?",
+          "a": "As do plano não passam para o mês seguinte. As avulsas não expiram e são usadas depois das do plano."
+        },
+        "pay": {
+          "q": "Como posso pagar?",
+          "a": "Com cartão ou Pix. O plano mensal renova no cartão ou no Pix Automático. O anual é pago uma vez, assim como as avulsas. O plano só ativa depois que o pagamento é confirmado."
         },
         "cancel": {
           "q": "Posso cancelar?",
           "a": "Sim. O cancelamento vale ao final do período já pago, sem ajuste proporcional, e você mantém o plano até lá. No Pix Automático, cancelar pelo painel interrompe as próximas cobranças."
         },
-        "pay": {
-          "q": "Como posso pagar?",
-          "a": "Com cartão ou Pix. O plano mensal renova sozinho, no cartão ou no Pix Automático. O plano anual (30% de desconto) e as notas avulsas são pagos uma vez, por Pix ou cartão."
+        "cost": {
+          "q": "Quanto custa emitir nota fiscal pela Corvo?",
+          "a": "Os planos custam de {from} a {to} por mês e incluem de {minNotes} a {maxNotes} notas por mês. Sem plano, cada nota avulsa custa {unit}, a partir de {min} notas. As 5 primeiras notas são grátis, sem cartão. Não há cobrança de excedente."
         }
       }
     },
-    "cta": {
-      "title": "Comece com 5 notas grátis",
-      "body": "Crie a conta, cadastre a empresa e emita sem cartão. Quando precisar de mais, escolha um plano ou compre notas avulsas.",
+    "closing": {
+      "title": "Comece com 5 notas grátis.",
+      "lead": "Escolha o plano depois, quando precisar.",
       "button": "Começar grátis"
     }
   },
@@ -6419,77 +6410,109 @@
     },
     "description": "Regras do programa de indicação da Corvo: quem pode participar, taxas, prazos, estornos e saque por Pix."
   },
-  "ReferralPage": {
-    "metaTitle": "Indique a Corvo e receba por Pix",
-    "metaTitleFlat": "Programa de indicação da Corvo: ganhe {first}% por {months} meses",
-    "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
-    "metaDescriptionFlat": "Programa de indicação da Corvo: {first}% de tudo o que a pessoa indicada pagar por {months} meses, com saque por Pix.",
-    "crumb": "Indique e ganhe",
-    "eyebrow": "PROGRAMA DE INDICAÇÃO",
-    "title": "Indique a Corvo e receba por Pix",
-    "titleFlat": "Indique a Corvo e ganhe {first}% por {months} meses",
-    "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
-    "leadFlat": "Você recebe {first}% de tudo o que a pessoa indicada pagar durante {months} meses. O dinheiro cai por Pix.",
-    "terms": "Ler os termos do programa",
-    "card": {
-      "title": "Pegue seu link",
-      "signup": "Pegar meu link",
-      "prompt": "Basta ter uma conta grátis na Corvo."
+  "SitePartners": {
+    "meta": {
+      "title": "Indique a Corvo e receba por Pix",
+      "titleFlat": "Programa de indicação da Corvo: ganhe {first}% por {months} meses",
+      "description": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+      "descriptionFlat": "Programa de indicação da Corvo: {first}% de tudo o que a pessoa indicada pagar por {months} meses, com saque por Pix."
     },
-    "example": {
-      "title": "Uma indicação no plano Equipe rende {total} em {months, plural, =12 {um ano} other {# meses}}",
-      "note": "Comissão em reais, mês a mês, se a pessoa mantiver o plano. Exemplo ilustrativo.",
-      "noteFlat": "São {first} por mês, se a pessoa mantiver o plano mensal por {months} meses.",
-      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}.",
-      "chartFlat": "Gráfico de barras da comissão por mês: {first} em cada mês, até o mês {months}. Total de {total}."
+    "crumb": "Indique e ganhe",
+    "getLink": "Pegar meu link",
+    "hero": {
+      "title": "Indique a Corvo e receba por Pix.",
+      "titleFlat": "Indique a Corvo. Receba {first}% por {months} meses.",
+      "lead": "Você ganha {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa indicada comprar nos {months} meses a partir do primeiro pagamento dela. O dinheiro cai por Pix.",
+      "leadFlat": "Você ganha {first}% de tudo o que a pessoa indicada pagar nos {months} meses a partir do primeiro pagamento dela. O dinheiro cai por Pix.",
+      "terms": "Ler os termos",
+      "note": "Basta ter uma conta. Não precisa ser cliente pagante."
+    },
+    "simulator": {
+      "title": "Simulador de comissão",
+      "people": "{count, plural, one {# pessoa no plano} other {# pessoas no plano}}",
+      "slider": "Pessoas indicadas",
+      "plan": "Plano das pessoas indicadas",
+      "result": "em {months} meses: {first} no primeiro mês e {rest} por mês depois",
+      "resultFlat": "em {months} meses, ou {monthly} por mês",
+      "note": "Simulação com plano mensal ativo e pago nos {months} meses."
+    },
+    "card": {
+      "title": "Pegue seu link"
     },
     "steps": {
       "title": "Do link ao Pix",
-      "send": {
-        "title": "Envie seu link",
-        "body": "Mande para quem precisa emitir nota: clientes, colegas ou seguidores."
+      "copy": {
+        "title": "Copie seu link",
+        "body": "Ele fica no painel, em Indique e ganhe."
       },
       "signup": {
         "title": "A pessoa cria a conta",
-        "body": "Pelo seu link, ela fica registrada como sua indicação."
+        "body": "Ela fica ligada a você quando cria a conta pelo seu link."
       },
       "pay": {
-        "title": "Ela paga, você ganha",
+        "title": "Ela paga",
         "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses.",
-        "bodyFlat": "São {first}% de cada pagamento, seja plano ou notas avulsas."
+        "bodyFlat": "Você ganha {first}% de planos e notas avulsas."
       },
-      "receive": {
-        "title": "Receba por Pix",
-        "body": "Cada comissão libera em {days} dias. O saque começa em {minimum}."
+      "withdraw": {
+        "title": "Você saca",
+        "body": "A comissão libera em {days} dias. O mínimo é {minimum}."
+      }
+    },
+    "annual": {
+      "title": "E no plano anual?",
+      "titleFlat": "E no plano anual? Também {first}%.",
+      "monthlyTitle": "Equipe mensal",
+      "monthlyBody": "{monthly} no primeiro mês e {rest} por mês depois, durante {months} meses.",
+      "monthlyBodyFlat": "{monthly} por mês durante {months} meses.",
+      "annualTitle": "Equipe anual",
+      "annualBody": "De uma vez, {days} dias depois do pagamento de {charge}.",
+      "note": "No plano anual, {first}% valem sobre um mês e {recurring}% sobre o restante. O plano anual tem {discount}% de desconto.",
+      "noteFlat": "A porcentagem é a mesma. O valor muda porque o plano anual tem {discount}% de desconto."
+    },
+    "audience": {
+      "title": "Quem costuma indicar",
+      "accountants": {
+        "title": "Contadores",
+        "body": "Clientes que ainda emitem nota à mão no portal."
+      },
+      "agencies": {
+        "title": "Agências e software houses",
+        "body": "Projetos que precisam emitir nota dentro do sistema."
+      },
+      "creators": {
+        "title": "Criadores de conteúdo",
+        "body": "Quem ensina a vender na internet ou a abrir um MEI."
+      },
+      "customers": {
+        "title": "Clientes da Corvo",
+        "body": "Colegas que perguntam como você emite nota."
       }
     },
     "faq": {
-      "title": "Perguntas frequentes",
-      "customer": {
-        "q": "Preciso pagar um plano para indicar?",
-        "a": "Não. Basta ter uma conta."
-      },
-      "when": {
-        "q": "Quando posso sacar?",
-        "a": "{days} dias depois de cada pagamento, a partir de {minimum} de saldo."
-      },
-      "annual": {
-        "q": "E no plano anual?",
-        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante.",
-        "aFlat": "Também {first}%, sobre o valor total pago. Você recebe a comissão de uma vez."
-      },
-      "refund": {
-        "q": "E se a pessoa pedir reembolso?",
-        "a": "A comissão daquele pagamento é cancelada. Se o reembolso for parcial, ela diminui na mesma proporção."
-      },
-      "existing": {
-        "q": "Posso indicar quem já usa a Corvo?",
-        "a": "Não. Vale só para contas novas."
-      },
-      "invoices": {
-        "q": "Vejo as notas de quem indiquei?",
-        "a": "Não. Você vê só o primeiro nome, a inicial do sobrenome, a situação e a sua comissão."
+      "title": "Regras claras",
+      "items": {
+        "when": {
+          "q": "Quando posso sacar?",
+          "a": "Cada comissão libera {days} dias depois do pagamento. Com {minimum} disponíveis, você pede o saque por Pix no painel."
+        },
+        "existing": {
+          "q": "Posso indicar quem já é cliente?",
+          "a": "Não. A indicação vale só para contas novas, e ninguém pode indicar a si mesmo."
+        },
+        "refund": {
+          "q": "E se a pessoa pedir reembolso?",
+          "a": "A comissão daquele pagamento é cancelada ou reduzida na mesma proporção."
+        },
+        "invoices": {
+          "q": "Eu vejo as notas de quem indiquei?",
+          "a": "Não. Você vê o primeiro nome, a inicial do sobrenome, a situação e a sua comissão."
+        }
       }
+    },
+    "closing": {
+      "title": "Seu link fica pronto assim que você entra.",
+      "lead": "Ao copiar o link, você concorda com os termos do programa."
     }
   },
   "Workspace": {

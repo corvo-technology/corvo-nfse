@@ -1337,85 +1337,76 @@
       "avulsoCompanies": "No plan: 1 company. Recurring plans have unlimited companies."
     }
   },
-  "PricingPage": {
+  "SitePricing": {
     "meta": {
       "title": "Brazilian NFS-e and invoice API pricing: plans",
       "description": "Pricing for the Brazilian invoice API (NFS-e, NF-e, NFC-e): plans from {from} to {to} a month, single invoices at {unit} and 5 free. Card or Pix."
     },
     "crumb": "Pricing",
-    "hero": {
-      "eyebrow": "PRICING",
-      "title": "Corvo invoice API pricing",
-      "lead": "Pick a monthly or annual plan, or buy only the invoices you use. NFS-e, NF-e and NFC-e use the same credit. The first 5 invoices are free.",
-      "cta": "Start free",
-      "docs": "Read the docs"
+    "calculator": {
+      "title": "How many invoices do you issue a month?",
+      "unit": "invoices",
+      "slider": "Invoices a month",
+      "value": "{count} invoices",
+      "plan": "{plan} plan",
+      "planExtra": "{plan} plan + {count, plural, one {# single invoice} other {# single invoices}}",
+      "avulsoOnly": "Single invoices only",
+      "perMonth": "a month",
+      "perMonthAnnual": "a month, on the yearly plan",
+      "perNote": "{price} per invoice"
     },
     "plans": {
       "title": "Plans",
-      "lead": "Plans from {from} to {to} a month. On the annual plan you pay 12 months at once and get 30% off.",
-      "notes": "{count} invoices a month",
-      "monthly": "{price} a month",
-      "annual": "{price} a month on the annual plan",
-      "annualTotal": "{total} charged once a year",
-      "listLabel": "Corvo plans"
+      "lead": "Every plan includes unlimited companies, the API, AI, webhooks, delivery by email and XML and PDF downloads.",
+      "docs": "Read the docs"
     },
     "extras": {
       "title": "Free, single and test invoices",
-      "items": {
-        "free": {
-          "title": "5 free invoices",
-          "body": "Each person gets 5 production invoices, one time only, with no card and no plan."
-        },
-        "avulso": {
-          "title": "Single invoices",
-          "body": "No plan and no monthly fee: {price} per invoice, from {min} invoices. They never expire."
-        },
-        "test": {
-          "title": "Test environment",
-          "body": "Test invoices (sandbox) are free, unlimited and do not use up invoices."
-        }
+      "free": {
+        "title": "5 free invoices",
+        "body": "Real invoices, once per person. No card and no plan."
+      },
+      "avulso": {
+        "title": "Single invoices at {unit}",
+        "body": "From {min} invoices, with no monthly fee. They never expire. Without a plan, the account holds 1 company."
+      },
+      "test": {
+        "title": "Free testing",
+        "body": "Test invoices (sandbox) are unlimited, use none of your balance and have no fiscal value."
       }
     },
-    "counts": {
-      "title": "What counts as an invoice",
-      "body": "Each NFS-e, NF-e or NFC-e authorized in production uses one invoice. If the issuance is rejected or fails, the invoice goes back to your balance. Cancelling an invoice that was already issued does not give it back."
-    },
-    "payment": {
-      "title": "How to pay",
-      "body": "By card or Pix. The monthly plan renews by itself, on the card or on Pix Automático. The annual plan and single invoices are paid once, by card or Pix. The plan only starts after the payment is confirmed."
-    },
     "faq": {
-      "title": "Pricing questions",
+      "title": "No fine print",
       "items": {
-        "cost": {
-          "q": "How much does it cost to issue invoices with Corvo?",
-          "a": "Plans cost from {from} to {to} a month and include {minNotes} to {maxNotes} invoices a month. With no plan, each single invoice costs {unit}, from {min} invoices. The first 5 invoices are free, with no card. There is no overage billing."
-        },
         "counts": {
           "q": "What counts as an invoice?",
-          "a": "Each NFS-e, NF-e or NFC-e authorized in production uses one invoice. If the issuance is rejected or fails, the invoice goes back to your balance. Cancelling an invoice that was already issued does not give it back."
-        },
-        "test": {
-          "q": "Do test invoices count?",
-          "a": "No. The test environment (sandbox) is free, unlimited and does not use invoices. Test invoices have no fiscal value."
+          "a": "Each invoice authorized in production, whether NFS-e, NF-e or NFC-e. If it is rejected or fails, it goes back to your balance. Cancelling an issued invoice does not give it back."
         },
         "limit": {
-          "q": "What happens when I run out?",
-          "a": "Issuance is blocked until the plan renews, you change plan or you buy single invoices. Nothing extra is charged on its own. Plan invoices do not carry over to the next month. Single invoices never expire and are used after the plan invoices."
+          "q": "What if I go over my plan?",
+          "a": "Issuing stops until the plan renews, you change plan or you buy single invoices. We never bill overage."
+        },
+        "accumulate": {
+          "q": "Do invoices roll over?",
+          "a": "Plan invoices do not carry over to the next month. Single invoices never expire and are used after the plan ones."
+        },
+        "pay": {
+          "q": "How can I pay?",
+          "a": "By card or Pix. The monthly plan renews on the card or through Pix Automático. The yearly plan is paid once, and so are single invoices. A plan only starts after the payment is confirmed."
         },
         "cancel": {
           "q": "Can I cancel?",
           "a": "Yes. The cancellation takes effect at the end of the period you already paid, with no proration, and you keep the plan until then. On Pix Automático, cancelling in the dashboard stops the next charges."
         },
-        "pay": {
-          "q": "How can I pay?",
-          "a": "By card or Pix. The monthly plan renews by itself, on the card or on Pix Automático. The annual plan (30% off) and single invoices are paid once, by Pix or card."
+        "cost": {
+          "q": "How much does it cost to issue invoices with Corvo?",
+          "a": "Plans cost from {from} to {to} a month and include {minNotes} to {maxNotes} invoices a month. With no plan, each single invoice costs {unit}, from {min} invoices. The first 5 invoices are free, with no card. There is no overage billing."
         }
       }
     },
-    "cta": {
-      "title": "Start with 5 free invoices",
-      "body": "Create the account, add your company and issue with no card. When you need more, pick a plan or buy single invoices.",
+    "closing": {
+      "title": "Start with 5 free invoices.",
+      "lead": "Pick a plan later, when you need one.",
       "button": "Start free"
     }
   },
@@ -6419,77 +6410,109 @@
     },
     "description": "Rules of the Corvo referral program: who can take part, rates, deadlines, refunds and payout by Pix."
   },
-  "ReferralPage": {
-    "metaTitle": "Refer Corvo and get paid by Pix",
-    "metaTitleFlat": "Corvo referral program: earn {first}% for {months} months",
-    "metaDescription": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
-    "metaDescriptionFlat": "Corvo referral program: {first}% of everything the referred person pays for {months} months, withdrawn by Pix.",
-    "crumb": "Refer and earn",
-    "eyebrow": "REFERRAL PROGRAM",
-    "title": "Refer Corvo and get paid by Pix",
-    "titleFlat": "Refer Corvo and earn {first}% for {months} months",
-    "lead": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
-    "leadFlat": "You get {first}% of everything the person you refer pays for {months} months. The money arrives by Pix.",
-    "terms": "Read the program terms",
-    "card": {
-      "title": "Get your link",
-      "signup": "Get my link",
-      "prompt": "All you need is a free Corvo account."
+  "SitePartners": {
+    "meta": {
+      "title": "Refer Corvo and get paid by Pix",
+      "titleFlat": "Corvo referral program: earn {first}% for {months} months",
+      "description": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
+      "descriptionFlat": "Corvo referral program: {first}% of everything the referred person pays for {months} months, withdrawn by Pix."
     },
-    "example": {
-      "title": "One referral on the Equipe plan earns you {total} in {months, plural, =12 {a year} other {# months}}",
-      "note": "Commission in reais, month by month, if the person keeps the plan. Illustrative example.",
-      "noteFlat": "That is {first} a month, if the person keeps the monthly plan for {months} months.",
-      "chart": "Bar chart of the commission per month: {first} in month 1 and {rest} in each following month, up to month {months}. {total} in total.",
-      "chartFlat": "Bar chart of the commission per month: {first} in each month, up to month {months}. {total} in total."
+    "crumb": "Refer and earn",
+    "getLink": "Get my link",
+    "hero": {
+      "title": "Refer Corvo and get paid by Pix.",
+      "titleFlat": "Refer Corvo. Earn {first}% for {months} months.",
+      "lead": "You earn {first}% of the first monthly fee and {recurring}% of everything the person you refer buys in the {months} months from their first payment. The money arrives by Pix.",
+      "leadFlat": "You earn {first}% of everything the person you refer pays in the {months} months from their first payment. The money arrives by Pix.",
+      "terms": "Read the terms",
+      "note": "All you need is an account. You don't have to be a paying customer."
+    },
+    "simulator": {
+      "title": "Commission simulator",
+      "people": "{count, plural, one {# person on the plan} other {# people on the plan}}",
+      "slider": "People referred",
+      "plan": "Plan of the people referred",
+      "result": "in {months} months: {first} in the first month, then {rest} a month",
+      "resultFlat": "in {months} months, or {monthly} a month",
+      "note": "Simulation with a monthly plan kept active and paid for the {months} months."
+    },
+    "card": {
+      "title": "Get your link"
     },
     "steps": {
       "title": "From link to Pix",
-      "send": {
-        "title": "Send your link",
-        "body": "Send it to anyone who needs to issue invoices: clients, colleagues or followers."
+      "copy": {
+        "title": "Copy your link",
+        "body": "It is in your dashboard, under Refer and earn."
       },
       "signup": {
-        "title": "The person creates an account",
-        "body": "Through your link, they are recorded as your referral."
+        "title": "They create an account",
+        "body": "They are linked to you when they sign up through your link."
       },
       "pay": {
-        "title": "They pay, you earn",
+        "title": "They pay",
         "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months.",
-        "bodyFlat": "It is {first}% of every payment, whether for a plan or one-off invoices."
+        "bodyFlat": "You earn {first}% on plans and single invoices."
       },
-      "receive": {
-        "title": "Get paid by Pix",
-        "body": "Each commission is released in {days} days. Withdrawals start at {minimum}."
+      "withdraw": {
+        "title": "You withdraw",
+        "body": "Commission is released after {days} days. The minimum is {minimum}."
+      }
+    },
+    "annual": {
+      "title": "And on the yearly plan?",
+      "titleFlat": "And on the yearly plan? Also {first}%.",
+      "monthlyTitle": "Equipe monthly",
+      "monthlyBody": "{monthly} in the first month, then {rest} a month, for {months} months.",
+      "monthlyBodyFlat": "{monthly} a month for {months} months.",
+      "annualTitle": "Equipe yearly",
+      "annualBody": "All at once, {days} days after the {charge} payment.",
+      "note": "On the yearly plan, {first}% applies to one month and {recurring}% to the rest. The yearly plan is {discount}% off.",
+      "noteFlat": "The percentage is the same. The amount differs because the yearly plan is {discount}% off."
+    },
+    "audience": {
+      "title": "Who usually refers",
+      "accountants": {
+        "title": "Accountants",
+        "body": "Clients who still issue invoices by hand on the government portal."
+      },
+      "agencies": {
+        "title": "Agencies and software houses",
+        "body": "Projects that need to issue invoices from inside their own system."
+      },
+      "creators": {
+        "title": "Content creators",
+        "body": "People who teach how to sell online or how to register as a MEI (Brazilian sole trader)."
+      },
+      "customers": {
+        "title": "Corvo customers",
+        "body": "Peers who ask how you issue your invoices."
       }
     },
     "faq": {
-      "title": "Frequently asked questions",
-      "customer": {
-        "q": "Do I need a paid plan to refer someone?",
-        "a": "No. You just need an account."
-      },
-      "when": {
-        "q": "When can I withdraw?",
-        "a": "{days} days after each payment, once your balance is at least {minimum}."
-      },
-      "annual": {
-        "q": "What about the annual plan?",
-        "a": "{first}% of one month's worth and {recurring}% of the rest.",
-        "aFlat": "Also {first}%, on the full amount paid. You get the commission all at once."
-      },
-      "refund": {
-        "q": "What if the person asks for a refund?",
-        "a": "The commission on that payment is canceled. If the refund is partial, it goes down in the same proportion."
-      },
-      "existing": {
-        "q": "Can I refer someone who already uses Corvo?",
-        "a": "No. It only counts for new accounts."
-      },
-      "invoices": {
-        "q": "Can I see the invoices of the people I referred?",
-        "a": "No. You only see their first name and last initial, the status and your commission."
+      "title": "Clear rules",
+      "items": {
+        "when": {
+          "q": "When can I withdraw?",
+          "a": "Each commission is released {days} days after the payment. Once you have {minimum} available, you request a Pix withdrawal in the dashboard."
+        },
+        "existing": {
+          "q": "Can I refer an existing customer?",
+          "a": "No. Referrals only count for new accounts, and nobody can refer themselves."
+        },
+        "refund": {
+          "q": "What if they ask for a refund?",
+          "a": "The commission on that payment is canceled, or reduced in the same proportion."
+        },
+        "invoices": {
+          "q": "Can I see the invoices of the people I referred?",
+          "a": "No. You see their first name and last initial, the status and your commission."
+        }
       }
+    },
+    "closing": {
+      "title": "Your link is ready as soon as you sign in.",
+      "lead": "By copying the link, you agree to the program terms."
     }
   },
   "Workspace": {

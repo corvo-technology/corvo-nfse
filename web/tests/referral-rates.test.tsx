@@ -19,52 +19,53 @@ vi.mock("@/lib/referral-rules", () => ({ requireReferralRules: fetchRules, fetch
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getMessages: async ({ locale }: { locale: Locale }) => messages[locale],
-  getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: "ReferralPage" }) => createTranslator({ locale, messages: messages[locale], namespace }),
+  getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: "SitePartners" }) => createTranslator({ locale, messages: messages[locale], namespace }),
 }));
-vi.mock("@/components/marketing/blocks", () => ({
-  MarketingShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  PageHero: ({ title, lead }: { title: string; lead: string }) => <><h1>{title}</h1><p>{lead}</p></>,
-}));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => null }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => null }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ isAuthenticated: false, isLoading: false }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/pt/referrals" }));
 const mine = vi.hoisted(() => ({ summary: vi.fn(), commissions: vi.fn(), payouts: vi.fn() }));
 vi.mock("@/lib/referrals", async (original) => ({ ...(await original<typeof import("@/lib/referrals")>()), referrals: mine }));
 
 const withIntl = (locale: Locale, node: React.ReactNode) => <NextIntlClientProvider locale={locale} messages={messages[locale]}>{node}</NextIntlClientProvider>;
 const text = (node: Element) => (node.textContent ?? "").replace(/\u00a0/g, " ");
 const params = (locale: Locale) => ({ params: Promise.resolve({ locale }) });
-const bars = (container: HTMLElement) => [...container.querySelectorAll("li > span[aria-hidden]")].map((bar) => bar.className);
 afterEach(cleanup);
 
 const SINGLE = {
   pt: {
-    title: "Indique a Corvo e ganhe 30% por 12 meses",
+    title: "Indique a Corvo. Receba 30% por 12 meses.",
     metaTitle: "Programa de indicação da Corvo: ganhe 30% por 12 meses",
-    pageLead: "Você recebe 30% de tudo o que a pessoa indicada pagar durante 12 meses. O dinheiro cai por Pix.",
+    pageLead: "Você ganha 30% de tudo o que a pessoa indicada pagar nos 12 meses a partir do primeiro pagamento dela. O dinheiro cai por Pix.",
     lead: "Ganhe 30% de tudo o que a pessoa indicada pagar por 12 meses.",
     metadata: "Programa de indicação da Corvo: 30% de tudo o que a pessoa indicada pagar por 12 meses, com saque por Pix.",
+    publicStep: "Você ganha 30% de planos e notas avulsas.",
     step: "São 30% de cada pagamento, seja plano ou notas avulsas.",
+    release: "A comissão libera em 30 dias. O mínimo é R$ 20.",
     payout: "Cada comissão libera em 30 dias. O saque começa em R$ 20.",
-    annual: "Também 30%, sobre o valor total pago. Você recebe a comissão de uma vez.",
+    annual: "E no plano anual? Também 30%.",
     terms: "30% de cada pagamento feito pela pessoa indicada, durante 12 meses a partir do primeiro pagamento dela. No plano anual, os 30% valem sobre o total pago.",
-    example: "Uma indicação no plano Equipe rende R$ 431,64 em um ano",
-    note: "São R$ 35,97 por mês, se a pessoa mantiver o plano mensal por 12 meses.",
-    chart: "Gráfico de barras da comissão por mês: R$ 35,97 em cada mês, até o mês 12. Total de R$ 431,64.",
+    sim: ["5 pessoas no plano", "R$ 2.158,20", "em 12 meses, ou R$ 179,85 por mês"],
+    columns: ["R$ 431,64", "R$ 35,97 por mês durante 12 meses.", "R$ 302,04", "De uma vez, 30 dias depois do pagamento de R$ 1.006,80."],
     missing: "Faltam R$ 20,00 para você poder sacar.",
     empty: "Você ainda não tem indicações. Envie seu link para a primeira pessoa.",
     split: /primeira mensalidade|um mês/,
   },
   en: {
-    title: "Refer Corvo and earn 30% for 12 months",
+    title: "Refer Corvo. Earn 30% for 12 months.",
     metaTitle: "Corvo referral program: earn 30% for 12 months",
-    pageLead: "You get 30% of everything the person you refer pays for 12 months. The money arrives by Pix.",
+    pageLead: "You earn 30% of everything the person you refer pays in the 12 months from their first payment. The money arrives by Pix.",
     lead: "Earn 30% of everything the person you refer pays for 12 months.",
     metadata: "Corvo referral program: 30% of everything the referred person pays for 12 months, withdrawn by Pix.",
+    publicStep: "You earn 30% on plans and single invoices.",
     step: "It is 30% of every payment, whether for a plan or one-off invoices.",
+    release: "Commission is released after 30 days. The minimum is R$20.",
     payout: "Each commission is released in 30 days. Withdrawals start at R$20.",
-    annual: "Also 30%, on the full amount paid. You get the commission all at once.",
+    annual: "And on the yearly plan? Also 30%.",
     terms: "30% of every payment made by the person you refer, for 12 months from their first payment. On the annual plan, the 30% applies to the total paid.",
-    example: "One referral on the Equipe plan earns you R$431.64 in a year",
-    note: "That is R$35.97 a month, if the person keeps the monthly plan for 12 months.",
-    chart: "Bar chart of the commission per month: R$35.97 in each month, up to month 12. R$431.64 in total.",
+    sim: ["5 people on the plan", "R$2,158.20", "in 12 months, or R$179.85 a month"],
+    columns: ["R$431.64", "R$35.97 a month for 12 months.", "R$302.04", "All at once, 30 days after the R$1,006.80 payment."],
     missing: "R$20.00 more before you can withdraw.",
     empty: "You have no referrals yet. Send your link to the first person.",
     split: /first monthly fee|one month/,
@@ -74,16 +75,14 @@ const SINGLE = {
 describe.each(["pt", "en"] as const)("referral texts (%s)", (locale) => {
   const expected = SINGLE[locale];
 
-  it("says one sentence on the public page when both percents are equal, with equal bars", async () => {
+  it("says one sentence on the public page when both percents are equal", async () => {
     fetchRules.mockResolvedValue(flat);
     const metadata = await generateMetadata(params(locale));
     expect(metadata.title).toEqual({ absolute: expected.metaTitle });
     expect(metadata.description).toContain(expected.metadata);
-    const { container } = render(await ReferralProgramPage(params(locale)));
-    for (const sentence of [expected.title, expected.pageLead, expected.step, expected.payout, expected.annual, expected.example, expected.note]) expect(text(container)).toContain(sentence);
+    const { container } = render(withIntl(locale, await ReferralProgramPage(params(locale))));
+    for (const sentence of [expected.title, expected.pageLead, expected.publicStep, expected.release, expected.annual, ...expected.sim, ...expected.columns]) expect(text(container)).toContain(sentence);
     expect(text(container)).not.toMatch(expected.split);
-    expect(screen.getByRole("img").getAttribute("aria-label")?.replace(/\u00a0/g, " ")).toBe(expected.chart);
-    expect(new Set(bars(container)).size).toBe(1);
   });
 
   it("says one sentence in the terms when both percents are equal", () => {
@@ -94,10 +93,12 @@ describe.each(["pt", "en"] as const)("referral texts (%s)", (locale) => {
   it("keeps both percents when they differ", async () => {
     fetchRules.mockResolvedValue(split);
     expect((await generateMetadata(params(locale))).description).toContain("10%");
-    const page = render(await ReferralProgramPage(params(locale)));
+    const page = render(withIntl(locale, await ReferralProgramPage(params(locale))));
     expect(text(page.container)).toMatch(expected.split);
-    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/11[,.]99/);
-    expect(new Set(bars(page.container)).size).toBe(2);
+    // 35,97 in the first month and 11,99 in the next eleven; on the yearly plan, 1/12 at 30% and the rest at 10%.
+    expect(text(page.container)).toMatch(/11[,.]99/);
+    expect(text(page.container)).toMatch(/167[,.]86/);
+    expect(text(page.container)).toMatch(/117[,.]46/);
     cleanup();
     const terms = render(withIntl(locale, <ReferralTermsContent rules={split} />));
     expect(text(terms.container)).toMatch(expected.split);

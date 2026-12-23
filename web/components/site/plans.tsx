@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Section, SectionIntro } from "@/components/site/blocks";
 import { Tabs } from "@/components/site/tabs";
@@ -44,14 +45,14 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
 }
 
 /** Plans with a monthly and a yearly tab. Prices and quotas always come from the catalog. */
-export function PlansSection() {
+export function PlansSection({ title, headingId = "site-plans", lead, footer }: { title?: string; headingId?: string; lead?: string; footer?: ReactNode } = {}) {
   const t = useTranslations("Site.plans");
   const locale = useLocale();
   return (
-    <Section id="pricing" labelledBy="site-plans">
+    <Section id="pricing" labelledBy={headingId}>
       <Tabs
         label={t("cycle")}
-        heading={<SectionIntro id="site-plans" title={t("title")} />}
+        heading={<SectionIntro id={headingId} title={title ?? t("title")} lead={lead} />}
         listClassName="w-full max-w-[440px] lg:shrink-0 lg:basis-[420px]"
         items={[
           { id: "monthly", label: t("monthly"), content: <PlanCards cycle="monthly" /> },
@@ -59,8 +60,12 @@ export function PlansSection() {
         ]}
       />
       <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-[16px] text-text-2">
-        <p>{t("single", { price: brl(AVULSO_UNIT_CENTS), min: AVULSO_MIN_UNITS })}</p>
-        <Link href={`/${locale}/pricing`} className="self-start font-semibold text-accent underline-offset-4 hover:underline">{t("find")}</Link>
+        {footer ?? (
+          <>
+            <p>{t("single", { price: brl(AVULSO_UNIT_CENTS), min: AVULSO_MIN_UNITS })}</p>
+            <Link href={`/${locale}/pricing`} className="self-start font-semibold text-accent underline-offset-4 hover:underline">{t("find")}</Link>
+          </>
+        )}
       </div>
     </Section>
   );

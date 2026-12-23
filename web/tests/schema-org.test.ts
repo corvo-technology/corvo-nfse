@@ -29,11 +29,11 @@ const files = (dir: string): string[] =>
   });
 
 describe("schema.org", () => {
-  it("builds FAQPage only in the landing FAQ, the blog, the integration pages, the pricing page, the site FAQ, the online sales page and the AI/accountants explainer pages, each from its own visible text (so it cannot drift from the page)", () => {
+  it("builds FAQPage only in the landing FAQ, the blog, the integration pages, the pricing and referral pages, the site FAQ, the online sales page and the AI/accountants explainer pages, each from its own visible text (so it cannot drift from the page)", () => {
     const offenders = [...files(join(ROOT, "app")), ...files(join(ROOT, "components")), ...files(join(ROOT, "lib"))]
       .filter((file) => readFileSync(file, "utf8").includes("FAQPage"))
       .map((file) => file.slice(ROOT.length + 1));
-    expect(offenders).toEqual(["app/[locale]/integrations/[id]/page.tsx", "components/marketing/explainer-page.tsx", "lib/blog/seo.ts", "lib/landing-faq.ts", "lib/pricing-page.ts", "lib/sales-faq.ts", "lib/site-faq.ts"]);
+    expect(offenders).toEqual(["app/[locale]/integrations/[id]/page.tsx", "app/[locale]/referrals/page.tsx", "components/marketing/explainer-page.tsx", "lib/blog/seo.ts", "lib/landing-faq.ts", "lib/pricing-page.ts", "lib/sales-faq.ts", "lib/site-faq.ts"]);
   });
 
   it.each(["pt", "en"] as const)("%s landing JSON-LD has a FAQPage with the five questions, each answer pointing at a page of the site or at the repository", async (locale) => {

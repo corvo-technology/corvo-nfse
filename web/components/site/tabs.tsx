@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface TabItem {
@@ -10,6 +10,17 @@ export interface TabItem {
   content: ReactNode;
 }
 
+/** Optional: lets a page read or preset the open tab. Without it each `Tabs` keeps its own state. */
+const TabStateContext = createContext<readonly [number, (index: number) => void] | null>(null);
+
+export function TabStateProvider({ initial = 0, children }: { initial?: number; children: ReactNode }) {
+  const state = useState(initial);
+  return <TabStateContext.Provider value={state}>{children}</TabStateContext.Provider>;
+}
+
+/** Index of the open tab under the nearest `TabStateProvider`. */
+export const useSharedTab = () => useContext(TabStateContext)?.[0] ?? 0;
+
 /**
  * `heading` goes beside the tab list on wide screens, with the list on the right.
  *
@@ -17,7 +28,8 @@ export interface TabItem {
  * cell, so the height never jumps when the tab changes and the first panel shows without JavaScript.
  */
 export function Tabs({ items, label, heading, className, listClassName }: { items: TabItem[]; label: string; heading?: ReactNode; className?: string; listClassName?: string }) {
-  const [active, setActive] = useState(0);
+  const own = useState(0);
+  const [active, setActive] = useContext(TabStateContext) ?? own;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
 

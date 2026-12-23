@@ -26,3 +26,12 @@ export function referralExample(rules: { firstPaymentPercent: number; recurringP
   const bars = Array.from({ length: months }, (_, month) => Math.floor((monthlyCents * (month === 0 ? rules.firstPaymentPercent : rules.recurringPercent)) / 100));
   return { monthlyCents, months, bars, totalCents: bars.reduce((sum, value) => sum + value, 0) };
 }
+
+/**
+ * Commission of a first annual plan, paid at once: one twelfth earns the first percent and the rest
+ * the recurring one. Same rounding as the API (down, once).
+ */
+export function annualCommissionCents(rules: Rates, totalCents: number): number {
+  const firstBase = Math.floor(totalCents / 12);
+  return Math.floor((firstBase * rules.firstPaymentPercent + (totalCents - firstBase) * rules.recurringPercent) / 100);
+}
