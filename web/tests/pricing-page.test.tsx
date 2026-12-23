@@ -80,15 +80,20 @@ describe("pricing page", () => {
     const html = renderToStaticMarkup(await page("pt"));
     expect(html).toContain("Quantas notas você emite por mês?");
     expect(html).toContain("Plano Equipe");
-    expect(html).toContain("R$ 119,90");
+    // The yearly price, since that tab opens selected.
+    expect(html).toContain("R$ 83,90</p>");
   });
 
-  it("recalculates on the slider and follows the monthly or yearly tab", async () => {
+  it("opens the calculator on the yearly price, recalculates on the slider and follows the tab", async () => {
     render(await page("pt"));
     const slider = screen.getByRole("slider", { name: "Notas por mês" });
     const result = () => text(screen.getByTestId("calculator-result"));
     const move = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
+    expect(screen.getByRole("tab", { name: "Anual, 30% de desconto" }).getAttribute("aria-selected")).toBe("true");
     expect(slider.getAttribute("aria-valuetext")).toBe("180 notas");
+    expect(result()).toContain("R$ 83,90");
+    expect(result()).toContain("no plano anual");
+    fireEvent.click(screen.getByRole("tab", { name: "Mensal" }));
     expect(result()).toContain("Plano Equipe");
     expect(result()).toContain("R$ 0,67 por nota");
     move(3);
@@ -104,6 +109,7 @@ describe("pricing page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Anual, 30% de desconto" }));
     expect(result()).toContain("R$ 279,90");
     expect(result()).toContain("no plano anual");
+    expect(result()).not.toContain("R$ 399,90");
   });
 
   it("finds the cheapest option at the limits of the slider and of each plan", () => {

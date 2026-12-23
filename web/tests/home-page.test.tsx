@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomePage } from "@/components/home/home-page";
 import { ReferralProgramProvider } from "@/components/referrals/program-context";
-import { PLANS } from "@/lib/plans-catalog";
+import { PLANS, yearlySavingsCents } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
@@ -64,7 +64,7 @@ describe("home page", () => {
   it("takes every plan price and quota from the catalog, monthly and yearly", () => {
     const { container } = wrap("pt");
     const pricing = container.querySelector<HTMLElement>("#pricing")!;
-    const [monthly, annual] = [...pricing.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const [annual, monthly] = [...pricing.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
     for (const plan of PLANS) {
       const row = (panel: HTMLElement) => panel.querySelector(`[data-plan="${plan.slug}"]`)!.textContent!;
       expect(row(monthly)).toContain(brl(plan.monthlyCents));
@@ -74,7 +74,45 @@ describe("home page", () => {
     }
     expect(within(pricing).getByRole("tab", { name: "Anual, 30% de desconto" })).toBeTruthy();
     expect(pricing.textContent).toContain("Sem plano, cada nota avulsa custa R$ 0,99, a partir de 3 notas.");
-    expect(JSON.stringify([pt.Home, pt.Site, en.Home, en.Site])).not.toMatch(/59[.,]90|0[.,]99/);
+    expect(JSON.stringify([pt.Home, pt.Site, en.Home, en.Site])).not.toMatch(/(41|59)[.,]90|0[.,]99|216[.,]00/);
+  });
+
+  it("shows the yearly tab first and already selected", () => {
+    const { container } = wrap("pt");
+    const tabs = within(container.querySelector<HTMLElement>("#pricing")!).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Anual, 30% de desconto", "Mensal"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect(document.getElementById(tabs[0].getAttribute("aria-controls")!)!.style.visibility).toBe("");
+  });
+
+  it("shows the full price, the yearly savings and the price of each note", () => {
+    const { container } = wrap("pt");
+    const [annual, monthly] = [...container.querySelectorAll<HTMLElement>('#pricing [role="tabpanel"]')];
+    const expected = { solo: [21_600, "0,42", "0,60"], equipe: [43_200, "0,34", "0,48"], empresa: [86_400, "0,28", "0,40"], escala: [144_000, "0,23", "0,33"] } as const;
+    for (const plan of PLANS) {
+      const [savings, yearlyNote, monthlyNote] = expected[plan.slug];
+      const card = (panel: HTMLElement) => panel.querySelector<HTMLElement>(`[data-plan="${plan.slug}"]`)!;
+      expect(yearlySavingsCents(plan)).toBe(savings);
+      expect(card(annual).querySelector("s")!.textContent).toBe(brl(plan.monthlyCents));
+      expect(card(annual).querySelector("s")!.parentElement!.textContent).toBe(`Preço no plano mensal ${brl(plan.monthlyCents)}`);
+      expect(card(annual).textContent).toContain(`Economize ${brl(savings)} por ano`);
+      expect(card(annual).textContent).toContain(`R$ ${yearlyNote} por nota`);
+      expect(card(monthly).textContent).toContain(`R$ ${monthlyNote} por nota`);
+      expect(card(monthly).querySelector("s")).toBeNull();
+      expect(card(monthly).textContent).not.toContain("Economize");
+    }
+  });
+
+  it.each(["pt", "en"] as const)("lists the same features in every card, in %s", (locale) => {
+    const { container } = wrap(locale);
+    const { included, features } = (locale === "pt" ? pt : en).Site.plans;
+    const cards = [...container.querySelectorAll<HTMLElement>("#pricing [data-plan]")];
+    expect(cards).toHaveLength(PLANS.length * 2);
+    for (const card of cards) {
+      expect(card.textContent).toContain(included);
+      expect([...card.querySelectorAll("li")].map((li) => li.textContent)).toEqual(Object.values(features));
+      expect(card.querySelectorAll('li svg[aria-hidden="true"]')).toHaveLength(Object.keys(features).length);
+    }
   });
 
   it("names the live platforms and the ones to come", () => {

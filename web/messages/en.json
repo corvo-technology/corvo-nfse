@@ -1058,7 +1058,19 @@
       "annual": "Yearly, {percent}% off",
       "choose": "Choose {plan}",
       "single": "Without a plan, each single invoice costs {price}, from {min} invoices.",
-      "find": "Find the right plan for you"
+      "find": "Find the right plan for you",
+      "fullPrice": "Price on the monthly plan",
+      "save": "Save {amount} a year",
+      "perNote": "{price} per invoice",
+      "included": "Everything included:",
+      "features": {
+        "types": "NFS-e, NF-e and NFC-e",
+        "companies": "Unlimited companies",
+        "email": "Invoice emailed to your customer",
+        "integrations": "Works with Hotmart, Kiwify and Stripe",
+        "api": "API, webhook and AI (MCP)",
+        "downloads": "XML and PDF downloads"
+      }
     }
   },
   "Home": {
@@ -1358,7 +1370,7 @@
     },
     "plans": {
       "title": "Plans",
-      "lead": "Every plan includes unlimited companies, the API, AI, webhooks, delivery by email and XML and PDF downloads.",
+      "lead": "The only difference between plans is the number of invoices.",
       "docs": "Read the docs"
     },
     "extras": {
