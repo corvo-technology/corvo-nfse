@@ -82,7 +82,7 @@ export function PlansSection({ title, headingId = "site-plans", lead, footer }: 
       <Tabs
         label={t("cycle")}
         heading={<SectionIntro id={headingId} title={title ?? t("title")} lead={lead} />}
-        listClassName="w-full max-w-[440px] lg:shrink-0 lg:basis-[420px]"
+        listClassName="w-full max-w-[440px] lg:w-auto lg:shrink-0 [&>button]:flex-auto [&>button]:whitespace-nowrap"
         items={PLAN_CYCLES.map((cycle) => ({ id: cycle, label: t(cycle, { percent: annualDiscount }), content: <PlanCards cycle={cycle} /> }))}
       />
       <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-[16px] text-text-2">
