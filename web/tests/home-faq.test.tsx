@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FaqSection } from "@/components/site/faq";
 import { faqMarkdown, faqPageJsonLd } from "@/lib/landing-faq";
+import { fetchNfeStatus } from "@/lib/nfe-availability";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 
@@ -34,17 +35,34 @@ describe("home FAQ", () => {
   });
 
   it.each(["pt", "en"] as const)("the types answer follows NFE_PRODUCTION_ENABLED, in the page, the schema and llms.txt, in %s", (locale) => {
+    const test = (locale === "pt" ? pt : en).LandingFaq.items.types.aTest;
     const answer = () => rows(wrap(locale).container)[0].querySelector("p")!.textContent!;
-    expect(answer()).toMatch(/homologação/);
-    expect(faqMarkdown(locale)).toMatch(/homologação/);
+    expect(answer()).toContain(test);
+    expect(faqMarkdown(locale)).toContain(test);
+    expect(answer()).not.toContain("NFE_PRODUCTION_ENABLED");
     cleanup();
     vi.stubEnv("NFE_PRODUCTION_ENABLED", "true");
     try {
-      expect(answer()).not.toMatch(/homologação|soon|em breve/);
-            expect(faqMarkdown(locale)).not.toMatch(/homologação/);
-      expect(JSON.stringify(faqPageJsonLd(locale))).not.toMatch(/homologação/);
+      expect(answer()).not.toContain(test);
+      expect(faqMarkdown(locale)).not.toContain(test);
+      expect(JSON.stringify(faqPageJsonLd(locale))).not.toContain(test);
     } finally {
       vi.unstubAllEnvs();
+    }
+  });
+
+  it.each(["pt", "en"] as const)("says nothing about test mode while the API does not answer, in %s", async (locale) => {
+    const test = (locale === "pt" ? pt : en).LandingFaq.items.types.aTest;
+    vi.stubEnv("API_BASE_URL", "http://api.internal:3000");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    try {
+      expect(await fetchNfeStatus()).toBe("unknown");
+      expect(JSON.stringify(faqPageJsonLd(locale, "unknown"))).not.toContain(test);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ deploymentMode: "self_hosted", billingEnabled: false }))));
+      expect(await fetchNfeStatus()).toBe("test");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
     }
   });
 

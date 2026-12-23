@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { InvoiceNote, TerminalWindow, type InvoiceNoteText } from "@/components/site/blocks";
 import { Tabs } from "@/components/site/tabs";
+import { NoBreakTerms } from "@/lib/blog/inline";
 
 /** The same request the official Node SDK documents (lib/sdks.ts), with the customer the note shows. */
 const API_SAMPLE = `await corvo.invoices.create({
@@ -54,8 +55,8 @@ export function HeroDemos() {
             <>
               <TerminalWindow title={t("ai.window")} tag={t("ai.tag")}>
                 <div className="flex flex-col gap-3 px-5 pb-[64px] pt-5 text-[15px] leading-[1.5]">
-                  <p className="ml-8 rounded-[8px] bg-white/[0.07] px-4 py-3"><span className="sr-only">{t("you")}: </span>{t("ai.prompt")}</p>
-                  <p className="mr-8 border-l-2 border-accent pl-3 text-text-2"><span className="sr-only">Claude: </span>{t("ai.reply")}</p>
+                  <p className="ml-8 rounded-[8px] bg-white/[0.07] px-4 py-3"><span className="sr-only">{t("you")}: </span><NoBreakTerms text={t("ai.prompt")} /></p>
+                  <p className="mr-8 border-l-2 border-accent pl-3 text-text-2"><span className="sr-only">Claude: </span><NoBreakTerms text={t("ai.reply")} /></p>
                 </div>
               </TerminalWindow>
               {consulting}

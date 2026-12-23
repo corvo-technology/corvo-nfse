@@ -11,10 +11,12 @@ export interface TabItem {
 }
 
 /**
+ * `heading` goes beside the tab list on wide screens, with the list on the right.
+ *
  * Accessible tabs (arrows, Home and End). Every panel stays in the HTML, stacked in the same grid
  * cell, so the height never jumps when the tab changes and the first panel shows without JavaScript.
  */
-export function Tabs({ items, label, className, listClassName }: { items: TabItem[]; label: string; className?: string; listClassName?: string }) {
+export function Tabs({ items, label, heading, className, listClassName }: { items: TabItem[]; label: string; heading?: ReactNode; className?: string; listClassName?: string }) {
   const [active, setActive] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
@@ -28,32 +30,43 @@ export function Tabs({ items, label, className, listClassName }: { items: TabIte
     buttons.current[next]?.focus();
   };
 
+  const list = (
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn("flex gap-1 rounded-[10px] border border-border-strong bg-[#161616] p-1", listClassName)}>
+      {items.map((item, index) => (
+        <button
+          key={item.id}
+          ref={(node) => {
+            buttons.current[index] = node;
+          }}
+          type="button"
+          role="tab"
+          id={`${base}-tab-${item.id}`}
+          aria-controls={`${base}-panel-${item.id}`}
+          aria-selected={index === active}
+          tabIndex={index === active ? 0 : -1}
+          onClick={() => setActive(index)}
+          className={cn(
+            "min-h-11 flex-1 cursor-pointer rounded-[7px] px-2 text-[14px] font-semibold leading-tight transition-colors sm:px-4",
+            index === active ? "bg-[#ededec] text-[#0a0a0a]" : "text-text-2 hover:text-text",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className={cn("min-w-0", className)}>
-      <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn("flex gap-1 rounded-[10px] border border-border-strong bg-[#161616] p-1", listClassName)}>
-        {items.map((item, index) => (
-          <button
-            key={item.id}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
-            type="button"
-            role="tab"
-            id={`${base}-tab-${item.id}`}
-            aria-controls={`${base}-panel-${item.id}`}
-            aria-selected={index === active}
-            tabIndex={index === active ? 0 : -1}
-            onClick={() => setActive(index)}
-            className={cn(
-              "min-h-11 flex-1 cursor-pointer rounded-[7px] px-2 text-[14px] font-semibold leading-tight transition-colors sm:px-4",
-              index === active ? "bg-[#ededec] text-[#0a0a0a]" : "text-text-2 hover:text-text",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)]">
+      {heading ? (
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          {heading}
+          {list}
+        </div>
+      ) : (
+        list
+      )}
+      <div className={cn("grid grid-cols-[minmax(0,1fr)]", heading ? "mt-10" : "mt-4")}>
         {items.map((item, index) => (
           <div
             key={item.id}

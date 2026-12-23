@@ -4,6 +4,7 @@ import { ReferralProgramLink } from "@/components/referrals/program-context";
 import { CookiePreferencesButton } from "@/components/site/cookie-preferences-button";
 import { CONTAINER } from "@/components/site/ui";
 import { CorvoWordmark } from "@/components/ui/corvo-logo";
+import { NoBreakTerms } from "@/lib/blog/inline";
 import { REFERRAL_PATH, REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
 import { REPO_URL } from "@/lib/repo";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export function SiteFooter() {
 
   const link = (path: string, key: string) => (
     <li>
-      <Link href={`/${locale}${path}`} className={LINK}>{t(key)}</Link>
+      <Link href={`/${locale}${path}`} className={LINK}><NoBreakTerms text={t(key)} /></Link>
     </li>
   );
   const column = (key: string, children: React.ReactNode) => (
@@ -31,7 +32,7 @@ export function SiteFooter() {
       <div className={cn(CONTAINER, "grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]")}>
         <div className="flex flex-col items-start gap-4">
           <CorvoWordmark size={18} variant="white" />
-          <p className="max-w-[280px] text-pretty text-[15px] leading-[1.55] text-text-2">{t("tagline")}</p>
+          <p className="max-w-[280px] text-pretty text-[15px] leading-[1.55] text-text-2"><NoBreakTerms text={t("tagline")} /></p>
           <p className="text-[13px] text-text-2">{t("brand")} · {t("license")}</p>
         </div>
         <nav aria-label={t("label")} className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">

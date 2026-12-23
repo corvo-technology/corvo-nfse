@@ -1,7 +1,7 @@
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { SITE_URL, pageUrl, type SeoLocale } from "@/lib/seo";
-import { nfeProductionEnabled } from "@/lib/nfe-availability";
+import { nfeStatusFromEnv, type NfeStatus } from "@/lib/nfe-availability";
 
 /**
  * The home FAQ, in one place for the three ways it is read: the visible section, the schema.org
@@ -32,15 +32,15 @@ export interface FaqEntry {
   extra?: { label: string; url: string };
 }
 
-/** `live`: NF-e and NFC-e issue in production (NFE_PRODUCTION_ENABLED), which changes the types answer. */
-export function landingFaq(locale: SeoLocale, live = nfeProductionEnabled()): FaqEntry[] {
+/** `nfe`: only "test" adds the sentence saying NF-e and NFC-e are not in production to the types answer. */
+export function landingFaq(locale: SeoLocale, nfe: NfeStatus = nfeStatusFromEnv()): FaqEntry[] {
   const copy = MESSAGES[locale].LandingFaq.items;
   return FAQ_ITEMS.map((item) => {
-    const text = copy[item.id] as { q: string; a: string; aLive?: string; link: string; link2?: string };
+    const text = copy[item.id] as { q: string; a: string; aTest?: string; link: string; link2?: string };
     return {
       id: item.id,
       question: text.q,
-      answer: live && text.aLive ? text.aLive : text.a,
+      answer: nfe === "test" && text.aTest ? `${text.a} ${text.aTest}` : text.a,
       linkLabel: text.link,
       url: pageUrl(locale, item.path),
       ...("extra" in item && text.link2 ? { extra: { label: text.link2, url: pageUrl(locale, item.extra.path) } } : {}),
@@ -49,7 +49,7 @@ export function landingFaq(locale: SeoLocale, live = nfeProductionEnabled()): Fa
 }
 
 /** schema.org FAQPage for the landing of the given language. */
-export function faqPageJsonLd(locale: SeoLocale): Record<string, unknown> {
+export function faqPageJsonLd(locale: SeoLocale, nfe?: NfeStatus): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -58,7 +58,7 @@ export function faqPageJsonLd(locale: SeoLocale): Record<string, unknown> {
     inLanguage: locale === "pt" ? "pt-BR" : "en",
     isPartOf: { "@id": `${SITE_URL}/#website` },
     publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntity: landingFaq(locale).map((entry) => ({
+    mainEntity: landingFaq(locale, nfe).map((entry) => ({
       "@type": "Question",
       name: entry.question,
       acceptedAnswer: { "@type": "Answer", text: entry.answer, url: entry.url },

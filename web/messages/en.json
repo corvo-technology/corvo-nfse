@@ -1063,7 +1063,8 @@
   "Home": {
     "startFree": "Start free",
     "hero": {
-      "title": "Made a sale? The invoice issues itself.",
+      "titleFirst": "Made a sale?",
+      "titleRest": "The\u00a0invoice issues itself.",
       "lead": "Connect where you get paid and Corvo issues the invoice for every approved payment. If you prefer, ask your AI or use the API.",
       "how": "See how it works",
       "note": "5 invoices free. No credit card."
@@ -3825,8 +3826,8 @@
     "items": {
       "types": {
         "q": "Which invoices does Corvo issue?",
-        "a": "NFS-e, for services, on the national standard. NF-e, for products. NFC-e, the till receipt. Automatic issuance from sales platforms is NFS-e. NF-e and NFC-e are in test mode (homologação); on your own installation, production is turned on with NFE_PRODUCTION_ENABLED=true.",
-        "aLive": "NFS-e, for services, on the national standard. NF-e, for products. NFC-e, the till receipt. Automatic issuance from sales platforms is NFS-e.",
+        "a": "NFS-e, for services, on the national standard. NF-e, for products. NFC-e, the till receipt. Automatic issuance from sales platforms is NFS-e.",
+        "aTest": "On this installation, NF-e and NFC-e are in test mode only.",
         "link": "About NF-e",
         "link2": "About NFC-e"
       },

@@ -58,8 +58,14 @@
   --color-ok: var(--ok);
   --color-danger-surface: var(--danger-surface);
   --color-danger-border: var(--danger-border);
-  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --font-sans: var(--font-stack-sans, "Instrument Sans"), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-stack-mono, "JetBrains Mono"), "SFMono-Regular", Consolas, monospace;
+}
+
+/* The public pages load their own fonts (fonts/index.ts); the dashboard does not set these. */
+.public-fonts {
+  --font-stack-sans: var(--font-instrument-ext), var(--font-instrument);
+  --font-stack-mono: var(--font-jetbrains), var(--font-jetbrains-ext);
 }
 
 body {

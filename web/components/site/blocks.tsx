@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { NoBreakTerms } from "@/lib/blog/inline";
 import { cn } from "@/lib/utils";
 import { BUTTON_INK, CONTAINER, H2, LEAD, SIGNUP_HREF } from "@/components/site/ui";
 
@@ -12,8 +13,8 @@ import { BUTTON_INK, CONTAINER, H2, LEAD, SIGNUP_HREF } from "@/components/site/
 export function SectionIntro({ id, title, lead, children, tone = "dark" }: { id: string; title: string; lead?: string; children?: ReactNode; tone?: "dark" | "paper" }) {
   return (
     <div className="max-w-[720px]">
-      <h2 id={id} className={H2}>{title}</h2>
-      {lead && <p className={cn(LEAD, "mt-5 max-w-[560px]", tone === "paper" ? "text-ink-2" : "text-text-2")}>{lead}</p>}
+      <h2 id={id} className={H2}><NoBreakTerms text={title} /></h2>
+      {lead && <p className={cn(LEAD, "mt-5 max-w-[560px]", tone === "paper" ? "text-ink-2" : "text-text-2")}><NoBreakTerms text={lead} /></p>}
       {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
     </div>
   );
@@ -41,8 +42,8 @@ export function GreenCta({ title, lead, cta }: { title: string; lead: string; ct
   return (
     <section aria-labelledby="site-cta" className="bg-accent px-6 pb-[104px] pt-[150px] text-ink [clip-path:polygon(0_64px,100%_0,100%_100%,0_100%)]">
       <div className={cn(CONTAINER, "flex flex-col items-start")}>
-        <h2 id="site-cta" className={cn(H2, "max-w-[720px]")}>{title}</h2>
-        <p className={cn(LEAD, "mt-4")}>{lead}</p>
+        <h2 id="site-cta" className={cn(H2, "max-w-[720px]")}><NoBreakTerms text={title} /></h2>
+        <p className={cn(LEAD, "mt-4")}><NoBreakTerms text={lead} /></p>
         <Link href={SIGNUP_HREF} className={cn(BUTTON_INK, "mt-8")}>{cta}</Link>
       </div>
     </section>
@@ -62,7 +63,7 @@ export function Rows({ items, tone = "dark", className }: { items: Row[]; tone?:
     <div className={className}>
       {items.map((item) => (
         <div key={item.key} className={cn("grid gap-x-10 gap-y-2 border-t py-6 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]", paper ? "border-ink/15" : "border-border")}>
-          <h3 className="text-balance text-[18px] font-semibold leading-snug tracking-[-0.01em]">{item.title}</h3>
+          <h3 className="text-balance text-[18px] font-semibold leading-snug tracking-[-0.01em]"><NoBreakTerms text={item.title} /></h3>
           <div className={cn("text-pretty text-[16px] leading-[1.55]", paper ? "text-ink-2" : "text-text-2")}>{item.body}</div>
         </div>
       ))}
@@ -72,12 +73,12 @@ export function Rows({ items, tone = "dark", className }: { items: Row[]; tone?:
 
 export function Steps({ items }: { items: { key: string; title: string; body: string }[] }) {
   return (
-    <ol>
+    <ol className="md:grid md:grid-cols-3 md:gap-x-10">
       {items.map((item, index) => (
-        <li key={item.key} className="grid grid-cols-[48px_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 border-t border-border py-6 md:grid-cols-[64px_minmax(0,0.85fr)_minmax(0,1.15fr)] md:gap-x-10">
+        <li key={item.key} className="grid grid-cols-[48px_minmax(0,1fr)] content-start items-baseline gap-x-5 gap-y-2 border-t border-border py-6 md:grid-cols-1 md:gap-y-4">
           <span aria-hidden className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-accent">{index + 1}</span>
-          <h3 className="text-balance text-[18px] font-semibold leading-snug">{item.title}</h3>
-          <p className="col-start-2 text-pretty text-[16px] leading-[1.55] text-text-2 md:col-start-3">{item.body}</p>
+          <h3 className="text-balance text-[18px] font-semibold leading-snug md:text-[22px]"><NoBreakTerms text={item.title} /></h3>
+          <p className="col-start-2 text-pretty text-[16px] leading-[1.55] text-text-2 md:col-start-1"><NoBreakTerms text={item.body} /></p>
         </li>
       ))}
     </ol>
@@ -89,8 +90,8 @@ export function TerminalWindow({ title, tag, children, className }: { title: str
   return (
     <div className={cn("min-w-0 overflow-hidden rounded-[10px] border border-border-strong bg-[#101010] text-text", className)}>
       <div className="flex items-center justify-between gap-3 border-b border-border-strong px-4 py-3 font-mono text-[13px]">
-        <span className="min-w-0 truncate text-text-2">{title}</span>
-        <span className="shrink-0 rounded-[4px] border border-accent/40 px-2 py-0.5 text-accent">{tag}</span>
+        <span className="min-w-0 truncate text-text-2"><NoBreakTerms text={title} /></span>
+        <span className="shrink-0 rounded-[4px] border border-accent/40 px-2 py-0.5 text-accent"><NoBreakTerms text={tag} /></span>
       </div>
       {children}
     </div>
@@ -111,7 +112,7 @@ export function InvoiceNote({ amount, service, customer, text }: { amount: strin
   return (
     <div className="relative -mt-[44px] ml-[28px] rounded-[10px] bg-paper p-5 text-ink shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)]">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-mono text-[13px] font-semibold">{text.kind}</span>
+        <span className="font-mono text-[13px] font-semibold"><NoBreakTerms text={text.kind} /></span>
         <span className="rounded-[4px] bg-[#0b6b4c] px-2 py-1 text-[12px] font-semibold text-white">{text.status}</span>
       </div>
       <p className="mt-2 text-[36px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{amount}</p>
@@ -123,7 +124,7 @@ export function InvoiceNote({ amount, service, customer, text }: { amount: strin
         ].map(([term, value]) => (
           <div key={term} className="flex justify-between gap-4 border-t border-ink/15 py-1.5">
             <dt className="text-ink-2">{term}</dt>
-            <dd className="text-right font-medium">{value}</dd>
+            <dd className="text-right font-medium"><NoBreakTerms text={value} /></dd>
           </div>
         ))}
       </dl>
@@ -137,9 +138,9 @@ export function BigLinks({ items }: { items: { key: string; title: string; body:
     <div className="grid gap-x-10 md:grid-cols-2">
       {items.map((item) => (
         <Link key={item.key} href={item.href} className="group flex flex-col gap-3 border-t border-border py-8">
-          <span className="text-[clamp(24px,2.6vw,32px)] font-semibold leading-tight tracking-[-0.025em]">{item.title}</span>
-          <span className="max-w-[440px] text-pretty text-[16px] leading-[1.55] text-text-2">{item.body}</span>
-          <span className="text-[15px] font-semibold text-accent group-hover:underline group-hover:underline-offset-4">{item.cta} <span aria-hidden>→</span></span>
+          <span className="text-[clamp(24px,2.6vw,32px)] font-semibold leading-tight tracking-[-0.025em]"><NoBreakTerms text={item.title} /></span>
+          <span className="max-w-[440px] text-pretty text-[16px] leading-[1.55] text-text-2"><NoBreakTerms text={item.body} /></span>
+          <span className="text-[15px] font-semibold text-accent group-hover:underline group-hover:underline-offset-4"><NoBreakTerms text={item.cta} /> <span aria-hidden>→</span></span>
         </Link>
       ))}
     </div>

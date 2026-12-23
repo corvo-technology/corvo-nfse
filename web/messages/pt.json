@@ -1063,7 +1063,8 @@
   "Home": {
     "startFree": "Começar grátis",
     "hero": {
-      "title": "Vendeu? A nota fiscal sai sozinha.",
+      "titleFirst": "Vendeu?",
+      "titleRest": "A\u00a0nota fiscal sai sozinha.",
       "lead": "Conecte onde você recebe e a Corvo emite a nota de cada pagamento aprovado. Se preferir, peça à sua IA ou use a API.",
       "how": "Ver como funciona",
       "note": "5 notas grátis. Sem cartão de crédito."
@@ -3825,8 +3826,8 @@
     "items": {
       "types": {
         "q": "Quais notas a Corvo emite?",
-        "a": "NFS-e, de serviço, pelo padrão nacional. NF-e, de produto. NFC-e, o cupom do caixa. A emissão automática a partir das plataformas de venda é de NFS-e. A NF-e e a NFC-e estão em teste (homologação); numa instalação própria, a produção é ligada com NFE_PRODUCTION_ENABLED=true.",
-        "aLive": "NFS-e, de serviço, pelo padrão nacional. NF-e, de produto. NFC-e, o cupom do caixa. A emissão automática a partir das plataformas de venda é de NFS-e.",
+        "a": "NFS-e, de serviço, pelo padrão nacional. NF-e, de produto. NFC-e, o cupom do caixa. A emissão automática a partir das plataformas de venda é de NFS-e.",
+        "aTest": "Nesta instalação, NF-e e NFC-e estão só em teste.",
         "link": "Conhecer a NF-e",
         "link2": "Conhecer a NFC-e"
       },

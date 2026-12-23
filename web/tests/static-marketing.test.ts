@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import nextConfig from "@/next.config";
+
+// next/font only exists inside the Next compiler.
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "font" }) }));
 
 const LOCALE_DIR = join(__dirname, "..", "app", "[locale]");
 
