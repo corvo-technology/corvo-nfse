@@ -5940,326 +5940,288 @@
       "link": "See the company certificate"
     }
   },
-  "AiPage": {
+  "SiteAi": {
     "meta": {
       "title": "Issue Brazilian invoices with AI (MCP)",
       "description": "Ask for an NFS-e in a chat with Claude Code, Cursor or another MCP client. You check the data and confirm before it is issued. Start in the test environment."
     },
     "crumb": "Invoices with AI",
     "hero": {
-      "eyebrow": "AI · MCP · NFS-e",
-      "title": "Ask for the invoice in a chat with AI.",
-      "lead": "Connect an assistant to Corvo once. Then write what you need and check the data before the invoice goes out.",
-      "cta": "Start free",
-      "docs": "Read the MCP documentation",
-      "docsPath": "/docs/mcp",
-      "note": "Works with Claude Code, Claude Desktop, Cursor, VS Code, Codex and Windsurf. Each connection stays in one environment: test (no fiscal value) or production."
+      "title": "Just ask for the invoice.",
+      "lead": "Connect Corvo to the AI you already use. Write the way you would ask someone at the office, check the details and confirm.",
+      "connect": "Connect my AI",
+      "ask": "See what you can ask",
+      "note": "5 free invoices. No credit card."
     },
-    "example": {
-      "label": "Example chat (illustrative)",
-      "caption": "The tool names are the ones of the Corvo MCP server. Answers vary with your company and your assistant.",
-      "roles": {
-        "user": "You:",
-        "assistant": "Assistant:",
-        "tool": "Tool:"
+    "chat": {
+      "window": "Claude, connected to Corvo",
+      "tag": "Example",
+      "you": "You",
+      "ask": "Issue a R$ 450 consulting invoice to Padaria Estrela.",
+      "preview": "Check this before I issue it: R$ 450.00, consulting, Padaria Estrela, emailed to the customer. Shall I issue it?",
+      "yes": "Go ahead.",
+      "done": "Invoice authorized. The PDF and the XML were sent to the customer’s e-mail."
+    },
+    "prompts": {
+      "title": "What you can ask",
+      "label": "Kinds of request",
+      "issue": {
+        "tab": "Issue",
+        "a": "Issue a R$ 450 consulting invoice to Padaria Estrela.",
+        "b": "Issue these 12 invoices from the spreadsheet, one per customer.",
+        "c": "Repeat last month’s invoice for the same customer."
       },
-      "lines": {
-        "u1": "List my companies on Corvo and issue a test NFS-e of R$ 100.",
-        "t1": "company_list",
-        "a1": "I found your company. I will issue an invoice of R$ 100.00 in the test environment. Shall I issue it?",
-        "u2": "Go ahead.",
-        "t2": "nfse_issue → status: queued",
-        "a2": "The invoice is in the queue. I will check again in a moment to see if it was authorized."
+      "query": {
+        "tab": "Look up",
+        "a": "Which invoices are still pending this week?",
+        "b": "Send me the PDF of the invoice I issued yesterday.",
+        "c": "How much did I invoice in November?"
+      },
+      "calc": {
+        "tab": "Calculate",
+        "a": "How much ISS will there be on a R$ 3,000 consulting invoice?",
+        "b": "How far am I from the MEI limit?"
+      },
+      "fix": {
+        "tab": "Fix",
+        "a": "Cancel the Padaria Estrela invoice. It went out with the wrong amount.",
+        "b": "This invoice was rejected. What happened?"
       }
     },
-    "who": {
-      "title": "Who it is for",
-      "body": "For people who issue NFS-e for MEI or Simples Nacional companies and would rather ask in a chat than open the dashboard. Also for developers who want the team AI agent to issue, look up and download invoices through Corvo, with no integration to write."
-    },
-    "steps": {
-      "title": "How it works",
-      "items": {
-        "connect": {
-          "title": "Connect the server",
-          "body": "Add the Corvo MCP server to your assistant, with the address https://api.corvo.tech/mcp. In Claude Desktop, it is under Settings, Connectors."
-        },
-        "approve": {
-          "title": "Approve in the browser",
-          "body": "The browser opens on Corvo. You sign in and pick the workspace, the environment (test or production) and the permissions. No API key is copied."
-        },
-        "ask": {
-          "title": "Ask for the invoice",
-          "body": "Write the request in plain words. The assistant finds the company, builds the data and issues through the Corvo tool."
-        },
-        "confirm": {
-          "title": "Check and follow up",
-          "body": "Ask it to show the data before issuing. The invoice enters the queue and is authorized afterwards; the assistant checks the status when you ask."
-        }
+    "control": {
+      "title": "You stay in charge.",
+      "confirm": {
+        "title": "Nothing goes out unconfirmed",
+        "body": "Before issuing in production or cancelling, the AI shows you the details and waits for your yes."
+      },
+      "password": {
+        "title": "Your password stays out of the chat",
+        "body": "You sign in to Corvo in the browser and approve the access. There is no key to copy."
+      },
+      "test": {
+        "title": "Try it before it counts",
+        "body": "Pick the test environment when you connect. Test invoices are free and have no fiscal value."
+      },
+      "revoke": {
+        "title": "Turn it off whenever you like",
+        "body": "The dashboard shows every connected AI, what it has used and a button to revoke it."
       }
     },
-    "can": {
-      "title": "What the assistant can do",
-      "items": {
-        "issue": {
-          "title": "Issue NFS-e",
-          "body": "Issues one service invoice, or several at once. It also issues NF-e and NFC-e, which use the same tools and the same credit."
-        },
-        "consult": {
-          "title": "Look up and download",
-          "body": "Lists your invoices, shows the status of each and downloads the PDF. It can calculate taxes without issuing."
-        },
-        "setup": {
-          "title": "Set the company up",
-          "body": "Looks up the public CNPJ data, registers the company and checks whether it is ready to issue."
-        },
-        "batch": {
-          "title": "Batches, schedules and spreadsheets",
-          "body": "Issues batches, schedules invoices and issues the rows of an imported spreadsheet. Batch, cancellation and substitution show a preview and only go on after you confirm."
-        },
-        "credits": {
-          "title": "Credits",
-          "body": "Shows the balance and, when it runs out, creates the Pix code or the card link. You always complete the payment yourself."
-        },
-        "manage": {
-          "title": "Day-to-day care",
-          "body": "Cancels or substitutes an invoice, resends the email, handles saved customers and reviews an invoice in manual review."
-        }
+    "connect": {
+      "title": "Pick your AI and connect.",
+      "label": "AI app",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyAddress": "Copy the address",
+      "copyCommand": "Copy the command",
+      "desktop": {
+        "tab": "Claude Desktop",
+        "s1": "Open Settings, then Connectors.",
+        "s2": "Add a custom connector with the address below.",
+        "s3": "Click Connect and approve in the browser."
+      },
+      "code": {
+        "tab": "Claude Code",
+        "s1": "Run the command below in your terminal.",
+        "s2": "Inside Claude Code, type /mcp and pick corvo.",
+        "s3": "Approve in the browser."
+      },
+      "other": {
+        "tab": "Cursor, Codex and others",
+        "s1": "Open the MCP settings of your app.",
+        "s2": "Add a remote server with the address below.",
+        "s3": "Sign in to Corvo and approve in the browser."
       }
     },
-    "cannot": {
-      "title": "What it does not do",
-      "items": {
-        "pay": {
-          "title": "It does not pay for you",
-          "body": "Corvo only hands over the QR Code or the link. You complete the payment."
-        },
-        "decide": {
-          "title": "It does not decide for you",
-          "body": "Check the company, the service code and the tax regime. The assistant does not replace your accountant. To issue an invoice, ask it to show the data first."
-        },
-        "scope": {
-          "title": "It only does what you allow",
-          "body": "You pick the permissions when you approve. Sending a certificate and creating charges are optional permissions, unchecked by default."
-        },
-        "clients": {
-          "title": "Not every client was tested",
-          "body": "Corvo documents Claude Code, Claude Desktop, Cursor, VS Code, Codex and Windsurf. The VS Code, Codex, Windsurf and Claude Desktop formats follow each client documentation and have not been verified with the Corvo login yet."
-        },
-        "mei": {
-          "title": "MEI and Simples Nacional only",
-          "body": "Other tax regimes are not served. Corvo also does not generate the DAS payment slip."
-        }
+    "more": {
+      "title": "Go deeper",
+      "mcp": {
+        "title": "MCP documentation",
+        "body": "How to connect each app, the permissions and every tool.",
+        "cta": "Open the documentation"
+      },
+      "llms": {
+        "title": "Integrate with AI (llms.txt)",
+        "body": "Hand the documentation to your coding agent so it writes the integration.",
+        "cta": "See how"
+      },
+      "blog": {
+        "title": "Guide: issuing invoices with Claude",
+        "body": "Step by step in plain language, with safety tips. In Portuguese.",
+        "cta": "Read the guide"
+      },
+      "accountants": {
+        "title": "For accounting firms",
+        "body": "One proxy certificate to issue NFS-e for your clients.",
+        "cta": "See the page for accountants"
       }
     },
     "faq": {
-      "title": "Frequently asked questions",
+      "title": "Common questions",
       "items": {
-        "possible": {
-          "q": "Can I issue an invoice with artificial intelligence?",
-          "a": "Yes. You connect an assistant such as Claude to Corvo, approve the access in the browser and ask for the invoice in a chat. The invoice goes out through your account, with your company."
-        },
-        "chatgpt": {
-          "q": "Does it work with ChatGPT?",
-          "a": "The Corvo documentation lists Claude Code, Claude Desktop, Cursor, VS Code, Codex and Windsurf. ChatGPT is not on the list, so we do not promise that it works."
-        },
         "alone": {
-          "q": "Can the AI issue a real invoice without me noticing?",
-          "a": "Only if you connect to the production environment and allow issuing. In the test environment, invoices have no fiscal value. Always ask the assistant to show the data and wait for your confirmation."
-        },
-        "password": {
-          "q": "Do I have to give the AI my password or certificate?",
-          "a": "The connection uses a login and an approval in the browser, with no key copied. Sending the certificate is an optional permission that you can leave unchecked. If you send it, the password stays in the agent vault, and Corvo stores it encrypted and never returns it."
+          "q": "Can the AI issue an invoice on its own?",
+          "a": "In production, that is not how it works. Issuing and cancelling ask for your confirmation: Corvo first returns a preview, and the AI is instructed to go on only after your yes."
         },
         "price": {
-          "q": "How much does it cost?",
-          "a": "Each invoice issued in production uses one credit, as in the dashboard. The first 5 invoices are free, with no plan and no card, and the test environment is always free."
+          "q": "Do I pay Corvo anything extra?",
+          "a": "No. The AI connection is included in every plan. Each invoice authorized in production uses one invoice from your balance. The first 5 are free, and so is the test environment."
+        },
+        "types": {
+          "q": "Which invoices can it issue?",
+          "a": "NFS-e, NF-e and NFC-e."
+        },
+        "companies": {
+          "q": "I have several companies. Does it work?",
+          "a": "Yes, on a monthly or yearly plan. Say which company the invoice is for. If in doubt, the AI can list your companies."
+        },
+        "assistants": {
+          "q": "Which apps work? What about ChatGPT?",
+          "a": "Corvo documents Claude Code, Claude Desktop, Cursor, VS Code, Codex and Windsurf. The Claude Desktop, VS Code, Codex and Windsurf formats follow each one’s documentation and have not been verified with the Corvo login yet. ChatGPT is not on the list, so we do not promise that it works."
+        },
+        "certificate": {
+          "q": "Do I have to give the AI my digital certificate?",
+          "a": "No. Sending the certificate is an optional permission that starts unchecked, like the one to create charges. If you send it, Corvo stores it encrypted and never returns the password."
+        },
+        "more": {
+          "q": "What else can it do?",
+          "a": "Issue batches, schedule invoices and issue the rows of an imported spreadsheet. Substitute an invoice, resend the e-mail, download the PDF and look after saved customers. Register a company from its CNPJ and check your invoice balance. To buy more, the AI creates the Pix code or the card link, and you make the payment. An invoice joins a queue and is authorized shortly after."
+        },
+        "regimes": {
+          "q": "Does it work for any company?",
+          "a": "For MEI and Simples Nacional companies. Check the company, the service code and the tax regime: the AI does not replace your accountant. Corvo does not generate the DAS payment slip."
         },
         "code": {
           "q": "Do I need to know how to code?",
-          "a": "No. In Claude Desktop, you just add a custom connector with the server address and approve the access. For developers, the documentation lists the commands of each tool."
+          "a": "No. In Claude Desktop, just add a custom connector and approve the access. Developers use the same connection so their coding agent can issue, look up and download invoices with no integration to write."
         }
       }
     },
-    "links": {
-      "title": "Go deeper",
-      "items": {
-        "mcp": {
-          "title": "MCP documentation",
-          "body": "How to connect each client, the permissions and every tool."
-        },
-        "llms": {
-          "title": "Integrate with AI (llms.txt)",
-          "body": "Hand the documentation to your coding agent so it writes the integration."
-        },
-        "blog": {
-          "title": "Guide: issuing invoices with Claude",
-          "body": "Step by step in plain language, with safety tips. In Portuguese."
-        },
-        "accountants": {
-          "title": "For accounting firms",
-          "body": "One proxy certificate to issue NFS-e for your clients."
-        }
-      }
-    },
-    "cta": {
-      "title": "Start in the test environment.",
-      "body": "Create the account, connect the assistant and issue a test invoice. The first 5 invoices are free."
+    "closing": {
+      "title": "Your AI can already chat. Now it can issue invoices.",
+      "lead": "Connect and try it with no credit card.",
+      "cta": "Connect my AI"
     }
   },
-  "AccountantsPage": {
+  "SiteAccountants": {
     "meta": {
       "title": "Issue NFS-e for clients with a power of attorney",
       "description": "Corvo office mode: one proxy certificate issues NFS-e for many client companies that granted an electronic power of attorney. By dashboard, API or AI."
     },
     "crumb": "For accountants",
     "hero": {
-      "eyebrow": "Accountants · office mode · NFS-e",
-      "title": "One certificate, the NFS-e of many clients.",
-      "lead": "Your clients grant the electronic power of attorney at the Receita. You upload the certificate once, register the companies by CNPJ and issue the invoices of all of them.",
-      "cta": "Start free",
-      "docs": "Read the office mode documentation",
-      "docsPath": "/docs/office",
-      "note": "Office mode ships off and covers NFS-e only. A workspace admin turns it on in Settings, when the installation offers the feature."
+      "title": "One certificate. NFS-e for all your clients.",
+      "lead": "Your client grants an electronic power of attorney at the Receita. You issue on their behalf with your firm’s certificate.",
+      "start": "Start free",
+      "how": "See how it works",
+      "note": "5 free invoices. No credit card."
     },
-    "example": {
-      "label": "From the client to the invoice",
-      "caption": "Shown as API routes. The dashboard and MCP follow the same steps.",
-      "lines": {
-        "p1": "Client: electronic power of attorney in the Receita portal, NFS-e service",
-        "p2": "PATCH /v1/settings  { proxyMode: true }",
-        "p3": "POST /v1/certificates  (proxy certificate)",
-        "p4": "POST /v1/companies/batch  { certificateId, items: [{ cnpj }, ...] }",
-        "p5": "POST /v1/invoices  (as usual, one invoice per company)"
-      }
-    },
-    "who": {
-      "title": "Who it is for",
-      "body": "For accounting firms and accountants who issue NFS-e for many MEI and Simples Nacional companies. It fits when the clients already granted, or can grant, the electronic power of attorney to the certificate holder for the NFS-e service in the Receita portal."
+    "companies": {
+      "window": "Your firm’s companies",
+      "tag": "Example",
+      "ok": "Power of attorney ok",
+      "problem": "Power of attorney problem",
+      "unknown": "Not confirmed yet"
     },
     "steps": {
-      "title": "How it works",
+      "title": "From your first client to your hundredth",
       "items": {
         "mode": {
           "title": "Turn office mode on",
-          "body": "An admin turns the mode on in Settings, in the dashboard, or through the API. It ships off in every workspace."
+          "body": "An admin turns it on in Settings. It ships off."
         },
         "certificate": {
-          "title": "Upload the proxy certificate",
-          "body": "Send the A1 certificate of the accountant (e-CPF) or of the firm (e-CNPJ). It is not tied to a single company."
+          "title": "Upload one certificate",
+          "body": "The accountant’s e-CPF or the firm’s e-CNPJ, in A1 format."
         },
         "batch": {
-          "title": "Register the companies in a batch",
-          "body": "Send the CNPJs, up to 100 at a time. Name, address and municipality come from the public CNPJ registry, and every company starts issuing with that certificate."
+          "title": "Add the CNPJs in a batch",
+          "body": "Up to 100 at a time. Name, address and municipality come from the public registry."
         },
         "issue": {
-          "title": "Issue as usual",
-          "body": "Each company keeps its own CNPJ, series, numbering and invoices. The power of attorney status of each one shows whether it worked or has a problem."
+          "title": "Issue",
+          "body": "From the dashboard, through the API or by asking your AI. Each company keeps its own series, numbering and invoices."
         }
       }
     },
-    "can": {
-      "title": "What office mode does",
-      "items": {
-        "one": {
-          "title": "One certificate for many companies",
-          "body": "The proxy certificate signs the invoices of every company that granted the power of attorney, with no certificate to upload per client."
-        },
-        "separate": {
-          "title": "Each client is its own company",
-          "body": "Only the certificate is shared. CNPJ, series, numbering and invoices stay separate per company."
-        },
-        "batch": {
-          "title": "Batch registration",
-          "body": "Up to 100 CNPJs per call. A row with an error does not stop the others: each one answers created, already existing or with the reason for the error."
-        },
-        "status": {
-          "title": "Follows the powers of attorney",
-          "body": "Each company shows whether its power of attorney was last seen working, and you can filter only the ones that had a problem."
-        },
-        "channels": {
-          "title": "Dashboard, API and AI",
-          "body": "All of this is in the dashboard, in the API and in the MCP tools, so the assistant can register and issue in a chat."
-        }
-      }
+    "client": {
+      "title": "Would your client rather issue them?",
+      "body": "They use Corvo on their own and you get the monthly package, with XML, PDF and a summary, through a link that opens with no login."
     },
-    "cannot": {
-      "title": "What it does not do",
-      "items": {
-        "nfeOnly": {
-          "title": "NFS-e only",
-          "body": "NF-e and NFC-e need the own certificate of each company, because the SEFAZ only accepts the certificate of whoever issues. A company can have both."
-        },
-        "off": {
-          "title": "It ships off",
-          "body": "An admin has to turn it on. If the installation has not released the feature, Corvo answers that it is unavailable and it cannot be turned on."
-        },
-        "check": {
-          "title": "It does not check the power of attorney first",
-          "body": "The government checks it when the invoice is issued. Issuing with a proxy certificate is in validation with the national environment, so test in the test environment before relying on it in production."
-        },
-        "grant": {
-          "title": "It does not grant the power of attorney",
-          "body": "The client registers the electronic power of attorney in the Receita portal, for the certificate holder, with the NFS-e service."
-        },
-        "simples": {
-          "title": "MEI and Simples Nacional only",
-          "body": "A Simples Nacional company must give its effective rate when it is registered. Corvo does not generate the DAS payment slip."
-        }
+    "referral": {
+      "title": "Referred someone? Get paid for it.",
+      "bodyFlat": "Earn {first}% of what your referred client pays for {months, plural, one {# month} other {# months}}.",
+      "body": "Earn {first}% of your referred client’s first payment and {recurring}% of the following ones, for {months, plural, one {# month} other {# months}}.",
+      "cta": "See the partner program"
+    },
+    "more": {
+      "title": "Go deeper",
+      "office": {
+        "title": "Office mode documentation",
+        "body": "Routes, errors, MCP tools and limits.",
+        "cta": "Open the documentation"
+      },
+      "mcp": {
+        "title": "MCP documentation",
+        "body": "How to connect an AI assistant to Corvo.",
+        "cta": "Open the documentation"
+      },
+      "llms": {
+        "title": "Integrate with AI (llms.txt)",
+        "body": "Hand the documentation to your coding agent.",
+        "cta": "See how"
+      },
+      "ai": {
+        "title": "Invoices with AI",
+        "body": "Ask for the invoice in a chat with your assistant.",
+        "cta": "See the AI page"
       }
     },
     "faq": {
-      "title": "Frequently asked questions",
+      "title": "Good to know",
       "items": {
-        "proxy": {
-          "q": "Can I issue NFS-e for my clients with my power of attorney?",
-          "a": "Yes, if the client granted the electronic power of attorney in the Receita portal to the certificate holder, with the NFS-e service. Corvo does not check it beforehand: the government checks it when the invoice is issued."
+        "nfe": {
+          "q": "Does it work for NF-e and NFC-e?",
+          "a": "No. Office mode covers NFS-e only. NF-e and NFC-e need each company’s own certificate."
         },
-        "own": {
-          "q": "Do I need each client certificate?",
-          "a": "For NFS-e, no: the proxy certificate is enough. For NF-e and NFC-e, yes, each company needs its own certificate."
+        "expired": {
+          "q": "What if the power of attorney expires?",
+          "a": "The next invoice is refused and the company shows a problem in the list, where you can filter just those."
         },
-        "missing": {
-          "q": "What happens if the client did not grant the power of attorney?",
-          "a": "The invoice is refused with the code NFSE_PROXY_NOT_AUTHORIZED, the credit goes back and the company is marked with a power of attorney problem. Register the power of attorney at the Receita or upload the company own certificate, then issue again."
+        "visibility": {
+          "q": "Can clients see each other’s invoices?",
+          "a": "Each client is a separate company. Anyone in your firm’s workspace sees its companies, so invite only your team."
         },
-        "enable": {
-          "q": "How do I turn office mode on?",
-          "a": "An admin turns it on in Settings, in the dashboard, or through the API. If the installation does not offer the feature, Corvo answers that it is unavailable, and the operator of the installation has to release it."
+        "limit": {
+          "q": "How many companies can I add?",
+          "a": "As many as you like on monthly and yearly plans. The plan sets the number of invoices."
+        },
+        "grant": {
+          "q": "Where does the client grant the power of attorney?",
+          "a": "In the Receita portal, to the holder of the certificate you will use, for the NFS-e service. Corvo does not do it for them."
+        },
+        "check": {
+          "q": "Does Corvo check the power of attorney before issuing?",
+          "a": "It does not check beforehand: the government does, when the invoice is issued. Without it, the invoice is refused with the code NFSE_PROXY_NOT_AUTHORIZED and the credit goes back. Issuing with a proxy certificate is in validation with the national environment, so try it in the test environment before relying on it in production."
+        },
+        "unavailable": {
+          "q": "What if office mode cannot be turned on?",
+          "a": "The feature depends on the Corvo installation offering it. When it does not, Corvo answers that it is unavailable, and the operator of the installation has to release it."
         },
         "batch": {
-          "q": "How many companies can I register at once?",
-          "a": "Up to 100 CNPJs per call, with a limit of 5 calls per minute. For a Simples Nacional company, give the effective rate of each one."
+          "q": "What if one CNPJ in the batch fails?",
+          "a": "The others go on. Each line answers created, already existing or with the reason for the error. For a Simples Nacional company, give its effective rate. Through the API, the limit is 5 calls per minute."
         },
-        "ai": {
-          "q": "Can I do this through the AI assistant?",
-          "a": "Yes. MCP has tools to turn the mode on, upload the certificate, register companies in a batch and filter the ones with a problem. See the page about invoices with AI."
+        "regimes": {
+          "q": "Which tax regimes are served?",
+          "a": "MEI and Simples Nacional. Corvo does not generate the DAS payment slip."
         }
       }
     },
-    "links": {
-      "title": "Go deeper",
-      "items": {
-        "office": {
-          "title": "Office mode documentation",
-          "body": "Routes, errors, MCP tools and limits."
-        },
-        "mcp": {
-          "title": "MCP documentation",
-          "body": "How to connect an AI assistant to Corvo."
-        },
-        "llms": {
-          "title": "Integrate with AI (llms.txt)",
-          "body": "Hand the documentation to your coding agent."
-        },
-        "ai": {
-          "title": "Invoices with AI",
-          "body": "Ask for the invoice in a chat with the assistant."
-        }
-      }
-    },
-    "cta": {
-      "title": "Try it with one company first.",
-      "body": "Create the account and issue your first invoices in the test environment. The first 5 invoices are free."
+    "closing": {
+      "title": "Bring your first client and try it.",
+      "lead": "The first 5 invoices are free, with no credit card.",
+      "cta": "Start free"
     }
   },
   "SiteFaqPage": {

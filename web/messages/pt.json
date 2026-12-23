@@ -5940,326 +5940,288 @@
       "link": "Ver o certificado da empresa"
     }
   },
-  "AiPage": {
+  "SiteAi": {
     "meta": {
       "title": "Emitir nota fiscal com IA (MCP)",
       "description": "Peça a NFS-e numa conversa com Claude Code, Cursor ou outro cliente MCP. Você confere os dados e confirma antes de emitir. Comece no ambiente de teste."
     },
     "crumb": "Nota fiscal com IA",
     "hero": {
-      "eyebrow": "IA · MCP · NFS-e",
-      "title": "Peça a nota fiscal numa conversa com a IA.",
-      "lead": "Conecte um assistente à Corvo uma vez. Depois, escreva o que precisa e confira os dados antes de a nota sair.",
-      "cta": "Começar grátis",
-      "docs": "Ler a documentação do MCP",
-      "docsPath": "/docs/mcp",
-      "note": "Funciona com Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. Cada conexão fica em um ambiente: teste (sem valor fiscal) ou produção."
+      "title": "Peça a nota em português.",
+      "lead": "Conecte a Corvo à IA que você já usa. Você escreve como falaria com alguém do escritório, confere e confirma.",
+      "connect": "Conectar minha IA",
+      "ask": "Ver o que dá para pedir",
+      "note": "5 notas grátis. Sem cartão de crédito."
     },
-    "example": {
-      "label": "Exemplo de conversa (ilustrativo)",
-      "caption": "Os nomes das ferramentas são os do servidor MCP da Corvo. As respostas variam de acordo com a sua empresa e com o assistente.",
-      "roles": {
-        "user": "Você:",
-        "assistant": "Assistente:",
-        "tool": "Ferramenta:"
+    "chat": {
+      "window": "Claude, com a Corvo conectada",
+      "tag": "Exemplo",
+      "you": "Você",
+      "ask": "Emite uma nota de R$ 450 de consultoria pra Padaria Estrela.",
+      "preview": "Confira antes de eu emitir: R$ 450,00, consultoria, Padaria Estrela, com envio por e-mail ao cliente. Posso emitir?",
+      "yes": "Pode.",
+      "done": "Nota autorizada. O PDF e o XML foram para o e-mail do cliente."
+    },
+    "prompts": {
+      "title": "O que dá para pedir",
+      "label": "Tipos de pedido",
+      "issue": {
+        "tab": "Emitir",
+        "a": "Emite uma nota de R$ 450 de consultoria pra Padaria Estrela.",
+        "b": "Emite essas 12 notas da planilha, uma por cliente.",
+        "c": "Repete a nota do mês passado para o mesmo cliente."
       },
-      "lines": {
-        "u1": "Liste minhas empresas na Corvo e emita uma NFS-e de teste de R$ 100.",
-        "t1": "company_list",
-        "a1": "Achei a sua empresa. Vou emitir uma nota de R$ 100,00 no ambiente de teste. Posso emitir?",
-        "u2": "Pode.",
-        "t2": "nfse_issue → status: queued",
-        "a2": "A nota entrou na fila. Consulto de novo em instantes para ver se foi autorizada."
+      "query": {
+        "tab": "Consultar",
+        "a": "Quais notas ficaram pendentes esta semana?",
+        "b": "Me manda o PDF da nota que emiti ontem.",
+        "c": "Quanto eu emiti em novembro?"
+      },
+      "calc": {
+        "tab": "Calcular",
+        "a": "Quanto de ISS vai dar numa nota de R$ 3.000 de consultoria?",
+        "b": "Quanto falta para eu chegar no limite do MEI?"
+      },
+      "fix": {
+        "tab": "Corrigir",
+        "a": "Cancela a nota da Padaria Estrela. Saiu com o valor errado.",
+        "b": "Essa nota foi recusada. O que aconteceu?"
       }
     },
-    "who": {
-      "title": "Para quem é",
-      "body": "Para quem emite NFS-e de empresa MEI ou do Simples Nacional e prefere pedir em uma conversa a abrir o painel. Também para quem programa e quer que o agente de IA da equipe emita, consulte e baixe notas pela Corvo, sem escrever uma integração."
-    },
-    "steps": {
-      "title": "Como funciona",
-      "items": {
-        "connect": {
-          "title": "Conecte o servidor",
-          "body": "Adicione o servidor MCP da Corvo no seu assistente, com o endereço https://api.corvo.tech/mcp. No Claude Desktop, é em Configurações, Conectores."
-        },
-        "approve": {
-          "title": "Aprove no navegador",
-          "body": "O navegador abre na Corvo. Você entra, escolhe o workspace, o ambiente (teste ou produção) e as permissões. Nenhuma chave de API é copiada."
-        },
-        "ask": {
-          "title": "Peça a nota",
-          "body": "Escreva o pedido em português. O assistente procura a empresa, monta os dados e emite pela ferramenta da Corvo."
-        },
-        "confirm": {
-          "title": "Confira e acompanhe",
-          "body": "Peça para ele mostrar os dados antes de emitir. A nota entra na fila e é autorizada depois; o assistente consulta o status quando você pedir."
-        }
+    "control": {
+      "title": "Quem manda é você.",
+      "confirm": {
+        "title": "Nada sai sem confirmar",
+        "body": "Antes de emitir em produção ou cancelar, a IA mostra os dados e espera o seu sim."
+      },
+      "password": {
+        "title": "Sua senha não passa pela conversa",
+        "body": "Você entra na Corvo pelo navegador e aprova o acesso. Não precisa copiar chave."
+      },
+      "test": {
+        "title": "Teste antes de valer",
+        "body": "Escolha o ambiente de teste ao conectar. As notas de teste são grátis e não têm valor fiscal."
+      },
+      "revoke": {
+        "title": "Desligue quando quiser",
+        "body": "O painel mostra cada IA conectada, o que ela usou e o botão para revogar."
       }
     },
-    "can": {
-      "title": "O que o assistente consegue fazer",
-      "items": {
-        "issue": {
-          "title": "Emitir NFS-e",
-          "body": "Emite uma nota de serviço, ou várias de uma vez. Também emite NF-e e NFC-e, que usam as mesmas ferramentas e o mesmo crédito."
-        },
-        "consult": {
-          "title": "Consultar e baixar",
-          "body": "Lista as suas notas, mostra o status de cada uma e baixa o PDF. Pode calcular os tributos sem emitir."
-        },
-        "setup": {
-          "title": "Preparar a empresa",
-          "body": "Busca os dados públicos do CNPJ, cadastra a empresa e acompanha se ela já está pronta para emitir."
-        },
-        "batch": {
-          "title": "Lotes, agendas e planilhas",
-          "body": "Emite lotes, agenda notas e emite as linhas de uma planilha importada. Lote, cancelamento e substituição mostram uma prévia e só seguem depois da sua confirmação."
-        },
-        "credits": {
-          "title": "Créditos",
-          "body": "Mostra o saldo e, quando acabar, gera o Pix ou o link do cartão. O pagamento é sempre feito por você."
-        },
-        "manage": {
-          "title": "Cuidar do dia a dia",
-          "body": "Cancela ou substitui uma nota, reenvia o e-mail, cuida de clientes salvos e revisa uma nota em revisão manual."
-        }
+    "connect": {
+      "title": "Escolha a sua IA e conecte.",
+      "label": "Aplicativo de IA",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyAddress": "Copiar o endereço",
+      "copyCommand": "Copiar o comando",
+      "desktop": {
+        "tab": "Claude Desktop",
+        "s1": "Abra Configurações e depois Conectores.",
+        "s2": "Adicione um conector personalizado com o endereço abaixo.",
+        "s3": "Clique em Conectar e aprove no navegador."
+      },
+      "code": {
+        "tab": "Claude Code",
+        "s1": "Rode o comando abaixo no terminal.",
+        "s2": "Dentro do Claude Code, digite /mcp e escolha corvo.",
+        "s3": "Aprove no navegador."
+      },
+      "other": {
+        "tab": "Cursor, Codex e outros",
+        "s1": "Abra as configurações de MCP do seu aplicativo.",
+        "s2": "Adicione um servidor remoto com o endereço abaixo.",
+        "s3": "Entre na Corvo e aprove no navegador."
       }
     },
-    "cannot": {
-      "title": "O que ele não faz",
-      "items": {
-        "pay": {
-          "title": "Não paga por você",
-          "body": "A Corvo só entrega o QR Code ou o link. Quem conclui o pagamento é você."
-        },
-        "decide": {
-          "title": "Não decide por você",
-          "body": "Confira a empresa, o código do serviço e o regime tributário. O assistente não substitui o seu contador. Para emitir uma nota, peça para ele mostrar os dados antes."
-        },
-        "scope": {
-          "title": "Só faz o que você permitir",
-          "body": "Você escolhe as permissões ao aprovar. Enviar certificado e gerar cobrança são permissões opcionais, desmarcadas por padrão."
-        },
-        "clients": {
-          "title": "Nem todo cliente foi testado",
-          "body": "A Corvo documenta Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. Os formatos de VS Code, Codex, Windsurf e Claude Desktop seguem a documentação de cada um e ainda não foram verificados com o login da Corvo."
-        },
-        "mei": {
-          "title": "Só MEI e Simples Nacional",
-          "body": "Outros regimes tributários não são atendidos. A Corvo também não gera a guia DAS."
-        }
+    "more": {
+      "title": "Para ir mais fundo",
+      "mcp": {
+        "title": "Documentação do MCP",
+        "body": "Como conectar cada aplicativo, as permissões e todas as ferramentas.",
+        "cta": "Abrir a documentação"
+      },
+      "llms": {
+        "title": "Integrar com IA (llms.txt)",
+        "body": "Entregue a documentação ao seu agente de código para ele escrever a integração.",
+        "cta": "Ver como"
+      },
+      "blog": {
+        "title": "Guia: emitir nota com o Claude",
+        "body": "Passo a passo em linguagem simples, com dicas de segurança.",
+        "cta": "Ler o guia"
+      },
+      "accountants": {
+        "title": "Para escritórios de contabilidade",
+        "body": "Um certificado de procurador para emitir NFS-e dos seus clientes.",
+        "cta": "Ver a página para contadores"
       }
     },
     "faq": {
-      "title": "Perguntas frequentes",
+      "title": "Dúvidas comuns",
       "items": {
-        "possible": {
-          "q": "Dá para emitir nota fiscal com inteligência artificial?",
-          "a": "Dá. Você conecta um assistente como o Claude à Corvo, aprova o acesso no navegador e pede a nota numa conversa. A nota sai pela sua conta, com a sua empresa."
-        },
-        "chatgpt": {
-          "q": "Funciona com o ChatGPT?",
-          "a": "A documentação da Corvo lista Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. O ChatGPT não está na lista, então não prometemos que funcione."
-        },
         "alone": {
-          "q": "A IA pode emitir uma nota de verdade sem eu perceber?",
-          "a": "Só se você conectar no ambiente de produção e permitir a emissão. No ambiente de teste, as notas não têm valor fiscal. Peça sempre para o assistente mostrar os dados e esperar a sua confirmação."
-        },
-        "password": {
-          "q": "Preciso passar a senha ou o certificado para a IA?",
-          "a": "A conexão usa login e aprovação no navegador, sem copiar chave. Enviar o certificado é uma permissão opcional, que você pode deixar desmarcada. Se enviar, a senha fica no cofre do agente, e a Corvo guarda criptografada e nunca devolve."
+          "q": "A IA pode emitir uma nota sozinha?",
+          "a": "Em produção, não é assim que ela funciona. A emissão e o cancelamento pedem a sua confirmação: a Corvo devolve primeiro uma prévia, e a IA é instruída a só seguir depois do seu sim."
         },
         "price": {
-          "q": "Quanto custa?",
-          "a": "Cada nota emitida em produção usa um crédito, como no painel. As 5 primeiras notas são grátis, sem plano e sem cartão, e o ambiente de teste é sempre grátis."
+          "q": "Preciso pagar a mais pela Corvo?",
+          "a": "Não. A conexão com IA está em todos os planos. Cada nota autorizada em produção usa uma nota do seu saldo. As 5 primeiras são grátis, e o ambiente de teste também."
+        },
+        "types": {
+          "q": "Quais notas dá para emitir?",
+          "a": "NFS-e, NF-e e NFC-e."
+        },
+        "companies": {
+          "q": "Tenho várias empresas. Funciona?",
+          "a": "Sim, com um plano mensal ou anual. Diga de qual empresa é a nota. Se houver dúvida, a IA pode listar as suas empresas."
+        },
+        "assistants": {
+          "q": "Quais aplicativos funcionam? E o ChatGPT?",
+          "a": "A Corvo documenta Claude Code, Claude Desktop, Cursor, VS Code, Codex e Windsurf. Os formatos de Claude Desktop, VS Code, Codex e Windsurf seguem a documentação de cada um e ainda não foram verificados com o login da Corvo. O ChatGPT não está na lista, então não prometemos que funcione."
+        },
+        "certificate": {
+          "q": "Preciso passar o certificado digital para a IA?",
+          "a": "Não precisa. Enviar o certificado é uma permissão opcional, que vem desmarcada, assim como a de gerar cobranças. Se você enviar, a Corvo guarda o certificado criptografado e nunca devolve a senha."
+        },
+        "more": {
+          "q": "O que mais dá para fazer?",
+          "a": "Emitir lotes, agendar notas e emitir as linhas de uma planilha importada. Substituir uma nota, reenviar o e-mail, baixar o PDF e cuidar de clientes salvos. Cadastrar a empresa a partir do CNPJ e ver o saldo de notas. Para comprar mais, a IA gera o Pix ou o link do cartão, e quem paga é você. A nota entra numa fila e é autorizada em seguida."
+        },
+        "regimes": {
+          "q": "Serve para qualquer empresa?",
+          "a": "Para MEI e Simples Nacional. Confira a empresa, o código do serviço e o regime tributário: a IA não substitui o seu contador. A Corvo não gera a guia DAS."
         },
         "code": {
           "q": "Preciso saber programar?",
-          "a": "Não. No Claude Desktop, basta adicionar um conector personalizado com o endereço do servidor e aprovar o acesso. Para quem programa, a documentação traz os comandos de cada ferramenta."
+          "a": "Não. No Claude Desktop, basta adicionar um conector personalizado e aprovar o acesso. Quem programa também usa essa conexão para o agente de código emitir, consultar e baixar notas sem escrever uma integração."
         }
       }
     },
-    "links": {
-      "title": "Para ir mais fundo",
-      "items": {
-        "mcp": {
-          "title": "Documentação do MCP",
-          "body": "Como conectar cada cliente, as permissões e todas as ferramentas."
-        },
-        "llms": {
-          "title": "Integrar com IA (llms.txt)",
-          "body": "Entregue a documentação ao seu agente de código para ele escrever a integração."
-        },
-        "blog": {
-          "title": "Guia: emitir nota com o Claude",
-          "body": "Passo a passo em linguagem simples, com dicas de segurança. Em português."
-        },
-        "accountants": {
-          "title": "Para escritórios de contabilidade",
-          "body": "Um certificado de procurador para emitir NFS-e dos seus clientes."
-        }
-      }
-    },
-    "cta": {
-      "title": "Comece pelo ambiente de teste.",
-      "body": "Crie a conta, conecte o assistente e emita uma nota de teste. As 5 primeiras notas são grátis."
+    "closing": {
+      "title": "Sua IA já sabe conversar. Agora ela emite nota.",
+      "lead": "Conecte e teste sem cartão de crédito.",
+      "cta": "Conectar minha IA"
     }
   },
-  "AccountantsPage": {
+  "SiteAccountants": {
     "meta": {
       "title": "Emitir NFS-e para clientes com procuração",
       "description": "Modo escritório da Corvo: um certificado de procurador emite NFS-e de várias empresas clientes que deram procuração eletrônica. Por painel, API ou IA."
     },
     "crumb": "Para contadores",
     "hero": {
-      "eyebrow": "Contadores · modo escritório · NFS-e",
-      "title": "Um certificado, a NFS-e de vários clientes.",
-      "lead": "Seus clientes dão a procuração eletrônica na Receita. Você sobe o certificado uma vez, cadastra as empresas pelo CNPJ e emite as notas de todas.",
-      "cta": "Começar grátis",
-      "docs": "Ler a documentação do modo escritório",
-      "docsPath": "/docs/office",
-      "note": "O modo escritório vem desligado e é só para NFS-e. Um administrador do workspace liga em Configurações, quando a instalação oferece o recurso."
+      "title": "Um certificado. A NFS-e de vários clientes.",
+      "lead": "Seu cliente dá a procuração eletrônica na Receita. Você emite por ele com o certificado do escritório.",
+      "start": "Começar grátis",
+      "how": "Ver como funciona",
+      "note": "5 notas grátis. Sem cartão de crédito."
     },
-    "example": {
-      "label": "Do cliente à nota",
-      "caption": "Nas rotas da API. No painel e no MCP são os mesmos passos.",
-      "lines": {
-        "p1": "Cliente: procuração eletrônica no Portal da Receita, serviço NFS-e",
-        "p2": "PATCH /v1/settings  { proxyMode: true }",
-        "p3": "POST /v1/certificates  (certificado do procurador)",
-        "p4": "POST /v1/companies/batch  { certificateId, items: [{ cnpj }, ...] }",
-        "p5": "POST /v1/invoices  (como sempre, uma nota por empresa)"
-      }
-    },
-    "who": {
-      "title": "Para quem é",
-      "body": "Para escritórios de contabilidade e contadores que emitem NFS-e para muitas empresas MEI e do Simples Nacional. Serve quando os clientes já deram, ou podem dar, a procuração eletrônica para o titular do certificado no serviço NFS-e do Portal da Receita."
+    "companies": {
+      "window": "Empresas do escritório",
+      "tag": "Exemplo",
+      "ok": "Procuração ok",
+      "problem": "Procuração com problema",
+      "unknown": "Ainda não confirmada"
     },
     "steps": {
-      "title": "Como funciona",
+      "title": "Do primeiro cliente ao centésimo",
       "items": {
         "mode": {
           "title": "Ligue o modo escritório",
-          "body": "Um administrador liga o modo em Configurações, no painel, ou pela API. Ele vem desligado em todo workspace."
+          "body": "Um administrador liga em Configurações. Ele vem desligado."
         },
         "certificate": {
-          "title": "Suba o certificado do procurador",
-          "body": "Envie o certificado A1 do contador (e-CPF) ou do escritório (e-CNPJ). Ele não é de uma empresa só."
+          "title": "Suba um certificado",
+          "body": "O e-CPF do contador ou o e-CNPJ do escritório, no formato A1."
         },
         "batch": {
-          "title": "Cadastre as empresas em lote",
-          "body": "Informe os CNPJs, até 100 por vez. Nome, endereço e município vêm da consulta pública de CNPJ, e todas passam a emitir com esse certificado."
+          "title": "Cadastre os CNPJs em lote",
+          "body": "Até 100 por vez. Nome, endereço e município vêm da consulta pública."
         },
         "issue": {
-          "title": "Emita como sempre",
-          "body": "Cada empresa continua com CNPJ, série, numeração e notas próprios. O status de procuração de cada uma mostra se deu certo ou se há problema."
+          "title": "Emita",
+          "body": "Pelo painel, pela API ou pedindo para a sua IA. Cada empresa mantém série, numeração e notas próprias."
         }
       }
     },
-    "can": {
-      "title": "O que o modo escritório faz",
-      "items": {
-        "one": {
-          "title": "Um certificado para várias empresas",
-          "body": "O certificado do procurador assina as notas de todas as empresas que deram a procuração, sem subir um certificado por cliente."
-        },
-        "separate": {
-          "title": "Cada cliente é uma empresa à parte",
-          "body": "O que se compartilha é só o certificado. CNPJ, série, numeração e notas continuam separados por empresa."
-        },
-        "batch": {
-          "title": "Cadastro em lote",
-          "body": "Até 100 CNPJs por chamada. Uma linha com erro não para as outras: cada uma responde criada, já existente ou com o motivo do erro."
-        },
-        "status": {
-          "title": "Acompanha as procurações",
-          "body": "Cada empresa mostra se a procuração foi vista funcionando, e dá para filtrar só as que tiveram problema."
-        },
-        "channels": {
-          "title": "Painel, API e IA",
-          "body": "Tudo isso está no painel, na API e nas ferramentas do MCP, para o assistente fazer o cadastro e a emissão em uma conversa."
-        }
-      }
+    "client": {
+      "title": "Prefere que o cliente emita?",
+      "body": "Ele usa a Corvo por conta própria e você recebe o pacote do mês, com XML, PDF e resumo, por um link que abre sem login."
     },
-    "cannot": {
-      "title": "O que ele não faz",
-      "items": {
-        "nfeOnly": {
-          "title": "Só NFS-e",
-          "body": "NF-e e NFC-e exigem o certificado próprio de cada empresa, porque a SEFAZ só aceita o certificado de quem emite. Uma empresa pode ter os dois."
-        },
-        "off": {
-          "title": "Vem desligado",
-          "body": "Um administrador precisa ligar. Se a instalação ainda não liberou o recurso, a Corvo responde que ele está indisponível e não dá para ligar."
-        },
-        "check": {
-          "title": "Não confere a procuração antes",
-          "body": "Quem confere é o governo, na hora de emitir. Emitir com certificado de procurador está em validação com o ambiente nacional, então teste no ambiente de teste antes de contar com isso em produção."
-        },
-        "grant": {
-          "title": "Não dá a procuração por você",
-          "body": "A procuração eletrônica é cadastrada pelo cliente no Portal da Receita, para o titular do certificado, com o serviço NFS-e."
-        },
-        "simples": {
-          "title": "Só MEI e Simples Nacional",
-          "body": "Empresa do Simples Nacional precisa informar a alíquota efetiva no cadastro. A Corvo não gera a guia DAS."
-        }
+    "referral": {
+      "title": "Indicou? Receba por isso.",
+      "bodyFlat": "Ganhe {first}% do que o cliente indicado pagar durante {months, plural, one {# mês} other {# meses}}.",
+      "body": "Ganhe {first}% do primeiro pagamento do cliente indicado e {recurring}% dos seguintes, durante {months, plural, one {# mês} other {# meses}}.",
+      "cta": "Ver o programa de parceiros"
+    },
+    "more": {
+      "title": "Para ir mais fundo",
+      "office": {
+        "title": "Documentação do modo escritório",
+        "body": "Rotas, erros, ferramentas do MCP e limites.",
+        "cta": "Abrir a documentação"
+      },
+      "mcp": {
+        "title": "Documentação do MCP",
+        "body": "Como conectar um assistente de IA à Corvo.",
+        "cta": "Abrir a documentação"
+      },
+      "llms": {
+        "title": "Integrar com IA (llms.txt)",
+        "body": "Entregue a documentação ao seu agente de código.",
+        "cta": "Ver como"
+      },
+      "ai": {
+        "title": "Nota fiscal com IA",
+        "body": "Peça a nota numa conversa com o assistente.",
+        "cta": "Ver a página de IA"
       }
     },
     "faq": {
-      "title": "Perguntas frequentes",
+      "title": "O que é bom saber",
       "items": {
-        "proxy": {
-          "q": "Posso emitir NFS-e dos meus clientes com a minha procuração?",
-          "a": "Pode, se o cliente deu a procuração eletrônica no Portal da Receita para o titular do certificado, com o serviço NFS-e. A Corvo não confere isso antes: o governo confere na hora de emitir."
+        "nfe": {
+          "q": "Serve para NF-e e NFC-e?",
+          "a": "Não. O modo escritório é só para NFS-e. NF-e e NFC-e exigem o certificado de cada empresa."
         },
-        "own": {
-          "q": "Preciso do certificado de cada cliente?",
-          "a": "Para NFS-e, não: basta o certificado do procurador. Para NF-e e NFC-e, sim, cada empresa precisa do próprio certificado."
+        "expired": {
+          "q": "E se a procuração vencer?",
+          "a": "A próxima nota é recusada e a empresa aparece com problema na lista, e dá para filtrar só essas."
         },
-        "missing": {
-          "q": "O que acontece se o cliente não deu a procuração?",
-          "a": "A nota é recusada com o código NFSE_PROXY_NOT_AUTHORIZED, o crédito volta e a empresa fica marcada com problema de procuração. Cadastre a procuração na Receita ou suba o certificado próprio da empresa e emita de novo."
+        "visibility": {
+          "q": "Os clientes veem as notas uns dos outros?",
+          "a": "Cada cliente é uma empresa separada. Quem entra no workspace do escritório vê as empresas dele, por isso convide só a sua equipe."
         },
-        "enable": {
-          "q": "Como ligo o modo escritório?",
-          "a": "Um administrador liga em Configurações, no painel, ou pela API. Se a instalação não oferece o recurso, a Corvo responde que ele está indisponível, e é o operador da instalação que precisa liberar."
+        "limit": {
+          "q": "Quantas empresas posso cadastrar?",
+          "a": "Nos planos mensais e anuais, quantas quiser. O plano define a quantidade de notas."
+        },
+        "grant": {
+          "q": "Onde o cliente dá a procuração?",
+          "a": "No Portal da Receita, para o titular do certificado que você vai usar, com o serviço NFS-e. A Corvo não faz isso por ele."
+        },
+        "check": {
+          "q": "A Corvo confere a procuração antes de emitir?",
+          "a": "Não confere antes: quem confere é o governo, na hora de emitir. Sem a procuração, a nota é recusada com o código NFSE_PROXY_NOT_AUTHORIZED e o crédito volta. Emitir com certificado de procurador está em validação com o ambiente nacional, então teste no ambiente de teste antes de contar com isso em produção."
+        },
+        "unavailable": {
+          "q": "E se não der para ligar o modo escritório?",
+          "a": "O recurso depende de a instalação da Corvo oferecê-lo. Quando não oferece, a Corvo responde que ele está indisponível, e quem libera é o operador da instalação."
         },
         "batch": {
-          "q": "Quantas empresas posso cadastrar de uma vez?",
-          "a": "Até 100 CNPJs por chamada, com limite de 5 chamadas por minuto. Para empresa do Simples Nacional, informe a alíquota efetiva de cada uma."
+          "q": "E se um CNPJ do lote der erro?",
+          "a": "Os outros seguem. Cada linha responde criada, já existente ou com o motivo do erro. Para empresa do Simples Nacional, informe a alíquota efetiva. Pela API, o limite é de 5 chamadas por minuto."
         },
-        "ai": {
-          "q": "Dá para fazer isso pelo assistente de IA?",
-          "a": "Dá. O MCP tem ferramentas para ligar o modo, subir o certificado, cadastrar empresas em lote e filtrar as que têm problema. Veja a página de nota fiscal com IA."
+        "regimes": {
+          "q": "Quais regimes são atendidos?",
+          "a": "MEI e Simples Nacional. A Corvo não gera a guia DAS."
         }
       }
     },
-    "links": {
-      "title": "Para ir mais fundo",
-      "items": {
-        "office": {
-          "title": "Documentação do modo escritório",
-          "body": "Rotas, erros, ferramentas do MCP e limites."
-        },
-        "mcp": {
-          "title": "Documentação do MCP",
-          "body": "Como conectar um assistente de IA à Corvo."
-        },
-        "llms": {
-          "title": "Integrar com IA (llms.txt)",
-          "body": "Entregue a documentação ao seu agente de código."
-        },
-        "ai": {
-          "title": "Nota fiscal com IA",
-          "body": "Peça a nota numa conversa com o assistente."
-        }
-      }
-    },
-    "cta": {
-      "title": "Teste com uma empresa antes.",
-      "body": "Crie a conta e emita as primeiras notas no ambiente de teste. As 5 primeiras notas são grátis."
+    "closing": {
+      "title": "Traga o primeiro cliente e teste.",
+      "lead": "As 5 primeiras notas são grátis, sem cartão de crédito.",
+      "cta": "Começar grátis"
     }
   },
   "SiteFaqPage": {
