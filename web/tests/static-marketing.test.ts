@@ -14,6 +14,10 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("static marketing pages", () => {
+  it("serves AVIF and WebP", () => {
+    expect((nextConfig as { images?: { formats?: string[] } }).images?.formats).toEqual(["image/avif", "image/webp"]);
+  });
+
   it("never read cookies() or headers() under app/[locale], which would make them dynamic", () => {
     const offenders = sourceFiles(LOCALE_DIR).filter((file) => {
       const source = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");

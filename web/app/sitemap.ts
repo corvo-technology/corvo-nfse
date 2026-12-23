@@ -23,7 +23,7 @@ interface SitemapPage {
 
 /** Last content change per group of pages. */
 export const LAST_MODIFIED = {
-  marketing: "2026-10-27",
+  marketing: "2026-12-22",
   products: "2026-11-27",
   docs: "2026-10-27",
   legal: "2026-10-27",

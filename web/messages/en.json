@@ -60,21 +60,6 @@
     "errorTitle": "Something went wrong",
     "empty": "Nothing here yet"
   },
-  "Dashboard": {
-    "overview": "Overview",
-    "connections": "Connections",
-    "templates": "Templates",
-    "messages": "Messages",
-    "webhooks": "Webhooks",
-    "apiKeys": "API keys",
-    "credits": "Credits",
-    "members": "Members",
-    "settings": "Settings",
-    "eyebrow": "DASHBOARD",
-    "title": "Track every invoice you issue",
-    "description": "See what was issued, what is in the queue and how much of your plan you have used.",
-    "alt": "Corvo dashboard showing issued tax invoices, status and plan consumption"
-  },
   "Roadmap": {
     "title": "Roadmap",
     "subtitle": "What Corvo has planned, what is being built and what already shipped. Like what matters most to you.",
@@ -1038,23 +1023,190 @@
     "socialUnavailable": "Social login is not available yet.",
     "retrySession": "Recover session"
   },
-  "Hero": {
-    "badge": "Tax invoice infrastructure for developers",
-    "title": "Issue invoices through an API or an AI agent.",
-    "subtitle": "Send the sale data and Corvo issues the invoice for your MEI or Simples Nacional company in Brazil: NFS-e (services), NF-e and NFC-e (goods). Use the API, or ask Claude and Cursor (via MCP).",
-    "startFree": "Start free",
-    "viewDocs": "View documentation",
-    "mono": "Your first 5 invoices are free. No credit card required."
-  },
   "Nav": {
-    "product": "Product",
-    "integrations": "Integrations",
-    "docs": "Docs",
+    "label": "Main navigation",
+    "home": "Corvo home",
+    "open": "Open menu",
+    "close": "Close menu",
+    "sales": "Online sales",
+    "ai": "AI",
+    "developers": "Developers",
+    "accountants": "Accountants",
     "pricing": "Pricing",
+    "partners": "Partners",
     "signIn": "Sign in",
+    "startFree": "Start free"
+  },
+  "Site": {
+    "note": {
+      "kind": "NFS-e",
+      "status": "Authorized",
+      "service": "Service",
+      "customer": "Customer",
+      "sentLabel": "Sent",
+      "sent": "PDF and XML by email"
+    },
+    "platforms": {
+      "label": "Integrated platforms",
+      "soon": "Coming soon: {names}."
+    },
+    "plans": {
+      "title": "Pay for the number of invoices you issue.",
+      "cycle": "Billing cycle",
+      "monthly": "Monthly",
+      "annual": "Yearly, {percent}% off",
+      "choose": "Choose {plan}",
+      "single": "Without a plan, each single invoice costs {price}, from {min} invoices.",
+      "find": "Find the right plan for you"
+    }
+  },
+  "Home": {
     "startFree": "Start free",
-    "blog": "Blog",
-    "github": "GitHub"
+    "hero": {
+      "title": "Made a sale? The invoice issues itself.",
+      "lead": "Connect where you get paid and Corvo issues the invoice for every approved payment. If you prefer, ask your AI or use the API.",
+      "how": "See how it works",
+      "note": "5 invoices free. No credit card."
+    },
+    "demos": {
+      "label": "Ways to issue",
+      "you": "You",
+      "sale": {
+        "tab": "I sold online",
+        "window": "Payment approved",
+        "product": "Photography course",
+        "buyer": "Maria Souza, through Hotmart",
+        "amount": "R$ 497.00"
+      },
+      "ai": {
+        "tab": "I asked my AI",
+        "window": "Claude, with Corvo connected",
+        "tag": "Connected",
+        "prompt": "Issue a R$ 450 consulting invoice to Padaria Estrela.",
+        "reply": "Invoice of R$ 450.00 to Padaria Estrela. Shall I issue it?",
+        "amount": "R$ 450.00",
+        "service": "Consulting"
+      },
+      "api": {
+        "tab": "I used the API",
+        "window": "your-app.ts"
+      }
+    },
+    "steps": {
+      "title": "Three steps and you can forget about invoices.",
+      "company": {
+        "title": "Register the company",
+        "body": "Enter the CNPJ and upload the A1 digital certificate. Public data comes filled in."
+      },
+      "connect": {
+        "title": "Connect where you get paid",
+        "body": "Copy the address Corvo shows and paste it in your platform's dashboard. On PushinPay, it goes with each charge."
+      },
+      "sell": {
+        "title": "Sell as usual",
+        "body": "The invoice is issued for every approved payment. If the platform sends the customer's email, they get the PDF and XML."
+      }
+    },
+    "panel": {
+      "title": "Everything in one dashboard.",
+      "lead": "See what went out, what is queued and what needs you.",
+      "window": "December invoices",
+      "tag": "Example",
+      "status": {
+        "authorized": "Authorized",
+        "queued": "Queued",
+        "pending": "Pending"
+      },
+      "rows": {
+        "course": {
+          "service": "Photography course",
+          "customer": "Maria Souza",
+          "source": "Hotmart",
+          "amount": "R$ 497.00"
+        },
+        "consulting": {
+          "service": "Consulting",
+          "customer": "Padaria Estrela",
+          "source": "AI",
+          "amount": "R$ 450.00"
+        },
+        "subscription": {
+          "service": "Monthly subscription",
+          "customer": "João Lima",
+          "source": "Stripe",
+          "amount": "R$ 89.00"
+        },
+        "mentoring": {
+          "service": "Group mentoring",
+          "customer": "Buyer's CPF is missing",
+          "source": "Kiwify",
+          "amount": "R$ 1,200.00"
+        }
+      }
+    },
+    "after": {
+      "title": "The tedious part after the sale is on us too.",
+      "integrations": "See the integrations",
+      "refund": {
+        "title": "The customer asked for a refund",
+        "body": "Corvo cancels the invoice on its own, if you turn that rule on."
+      },
+      "taxId": {
+        "title": "The buyer's CPF is missing",
+        "body": "The sale waits in Pending sales. You fill in the data and the invoice goes out."
+      },
+      "accountant": {
+        "title": "Your accountant asked for the invoices",
+        "body": "Turn on delivery to your accountant and, on the 1st, they get a link with last month's XML, PDF and summary."
+      },
+      "companies": {
+        "title": "You have more than one CNPJ",
+        "body": "On a plan, register as many companies as you like. Each with its own certificate and invoices."
+      }
+    },
+    "ai": {
+      "title": "Talk to your AI. It issues, you confirm.",
+      "lead": "Connect Claude, Cursor or Codex to Corvo. You can issue, look up and cancel in plain language. Before cancelling, and before issuing in production, Corvo asks you to confirm.",
+      "cta": "Explore invoicing with AI",
+      "tag": "Example",
+      "chat": {
+        "pending": {
+          "ask": "Which invoices were left pending this week?",
+          "reply": "Two are still queued, waiting for authorization. Want me to check again?"
+        },
+        "cancel": {
+          "ask": "Cancel the Padaria Estrela invoice. The amount was wrong.",
+          "reply": "That's the R$ 450.00 invoice, issued today. Do you confirm the cancellation?"
+        }
+      }
+    },
+    "cases": {
+      "title": "Which one are you?",
+      "online": {
+        "title": "I sell online",
+        "body": "Connect where you get paid. Every approved payment becomes an invoice.",
+        "cta": "See online sales"
+      },
+      "services": {
+        "title": "I provide services",
+        "body": "I'm a MEI or on Simples and want to ask for the invoice in a conversation.",
+        "cta": "See invoicing with AI"
+      },
+      "developers": {
+        "title": "I build software",
+        "body": "One API and nine libraries to issue inside my product.",
+        "cta": "See for developers"
+      },
+      "accountants": {
+        "title": "I run an accounting firm",
+        "body": "One proxy certificate for the NFS-e of several clients.",
+        "cta": "See for accountants"
+      }
+    },
+    "closing": {
+      "title": "Your next sale can already go out with an invoice.",
+      "lead": "The first 5 invoices are free, no credit card."
+    }
   },
   "Language": {
     "en": "EN",
@@ -1266,87 +1418,14 @@
       "button": "Start free"
     }
   },
-  "Flow": {
-    "eyebrow": "HOW IT WORKS",
-    "title": "From your application to the invoice.",
-    "description": "Four steps, from your system to the customer. The path is the same for NFS-e, NF-e and NFC-e.",
-    "steps": {
-      "step1": "Your application sends the data",
-      "step1Desc": "Issuer company, customer, and the service or the goods sold.",
-      "step2": "Corvo issues the invoice",
-      "step2Desc": "It signs with the company's certificate and sends it to the government.",
-      "step3": "The invoice is ready",
-      "step3Desc": "You check the status through the API.",
-      "step4": "The customer gets the invoice",
-      "step4Desc": "See it in the dashboard or send it by email."
-    }
-  },
-  "MultiCompany": {
-    "eyebrow": "MULTI-COMPANY",
-    "title": "One product. Hundreds of companies.",
-    "description": "Have a SaaS or ERP? Issue your clients' invoices with a single integration.",
-    "items": {
-      "companies": "Register each company with its own certificate.",
-      "perCompany": "See each company's invoices separately.",
-      "documents": "Download XML and PDF in one place.",
-      "limits": "Unlimited companies on monthly plans. With no plan, 1 company.",
-      "consumption": "See how many invoices each company used."
-    }
-  },
-  "UseCases": {
-    "eyebrow": "BUILT FOR SOFTWARE",
-    "title": "Built for those who build software.",
-    "description": "From the small SaaS to the large ERP: one API to issue invoices.",
-    "saas": {
-      "title": "SaaS",
-      "description": "Issue invoices in your product without building the tax side."
-    },
-    "erp": {
-      "title": "ERPs and platforms",
-      "description": "Issue the invoices of all your platform's customers."
-    },
-    "agencies": {
-      "title": "Software houses",
-      "description": "Put issuing into the systems you build for your clients."
-    },
-    "companies": {
-      "title": "Companies",
-      "description": "Issue invoices straight from your processes, with no typing."
-    }
-  },
-  "Developer": {
-    "eyebrow": "DEVELOPERS",
-    "title": "An API you'll enjoy integrating.",
-    "description": "Less time building tax integrations. More time building your product.",
-    "features": {
-      "rest": "Simple HTTP/JSON integration.",
-      "apikey": "API Key authentication.",
-      "structured": "Structured and predictable responses.",
-      "status": "Track the status of each issuance.",
-      "webhooks": "Real-time notifications."
-    },
-    "cta": "View documentation"
-  },
-  "CTA": {
-    "eyebrow": "START NOW",
-    "title": "Your next deploy can issue tax invoices.",
-    "description": "One integration to automate NFS-e issuance and track your product's growth.",
-    "ctaPrimary": "Start free",
-    "ctaSecondary": "Explore API",
-    "subtext": "Your first 5 invoices are free. Test mode is always free."
-  },
   "Footer": {
     "brand": "© Corvo. All rights reserved.",
     "product": "Product",
-    "features": "Product",
     "pricing": "Pricing",
-    "companies": "Companies",
     "developers": "Developers",
     "docs": "Documentation",
-    "apiRef": "API Reference",
     "company": "Company",
     "about": "About",
-    "contact": "Contact",
     "security": "Security",
     "terms": "Terms",
     "privacy": "Privacy Notice",
@@ -1357,14 +1436,21 @@
     "nfse": "NFS-e",
     "nfe": "NF-e",
     "nfce": "NFC-e",
-    "ai": "Invoices with AI",
+    "ai": "Invoicing with AI",
     "accountants": "Accountants",
     "faq": "FAQ",
     "roadmap": "Roadmap",
-    "about": "About",
     "license": "Open source · AGPL-3.0",
-    "referrals": "Refer and earn",
-    "referralTerms": "Referral terms"
+    "referralTerms": "Referral terms",
+    "label": "Footer",
+    "tagline": "Invoicing for people who sell, people who serve and people who code.",
+    "audience": "Who it is for",
+    "legal": "Legal",
+    "sales": "Online sales",
+    "partners": "Partners",
+    "status": "Status",
+    "dpa": "DPA",
+    "agpl": "AGPL-3.0"
   },
   "CookieConsent": {
     "message": "We use cookies and similar technologies, including Google Analytics and the Meta Pixel, to improve your experience, measure site traffic and understand signup campaigns. By clicking \"Accept\", you agree to this use.",
@@ -3350,99 +3436,6 @@
     "envLive": "Production",
     "envLiveHint": "Real invoices, with fiscal value and credit usage."
   },
-  "LandingAgents": {
-    "eyebrow": "AI AGENTS",
-    "title": "Ask in plain words. The invoice goes out.",
-    "description": "Connect Claude, Cursor or Codex to Corvo (through MCP, the way AI uses tools). It issues, cancels and looks up invoices. You approve in the browser.",
-    "connectLabel": "CONNECT WITH ONE COMMAND",
-    "copy": "Copy",
-    "copied": "Copied",
-    "agentsLabel": "Compatible agents",
-    "docs": "Read the MCP guide",
-    "chat": {
-      "status": "Claude Code · Corvo connected",
-      "env": "TEST",
-      "you": "YOU",
-      "agent": "AGENT",
-      "prompt": "Issue a R$ 450 consulting invoice for Padaria Estrela and email it to financeiro@padariaestrela.example.",
-      "listResult": "1 company ready to issue",
-      "issueResult": "invoice queued",
-      "reply": "Done. The R$ 450,00 NFS-e was sent for authorization, and the PDF and XML go to the customer's email as soon as it clears.",
-      "card": {
-        "label": "NFS-E",
-        "detail": "financeiro@padariaestrela.example",
-        "queued": "Queued",
-        "authorized": "Authorized"
-      }
-    },
-    "asksLabel": "WHAT YOU CAN ASK",
-    "asks": [
-      {
-        "say": "How much ISS will a R$ 3,000 consulting invoice come to?",
-        "tool": "nfse_calculate"
-      },
-      {
-        "say": "Issue these 12 invoices from the spreadsheet, one per client.",
-        "tool": "nfse_issue_batch"
-      },
-      {
-        "say": "Cancel the Padaria Estrela invoice. The amount was wrong.",
-        "tool": "nfse_cancel"
-      },
-      {
-        "say": "Send me the PDF of the invoice I issued yesterday.",
-        "tool": "nfse_get_download_url"
-      },
-      {
-        "say": "Which invoices are still pending this week?",
-        "tool": "nfse_list"
-      }
-    ]
-  },
-  "LandingOpenSource": {
-    "eyebrow": "OPEN SOURCE",
-    "title": "Choose how to run Corvo.",
-    "description": "The same open source code (AGPL-3.0 license). Run it on your own server or use ours.",
-    "cloud": {
-      "name": "Corvo Cloud",
-      "tagline": "Hosted at corvo.tech. We look after the server.",
-      "cta": "Start on Cloud",
-      "rows": {
-        "price": "From R$ 59.90/month, by card or Pix.",
-        "operator": "Corvo.",
-        "data": "Your A1 digital certificate is stored encrypted.",
-        "updates": "Automatic.",
-        "setup": "Already set up by us.",
-        "support": "By email."
-      }
-    },
-    "selfHosted": {
-      "name": "Self-hosted",
-      "tagline": "On your own server, with Docker Compose.",
-      "cta": "Self-hosting guide",
-      "rows": {
-        "price": "Free: you only pay for your server. Full code, AGPL-3.0.",
-        "operator": "You, with Docker Compose.",
-        "data": "Certificates and data stay on your server.",
-        "updates": "You apply each new version.",
-        "setup": "You set up email, S3 and HTTPS.",
-        "support": "Community, on GitHub."
-      }
-    },
-    "rowLabels": {
-      "price": "Price",
-      "operator": "Who runs it",
-      "data": "Certificates and data",
-      "updates": "Updates",
-      "setup": "Email, files (S3) and HTTPS",
-      "support": "Support"
-    },
-    "star": "Star on GitHub",
-    "starHint": "Issues and pull requests are welcome. If Corvo saves you time, a star helps other developers find it.",
-    "codeLabel": "Want to try it on your computer?",
-    "requirements": "Needs Docker Compose v2 and Node.js 24.",
-    "compare": "Compare Cloud and self-hosted"
-  },
   "OpenSourcePage": {
     "meta": {
       "title": "Corvo is open source: cloud or your own server?",
@@ -3488,22 +3481,6 @@
       "link": "Read the license"
     },
     "links": { "title": "Where to go next", "github": "Code on GitHub", "guide": "Self-hosting guide", "pricing": "Corvo Cloud pricing", "faq": "Frequently asked questions" }
-  },
-  "LandingSdks": {
-    "eyebrow": "SDKS",
-    "title": "Nine languages. One API.",
-    "description": "Official libraries for the language you already use. Same operations and same tax rules in all of them.",
-    "points": {
-      "same": "The same operations and field names in every language.",
-      "errors": "Errors come with a type, a code and the request id, easy to handle.",
-      "webhooks": "Ready to use: webhook signature checking and duplicate-invoice protection (idempotency key)."
-    },
-    "languagesLabel": "Supported languages",
-    "tabsLabel": "Choose a language",
-    "copy": "Copy",
-    "copied": "Copied",
-    "source": "Source on GitHub",
-    "docs": "See all SDKs in the docs"
   },
   "Integrations": {
     "title": "Integrations",
@@ -3843,84 +3820,35 @@
       "settingsLink": "Open the integration settings"
     }
   },
-  "LandingIntegrations": {
-    "title": "Sold online? The invoice issues itself.",
-    "description": "{count} platforms, from Stripe to Hotmart and Kiwify. Connect yours and Corvo issues the NFS-e for every approved payment, with the customer and product details. No code, no spreadsheet. {soon} coming soon.",
-    "steps": {
-      "connect": {
-        "title": "Connect the platform",
-        "body": "Pick the company that issues the invoice and, if the platform asks, paste the API key."
-      },
-      "webhook": {
-        "title": "Paste the address in the platform",
-        "body": "Copy the address (webhook) Corvo shows and paste it in the platform's dashboard."
-      },
-      "done": {
-        "title": "Done",
-        "body": "Every approved payment becomes an invoice. CPF or CNPJ missing? The sale waits in Pending sales until you complete it, and the invoice goes out."
-      }
-    },
-    "platforms": {
-      "woovi": "Pix charges",
-      "abacatepay": "Pix, card and boleto",
-      "moreLead": "+ Stripe, Hotmart and {count} more.",
-      "moreCta": "See all integrations"
-    },
-    "invoice": {
-      "status": "Issued",
-      "amount": "R$ 999.90",
-      "customer": "Maria Souza",
-      "email": "Emailed to the customer"
-    },
-    "cta": "Start free",
-    "guide": "Read the integrations guide",
-    "refund": {
-      "title": "Got a refund?",
-      "body": "Corvo cancels the invoice on its own, if you turn that rule on. On most platforms, a dispute (chargeback) only marks the sale, for you to decide."
-    }
-  },
   "LandingFaq": {
     "title": "Frequently asked questions",
-    "description": "What people ask most before integrating invoice issuing.",
-    "docs": "Read the documentation",
     "items": {
-      "coverage": {
-        "q": "Does Corvo cover my company's municipality?",
-        "a": "Corvo issues through the Receita's national environment. Check the documentation to see whether your municipality is on the list (search by name, state or IBGE code). Being on the list does not guarantee every invoice is accepted.",
+      "types": {
+        "q": "Which invoices does Corvo issue?",
+        "a": "NFS-e, for services, on the national standard. NF-e, for products. NFC-e, the till receipt. Automatic issuance from sales platforms is NFS-e. NF-e and NFC-e are in test mode (homologação); on your own installation, production is turned on with NFE_PRODUCTION_ENABLED=true.",
+        "aLive": "NFS-e, for services, on the national standard. NF-e, for products. NFC-e, the till receipt. Automatic issuance from sales platforms is NFS-e.",
+        "link": "About NF-e",
+        "link2": "About NFC-e"
+      },
+      "company": {
+        "q": "Can my company use it?",
+        "a": "Today Corvo serves MEI and Simples Nacional companies. You also need an A1 digital certificate.",
+        "link": "Read the quickstart"
+      },
+      "city": {
+        "q": "Is my city covered?",
+        "a": "Corvo issues through the national environment. The list of municipalities is in the documentation, searchable by name.",
         "link": "See the list of municipalities"
       },
-      "issues": {
-        "q": "Does Corvo issue the invoice for me?",
-        "a": "Yes. You send the sale data and Corvo builds the invoice, signs it with the company's A1 certificate and sends it to the Receita. If you want, it emails the PDF and XML to your customer. Today it serves MEI and Simples Nacional companies.",
-        "link": "Read the getting-started guide"
-      },
-      "types": {
-        "q": "Which types of invoice does Corvo issue?",
-        "a": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e work in test (homologação) and in production. On your own installation, production is turned on with NFE_PRODUCTION_ENABLED=true. AI agents can issue all three through MCP as well.",
-        "aLive": "NFS-e (service invoice, on the national standard), NF-e (goods invoice, model 55) and NFC-e (retail receipt, model 65). All three use the same API call (POST /v1/invoices, with the type field), the same key and the same credit. NF-e and NFC-e issue in production, with tax value. AI agents can issue all three through MCP as well.",
-        "link": "Learn about NF-e",
-        "link2": "Learn about NFC-e"
-      },
-      "companies": {
-        "q": "Can I issue invoices for more than one CNPJ on Corvo?",
-        "a": "Yes. The recurring plans (Solo, Equipe, Empresa and Escala) have unlimited companies, each with its own certificate and its own usage, without building a new integration for each one. With single invoices only, no plan, the account has 1 company.",
-        "link": "See the plans"
-      },
-      "payments": {
-        "q": "Which payment platforms does Corvo integrate with?",
-        "a": "Corvo integrates with Stripe, Woovi, AbacatePay and PushinPay (payments), and with Hotmart and Kiwify (info products). Mercado Pago, Asaas, Pagar.me, Eduzz and Monetizze are coming soon. Every approved payment becomes an NFS-e on its own, with no code. If there is a refund, the invoice can be cancelled on its own, if you turn that rule on.",
+      "code": {
+        "q": "Do I need to code?",
+        "a": "No. You can use the dashboard, connect your sales platform or ask your AI for the invoice.",
         "link": "See how to connect"
       },
-      "sdks": {
-        "q": "Does Corvo have an SDK for my language or an MCP server for AI agents?",
-        "a": "Yes. There are official libraries for 9 languages, and you can also call the REST API directly. For AI agents, use the MCP: Claude, Cursor and others connect with a browser login.",
-        "link": "See the SDKs",
-        "link2": "See the MCP server"
-      },
-      "opensource": {
-        "q": "Is Corvo open source? Can I run it myself?",
-        "a": "Yes. The API, the invoice processor and the dashboard are public on GitHub under AGPL-3.0. You can read the code, run it on your own servers with Docker Compose, and send issues and pull requests. The hosted service at corvo.tech (Corvo Cloud) runs the same project and handles the server, A1 certificates, updates and billing for you. Running it yourself is free: you only pay for your server and take care of email, S3, HTTPS and updates.",
-        "link": "See the code on GitHub"
+      "cancel": {
+        "q": "Can I cancel my plan?",
+        "a": "Yes. The cancellation takes effect at the end of the period already paid.",
+        "link": "See pricing"
       }
     }
   },

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { ReferralProgramProvider } from "@/components/referrals/program-context";
 import { ReferralSignupBlock } from "@/components/referrals/signup-block";
-import { Footer } from "@/components/landing/footer";
+import { SiteFooter as Footer } from "@/components/site/footer";
 import { buildLlmsTxt } from "@/lib/llms";
 import { referralExample } from "@/lib/referral-pages";
 import { safeNextPath } from "@/lib/safe-next";
@@ -67,11 +67,11 @@ describe("program on and off", () => {
     expect(buildLlmsTxt("pt")).not.toContain("/referrals");
 
     render(withIntl(<Footer />));
-    expect(screen.queryByRole("link", { name: "Indique e ganhe" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Parceiros" })).toBeNull();
     cleanup();
     render(withIntl(<ReferralProgramProvider enabled><Footer /></ReferralProgramProvider>));
-    expect(screen.getByRole("link", { name: "Indique e ganhe" }).getAttribute("href")).toBe("/pt/referrals");
-    expect(screen.getByRole("link", { name: "Termos de indicação" }).getAttribute("href")).toBe("/pt/referral-terms");
+    expect(screen.getByRole("link", { name: "Parceiros" }).getAttribute("href")).toBe("/pt/referrals");
+    expect(screen.getByRole("link", { name: "Termos da indicação" }).getAttribute("href")).toBe("/pt/referral-terms");
   });
 
   it("builds the example from the rates in force", () => {

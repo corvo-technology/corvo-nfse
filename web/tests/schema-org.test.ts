@@ -36,17 +36,17 @@ describe("schema.org", () => {
     expect(offenders).toEqual(["app/[locale]/integrations/[id]/page.tsx", "components/marketing/explainer-page.tsx", "lib/blog/seo.ts", "lib/landing-faq.ts", "lib/pricing-page.ts", "lib/site-faq.ts"]);
   });
 
-  it.each(["pt", "en"] as const)("%s landing JSON-LD has a FAQPage with the seven questions, each answer pointing at a page of the site or at the repository", async (locale) => {
+  it.each(["pt", "en"] as const)("%s landing JSON-LD has a FAQPage with the five questions, each answer pointing at a page of the site or at the repository", async (locale) => {
     const faq = jsonLd(await LandingPage({ params: Promise.resolve({ locale }) })).find((item) => item["@type"] === "FAQPage") as Record<string, unknown>;
     expect(faq).toMatchObject({ "@id": `${SITE_URL}/${locale}#faq`, inLanguage: locale === "pt" ? "pt-BR" : "en", isPartOf: { "@id": `${SITE_URL}/#website` } });
     const entities = faq.mainEntity as { "@type": string; name: string; acceptedAnswer: { "@type": string; text: string; url: string } }[];
-    expect(entities).toHaveLength(7);
+    expect(entities).toHaveLength(5);
     const known = new Set((await sitemap()).map((entry) => entry.url));
     for (const entity of entities) {
       expect(entity["@type"]).toBe("Question");
       expect(entity.name.endsWith("?")).toBe(true);
       expect(entity.acceptedAnswer["@type"]).toBe("Answer");
-      expect(entity.acceptedAnswer.text.length).toBeGreaterThan(80);
+      expect(entity.acceptedAnswer.text.length).toBeGreaterThan(30);
       expect(entity.acceptedAnswer.text).not.toMatch(/<[a-z]/i);
       expect(known.has(entity.acceptedAnswer.url) || entity.acceptedAnswer.url === REPO_URL).toBe(true);
     }

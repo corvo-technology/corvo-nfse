@@ -18,8 +18,8 @@ vi.mock("next-intl/server", () => ({
   },
 }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("@/components/landing/nav", () => ({ Nav: () => <nav data-testid="nav" /> }));
-vi.mock("@/components/landing/footer", () => ({ Footer: () => <footer data-testid="footer" /> }));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => <nav data-testid="nav" /> }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer data-testid="footer" /> }));
 
 import FaqPage, { generateMetadata } from "@/app/[locale]/faq/page";
 import sitemap from "@/app/sitemap";

@@ -5,6 +5,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: nova página inicial do site
+- A página inicial foi refeita em blocos compartilhados (`web/components/site`), com menu e rodapé novos em todas as páginas públicas que os usam.
+
 ### Changed: fluxo dos agentes no MCP (quebra compatibilidade)
 - **Agentes que hoje emitem em uma chamada só passam a precisar de duas em conexões live.** `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review`, `schedule_update`, `schedule_resume` e `schedule_cancel` devolvem primeiro uma prévia com `confirmation_token`; só executam ao receber os mesmos argumentos, `confirm: true` e o token. O mesmo vale para `certificate_upload` quando substitui o certificado de uma empresa e para `nfse_email_resend` a um endereço diferente do que está na nota. `schedule_pause` é direto. Conexões de teste continuam diretas.
 - **A confirmação vale para a prévia mostrada.** Em todas as ferramentas com confirmação, envie `confirm: true` com o `confirmation_token` da prévia: o token é de uso único, dura 10 minutos e vale só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. A confirmação vale para o conteúdo da prévia: se dados, padrões da empresa ou a data mudarem, volta uma prévia nova. Repetir uma confirmação já executada devolve o resultado da primeira; sem resultado gravado, a resposta é `in_progress` ou `result_unknown`, sem token novo. Sem Redis, nada é confirmado.
