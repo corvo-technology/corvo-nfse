@@ -44,6 +44,7 @@ describe("public copy block", () => {
     expect(api.summary).not.toHaveBeenCalled();
     expect(screen.getByText("Basta ter uma conta grátis na Corvo.")).toBeTruthy();
     expect(safeNextPath("/app/referrals")).toBe("/app/referrals");
+    expect(screen.getByRole("textbox").getAttribute("placeholder")).toBe("Seu link aparece aqui");
   });
 
   it("shows the link to someone signed in who already accepted", async () => {

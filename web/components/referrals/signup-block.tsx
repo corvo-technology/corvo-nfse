@@ -31,6 +31,7 @@ export function ReferralSignupBlock({ termsVersion, termsHref, signupLabel, sign
   return (
     <div className="flex flex-col gap-4">
       <ReferralLinkCard
+        shortPlaceholder
         code={isAuthenticated ? code : null}
         termsVersion={termsVersion}
         termsHref={termsHref}

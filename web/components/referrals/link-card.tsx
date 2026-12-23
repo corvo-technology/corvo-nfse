@@ -42,6 +42,7 @@ export function ReferralLinkCard({
   onAccepted,
   busy: waiting = false,
   onSignedOut,
+  shortPlaceholder = false,
 }: {
   code: string | null;
   termsVersion: string;
@@ -51,6 +52,8 @@ export function ReferralLinkCard({
   busy?: boolean;
   /** Given when nobody is signed in: copying first takes the person to sign up. */
   onSignedOut?: () => void;
+  /** For a narrow card, where the full placeholder would be cut off. */
+  shortPlaceholder?: boolean;
 }) {
   const t = useTranslations("ReferralLink");
   const apiError = useApiErrorText();
@@ -92,7 +95,7 @@ export function ReferralLinkCard({
           aria-label={t("fieldLabel")}
           className="field min-w-0 flex-1 font-mono text-[13px]"
           value={current ? referralLink(current) : ""}
-          placeholder={t("placeholder")}
+          placeholder={t(shortPlaceholder ? "placeholderShort" : "placeholder")}
           onFocus={(event) => event.currentTarget.select()}
         />
         <Button variant="accent" size="lg" onClick={copy} loading={busy} disabled={waiting} className="flex-none">

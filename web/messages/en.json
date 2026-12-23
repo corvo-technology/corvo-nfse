@@ -6351,6 +6351,7 @@
   "ReferralLink": {
     "fieldLabel": "Your referral link",
     "placeholder": "Click Copy my link to create yours",
+    "placeholderShort": "Your link appears here",
     "copy": "Copy my link",
     "copied": "Link copied",
     "consent": "By copying the link, you agree to the <terms>program terms</terms>.",
