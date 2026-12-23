@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { invoices, type IntegrationSale, type InvoiceSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -74,7 +75,7 @@ export function NeedsYou({ sales, current, revision }: { sales: IntegrationSale[
   return (
     <section role="status" className="flex flex-col gap-3 rounded-[12px] border !border-[#5a3a2e] bg-[#17110e] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <p className="text-[15px] text-text">{t("title", { count: total, total: `${total}${more ? "+" : ""}`, parts: list.format(reasons.flatMap((reason) => reason.texts)) })}</p>
+        <p className="flex items-start gap-2.5 text-[15px] text-text"><TriangleAlert size={19} aria-hidden className="mt-px flex-none text-[#eda184]" /><span>{t("title", { count: total, total: `${total}${more ? "+" : ""}`, parts: list.format(reasons.flatMap((reason) => reason.texts)) })}</span></p>
         {others.map((reason) => (
           <Link key={reason.filter} href={listed(reason)} className="mr-4 inline-flex min-h-11 items-center text-[14px] text-text-2 underline underline-offset-4 hover:text-text">
             {t("also", { what: list.format(reason.texts) })}

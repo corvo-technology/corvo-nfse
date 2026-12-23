@@ -172,7 +172,7 @@ function NotesList() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         {tabs.length > 0 && (
-          <nav aria-label={t("tabsLabel")} className={cn("grid w-full gap-1.5 sm:flex sm:w-auto", tabs.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
+          <nav aria-label={t("tabsLabel")} className={cn("grid w-full gap-1 rounded-[10px] border border-border p-1 sm:flex sm:w-auto", tabs.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
             {tabs.map((value) => {
               const active = tab === value;
               // A state or an origin the new tab does not have is dropped with the change.
@@ -190,8 +190,8 @@ function NotesList() {
                   scroll={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[8px] border px-1 text-center text-[14px] leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:px-3",
-                    active ? "!border-[#ededec] bg-[#ededec] font-semibold text-[#0a0a0a]" : "border-border text-text-2 hover:bg-hover hover:text-text",
+                    "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[7px] px-1 text-center text-[14px] leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:px-3",
+                    active ? "bg-[#ededec] font-semibold text-[#0a0a0a]" : "text-text-2 hover:bg-hover hover:text-text",
                   )}
                 >
                   <span>{t(`tabs.${value}`)}</span>
