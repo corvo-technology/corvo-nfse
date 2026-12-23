@@ -11,6 +11,7 @@ import { NoAccess } from "@/components/dashboard/no-access";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
+import { BottomBar } from "@/components/dashboard/bottom-bar";
 import { sectionRoot } from "@/lib/workspaces";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
@@ -144,7 +145,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const permission = permissionForPath(pathname);
   return (
-    <div key={tenantId} className="flex min-h-dvh flex-row bg-bg font-sans text-text">
+    <div key={tenantId} className="has-bottom-bar flex min-h-dvh flex-row bg-bg font-sans text-text">
       {/* Mobile scrim */}
       {sidebarOpen && (
         <div aria-hidden className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={closeSidebar} />
@@ -155,18 +156,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Sidebar activePath={pathname} open={sidebarOpen} onClose={closeSidebar} closeButtonRef={closeButtonRef} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar page={page} menuOpen={sidebarOpen} onMenuToggle={() => setOpenAt(pathname)} />
+        <Topbar />
         <main
           id="main"
           tabIndex={-1}
           className="relative flex-1 outline-none"
         >
-          <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+          <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[calc(var(--bottom-bar,0px)+max(2.5rem,env(safe-area-inset-bottom)))] sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
             <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>
+
+      <BottomBar pathname={pathname} menuOpen={sidebarOpen} onMenu={() => setOpenAt(pathname)} />
     </div>
   );
 }

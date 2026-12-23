@@ -74,11 +74,11 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
 }
 
 /** Plans with a yearly and a monthly tab, in the order of `PLAN_CYCLES`. Prices and quotas always come from the catalog. */
-export function PlansSection({ title, headingId = "site-plans", lead, footer }: { title?: string; headingId?: string; lead?: string; footer?: ReactNode } = {}) {
+export function PlansSection({ title, headingId = "site-plans", lead, footer, className }: { title?: string; headingId?: string; lead?: string; footer?: ReactNode; className?: string } = {}) {
   const t = useTranslations("Site.plans");
   const locale = useLocale();
   return (
-    <Section id="pricing" labelledBy={headingId}>
+    <Section id="pricing" labelledBy={headingId} className={className}>
       <Tabs
         label={t("cycle")}
         heading={<SectionIntro id={headingId} title={title ?? t("title")} lead={lead} />}

@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 /**
- * Instrument Sans and JetBrains Mono for the public pages, served by the site itself (no request to
+ * Instrument Sans and JetBrains Mono for the public pages and the dashboard, served by the site itself (no request to
  * Google, at build or in the browser). Variable weight, latin and latin-ext subsets, licensed under
  * the SIL OFL 1.1 (the license files are next to the woff2). Only the latin Instrument Sans is preloaded.
  * next/font only accepts literal values, so the latin-ext unicode-range is written out twice.

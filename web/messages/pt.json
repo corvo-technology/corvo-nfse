@@ -109,7 +109,7 @@
   },
   "Sidebar": {
     "nav": {
-      "overview": "Visão geral",
+      "overview": "Início",
       "connections": "Conexões",
       "templates": "Templates",
       "messages": "Mensagens",
@@ -119,18 +119,18 @@
       "members": "Membros",
       "settings": "Configurações",
       "companies": "Empresas",
-      "invoices": "Notas de serviço (NFS-e)",
+      "invoices": "Notas de serviço",
       "billing": "Plano",
       "agents": "Agentes de IA",
       "integrations": "Integrações",
       "customers": "Clientes",
-      "nfe": "Notas de produto (NF-e)",
+      "nfe": "Notas de produto",
       "roadmap": "Roadmap",
       "admin": "Admin",
       "referrals": "Indique e ganhe"
     },
     "selfHosted": "Self-hosted",
-    "account": "CONTA",
+    "account": "Conta",
     "balance": "SALDO",
     "buyCredits": "Comprar créditos →",
     "signOut": "Sair",
@@ -140,25 +140,24 @@
     "planLine": "Plano: {left} de {total}",
     "avulsoLine": "Avulsas: {count}",
     "buyNotes": "Comprar notas",
-    "manageBilling": "Plano e uso"
+    "developers": "Para desenvolvedores"
   },
   "Support": {
-    "community": "Comunidade",
-    "communityHint": "Grupo no WhatsApp",
-    "needHelp": "Precisa de ajuda?",
-    "needHelpHint": "Fale no WhatsApp",
     "help": "Ajuda",
     "whatsapp": "Falar no WhatsApp",
     "group": "Grupo da comunidade",
     "email": "Enviar e-mail"
   },
   "Topbar": {
-    "docs": "Docs",
     "user": "Usuário",
-    "docsLabel": "Documentação da API",
     "environment": "Ambiente fiscal",
     "test": "Teste",
-    "live": "Produção"
+    "live": "Produção",
+    "documentation": "Documentação",
+    "account": "Conta",
+    "accountMenu": "{name}: menu da conta",
+    "switchLanguage": "Mudar para inglês",
+    "environmentButton": "{env}. Trocar o ambiente fiscal"
   },
   "GettingStarted": {
     "progress": "{done} de {total}",
@@ -173,7 +172,7 @@
     }
   },
   "Overview": {
-    "title": "Visão geral",
+    "title": "Início",
     "last7days": "Últimos 7 dias",
     "last30days": "Últimos 30 dias",
     "allPhones": "Todos os telefones",
@@ -1078,6 +1077,9 @@
   },
   "Home": {
     "startFree": "Começar grátis",
+    "bar": {
+      "note": "5 notas grátis, sem cartão"
+    },
     "hero": {
       "titleFirst": "Vendeu?",
       "titleRest": "A\u00a0nota fiscal sai sozinha.",
@@ -1196,6 +1198,30 @@
           "reply": "É a nota de R$ 450,00, emitida hoje. Confirma o cancelamento?"
         }
       }
+    },
+    "proof": {
+      "title": "O que falam da Corvo.",
+      "quotes": {
+        "agent": {
+          "text": "Suporte perfeito. Consegui emitir as NFS que precisava e continuarei usando a Corvo pelo meu agente.",
+          "author": "Cliente da Corvo",
+          "context": "Emite por um agente de IA"
+        },
+        "tester": {
+          "text": "Funcionando. Vai ser meu motor de emissão de NF-e.",
+          "author": "Quem testou",
+          "context": "Comentário no X, dezembro de 2026"
+        },
+        "friend": {
+          "text": "Tem a Corvo, e ainda dá pra rodar self-hosted também.",
+          "author": "Quem recomendou a um amigo",
+          "context": "Comentário no X, dezembro de 2026"
+        }
+      },
+      "invoices": "notas processadas em testes",
+      "stars": "estrelas no GitHub",
+      "languages": "linguagens com biblioteca",
+      "code": "Ver o código no GitHub"
     },
     "cases": {
       "title": "Qual é o seu caso?",
@@ -6805,5 +6831,13 @@
       "lead": "O ambiente de teste é grátis e não usa o seu saldo.",
       "cta": "Criar chave de teste"
     }
+  },
+  "BottomBar": {
+    "label": "Atalhos",
+    "home": "Início",
+    "notes": "Notas",
+    "newNote": "Nova nota",
+    "customers": "Clientes",
+    "menu": "Menu"
   }
 }

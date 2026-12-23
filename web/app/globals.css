@@ -62,7 +62,7 @@
   --font-mono: var(--font-stack-mono, "JetBrains Mono"), "SFMono-Regular", Consolas, monospace;
 }
 
-/* The public pages load their own fonts (fonts/index.ts); the dashboard does not set these. */
+/* Set on <html> by both root layouts, through the classes in fonts/index.ts. */
 .public-fonts {
   --font-stack-sans: var(--font-instrument-ext), var(--font-instrument);
   --font-stack-mono: var(--font-jetbrains), var(--font-jetbrains-ext);
@@ -303,6 +303,10 @@ html {
     cursor: not-allowed;
     opacity: 0.55;
   }
+  /* Keeps the native picker icon visible on the dark background. */
+  input.field:is([type="date"], [type="month"], [type="datetime-local"]) {
+    color-scheme: dark;
+  }
   textarea.field {
     min-height: 84px;
     line-height: 1.5;
@@ -486,4 +490,14 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   .row-flash { animation: none; }
+}
+
+/* Dashboard on phones: room taken by the fixed bottom bar. Pages and sticky bars offset by --bottom-bar. */
+@media (max-width: 63.999rem) {
+  .has-bottom-bar:has([data-bottom-bar]) { --bottom-bar: calc(57px + env(safe-area-inset-bottom)); }
+  /* With the on-screen keyboard open (a text field focused on a touch screen) the bar gets out of the way. */
+  @media (pointer: coarse) {
+    .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) { --bottom-bar: 0px; }
+    .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) [data-bottom-bar] { display: none; }
+  }
 }

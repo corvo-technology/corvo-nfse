@@ -30,11 +30,12 @@ describe("home page", () => {
     const home = (locale === "pt" ? pt : en).Home;
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect([...container.querySelectorAll("main h2")].map((h2) => h2.textContent)).toEqual([
+      home.cases.title,
       home.steps.title,
       home.panel.title,
       home.after.title,
       home.ai.title,
-      home.cases.title,
+      home.proof.title,
       (locale === "pt" ? pt : en).Site.plans.title,
       (locale === "pt" ? pt : en).LandingFaq.title,
       home.closing.title,

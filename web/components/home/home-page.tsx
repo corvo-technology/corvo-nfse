@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { HeroDemos } from "@/components/home/hero-demos";
+import { SocialProof } from "@/components/home/social-proof";
 import { BigLinks, GreenCta, PaperSection, Rows, Section, SectionIntro, Steps, TerminalWindow } from "@/components/site/blocks";
 import { FaqSection } from "@/components/site/faq";
 import { SiteFooter } from "@/components/site/footer";
@@ -8,8 +9,10 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteHero } from "@/components/site/hero";
 import { PlansSection } from "@/components/site/plans";
 import { PlatformStrip } from "@/components/site/platform-strip";
+import { SignupBar } from "@/components/site/signup-bar";
 import { BUTTON_GREEN, BUTTON_INK, BUTTON_INK_OUTLINE, BUTTON_OUTLINE, SIGNUP_HREF } from "@/components/site/ui";
 import { NoBreakTerms } from "@/lib/blog/inline";
+import { FALLBACK_STARS } from "@/lib/github-stars";
 import type { NfeStatus } from "@/lib/nfe-availability";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +50,7 @@ function Ledger() {
   );
 }
 
-export function HomePage({ nfe }: { nfe?: NfeStatus }) {
+export function HomePage({ nfe, stars = FALLBACK_STARS }: { nfe?: NfeStatus; stars?: number }) {
   const t = useTranslations("Home");
   const locale = useLocale();
 
@@ -65,7 +68,7 @@ export function HomePage({ nfe }: { nfe?: NfeStatus }) {
           lead={t("hero.lead")}
           actions={
             <>
-              <Link href={SIGNUP_HREF} className={BUTTON_GREEN}>{t("startFree")}</Link>
+              <Link href={SIGNUP_HREF} className={BUTTON_GREEN} data-signup-bar="after">{t("startFree")}</Link>
               <a href="#como-funciona" className={BUTTON_OUTLINE}>{t("hero.how")}</a>
             </>
           }
@@ -74,7 +77,14 @@ export function HomePage({ nfe }: { nfe?: NfeStatus }) {
         />
         <PlatformStrip />
 
-        <Section id="como-funciona" labelledBy="home-steps">
+        <Section labelledBy="home-cases">
+          <SectionIntro id="home-cases" title={t("cases.title")} />
+          <div className="mt-10">
+            <BigLinks mobileRows items={CASES.map(({ key, path }) => ({ key, href: `/${locale}${path}`, title: t(`cases.${key}.title`), body: t(`cases.${key}.body`), cta: t(`cases.${key}.cta`) }))} />
+          </div>
+        </Section>
+
+        <Section id="como-funciona" labelledBy="home-steps" className="pt-0">
           <SectionIntro id="home-steps" title={t("steps.title")} />
           <div className="mt-10">
             <Steps items={STEPS.map((key) => ({ key, title: t(`steps.${key}.title`), body: t(`steps.${key}.body`) }))} />
@@ -113,18 +123,14 @@ export function HomePage({ nfe }: { nfe?: NfeStatus }) {
           </div>
         </Section>
 
-        <Section labelledBy="home-cases" className="pt-0">
-          <SectionIntro id="home-cases" title={t("cases.title")} />
-          <div className="mt-10">
-            <BigLinks items={CASES.map(({ key, path }) => ({ key, href: `/${locale}${path}`, title: t(`cases.${key}.title`), body: t(`cases.${key}.body`), cta: t(`cases.${key}.cta`) }))} />
-          </div>
-        </Section>
+        <SocialProof stars={stars} />
 
-        <PlansSection />
+        <PlansSection className="pt-0" />
         <FaqSection nfe={nfe} />
         <GreenCta title={t("closing.title")} lead={t("closing.lead")} cta={t("startFree")} />
       </main>
       <SiteFooter />
+      <SignupBar note={t("bar.note")} cta={t("startFree")} href={SIGNUP_HREF} />
     </div>
   );
 }
