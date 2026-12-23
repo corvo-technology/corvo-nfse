@@ -6375,6 +6375,7 @@
   "ReferralLink": {
     "fieldLabel": "Seu link de indicação",
     "placeholder": "Clique em Copiar meu link para criar o seu",
+    "placeholderShort": "Seu link aparece aqui",
     "copy": "Copiar meu link",
     "copied": "Link copiado",
     "consent": "Ao copiar o link, você concorda com os <terms>termos do programa</terms>.",
@@ -6384,6 +6385,7 @@
   "Referrals": {
     "title": "Indique e ganhe",
     "subtitle": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "subtitleFlat": "Ganhe {first}% de tudo o que a pessoa indicada pagar por {months} meses.",
     "disabled": "O programa não está aceitando novas indicações. Seu saldo continua aqui e pode ser sacado.",
     "linkTitle": "Seu link de indicação",
     "loadFailed": "Não foi possível carregar suas indicações.",
@@ -6399,7 +6401,7 @@
       "paid": "Já recebido",
       "paidNote": "{count, plural, =0 {Nenhum saque pago} one {# saque pago} other {# saques pagos}}",
       "ask": "Pedir saque",
-      "missing": "Faltam {amount} para o mínimo de saque.",
+      "missing": "Faltam {amount} para você poder sacar.",
       "openPayout": "Você já tem um pedido em andamento.",
       "acceptFirst": "Copie seu link para aceitar os termos atuais e poder sacar."
     },
@@ -6407,6 +6409,7 @@
       "title": "Comissões",
       "counts": "{signups, plural, =1 {# cadastro} other {# cadastros}}, {paying, plural, =1 {# já pagou} other {# já pagaram}}",
       "empty": "Nenhuma indicação registrada ainda.",
+      "noSignups": "Você ainda não tem indicações. Envie seu link para a primeira pessoa.",
       "referred": "Indicado",
       "purchase": "Compra",
       "date": "Data",
@@ -6444,20 +6447,21 @@
     "how": {
       "title": "Como funciona",
       "send": {
-        "title": "Copie e envie seu link",
-        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
+        "title": "Envie seu link",
+        "body": "Mande para quem precisa emitir nota: clientes, colegas ou seguidores."
       },
       "signup": {
         "title": "A pessoa cria a conta",
-        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
+        "body": "Pelo seu link, ela fica registrada como sua indicação."
       },
       "pay": {
         "title": "Ela paga, você ganha",
-        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses.",
+        "bodyFlat": "São {first}% de cada pagamento, seja plano ou notas avulsas."
       },
       "receive": {
         "title": "Receba por Pix",
-        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
+        "body": "Cada comissão libera em {days} dias. O saque começa em {minimum}."
       }
     },
     "payout": {
@@ -6490,7 +6494,8 @@
       },
       "rates": {
         "title": "Quanto você recebe",
-        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante."
+        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante.",
+        "contentFlat": "{first}% de cada pagamento feito pela pessoa indicada, durante {months} meses a partir do primeiro pagamento dela. No plano anual, os {first}% valem sobre o total pago."
       },
       "none": {
         "title": "O que não gera comissão",
@@ -6525,66 +6530,74 @@
   },
   "ReferralPage": {
     "metaTitle": "Indique a Corvo e receba por Pix",
+    "metaTitleFlat": "Programa de indicação da Corvo: ganhe {first}% por {months} meses",
     "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+    "metaDescriptionFlat": "Programa de indicação da Corvo: {first}% de tudo o que a pessoa indicada pagar por {months} meses, com saque por Pix.",
     "crumb": "Indique e ganhe",
     "eyebrow": "PROGRAMA DE INDICAÇÃO",
     "title": "Indique a Corvo e receba por Pix",
+    "titleFlat": "Indique a Corvo e ganhe {first}% por {months} meses",
     "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "leadFlat": "Você recebe {first}% de tudo o que a pessoa indicada pagar durante {months} meses. O dinheiro cai por Pix.",
     "terms": "Ler os termos do programa",
     "card": {
       "title": "Pegue seu link",
-      "signup": "Criar conta e pegar meu link",
-      "prompt": "Ainda não entrou na sua conta?"
+      "signup": "Pegar meu link",
+      "prompt": "Basta ter uma conta grátis na Corvo."
     },
     "example": {
-      "title": "Um cliente de {monthly} por mês rende {total} em {months, plural, =12 {um ano} other {# meses}}",
+      "title": "Uma indicação no plano Equipe rende {total} em {months, plural, =12 {um ano} other {# meses}}",
       "note": "Comissão em reais, mês a mês, se a pessoa mantiver o plano. Exemplo ilustrativo.",
-      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}."
+      "noteFlat": "São {first} por mês, se a pessoa mantiver o plano mensal por {months} meses.",
+      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}.",
+      "chartFlat": "Gráfico de barras da comissão por mês: {first} em cada mês, até o mês {months}. Total de {total}."
     },
     "steps": {
       "title": "Do link ao Pix",
       "send": {
-        "title": "Copie e envie seu link",
-        "body": "Mande para quem emite nota: clientes, colegas ou seu contador."
+        "title": "Envie seu link",
+        "body": "Mande para quem precisa emitir nota: clientes, colegas ou seguidores."
       },
       "signup": {
         "title": "A pessoa cria a conta",
-        "body": "Quem entra pelo seu link e abre uma conta nova fica ligado a você."
+        "body": "Pelo seu link, ela fica registrada como sua indicação."
       },
       "pay": {
         "title": "Ela paga, você ganha",
-        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses.",
+        "bodyFlat": "São {first}% de cada pagamento, seja plano ou notas avulsas."
       },
       "receive": {
         "title": "Receba por Pix",
-        "body": "Cada comissão libera em {days} dias. Com {minimum}, você já pode sacar."
+        "body": "Cada comissão libera em {days} dias. O saque começa em {minimum}."
       }
     },
     "faq": {
       "title": "Perguntas frequentes",
       "customer": {
-        "q": "Preciso ser cliente pagante?",
-        "a": "Não. Basta ter uma conta na Corvo."
+        "q": "Preciso pagar um plano para indicar?",
+        "a": "Não. Basta ter uma conta."
       },
       "when": {
-        "q": "Quando a comissão fica disponível?",
-        "a": "{days} dias depois do pagamento da pessoa indicada."
+        "q": "Quando posso sacar?",
+        "a": "{days} dias depois de cada pagamento, a partir de {minimum} de saldo."
       },
       "annual": {
         "q": "E no plano anual?",
-        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante."
+        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante.",
+        "aFlat": "Também {first}%, sobre o valor total pago. Você recebe a comissão de uma vez."
       },
       "refund": {
-        "q": "O que acontece se houver estorno?",
-        "a": "A comissão daquele pagamento é cancelada. Em estorno parcial, ela diminui na mesma proporção."
+        "q": "E se a pessoa pedir reembolso?",
+        "a": "A comissão daquele pagamento é cancelada. Se o reembolso for parcial, ela diminui na mesma proporção."
       },
       "existing": {
-        "q": "Quem já tem conta pode ser indicado?",
-        "a": "Não. A indicação vale só para contas novas."
+        "q": "Posso indicar quem já usa a Corvo?",
+        "a": "Não. Vale só para contas novas."
       },
       "invoices": {
         "q": "Vejo as notas de quem indiquei?",
-        "a": "Não. Você vê apenas o primeiro nome e a inicial do sobrenome, a situação e a sua comissão."
+        "a": "Não. Você vê só o primeiro nome, a inicial do sobrenome, a situação e a sua comissão."
       }
     }
   },

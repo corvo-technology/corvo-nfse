@@ -9,7 +9,7 @@ describe('referral program environment', () => {
     expect(parse()).toMatchObject({
       REFERRAL_ENABLED: false,
       REFERRAL_FIRST_PAYMENT_PERCENT: 30,
-      REFERRAL_RECURRING_PERCENT: 10,
+      REFERRAL_RECURRING_PERCENT: 30,
       REFERRAL_COMMISSION_MONTHS: 12,
       REFERRAL_HOLD_DAYS: 30,
       REFERRAL_MIN_PAYOUT_CENTS: 2000,

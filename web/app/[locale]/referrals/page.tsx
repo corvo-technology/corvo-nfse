@@ -6,7 +6,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { MarketingShell, PageHero } from "@/components/marketing/blocks";
 import { ReferralSignupBlock } from "@/components/referrals/signup-block";
 import { JsonLd } from "@/components/seo/json-ld";
-import { REFERRAL_PATH, REFERRAL_TERMS_PATH, referralExample } from "@/lib/referral-pages";
+import { REFERRAL_PATH, REFERRAL_TERMS_PATH, isFlatRate, rateMessageKey, referralExample } from "@/lib/referral-pages";
 import { requireReferralRules } from "@/lib/referral-rules";
 import { formatBrl } from "@/lib/referrals";
 import { SITE_NAME, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
@@ -18,14 +18,16 @@ type Props = { params: Promise<{ locale: string }> };
 export const dynamic = "force-dynamic";
 
 const STEPS = ["send", "signup", "pay", "receive"] as const;
-const QUESTIONS = ["customer", "when", "annual", "refund", "existing", "invoices"] as const;
+const QUESTIONS = ["annual", "customer", "when", "existing", "refund", "invoices"] as const;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = seoLocale((await params).locale);
   const rules = await requireReferralRules();
   if (!rules) return {};
   const t = await getTranslations({ locale, namespace: "ReferralPage" });
-  return pageMetadata({ locale, path: REFERRAL_PATH, title: t("metaTitle"), description: t("metaDescription", { first: rules.firstPaymentPercent, recurring: rules.recurringPercent }) });
+  const rates = { first: rules.firstPaymentPercent, recurring: rules.recurringPercent, months: rules.commissionMonths };
+  // The single-rate title already names Corvo: the layout suffix would repeat it.
+  return pageMetadata({ locale, path: REFERRAL_PATH, title: t(rateMessageKey(rules, "metaTitle"), rates), absoluteTitle: isFlatRate(rules), description: t(rateMessageKey(rules, "metaDescription"), rates) });
 }
 
 export default async function ReferralProgramPage({ params }: Props) {
@@ -49,7 +51,7 @@ export default async function ReferralProgramPage({ params }: Props) {
     recurring: rules.recurringPercent,
     months: rules.commissionMonths,
     days: rules.holdDays,
-    minimum: formatBrl(rules.minPayoutCents, locale),
+    minimum: money(rules.minPayoutCents),
   };
   const highest = Math.max(...example.bars, 1);
   const termsHref = `/${locale}${REFERRAL_TERMS_PATH}`;
@@ -59,8 +61,8 @@ export default async function ReferralProgramPage({ params }: Props) {
       <JsonLd data={breadcrumbList([{ name: SITE_NAME, url: pageUrl(locale) }, { name: t("crumb"), url: pageUrl(locale, REFERRAL_PATH) }])} />
       <PageHero
         eyebrow={t("eyebrow")}
-        title={t("title")}
-        lead={t("lead", values)}
+        title={t(rateMessageKey(rules, "title"), values)}
+        lead={t(rateMessageKey(rules, "lead"), values)}
         actions={<Link href={termsHref} className="text-[14.5px] text-accent underline underline-offset-4">{t("terms")}</Link>}
         aside={
           <div className="min-w-0 rounded-[18px] border border-white/[0.08] bg-[#101010] p-6 shadow-[0_24px_50px_-26px_rgba(0,0,0,0.95)]">
@@ -77,18 +79,18 @@ export default async function ReferralProgramPage({ params }: Props) {
           <h2 id="referral-example" className="max-w-[640px] text-balance text-[clamp(28px,4vw,44px)] font-semibold leading-[1.06] tracking-[-0.035em]">
             {t("example.title", { monthly: money(example.monthlyCents), total: money(example.totalCents), months: example.months })}
           </h2>
-          <div role="img" aria-label={t("example.chart", { first: money(example.bars[0]), rest: money(example.bars[1] ?? 0), months: example.months, total: money(example.totalCents) })}>
+          <div role="img" aria-label={t(rateMessageKey(rules, "example.chart"), { first: money(example.bars[0]), rest: money(example.bars[1] ?? 0), months: example.months, total: money(example.totalCents) })}>
           <ol aria-hidden className="mt-10 flex h-48 items-end gap-1.5 sm:gap-3">
             {example.bars.map((value, index) => (
               <li key={index} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-                <span className="whitespace-nowrap font-mono text-[9px] text-text-2 sm:text-[11px]">{money(value).replace(/^R\$\s?/, "")}</span>
-                <span aria-hidden className={index === 0 ? "w-full rounded-t-[4px] bg-accent" : "w-full rounded-t-[4px] bg-accent/45"} style={{ height: `${Math.max(4, (value / highest) * 78)}%` }} />
+                <span className="whitespace-nowrap font-mono text-[8px] tracking-tighter text-text-2 sm:text-[11px] sm:tracking-normal">{money(value).replace(/^R\$\s?/, "")}</span>
+                <span aria-hidden className={index === 0 || isFlatRate(rules) ? "w-full rounded-t-[4px] bg-accent" : "w-full rounded-t-[4px] bg-accent/45"} style={{ height: `${Math.max(4, (value / highest) * 78)}%` }} />
                 <span className="font-mono text-[10px] text-text-3">{index + 1}</span>
               </li>
             ))}
           </ol>
           </div>
-          <p className="mt-4 text-[13px] text-text-3">{t("example.note", values)}</p>
+          <p className="mt-4 text-[13px] text-text-3">{t(rateMessageKey(rules, "example.note"), { ...values, first: isFlatRate(rules) ? money(example.bars[0]) : values.first })}</p>
         </div>
       </section>
 
@@ -98,7 +100,7 @@ export default async function ReferralProgramPage({ params }: Props) {
           {STEPS.map((step) => (
             <li key={step} className="rounded-[18px] border border-white/[0.08] bg-[#101010] p-6">
               <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{t(`steps.${step}.title`)}</h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(`steps.${step}.body`, values)}</p>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(step === "pay" ? rateMessageKey(rules, "steps.pay.body") : `steps.${step}.body`, values)}</p>
             </li>
           ))}
         </ul>
@@ -110,7 +112,7 @@ export default async function ReferralProgramPage({ params }: Props) {
           {QUESTIONS.map((question) => (
             <div key={question} className="py-4">
               <dt className="text-[16px] font-medium">{t(`faq.${question}.q`)}</dt>
-              <dd className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(`faq.${question}.a`, values)}</dd>
+              <dd className="mt-2 text-[14.5px] leading-relaxed text-text-2">{t(question === "annual" ? rateMessageKey(rules, "faq.annual.a") : `faq.${question}.a`, values)}</dd>
             </div>
           ))}
         </dl>
