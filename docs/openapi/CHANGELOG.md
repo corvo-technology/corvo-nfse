@@ -8,6 +8,7 @@ Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs
 
 Additive, no version bump yet.
 
+- **One list of every type:** `InvoiceSummary` (`invoices_list` with `type=all`) gains `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` and `errorMessage` (all nullable). `type=all` now accepts `origin` with `integration`, `schedule` or `import`; `dashboard` and `api` stay NFS-e only.
 - **Integrations, sale detail:** `IntegrationOperationDetail` (`integrationOperations_get`) gains `remembersCustomer` (boolean): true when the platform names a subscription that always bills the same customer, so confirming the customer on this sale also covers the next charges of that subscription. New `blockReason` `customer_memory_mismatch` (free text field, no schema change): the sale's e-mail differs from the customer remembered for its subscription.
 - **Customers:** the `search` of `customers_search` (and the MCP `customer_list` tool) also matches part of the e-mail.
 

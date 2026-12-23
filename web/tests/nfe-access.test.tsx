@@ -54,8 +54,15 @@ describe("route permissions of the NF-e pages", () => {
 describe("menu", () => {
   const renderMenu = (role: Role) => { state.role = role; render(wrap(<Sidebar activePath="/app" open onClose={() => undefined} />)); return links(); };
 
-  it("shows NF-e to every account whose role may view it", () => {
-    expect(renderMenu("admin")).toContain("/app/nfe");
+  it("has one Notes item for both kinds, for every role that may view either", () => {
+    const hrefs = renderMenu("admin");
+    expect(hrefs).toContain("/app/invoices");
+    expect(hrefs).not.toContain("/app/nfe");
+  });
+
+  it("marks Notes as current on the NF-e pages too", () => {
+    render(wrap(<Sidebar activePath="/app/nfe/abc" open onClose={() => undefined} />));
+    expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("aria-current")).toBe("page");
   });
 });
 

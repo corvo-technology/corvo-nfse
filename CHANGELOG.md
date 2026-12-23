@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: "Notas" em uma tela só
+- **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
+- **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".
+- **Nova nota.** O botão leva à página "O que você vendeu?"; com um só tipo liberado, vai direto ao formulário.
+- **Menu.** "Notas de serviço" e "Notas de produto" viram um item, "Notas".
+- **API.** `GET /invoices?type=all` passa a trazer `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` e `errorMessage`, e aceita `origin=integration|schedule|import`.
+
 ### Changed: emissão e detalhe da nota de serviço no painel
 - A nova nota de serviço fica em duas colunas, com o formulário em "Para quem", "Qual serviço" e "Mais opções" e, ao lado, "Confira a nota" com o aviso do ambiente; no celular, uma barra fixa traz o cliente, o valor e "Emitir nota". Os erros aparecem junto de cada campo depois de tentar emitir. Se a conexão falhar, "Tentar de novo" reenvia a mesma nota com a mesma chave. O conteúdo enviado à API não mudou.
 - O detalhe da nota começa pelo resultado (autorizada, rejeitada, na fila ou cancelada), seguido dos dados, do histórico com os avisos (recolhido) e, no fim, de substituir ou cancelar.

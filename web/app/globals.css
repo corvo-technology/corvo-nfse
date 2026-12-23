@@ -546,3 +546,14 @@ html {
   .note-paper .note-bar { position: sticky; bottom: -24px; margin-block: -8px; padding-block: 8px; background: var(--paper); }
   .note-paper .note-bar .btn-issue { width: 100%; }
 }
+
+/* The notes screen: one typeface, no upper case, 44px targets, also inside the shared pieces it shows. */
+@layer utilities {
+  .notes-screen .font-mono {
+    font-family: var(--font-sans);
+  }
+  .notes-screen .btn,
+  .notes-screen .field {
+    min-height: 44px;
+  }
+}

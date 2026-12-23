@@ -926,6 +926,28 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       externalId: nullable(str()),
       issuedAt: nullable(dateTime()),
       createdAt: dateTime(),
+      customerName: nullable(
+        str({
+          description:
+            'Who the note is for; null on a sale to an unidentified consumer.',
+        }),
+      ),
+      description: nullable(
+        str({
+          description: 'The service (NFS-e) or the first item (NF-e, NFC-e).',
+        }),
+      ),
+      itemCount: nullable(int({ description: 'NF-e and NFC-e only.' })),
+      scheduledFor: nullable(dateTime()),
+      portalFlag: nullable(
+        str({
+          description: 'NFS-e only: what the national portal says of the note.',
+        }),
+      ),
+      errorCode: nullable(
+        str({ description: 'Only on `rejected`, `denied` and `failed`.' }),
+      ),
+      errorMessage: nullable(str()),
     },
     [],
     {

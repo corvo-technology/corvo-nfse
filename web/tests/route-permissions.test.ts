@@ -41,7 +41,7 @@ describe("permissionForPath", () => {
 
 describe("the table agrees with the API", () => {
   it("only names permissions the API defines", () => {
-    for (const [, permission] of ROUTE_PERMISSION_RULES) expect(TENANT_ADMIN_PERMISSIONS).toContain(permission);
+    for (const [, permission] of ROUTE_PERMISSION_RULES) for (const name of [permission].flat()) expect(TENANT_ADMIN_PERMISSIONS).toContain(name);
   });
 
   it("gives an admin every page", () => {

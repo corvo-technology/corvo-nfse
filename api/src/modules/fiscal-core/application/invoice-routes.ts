@@ -112,7 +112,7 @@ export interface InvoiceRoutes {
   ): Promise<unknown>;
 }
 
-/** Filters that only NFS-e has: `type=nfe` and `type=all` refuse them instead of ignoring them. */
+/** Filters that only NFS-e has: `type=nfe`, `type=nfce` and `type=all` refuse them instead of ignoring them. */
 export const NFSE_ONLY_FILTERS = [
   'from',
   'to',
@@ -137,4 +137,21 @@ export function rejectNfseOnlyFilters(
       message: `${field} is not a filter of type=${type}`,
     })),
   });
+}
+
+/**
+ * Origins that `type=all` can answer for every type: read from the key Corvo itself writes.
+ * `dashboard` and `api` are told apart by a reference only the NFS-e form sends, so they stay
+ * an NFS-e filter.
+ */
+export const ALL_TYPES_ORIGINS = ['integration', 'schedule', 'import'] as const;
+export type AllTypesOrigin = (typeof ALL_TYPES_ORIGINS)[number];
+
+/** What `type=all` refuses: the NFS-e only filters, except the origins every type can answer. */
+export function rejectFiltersOfAll(query: Record<string, unknown>): void {
+  const { origin, ...rest } = query;
+  rejectNfseOnlyFilters(
+    (ALL_TYPES_ORIGINS as readonly unknown[]).includes(origin) ? rest : query,
+    'all',
+  );
 }
