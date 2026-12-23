@@ -1200,6 +1200,30 @@
         }
       }
     },
+    "proof": {
+      "title": "O que falam da Corvo.",
+      "quotes": {
+        "agent": {
+          "text": "Suporte perfeito. Consegui emitir as NFS que precisava e continuarei usando a Corvo pelo meu agente.",
+          "author": "Cliente da Corvo",
+          "context": "Emite por um agente de IA"
+        },
+        "tester": {
+          "text": "Funcionando. Vai ser meu motor de emissão de NF-e.",
+          "author": "Quem testou",
+          "context": "Comentário no X, dezembro de 2026"
+        },
+        "friend": {
+          "text": "Tem a Corvo, e ainda dá pra rodar self-hosted também.",
+          "author": "Quem recomendou a um amigo",
+          "context": "Comentário no X, dezembro de 2026"
+        }
+      },
+      "invoices": "notas processadas em testes",
+      "stars": "estrelas no GitHub",
+      "languages": "linguagens com biblioteca",
+      "code": "Ver o código no GitHub"
+    },
     "cases": {
       "title": "Qual é o seu caso?",
       "online": {

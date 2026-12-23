@@ -5,6 +5,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: o que falam da Corvo na página inicial
+- Entre a seção da IA e os planos, três falas sobre a Corvo (em inglês, com a indicação de tradução) e três números: notas processadas em testes, estrelas no GitHub e linguagens com biblioteca, com link para o código. As estrelas são lidas pelo servidor, sem chave, com cache de um dia; se o GitHub não responder, a página usa um valor fixado no código.
+
 ### Changed: navegação da página inicial
 - "Qual é o seu caso?" passa a vir logo depois da faixa de plataformas; no celular, cada caso é uma linha com seta. Também no celular, uma barra fixa com "Começar grátis" aparece depois que o botão do topo sai da tela, some no fim da página e não aparece enquanto o aviso de cookies está aberto. As perguntas frequentes começam recolhidas, com a primeira aberta.
 

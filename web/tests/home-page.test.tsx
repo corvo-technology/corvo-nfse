@@ -35,6 +35,7 @@ describe("home page", () => {
       home.panel.title,
       home.after.title,
       home.ai.title,
+      home.proof.title,
       (locale === "pt" ? pt : en).Site.plans.title,
       (locale === "pt" ? pt : en).LandingFaq.title,
       home.closing.title,

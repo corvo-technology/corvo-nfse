@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { HeroDemos } from "@/components/home/hero-demos";
+import { SocialProof } from "@/components/home/social-proof";
 import { BigLinks, GreenCta, PaperSection, Rows, Section, SectionIntro, Steps, TerminalWindow } from "@/components/site/blocks";
 import { FaqSection } from "@/components/site/faq";
 import { SiteFooter } from "@/components/site/footer";
@@ -11,6 +12,7 @@ import { PlatformStrip } from "@/components/site/platform-strip";
 import { SignupBar } from "@/components/site/signup-bar";
 import { BUTTON_GREEN, BUTTON_INK, BUTTON_INK_OUTLINE, BUTTON_OUTLINE, SIGNUP_HREF } from "@/components/site/ui";
 import { NoBreakTerms } from "@/lib/blog/inline";
+import { FALLBACK_STARS } from "@/lib/github-stars";
 import type { NfeStatus } from "@/lib/nfe-availability";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +50,7 @@ function Ledger() {
   );
 }
 
-export function HomePage({ nfe }: { nfe?: NfeStatus }) {
+export function HomePage({ nfe, stars = FALLBACK_STARS }: { nfe?: NfeStatus; stars?: number }) {
   const t = useTranslations("Home");
   const locale = useLocale();
 
@@ -120,6 +122,8 @@ export function HomePage({ nfe }: { nfe?: NfeStatus }) {
             </TerminalWindow>
           </div>
         </Section>
+
+        <SocialProof stars={stars} />
 
         <PlansSection className="pt-0" />
         <FaqSection nfe={nfe} />
