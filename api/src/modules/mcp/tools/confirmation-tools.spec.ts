@@ -688,7 +688,9 @@ const SCENARIOS: Record<string, (data: World) => Scenario> = {
     return {
       done,
       args: { name: 'Filial' },
-      handler: createWorkspaceRenameHandler(workspaceDeps({ rename: done })),
+      handler: createWorkspaceRenameHandler(workspaceDeps({ rename: done }), {
+        listActiveWithEstablishmentByAuthUserAndProduct: async () => [],
+      }),
     };
   },
   team_invite: () => {
