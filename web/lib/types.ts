@@ -486,6 +486,8 @@ export interface Invoice {
   serviceDescription: string; customerSnapshot: CreateInvoiceInput["customer"] | null;
   serviceSnapshot: Required<Omit<CreateInvoiceInput["service"], "foreignTrade" | "fiscal">> & { foreignTrade?: ForeignTrade; fiscal?: { nbsCode?: string } } & { purchaseOrder?: string; notes?: string }; competenceDate: string;
   lastErrorCode?: string | null; lastErrorMessage?: string | null;
+  /** The last e-mail with the PDF and XML of this note; null when none was queued. */
+  lastEmailStatus?: "queued" | "sent" | "failed" | null;
   authorizedAt?: string | null; scheduledFor?: string | null; createdAt: string; updatedAt: string;
   cancellationReason?: CancellationReasonCode | null; cancellationDescription?: string | null; cancelledAt?: string | null;
   /** Set when a cancellation was requested while the invoice was still being issued. */

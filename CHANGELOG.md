@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: emissão e detalhe da nota de serviço no painel
+- A nova nota de serviço fica em duas colunas, com o formulário em "Para quem", "Qual serviço" e "Mais opções" e, ao lado, "Confira a nota" com o aviso do ambiente; no celular, uma barra fixa traz o cliente, o valor e "Emitir nota". Os erros aparecem junto de cada campo depois de tentar emitir. Se a conexão falhar, "Tentar de novo" reenvia a mesma nota com a mesma chave. O conteúdo enviado à API não mudou.
+- O detalhe da nota começa pelo resultado (autorizada, rejeitada, na fila ou cancelada), seguido dos dados, do histórico com os avisos (recolhido) e, no fim, de substituir ou cancelar.
+
 ### Changed: tela Início e primeiro acesso do painel
 - **Precisa de você.** Nota rejeitada, vendas esperando e plano acabando ficam em um só cartão, cada um com um botão; aparecem três e o resto em "Ver todas". O código técnico do erro não é mais exibido ali.
 - **Notas autorizadas.** Os quatro cartões de números e o gráfico grande dão lugar a um total com barras por dia, em 7 ou 30 dias.
