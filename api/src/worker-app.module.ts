@@ -1,3 +1,4 @@
+import { AccountDeletionJobsModule } from '@/modules/account-deletion/account-deletion-jobs.module';
 import { OutboxRelay } from '@/modules/invoice/application/outbox-relay';
 import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
 import { ReferralCommissionService } from '@/modules/referrals/application/referral-commission.service';
@@ -129,6 +130,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     ManualReviewWarningsModule,
     MeiLimitNoticesModule,
     ReferralAttributionModule,
+    AccountDeletionJobsModule,
   ],
   providers: [
     EventProcessorScheduler,

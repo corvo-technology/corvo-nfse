@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -62,6 +63,12 @@ export class WorkspaceService {
             created: false,
           };
 
+        // A new workspace would outlive the account that is about to be deleted.
+        if (user.deletionScheduledAt)
+          throw new ConflictException({
+            code: 'ACCOUNT_DELETION_PENDING',
+            message: 'The account is waiting to be deleted; undo that first',
+          });
         const selfHosted = this.mode === 'self_hosted';
         if (!selfHosted) await this.assertMayCreate(user.id);
         const id = randomUUID();

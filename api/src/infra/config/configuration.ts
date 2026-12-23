@@ -243,6 +243,7 @@ export default function configuration(): AppConfiguration {
       otpTemplateLanguage: env.OTP_TEMPLATE_LANGUAGE,
       metaGraphVersion: env.OTP_META_GRAPH_VERSION,
     },
+    accountDeletion: { days: env.ACCOUNT_DELETION_DAYS },
     referrals: {
       // The program does not exist in a self-hosted install.
       enabled: env.REFERRAL_ENABLED && env.DEPLOYMENT_MODE !== 'self_hosted',

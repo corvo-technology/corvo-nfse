@@ -89,6 +89,7 @@ export abstract class BillingProvider {
     subscriptionId: string,
     planSlug: string,
   ): Promise<void>;
+  abstract cancelNow(subscriptionId: string): Promise<void>;
   abstract portal(customerId: string): Promise<string>;
   abstract verifyEvent(body: Buffer, signature: string): ProviderEvent;
 }

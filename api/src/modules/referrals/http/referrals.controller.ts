@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import {
   Body,
   Controller,
@@ -31,6 +32,7 @@ type Request = RequestWithAuthContext & { authMode?: string };
  * call the service with the person of the connection.
  */
 @ApiExcludeController()
+@AllowedWhileDeleting()
 @Controller('referrals')
 export class ReferralsController {
   constructor(

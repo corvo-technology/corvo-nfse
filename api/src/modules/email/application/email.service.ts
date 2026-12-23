@@ -26,6 +26,8 @@ export type EnqueueOtpInput = {
   productKey: string;
   /** Set when the code confirms a Pix key rather than a sign-in. */
   pixKeyMask?: string;
+  /** Set when the code confirms deleting a workspace or an account. */
+  deletion?: boolean;
 };
 
 export type EnqueueWelcomeInput = {
@@ -99,6 +101,7 @@ export class EmailService {
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
         pixKeyMask: input.pixKeyMask,
+        deletion: input.deletion,
       }),
       kind: 'otp',
       code: input.code,

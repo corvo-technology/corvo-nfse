@@ -444,6 +444,7 @@ function toAuthUser(row: AuthUserOrmEntity): AuthUser {
       (row.primaryIdentityType as AuthUser['primaryIdentityType']) ?? null,
     lastLoginAt: row.lastLoginAt ?? null,
     weeklySummaryEnabled: row.weeklySummaryEnabled ?? true,
+    deletionScheduledAt: row.deletionScheduledAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -455,6 +456,7 @@ function toAuthUserRow(user: AuthUser): AuthUserOrmEntity {
   const {
     lastLoginAt: _lastLoginAt,
     weeklySummaryEnabled: _weeklySummaryEnabled,
+    deletionScheduledAt: _deletionScheduledAt,
     ...rest
   } = user;
   return Object.assign(new AuthUserOrmEntity(), rest);

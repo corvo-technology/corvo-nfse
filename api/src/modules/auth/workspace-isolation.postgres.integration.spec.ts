@@ -554,6 +554,10 @@ describeReal('isolation between the workspaces of one account', () => {
       'PUT roadmap/items/:id/like',
       'DELETE roadmap/items/:id/like',
       'POST roadmap/suggestions',
+      // Deleting one's own account; deleting the workspace asks for its owner.
+      'POST account-deletion/code',
+      'POST account-deletion/account',
+      'DELETE account-deletion/account',
       // Referrals are the person's own, not the workspace's.
       'POST referrals/link',
       'POST referrals/pix-key-code',

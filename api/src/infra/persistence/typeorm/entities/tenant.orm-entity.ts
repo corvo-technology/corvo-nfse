@@ -1,4 +1,5 @@
 import {
+  Check,
   ForeignKey,
   Column,
   CreateDateColumn,
@@ -9,6 +10,10 @@ import {
 } from 'typeorm';
 
 @Entity({ name: 'tenants' })
+@Check(
+  'ck_tenants_deletion_scope',
+  `deletion_scope IN ('workspace', 'account')`,
+)
 @Index('idx_tenants_owner_creation_key', ['ownerUserId', 'creationKey'], {
   unique: true,
 })
@@ -38,6 +43,37 @@ export class TenantOrmEntity {
   /** Idempotency key of the request that created it, unique per owner. */
   @Column({ name: 'creation_key', type: 'varchar', length: 64, nullable: true })
   creationKey!: string | null;
+
+  /** Set while the workspace waits to be erased: it is read-only until then. */
+  @Column({
+    name: 'deletion_requested_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  deletionRequestedAt?: Date | null;
+
+  @Column({
+    name: 'deletion_scheduled_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  deletionScheduledAt?: Date | null;
+
+  @Column({ name: 'deletion_requested_by', type: 'uuid', nullable: true })
+  deletionRequestedBy?: string | null;
+
+  /** `account` when it goes because its owner's account goes. */
+  @Column({
+    name: 'deletion_scope',
+    type: 'varchar',
+    length: 10,
+    nullable: true,
+  })
+  deletionScope?: 'workspace' | 'account' | null;
+
+  /** The job started erasing: it can no longer be undone. */
+  @Column({ name: 'deletion_started_at', type: 'timestamptz', nullable: true })
+  deletionStartedAt?: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

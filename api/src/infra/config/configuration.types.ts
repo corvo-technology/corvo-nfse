@@ -275,6 +275,7 @@ export type AppConfiguration = {
   whatsapp: WhatsAppConfig;
   meta: MetaConfig;
   otp: OtpConfig;
+  accountDeletion: { days: number };
   referrals: ReferralsConfig;
   magicLink: MagicLinkConfig;
 };

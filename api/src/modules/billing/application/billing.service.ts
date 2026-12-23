@@ -429,6 +429,28 @@ export class BillingService {
       }
     }
   }
+  /**
+   * The subscription runs to the end of what was paid and is not charged again. Safe to repeat.
+   */
+  async stopRenewal(tenantId: string): Promise<void> {
+    for (const id of await this.liveSubscriptionsOf(tenantId))
+      await this.provider.scheduleChange(id, 'free');
+  }
+
+  /** Ends the subscription now; for a workspace about to be erased. Safe to repeat. */
+  async endSubscriptions(tenantId: string): Promise<void> {
+    for (const id of await this.liveSubscriptionsOf(tenantId))
+      await this.provider.cancelNow(id);
+  }
+
+  private async liveSubscriptionsOf(tenantId: string): Promise<string[]> {
+    if (!this.provider.enabled) return [];
+    const billing = await this.repository.billing(tenantId);
+    return billing?.stripeCustomerId
+      ? this.provider.liveSubscriptions(billing.stripeCustomerId)
+      : [];
+  }
+
   async reconcile() {
     if (!this.provider.enabled) return;
     await this.discovery.visit('billing-reconciliation', async (tenantId) => {

@@ -7,6 +7,7 @@ import { TypeOrmWorkspaceRepository } from './infra/typeorm-workspace.repository
 import { HttpApiRateLimitGuard } from '@/shared/http/rate-limit.guard';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { WorkspaceDeletionGuard } from './workspace-deletion.guard';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigModule } from '@/infra/config/config.module';
 import { ActiveTenantService } from './application/active-tenant.service';
@@ -163,6 +164,8 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
       provide: APP_GUARD,
       useClass: TurnstileProofGuard,
     },
+    // After CSRF and permissions: only a request that would otherwise run is refused here.
+    { provide: APP_GUARD, useClass: WorkspaceDeletionGuard },
   ],
   exports: [
     CookiePolicyService,

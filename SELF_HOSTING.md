@@ -208,6 +208,8 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yml \
 
 The preflight reports missing variable names without printing secret values. With Yarn, use `yarn deploy:config` and `yarn deploy:up`.
 
+**Deleting a workspace or an account.** In Settings, the owner of a workspace can delete it, and anyone can delete their own account. It becomes read-only at once and the worker erases it, with its files, `ACCOUNT_DELETION_DAYS` days later (default 30). The request is confirmed by an e-mailed code, so e-mail delivery must work. The legal texts in the web app state 30 days: keep them in line if you change it.
+
 ### Network and storage
 
 PostgreSQL and Redis stay inside the Compose network. The API and worker use a restricted runtime database role, separate from the schema owner used by migrations.

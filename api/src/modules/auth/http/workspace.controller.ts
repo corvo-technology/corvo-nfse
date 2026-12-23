@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import {
   BadRequestException,
   Body,
@@ -41,6 +42,7 @@ export class WorkspaceController {
   ) {}
 
   /** Creates a workspace and moves the session into it. */
+  @AllowedWhileDeleting()
   @Post()
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async create(

@@ -28,6 +28,8 @@ export const envSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
+    /** Days between a deletion request and the data being erased. */
+    ACCOUNT_DELETION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     WORKER_PORT: z.coerce.number().int().positive().default(3002),
     NFSE_MASTER_KEY: z.string().min(32).optional(),
     /** `restricted` sends live invoices to the Sefin Produção Restrita (homologation), never to production. */

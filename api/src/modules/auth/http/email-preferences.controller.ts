@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import {
   Body,
   Controller,
@@ -36,6 +37,7 @@ export class EmailPreferencesController {
   ) {}
 
   /** The signed-in person's own choice (Settings toggle). */
+  @AllowedWhileDeleting()
   @Patch()
   @ApiBearerAuth()
   async update(

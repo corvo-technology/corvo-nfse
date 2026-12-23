@@ -40,6 +40,9 @@ export class PasswordlessWorkspaceService {
             message: 'Tenant membership is inactive',
           });
 
+        // Deleted on request: someone who still owns another one does not get an empty one back.
+        if ((await this.workspaces.ownedPlans(user.id)).length > 0) return;
+
         // A self-hosted instance has no Free plan and no welcome notes to give.
         const selfHosted = this.mode === 'self_hosted';
         const planId = selfHosted

@@ -28,6 +28,7 @@ import { TypeOrmMcpConnectionRepository } from './infra/mcp-connection.repositor
 import { McpController } from './mcp.controller';
 import { McpOAuthController } from './mcp-oauth.controller';
 import { McpConsentController } from './mcp-consent.controller';
+import { WorkspaceDeletionReader } from '@/modules/account-deletion/infra/workspace-deletion.reader';
 import { McpDiscoveryController } from './mcp-discovery.controller';
 import { McpRegistrationController } from './mcp-registration.controller';
 import { McpUrlService } from './mcp-urls.service';
@@ -84,6 +85,7 @@ import { ConfirmationStore } from './tools/confirmation-store';
   ],
   providers: [
     McpUrlService,
+    WorkspaceDeletionReader,
     HttpApiRateLimitGuard,
     McpService,
     McpNfe,

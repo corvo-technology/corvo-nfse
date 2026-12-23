@@ -794,8 +794,6 @@
     "visa": "Visa",
     "receiptsTo": "Receipts sent to financeiro@acme.com",
     "openStripePortal": "Open Stripe portal",
-    "deleteWorkspace": "Delete workspace",
-    "deleteWorkspaceDesc": "Permanently remove this workspace and all its data. This action cannot be undone.",
     "payments": {
       "title": "Payments",
       "card": {
@@ -864,8 +862,11 @@
       "integration": { "sale_resolved": "Completed an integration sale", "sale_ignored": "Ignored an integration sale", "connection_activated": "Activated an integration", "connection_paused": "Paused an integration", "connection_disconnected": "Disconnected an integration", "credentials_changed": "Changed integration credentials" },
       "workspace": {
         "created": "Created the workspace",
-        "renamed": "Renamed the workspace"
-      }
+        "renamed": "Renamed the workspace",
+        "deletion_requested": "Requested workspace deletion",
+        "deletion_cancelled": "Undid workspace deletion"
+      },
+      "account": {"deletion_requested": "Requested account deletion", "deletion_cancelled": "Undid account deletion"}
     }
   },
   "Members": {
@@ -1453,7 +1454,7 @@
   "Terms": {
     "eyebrow": "LEGAL",
     "title": "Terms of Service",
-    "effectiveDate": "Last updated: October 12, 2026",
+    "effectiveDate": "Last updated: December 22, 2026",
     "privacyNotice": "Privacy Notice",
     "dataProcessing": "Data Processing Addendum",
     "backToHome": "Back to home",
@@ -1496,7 +1497,7 @@
       },
       "s10": {
         "title": "10. Fiscal documents and retention",
-        "content": "Corvo stores issuance records and the XML and PDF documents it generates or receives, making them available according to invoice status and your access permissions. Document generation or retrieval failures may require further processing. Storage in the Service does not promise indefinite retention or a specific fiscal retention period unless expressly agreed in a separate contract. Keep your own copies and download documents while you have access to the Service. You remain responsible for retaining documents for the period required for your activity. Export, access or deletion requests after termination are handled under the Privacy Notice, legal obligations and contracted conditions."
+        "content": "Corvo stores issuance records and the XML and PDF documents it generates or receives, making them available according to invoice status and your access permissions. Document generation or retrieval failures may require further processing. Storage in the Service does not promise indefinite retention or a specific fiscal retention period unless expressly agreed in a separate contract. Keep your own copies and download documents while you have access to the Service. You remain responsible for retaining documents for the period required for your activity. When you ask in the dashboard to delete the workspace or the account, the data, including invoices and their XML and PDF files, is deleted automatically 30 days after the request; download your documents before then."
       },
       "s11": {
         "title": "11. Coverage and third-party services",
@@ -1512,7 +1513,7 @@
       },
       "s14": {
         "title": "14. Suspension and termination",
-        "content": "We may restrict or suspend access where there are reasonable indications of fraud, unauthorized issuance, security risk, breach of these Terms or nonpayment preventing use of the plan. Where possible, we will explain the reason and how to resolve it. You may request account closure through the contact in these Terms and must manage subscription cancellation in the dashboard. Closure does not cancel an NFS-e already authorized by the tax authority or extinguish payment or document retention obligations already incurred."
+        "content": "We may restrict or suspend access where there are reasonable indications of fraud, unauthorized issuance, security risk, breach of these Terms or nonpayment preventing use of the plan. Where possible, we will explain the reason and how to resolve it. You may delete a workspace you own, or your account, in the dashboard Settings. The request stops the plan from renewing, blocks new invoices, pauses schedules and integrations, revokes API keys and connections and leaves the data available only for reading and download. It can be undone within 30 days; after that deletion is automatic and permanent. We only keep the record of payments received, without your customers' data, and a code derived from the email so the free invoices are not granted again. Deleting the account deletes the workspaces you own, removes you from the others and deletes your login; any referral balance not withdrawn by then is lost. Closure does not cancel an NFS-e already authorized by the tax authority or extinguish payment or document retention obligations already incurred."
       },
       "s15": {
         "title": "15. Customer data and intellectual property",
@@ -2933,7 +2934,15 @@
     "workspace_changed": "Your access changed. We opened another workspace.",
     "workspace_plan_required": "To create another workspace, one of yours needs an active paid plan.",
     "workspace_owner_protected": "The workspace owner cannot be removed or demoted.",
-    "cannot_change_own_role": "You cannot change your own role."
+    "cannot_change_own_role": "You cannot change your own role.",
+    "workspace_owner_required": "Only the owner of the workspace can do this.",
+    "workspace_pending_deletion": "This workspace is scheduled for deletion and only allows reading and downloading.",
+    "deletion_name_mismatch": "The name does not match the workspace.",
+    "deletion_code_invalid": "Invalid or expired code.",
+    "deletion_already_requested": "The deletion was already requested.",
+    "deletion_not_reversible": "There is no deletion that can still be undone.",
+    "account_deletion_pending": "Your account is scheduled for deletion. Undo that first.",
+    "deletion_session_required": "Only a person signed in to the dashboard can do this."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -2981,7 +2990,7 @@
       },
       "s8": {
         "title": "8. Storage and retention",
-        "content": "We store fiscal documents and records needed for operations. Retention depends on the data category, purpose, contractual relationship and applicable legal obligations; we do not promise automatic deletion after 90 days or indefinite storage. Data may be retained after termination where there is a lawful basis, with access restricted to the retention purpose. Access, export and deletion requests are assessed under the LGPD, contract and retention obligations. Keep your own copies of documents needed for your activity."
+        "content": "We store fiscal documents and records needed for operations. Retention depends on the data category, purpose, contractual relationship and applicable legal obligations; we do not promise automatic deletion after 90 days or indefinite storage. When the owner asks in the dashboard to delete a workspace or the account, we automatically delete, 30 days later, all workspace data, including invoices, XML, PDF, certificates and uploaded files; backups expire on their own cycle. What remains is the record of payments received (identifier, method, plan or quantity, amounts, status and dates), without end-customer data, a code derived from the email, used so the free invoices are not granted again, and, where they exist, referral payout records. Other access, export and deletion requests are assessed under the LGPD, contract and retention obligations. Keep your own copies of documents needed for your activity."
       },
       "s9": {
         "title": "9. Security measures",
@@ -3003,7 +3012,7 @@
   },
   "Dpa": {
     "title": "Data Processing Addendum",
-    "effectiveDate": "Last updated: October 12, 2026",
+    "effectiveDate": "Last updated: December 22, 2026",
     "description": "Customer and Greenflow responsibilities for processing personal data to issue and manage NFS-e.",
     "sections": {
       "s1": {
@@ -3040,7 +3049,7 @@
       },
       "s9": {
         "title": "9. Return, deletion and retention",
-        "content": "Upon Service termination, the customer may request access, export or deletion of personal data under its responsibility through the privacy contact. Greenflow will comply with lawful instructions under contracted conditions and applicable law. Data requiring retention on a lawful basis will have access restricted to the corresponding purpose; backup deletion will follow the maintenance cycle and applicable obligations. The customer must retain copies of fiscal documents required for its activity. Account closure does not cancel documents with the tax authority."
+        "content": "The customer terminates the Service by deleting the workspace or the account in the dashboard. The data stays available for reading and download for 30 days, during which the request can be undone, and is then deleted automatically, including invoices, XML and PDF files. The customer may also request access, export or deletion of personal data under its responsibility through the privacy contact. Greenflow will comply with lawful instructions under contracted conditions and applicable law. Data requiring retention on a lawful basis will have access restricted to the corresponding purpose; backup deletion will follow the maintenance cycle and applicable obligations. The customer must retain copies of fiscal documents required for its activity. Account closure does not cancel documents with the tax authority."
       },
       "s10": {
         "title": "10. International transfers and contact",
@@ -6538,6 +6547,40 @@
     "save": "Save",
     "saved": "Name saved.",
     "renameFailed": "Could not rename the workspace."
+  },
+  "Deletion": {
+    "workspace": {
+      "title": "Delete this workspace",
+      "description": "Deletes everything in this workspace {days} days after the request. You can undo it until then.",
+      "button": "Delete workspace",
+      "confirm": "Delete workspace",
+      "undo": "Undo deletion",
+      "scheduled": "This workspace will be deleted on {date}. Until then it is read-only.",
+      "what": "After {days} days we permanently delete everything in this workspace: invoices, XML and PDF files, companies, certificates, customers, schedules, integrations and history. We keep no copy of the invoices."
+    },
+    "account": {
+      "title": "Delete my account",
+      "description": "Deletes the workspaces you own, removes you from the others and deletes your login, {days} days after the request.",
+      "button": "Delete account",
+      "confirm": "Delete account",
+      "undo": "Keep my account",
+      "scheduled": "Your account will be deleted on {date}. The workspaces you own are read-only until then.",
+      "what": "After {days} days we permanently delete your login, remove you from workspaces where you are only a member and delete everything in the workspaces below, including invoices, XML and PDF files:"
+    },
+    "now": "As soon as you confirm: the plan stops renewing, new invoices are blocked, schedules, recurrences and integrations are paused, and API keys and AI connections are revoked. Invoices being processed finish normally.",
+    "downloadFirst": "Download the XML and PDF files of your invoices first. Once deleted, they cannot be recovered.",
+    "download": "Go to invoices and download the package",
+    "referralBalance": "You have {amount} in the referral program. Withdraw the available balance during the grace period; what is left is lost when the account is deleted.",
+    "nameLabel": "Type {name} to confirm",
+    "code": "Code sent by e-mail",
+    "codeHint": "Request the code and type the 6 digits.",
+    "codeSent": "We sent the code to your e-mail.",
+    "sendCode": "Send code",
+    "resendCode": "Resend",
+    "undoNote": "Undoing reopens the workspace but does not turn the plan, API keys, connections, integrations or schedules back on.",
+    "undone": "Deletion undone. Turn on again what you want to use.",
+    "failed": "Could not complete the request. Try again.",
+    "codeFailed": "Could not send the code."
   },
   "SiteSales": {
     "meta": {

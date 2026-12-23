@@ -274,6 +274,10 @@ export class StripeBillingAdapter extends BillingProvider {
       pendingPlanSlug: pending !== slug ? pending : null,
     };
   }
+  async cancelNow(subscriptionId: string): Promise<void> {
+    await this.stripe.subscriptions.cancel(subscriptionId);
+  }
+
   async scheduleChange(subscriptionId: string, planSlug: string) {
     const sub = await this.stripe.subscriptions.retrieve(subscriptionId, {
       expand: SUBSCRIPTION_EXPAND,

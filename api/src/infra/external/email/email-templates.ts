@@ -109,7 +109,21 @@ export function otpEmail(input: {
   code: string;
   expiresInMinutes: number;
   pixKeyMask?: string;
+  deletion?: boolean;
 }): RenderedEmail {
+  if (input.deletion)
+    return emailLayout(
+      `Seu código para confirmar a exclusão no ${brandName()}`,
+      [
+        paragraph(
+          'Digite este código para confirmar a exclusão / Enter this code to confirm the deletion:',
+        ),
+        code(input.code),
+        note(
+          `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, não passe este código a ninguém e saia das outras sessões. / The code expires in ${input.expiresInMinutes} minutes. If this was not you, do not share it and sign out of your other sessions.`,
+        ),
+      ],
+    );
   const pix = input.pixKeyMask;
   return emailLayout(
     pix
@@ -1204,6 +1218,58 @@ export function meiLimitEmail(input: MeiLimitEmailInput): RenderedEmail {
         `O ${brandName()} continua emitindo as notas: este é só um aviso. O total soma as notas emitidas pelo ${brandName()}, as NFS-e emitidas fora dele que o portal nacional mostra e o valor que você informou como faturado fora do ${brandName()}. NF-e e NFC-e emitidas em outros sistemas só entram se você informar o valor.`,
       ),
       button(input.url, 'Ver o teto do MEI'),
+    ],
+  );
+}
+
+export type DeletionNoticeInput = {
+  kind: 'requested' | 'reminder' | 'completed';
+  target: 'workspace' | 'account';
+  workspaceName: string | null;
+  scheduledAt: Date;
+  settingsUrl: string;
+};
+
+/** Portuguese and English in one message: no language is recorded for a person. */
+export function deletionNoticeEmail(input: DeletionNoticeInput): RenderedEmail {
+  const day = (locale: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long',
+      timeZone: 'America/Sao_Paulo',
+    }).format(input.scheduledAt);
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  const account = input.target === 'account';
+  const pt = account ? 'sua conta' : `o workspace ${name}`;
+  const en = account ? 'your account' : `the workspace ${name}`;
+  const what = {
+    pt: 'as notas fiscais com XML e PDF, empresas, certificados e todos os outros dados',
+    en: 'invoices with XML and PDF, companies, certificates and all other data',
+  };
+  if (input.kind === 'completed')
+    return emailLayout('Exclusão concluída / Deletion completed', [
+      paragraph(
+        `Apagamos definitivamente ${pt}, com ${what.pt}. Guardamos só o registro dos pagamentos recebidos e um código derivado do seu e-mail, para não conceder as notas grátis de novo.`,
+      ),
+      paragraph(
+        `We permanently deleted ${en}, with ${what.en}. We only keep the record of payments received and a code derived from your e-mail, so the free invoices are not granted again.`,
+      ),
+    ]);
+  const soon = input.kind === 'reminder';
+  return emailLayout(
+    soon
+      ? 'Faltam poucos dias para a exclusão / Deletion is a few days away'
+      : 'Exclusão agendada / Deletion scheduled',
+    [
+      paragraph(
+        `Em ${day('pt-BR')} vamos apagar definitivamente ${pt}, com ${what.pt}. Até lá, dá só para consultar e baixar. Baixe os XML e PDF antes dessa data.`,
+      ),
+      paragraph(
+        `On ${day('en-US')} we will permanently delete ${en}, with ${what.en}. Until then it is read-only. Download your XML and PDF files before that date.`,
+      ),
+      button(input.settingsUrl, 'Desfazer ou baixar / Undo or download'),
+      note(
+        'Desfazer não reativa o plano, as chaves de API, as conexões nem os agendamentos. / Undoing does not turn the plan, API keys, connections or schedules back on.',
+      ),
     ],
   );
 }

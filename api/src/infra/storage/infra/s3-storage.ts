@@ -1,4 +1,5 @@
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -254,6 +255,49 @@ export class S3DocumentStorage implements IDocumentStorage {
       fileName: options.downloadName,
       mimeType,
     };
+  }
+
+  async deleteWorkspaceFiles(tenantId: string): Promise<number> {
+    // A prefix that is not a whole workspace id could reach other workspaces' files.
+    requireTenantId(tenantId);
+    let deleted = 0;
+    // Documents live under the workspace id; uploaded spreadsheets under `imports/`.
+    for (const prefix of [`${tenantId}/`, `imports/${tenantId}/`])
+      deleted += await this.deletePrefix(prefix);
+    return deleted;
+  }
+
+  private async deletePrefix(prefix: string): Promise<number> {
+    let deleted = 0;
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ContinuationToken: token,
+        }),
+      );
+      const keys = (page.Contents ?? []).flatMap((o) =>
+        o.Key ? [{ Key: o.Key }] : [],
+      );
+      if (keys.length > 0) {
+        const answer = await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucket,
+            Delete: { Objects: keys, Quiet: true },
+          }),
+        );
+        // The call succeeds even when single objects were refused.
+        if (answer.Errors?.length)
+          throw new Error(
+            `Could not delete ${answer.Errors.length} stored files`,
+          );
+        deleted += keys.length;
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return deleted;
   }
 
   async deleteDocumentFiles(

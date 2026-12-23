@@ -8,6 +8,7 @@ import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
 import { ownedWorkspaceSql } from '../domain/workspace-owner';
+import { hashedEmailKey } from '../domain/email-key';
 import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
 import {
@@ -61,8 +62,11 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
     emailKey: string,
     tenantId: string,
   ): Promise<boolean> {
-    const result = await this.db
-      .repository(FreeNoteClaimOrmEntity)
+    const claims = this.db.repository(FreeNoteClaimOrmEntity);
+    // A deleted workspace or account leaves only the hash of the address behind.
+    if (await claims.existsBy({ emailKey: hashedEmailKey(emailKey) }))
+      return false;
+    const result = await claims
       .createQueryBuilder()
       .insert()
       .values({ emailKey, tenantId })

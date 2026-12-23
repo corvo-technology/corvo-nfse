@@ -80,7 +80,7 @@ const calculationResult = (
   ...overrides,
 });
 
-const newInvoice = () =>
+const newInvoice = (scheduledFor?: Date) =>
   Invoice.create(
     {
       companyId,
@@ -93,6 +93,7 @@ const newInvoice = () =>
       },
       amount: 50,
       competenceDate: new Date('2026-10-13'),
+      scheduledFor,
     },
     tenantId,
   );
@@ -116,7 +117,7 @@ const messageFor = (invoice: Invoice, attempts = 1): OutboxMessage => ({
   },
 });
 
-function build() {
+function build(deletionPending = false) {
   const transaction = { active: false };
   const unitOfWork = {
     execute: jest.fn(async (work: () => Promise<void>) => {
@@ -149,6 +150,7 @@ function build() {
     lifecycle as never,
     unitOfWork as never,
     registry,
+    { isPending: jest.fn().mockResolvedValue(deletionPending) } as never,
   );
   return {
     handler,
@@ -224,6 +226,18 @@ describe('CalculateTaxesHandler', () => {
     expect(fakes.unitOfWork.execute).toHaveBeenCalledTimes(1);
     expect(managers).toEqual([true, true]);
     expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+  });
+
+  it('cancels a scheduled note of a workspace being deleted, without calculating it', async () => {
+    const fakes = build(true);
+    const invoice = newInvoice(new Date('2026-12-01T12:00:00Z'));
+    fakes.invoices.findByIdAndTenantId.mockResolvedValue(invoice);
+
+    await fakes.handler.handle(messageFor(invoice));
+
+    expect(invoice.status).toBe('cancelled');
+    expect(fakes.lifecycle.transition).toHaveBeenCalled();
+    expect(fakes.engine.calculate).not.toHaveBeenCalled();
   });
 
   it('no-ops when the invoice is not found', async () => {

@@ -794,8 +794,6 @@
     "visa": "Visa",
     "receiptsTo": "Recibos enviados para financeiro@acme.com",
     "openStripePortal": "Abrir portal do Stripe",
-    "deleteWorkspace": "Excluir workspace",
-    "deleteWorkspaceDesc": "Remover permanentemente este workspace e todos os seus dados. Esta ação não pode ser desfeita.",
     "payments": {
       "title": "Pagamentos",
       "card": {
@@ -864,8 +862,11 @@
       "integration": { "sale_resolved": "Completou uma venda de integração", "sale_ignored": "Ignorou uma venda de integração", "connection_activated": "Ativou uma integração", "connection_paused": "Pausou uma integração", "connection_disconnected": "Desconectou uma integração", "credentials_changed": "Alterou as credenciais de uma integração" },
       "workspace": {
         "created": "Criou o workspace",
-        "renamed": "Renomeou o workspace"
-      }
+        "renamed": "Renomeou o workspace",
+        "deletion_requested": "Pediu a exclusão do workspace",
+        "deletion_cancelled": "Desfez a exclusão do workspace"
+      },
+      "account": {"deletion_requested": "Pediu a exclusão da conta", "deletion_cancelled": "Desfez a exclusão da conta"}
     }
   },
   "Members": {
@@ -1453,7 +1454,7 @@
   "Terms": {
     "eyebrow": "JURÍDICO",
     "title": "Termos de Uso",
-    "effectiveDate": "Última atualização: 12 de outubro de 2026",
+    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
     "privacyNotice": "Aviso de Privacidade",
     "dataProcessing": "Aditivo de Tratamento de Dados",
     "backToHome": "Voltar ao início",
@@ -1496,7 +1497,7 @@
       },
       "s10": {
         "title": "10. Documentos fiscais e guarda",
-        "content": "A Corvo armazena registros das emissões e os documentos XML e PDF que gerar ou receber, disponibilizando-os conforme o status da nota e suas permissões de acesso. Falhas na geração ou na obtenção de um documento podem exigir novo processamento. O armazenamento no Serviço não representa uma promessa de guarda por prazo ilimitado ou por um período fiscal específico, salvo previsão expressa em contrato separado. Mantenha cópias próprias e baixe os documentos enquanto tiver acesso ao Serviço. Você continua responsável por conservar seus documentos pelo prazo exigido para sua atividade. Pedidos de exportação, acesso ou eliminação após o encerramento serão tratados conforme o Aviso de Privacidade, as obrigações legais e as condições contratadas."
+        "content": "A Corvo armazena registros das emissões e os documentos XML e PDF que gerar ou receber, disponibilizando-os conforme o status da nota e suas permissões de acesso. Falhas na geração ou na obtenção de um documento podem exigir novo processamento. O armazenamento no Serviço não representa uma promessa de guarda por prazo ilimitado ou por um período fiscal específico, salvo previsão expressa em contrato separado. Mantenha cópias próprias e baixe os documentos enquanto tiver acesso ao Serviço. Você continua responsável por conservar seus documentos pelo prazo exigido para sua atividade. Quando você pede no painel para apagar o workspace ou a conta, os dados, inclusive as notas fiscais, os XML e os PDF, são apagados automaticamente 30 dias depois do pedido; baixe seus documentos antes desse prazo."
       },
       "s11": {
         "title": "11. Cobertura e serviços de terceiros",
@@ -1512,7 +1513,7 @@
       },
       "s14": {
         "title": "14. Suspensão e encerramento",
-        "content": "Podemos restringir ou suspender o acesso quando houver indícios razoáveis de fraude, emissão sem autorização, risco de segurança, violação destes Termos ou inadimplência que impeça o uso do plano. Quando possível, informaremos o motivo e os meios de regularização. Você pode solicitar o encerramento da conta pelo contato destes Termos e deve gerenciar o cancelamento da assinatura no painel. O encerramento não cancela uma NFS-e já autorizada perante o órgão fiscal nem extingue obrigações de pagamento ou de guarda de documentos já constituídas."
+        "content": "Podemos restringir ou suspender o acesso quando houver indícios razoáveis de fraude, emissão sem autorização, risco de segurança, violação destes Termos ou inadimplência que impeça o uso do plano. Quando possível, informaremos o motivo e os meios de regularização. Você pode apagar um workspace de que é dono ou a sua conta nas Configurações do painel. O pedido cancela a renovação do plano, bloqueia novas emissões, pausa agendamentos e integrações, revoga chaves de API e conexões e deixa os dados só para consulta e download. Ele pode ser desfeito em até 30 dias; depois disso o apagamento é automático e definitivo. Guardamos apenas o registro dos pagamentos recebidos, sem dados dos seus clientes, e um código derivado do e-mail para não conceder as notas grátis de novo. Apagar a conta apaga os workspaces de que você é dono, tira você dos demais e apaga o seu login; o saldo do programa de indicação não sacado até lá é perdido. O encerramento não cancela uma NFS-e já autorizada perante o órgão fiscal nem extingue obrigações de pagamento ou de guarda de documentos já constituídas."
       },
       "s15": {
         "title": "15. Dados do cliente e propriedade intelectual",
@@ -2933,7 +2934,15 @@
     "workspace_changed": "Seu acesso mudou. Abrimos outro workspace.",
     "workspace_plan_required": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
     "workspace_owner_protected": "O dono do workspace não pode ser removido nem ter o papel reduzido.",
-    "cannot_change_own_role": "Você não pode mudar o seu próprio papel."
+    "cannot_change_own_role": "Você não pode mudar o seu próprio papel.",
+    "workspace_owner_required": "Só o dono do workspace pode fazer isso.",
+    "workspace_pending_deletion": "Este workspace está marcado para exclusão e só permite consulta e download.",
+    "deletion_name_mismatch": "O nome digitado não confere com o do workspace.",
+    "deletion_code_invalid": "Código inválido ou vencido.",
+    "deletion_already_requested": "A exclusão já foi pedida.",
+    "deletion_not_reversible": "Não há exclusão que ainda possa ser desfeita.",
+    "account_deletion_pending": "Sua conta está marcada para exclusão. Desfaça isso primeiro.",
+    "deletion_session_required": "Só uma pessoa logada no painel pode fazer isso."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -2981,7 +2990,7 @@
       },
       "s8": {
         "title": "8. Armazenamento e retenção",
-        "content": "Armazenamos documentos fiscais e registros necessários à operação. O prazo depende da categoria de dado, da finalidade, da relação contratual e das obrigações legais aplicáveis; não prometemos eliminação automática em 90 dias nem guarda ilimitada. Dados podem ser conservados após o encerramento quando houver fundamento legal, com acesso restrito à finalidade de conservação. Solicitações de acesso, exportação e eliminação são avaliadas conforme a LGPD, o contrato e as obrigações de retenção. Mantenha cópias próprias dos documentos necessários à sua atividade."
+        "content": "Armazenamos documentos fiscais e registros necessários à operação. O prazo depende da categoria de dado, da finalidade, da relação contratual e das obrigações legais aplicáveis; não prometemos eliminação automática em 90 dias nem guarda ilimitada. Quando o dono pede no painel para apagar um workspace ou a conta, apagamos automaticamente, 30 dias depois, todos os dados do workspace, inclusive notas fiscais, XML, PDF, certificados e arquivos enviados; cópias de segurança expiram no seu próprio ciclo. Depois disso ficam apenas o registro dos pagamentos recebidos (identificador, meio, plano ou quantidade, valores, situação e datas), sem dados de clientes finais, um código derivado do e-mail, usado para não conceder as notas grátis de novo, e, quando houver, os registros de saques do programa de indicação. Outras solicitações de acesso, exportação e eliminação são avaliadas conforme a LGPD, o contrato e as obrigações de retenção. Mantenha cópias próprias dos documentos necessários à sua atividade."
       },
       "s9": {
         "title": "9. Medidas de segurança",
@@ -3003,7 +3012,7 @@
   },
   "Dpa": {
     "title": "Aditivo de Tratamento de Dados",
-    "effectiveDate": "Última atualização: 12 de outubro de 2026",
+    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
     "description": "Responsabilidades do cliente e da Greenflow no tratamento de dados pessoais para emissão e gerenciamento de NFS-e.",
     "sections": {
       "s1": {
@@ -3040,7 +3049,7 @@
       },
       "s9": {
         "title": "9. Devolução, eliminação e conservação",
-        "content": "Ao encerrar o Serviço, o cliente pode solicitar acesso, exportação ou eliminação dos dados pessoais sob sua responsabilidade pelo contato de privacidade. A Greenflow atenderá às instruções lícitas conforme as condições contratadas e a legislação aplicável. Dados que devam ser conservados por fundamento legal terão acesso restrito à finalidade correspondente; a eliminação de cópias de segurança observará seu ciclo de manutenção e as obrigações aplicáveis. O cliente deve manter as cópias dos documentos fiscais exigidas para sua atividade. O encerramento da conta não cancela documentos perante o órgão fiscal."
+        "content": "O cliente encerra o Serviço apagando o workspace ou a conta no painel. Os dados continuam disponíveis para consulta e download por 30 dias, durante os quais o pedido pode ser desfeito, e depois são apagados automaticamente, inclusive notas fiscais, XML e PDF. O cliente também pode solicitar acesso, exportação ou eliminação dos dados pessoais sob sua responsabilidade pelo contato de privacidade. A Greenflow atenderá às instruções lícitas conforme as condições contratadas e a legislação aplicável. Dados que devam ser conservados por fundamento legal terão acesso restrito à finalidade correspondente; a eliminação de cópias de segurança observará seu ciclo de manutenção e as obrigações aplicáveis. O cliente deve manter as cópias dos documentos fiscais exigidas para sua atividade. O encerramento da conta não cancela documentos perante o órgão fiscal."
       },
       "s10": {
         "title": "10. Transferências internacionais e contato",
@@ -6538,6 +6547,40 @@
     "save": "Salvar",
     "saved": "Nome salvo.",
     "renameFailed": "Não foi possível renomear o workspace."
+  },
+  "Deletion": {
+    "workspace": {
+      "title": "Apagar este workspace",
+      "description": "Apaga tudo deste workspace {days} dias depois do pedido. Até lá dá para desfazer.",
+      "button": "Apagar workspace",
+      "confirm": "Apagar workspace",
+      "undo": "Desfazer exclusão",
+      "scheduled": "Este workspace será apagado em {date}. Até lá, dá só para consultar e baixar.",
+      "what": "Depois de {days} dias apagamos para sempre tudo deste workspace: notas fiscais, XML e PDF, empresas, certificados, clientes, agendamentos, integrações e histórico. Não guardamos cópia das notas."
+    },
+    "account": {
+      "title": "Apagar minha conta",
+      "description": "Apaga os workspaces de que você é dono, tira você dos outros e apaga seu login, {days} dias depois do pedido.",
+      "button": "Apagar conta",
+      "confirm": "Apagar conta",
+      "undo": "Manter minha conta",
+      "scheduled": "Sua conta será apagada em {date}. Os workspaces de que você é dono ficam só para consulta até lá.",
+      "what": "Depois de {days} dias apagamos para sempre seu login, tiramos você dos workspaces em que é só membro e apagamos tudo dos workspaces abaixo, inclusive notas fiscais, XML e PDF:"
+    },
+    "now": "Ao confirmar, na hora: a renovação do plano é cancelada, novas emissões são bloqueadas, agendamentos, recorrências e integrações são pausados e as chaves de API e conexões de IA são revogadas. Notas em processamento terminam normalmente.",
+    "downloadFirst": "Baixe antes os XML e PDF das suas notas. Depois de apagados, não há como recuperar.",
+    "download": "Ir para as notas e baixar o pacote",
+    "referralBalance": "Você tem {amount} no programa de indicação. Saque o saldo disponível durante o prazo; o que sobrar é perdido quando a conta for apagada.",
+    "nameLabel": "Digite {name} para confirmar",
+    "code": "Código enviado por e-mail",
+    "codeHint": "Peça o código e digite os 6 números.",
+    "codeSent": "Enviamos o código para o seu e-mail.",
+    "sendCode": "Enviar código",
+    "resendCode": "Reenviar",
+    "undoNote": "Desfazer reabre o workspace, mas não reativa o plano, as chaves de API, as conexões, as integrações nem os agendamentos.",
+    "undone": "Exclusão desfeita. Reative o que você quiser voltar a usar.",
+    "failed": "Não foi possível concluir. Tente de novo.",
+    "codeFailed": "Não foi possível enviar o código."
   },
   "SiteSales": {
     "meta": {

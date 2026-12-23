@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { InvoiceCalculationService } from '../application/fiscal/invoice-calculation.service';
 import { calculationHttpFailure } from './fiscal-error-http';
@@ -595,6 +596,7 @@ export class InvoiceController {
     );
   }
 
+  @AllowedWhileDeleting()
   @Post(':id/download-url')
   @HttpCode(200)
   @ApiKeyEndpoint()

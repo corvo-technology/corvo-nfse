@@ -11,7 +11,11 @@ type ContextBody = {
   tenants: { allowed_optional_scopes: string[] }[];
 };
 
-function setup(role: 'admin' | 'developer' | 'viewer', referrals = true) {
+function setup(
+  role: 'admin' | 'developer' | 'viewer',
+  referrals = true,
+  pendingDeletion = false,
+) {
   const createAuthorizationCode = jest.fn().mockResolvedValue('code-1');
   const memberships = {
     listActiveWithEstablishmentByAuthUserAndProduct: jest
@@ -37,6 +41,7 @@ function setup(role: 'admin' | 'developer' | 'viewer', referrals = true) {
     clients as never,
     { createAuthorizationCode } as never,
     { get: () => ({ enabled: referrals }) } as never,
+    { isPending: jest.fn().mockResolvedValue(pendingDeletion) } as never,
   );
   const req = {
     authContext: {
@@ -196,5 +201,21 @@ describe('McpConsentController money and team scopes', () => {
     expect(createAuthorizationCode).toHaveBeenCalledWith(
       expect.objectContaining({ scope: granted }),
     );
+  });
+});
+
+describe('McpConsentController and a workspace being deleted', () => {
+  it('connects no assistant to it, whichever workspace is open', async () => {
+    const { controller, req, base, createAuthorizationCode } = setup(
+      'admin',
+      true,
+      true,
+    );
+    await expect(
+      controller.decide({ ...base, decision: 'allow', tenant_id: TENANT }, req),
+    ).rejects.toMatchObject({
+      response: { code: 'WORKSPACE_PENDING_DELETION' },
+    });
+    expect(createAuthorizationCode).not.toHaveBeenCalled();
   });
 });
