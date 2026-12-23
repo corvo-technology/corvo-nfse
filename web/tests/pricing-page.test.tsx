@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import pt from "@/messages/pt.json";
 import en from "@/messages/en.json";
 
@@ -19,18 +21,25 @@ vi.mock("next-intl/server", () => ({
       Object.entries(values ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), lookup(messages, key));
   },
 }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/pt/pricing", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("@/components/landing/nav", () => ({ Nav: () => <nav data-testid="nav" /> }));
-vi.mock("@/components/landing/footer", () => ({ Footer: () => <footer data-testid="footer" /> }));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => <nav data-testid="nav" /> }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer data-testid="footer" /> }));
 
 import PricingPage, { generateMetadata } from "@/app/[locale]/pricing/page";
 import sitemap, { PAGES } from "@/app/sitemap";
 import { PLANS } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
+import { recommendForNotes } from "@/lib/plans-catalog";
 import { buildLlmsTxt } from "@/lib/llms";
 import { SITE_COPY } from "@/lib/seo";
 
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
+const page = async (locale: "pt" | "en") => (
+  <NextIntlClientProvider locale={locale} messages={locale === "pt" ? pt : en}>{await PricingPage(params(locale))}</NextIntlClientProvider>
+);
+const text = (node: Element) => (node.textContent ?? "").replace(/\u00a0/g, " ");
+afterEach(cleanup);
 
 function jsonLd(html: string) {
   const raw = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1].replace(/&quot;/g, '"');
@@ -39,7 +48,7 @@ function jsonLd(html: string) {
 
 describe("pricing page", () => {
   it.each(["pt", "en"] as const)("renders every plan from the catalog in %s with a single h1", async (locale) => {
-    const html = renderToStaticMarkup(await PricingPage(params(locale)));
+    const html = renderToStaticMarkup(await page(locale));
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const plan of PLANS) {
       expect(html).toContain(brl(plan.monthlyCents));
@@ -49,7 +58,7 @@ describe("pricing page", () => {
   });
 
   it.each(["pt", "en"] as const)("Offer prices in the JSON-LD match the catalog in %s", async (locale) => {
-    const graph = jsonLd(renderToStaticMarkup(await PricingPage(params(locale))))["@graph"];
+    const graph = jsonLd(renderToStaticMarkup(await page(locale)))["@graph"];
     const software = graph.find((node) => node["@type"] === "SoftwareApplication")!;
     const paid = software.offers.filter((offer: { price: string }) => offer.price !== "0");
     expect(paid.map((offer: { price: string }) => offer.price)).toEqual(PLANS.map((plan) => (plan.monthlyCents / 100).toFixed(2)));
@@ -57,6 +66,68 @@ describe("pricing page", () => {
     const faq = graph.find((node) => node["@type"] === "FAQPage")!;
     expect(faq.mainEntity).toHaveLength(6);
     expect(graph.find((node) => node["@type"] === "BreadcrumbList")!.itemListElement).toHaveLength(2);
+  });
+
+  it.each(["pt", "en"] as const)("shows the same questions on screen and in the JSON-LD, in %s", async (locale) => {
+    const { container } = render(await page(locale));
+    const faq = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!)["@graph"].find((node: { "@type": string }) => node["@type"] === "FAQPage");
+    const section = container.querySelector<HTMLElement>("#faq")!;
+    expect([...section.querySelectorAll("h3")].map((h3) => h3.textContent)).toEqual(faq.mainEntity.map((item: { name: string }) => item.name));
+    expect([...section.querySelectorAll("h3 + div")].map((body) => body.textContent)).toEqual(faq.mainEntity.map((item: { acceptedAnswer: { text: string } }) => item.acceptedAnswer.text));
+  });
+
+  it("opens with the answer for 180 invoices, already in the HTML", async () => {
+    const html = renderToStaticMarkup(await page("pt"));
+    expect(html).toContain("Quantas notas você emite por mês?");
+    expect(html).toContain("Plano Equipe");
+    expect(html).toContain("R$ 119,90");
+  });
+
+  it("recalculates on the slider and follows the monthly or yearly tab", async () => {
+    render(await page("pt"));
+    const slider = screen.getByRole("slider", { name: "Notas por mês" });
+    const result = () => text(screen.getByTestId("calculator-result"));
+    const move = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
+    expect(slider.getAttribute("aria-valuetext")).toBe("180 notas");
+    expect(result()).toContain("Plano Equipe");
+    expect(result()).toContain("R$ 0,67 por nota");
+    move(3);
+    expect(result()).toContain("Só notas avulsas");
+    expect(result()).toContain("R$ 2,97");
+    move(120);
+    expect(result()).toContain("Plano Solo + 20 avulsas");
+    move(101);
+    expect(result()).toContain("Plano Solo + 3 avulsas");
+    move(1200);
+    expect(result()).toContain("Plano Escala");
+    expect(result()).toContain("R$ 399,90");
+    fireEvent.click(screen.getByRole("tab", { name: "Anual, 30% de desconto" }));
+    expect(result()).toContain("R$ 279,90");
+    expect(result()).toContain("no plano anual");
+  });
+
+  it("finds the cheapest option at the limits of the slider and of each plan", () => {
+    const at = (notes: number) => recommendForNotes(notes, "monthly")!.option;
+    expect(at(3)).toEqual({ planSlug: null, avulsoUnits: 3, totalCents: 297 });
+    // 60 avulso notes cost 59,40; 61 cost 60,39, more than the Solo plan.
+    expect(at(60).planSlug).toBeNull();
+    expect(at(61).planSlug).toBe("solo");
+    expect(at(100)).toEqual({ planSlug: "solo", avulsoUnits: 0, totalCents: 5990 });
+    // One note over the quota still buys the minimum of three.
+    expect(at(101)).toEqual({ planSlug: "solo", avulsoUnits: 3, totalCents: 6287 });
+    expect(at(250)).toEqual({ planSlug: "equipe", avulsoUnits: 0, totalCents: 11_990 });
+    expect(at(1200)).toEqual({ planSlug: "escala", avulsoUnits: 0, totalCents: 39_990 });
+  });
+
+  it("keeps the plans, the extras and the closing call, with the docs link", async () => {
+    const { container } = render(await page("pt"));
+    expect([...container.querySelectorAll("main h2")].map((h2) => h2.textContent)).toEqual(["Planos", "Notas grátis, avulsas e de teste", "Sem letra miúda", "Comece com 5 notas grátis."]);
+    const extras = container.querySelector<HTMLElement>("#extras")!;
+    expect(text(extras)).toContain("Avulsas a R$ 0,99");
+    expect(text(extras)).toContain("A partir de 3 notas");
+    expect(within(container.querySelector<HTMLElement>("#pricing")!).getByRole("link", { name: "Ver a documentação" }).getAttribute("href")).toBe("/pt/docs");
+    expect(container.querySelector("#planos")).toBeTruthy();
+    expect(JSON.stringify([pt.SitePricing, en.SitePricing])).not.toMatch(/59[.,]90|0[.,]99/);
   });
 
   it("has canonical, hreflang and titles within search limits", async () => {

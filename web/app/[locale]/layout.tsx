@@ -13,6 +13,7 @@ import { pickClientMessages } from "@/lib/client-messages";
 import { ReferralProgramProvider } from "@/components/referrals/program-context";
 import { fetchReferralRules } from "@/lib/referral-rules";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
+import { publicFonts } from "@/fonts";
 import "../globals.css";
 
 export const viewport = rootViewport;
@@ -91,7 +92,7 @@ export default async function LocaleLayout({
   };
 
   return (
-    <html lang={language} className="h-full antialiased">
+    <html lang={language} className={`h-full antialiased ${publicFonts}`}>
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <CookieConsentWrapper />

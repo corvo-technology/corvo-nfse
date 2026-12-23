@@ -11,8 +11,8 @@ vi.mock("next-intl/server", () => ({
     createTranslator({ locale, messages: locale === "pt" ? pt : en, namespace }),
 }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("@/components/landing/nav", () => ({ Nav: () => <nav /> }));
-vi.mock("@/components/landing/footer", () => ({ Footer: () => <footer /> }));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => <nav /> }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer /> }));
 
 import OpenSourcePage, { generateMetadata } from "@/app/[locale]/open-source/page";
 import sitemap from "@/app/sitemap";

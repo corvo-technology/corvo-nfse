@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { LandingPage } from "@/components/landing/landing-page";
+import { HomePage } from "@/components/home/home-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import { faqPageJsonLd } from "@/lib/landing-faq";
+import { fetchNfeStatus } from "@/lib/nfe-availability";
 import { paidPlanOffers } from "@/lib/pricing-jsonld";
 import { SITE_COPY, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
-/** The FAQ answer about NF-e and NFC-e depends on NFE_PRODUCTION_ENABLED, read at runtime: look again every minute. */
+/** The FAQ answer about NF-e and NFC-e depends on NFE_PRODUCTION_ENABLED and on the API answering, read at runtime: look again every minute. */
 export const revalidate = 60;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -27,6 +28,7 @@ export default async function Page({ params }: Props) {
   const locale = seoLocale((await params).locale);
   setRequestLocale(locale);
   const copy = SITE_COPY[locale];
+  const nfe = await fetchNfeStatus();
 
   const software = {
     "@context": "https://schema.org",
@@ -77,8 +79,8 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <JsonLd data={software} />
-      <JsonLd data={faqPageJsonLd(locale)} />
-      <LandingPage />
+      <JsonLd data={faqPageJsonLd(locale, nfe)} />
+      <HomePage nfe={nfe} />
     </>
   );
 }

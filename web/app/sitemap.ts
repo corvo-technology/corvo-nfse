@@ -23,7 +23,7 @@ interface SitemapPage {
 
 /** Last content change per group of pages. */
 export const LAST_MODIFIED = {
-  marketing: "2026-10-27",
+  marketing: "2026-12-22",
   products: "2026-11-27",
   docs: "2026-10-27",
   legal: "2026-10-27",
@@ -41,11 +41,13 @@ export const PAGES: SitemapPage[] = [
     priority: 0.7,
     lastModified: "2026-12-15",
   })),
+  { path: "/online-sales", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-23" },
+  { path: "/developers", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-23" },
   { path: "/nfs-e", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-16" },
   { path: "/nf-e",changeFrequency: "monthly", priority: 0.7, lastModified: LAST_MODIFIED.products },
   { path: "/nfc-e", changeFrequency: "monthly", priority: 0.7, lastModified: LAST_MODIFIED.products },
-  { path: "/ai", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
-  { path: "/accountants", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-15" },
+  { path: "/ai", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-23" },
+  { path: "/accountants", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-23" },
   { path: "/faq", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-16" },
   { path: ABOUT_PATH, changeFrequency: "monthly", priority: 0.7, lastModified: ABOUT_UPDATED_AT },
   { path: "/open-source", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-16" },

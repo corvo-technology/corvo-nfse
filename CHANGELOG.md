@@ -5,6 +5,20 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: páginas Vendas online e Desenvolvedores
+- Duas páginas públicas novas, em pt e en: `/online-sales` e `/developers`. O menu, o rodapé e a página inicial passam a apontar para elas; `/integrations`, `/docs` e `/api-docs` continuam nos mesmos endereços.
+
+### Changed: páginas de IA e de contadores
+- `/ai` e `/accountants` foram refeitas com os blocos da nova página inicial, no mesmo endereço. A página de IA traz exemplos de pedidos e o passo a passo para conectar, com botão de copiar; a de contadores mostra a coluna do programa de indicação só com o programa ligado.
+
+### Changed: páginas de preços e de parceiros
+- `/pricing` e `/referrals` passam a usar os blocos da nova página inicial, nos mesmos endereços. Preços ganhou uma calculadora de notas por mês; Parceiros, um simulador de comissão.
+
+### Changed: nova página inicial do site
+- A página inicial foi refeita em blocos compartilhados (`web/components/site`), com menu e rodapé novos em todas as páginas públicas que os usam.
+- As páginas públicas passam a carregar Instrument Sans e JetBrains Mono (OFL), servidas pelo próprio site. Na página inicial, três passos e planos ficam lado a lado no computador.
+- A pergunta sobre os tipos de nota não mostra mais o nome de uma variável de ambiente e só diz que NF-e e NFC-e estão em teste quando a API da instalação responde.
+
 ### Changed: fluxo dos agentes no MCP (quebra compatibilidade)
 - **Agentes que hoje emitem em uma chamada só passam a precisar de duas em conexões live.** `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review`, `schedule_update`, `schedule_resume` e `schedule_cancel` devolvem primeiro uma prévia com `confirmation_token`; só executam ao receber os mesmos argumentos, `confirm: true` e o token. O mesmo vale para `certificate_upload` quando substitui o certificado de uma empresa e para `nfse_email_resend` a um endereço diferente do que está na nota. `schedule_pause` é direto. Conexões de teste continuam diretas.
 - **A confirmação vale para a prévia mostrada.** Em todas as ferramentas com confirmação, envie `confirm: true` com o `confirmation_token` da prévia: o token é de uso único, dura 10 minutos e vale só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. A confirmação vale para o conteúdo da prévia: se dados, padrões da empresa ou a data mudarem, volta uma prévia nova. Repetir uma confirmação já executada devolve o resultado da primeira; sem resultado gravado, a resposta é `in_progress` ou `result_unknown`, sem token novo. Sem Redis, nada é confirmado.

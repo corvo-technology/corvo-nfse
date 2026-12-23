@@ -29,9 +29,9 @@ export interface SiteCopy {
 
 export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
   en: {
-    title: "Corvo: open source Brazil invoice API (NFS-e, NF-e, NFC-e)",
+    title: "Automatic Brazil invoices, open source: NFS-e, NF-e, NFC-e",
     description:
-      "Issue NFS-e, NF-e and NFC-e for MEI and Simples Nacional by API or MCP. Open source (AGPL-3.0): self-host it or use the cloud, with 5 free invoices.",
+      "Made a sale? The NFS-e issues itself. NF-e and NFC-e by API or AI. Open source (AGPL-3.0): self-host it or use the cloud, with 5 free invoices.",
     ogAlt: "Corvo: open source Brazilian invoice API (NFS-e, NF-e and NFC-e)",
     tagline:
       "Open source (AGPL-3.0), self-hostable REST API and MCP server to issue Brazilian invoices (NFS-e, NF-e and NFC-e) for MEI and Simples Nacional companies.",
@@ -49,9 +49,9 @@ export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
     ],
   },
   pt: {
-    title: "Corvo: API open source de nota fiscal (NFS-e, NF-e, NFC-e)",
+    title: "Nota fiscal automática, open source: NFS-e, NF-e, NFC-e",
     description:
-      "Emita NFS-e, NF-e e NFC-e de MEI e Simples Nacional por API ou MCP. Open source (AGPL-3.0): self-hosted no seu servidor ou na nuvem, com 5 notas grátis.",
+      "Vendeu? A NFS-e sai sozinha. NF-e e NFC-e por API ou IA. Open source (AGPL-3.0): self-hosted no seu servidor ou na nuvem, com 5 notas grátis.",
     ogAlt: "Corvo: API open source de nota fiscal (NFS-e, NF-e e NFC-e)",
     tagline:
       "API REST e servidor MCP open source (AGPL-3.0), com opção self-hosted, para emitir notas fiscais (NFS-e, NF-e e NFC-e) de empresas MEI e do Simples Nacional.",

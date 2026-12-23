@@ -9,16 +9,8 @@
  */
 export const CLIENT_NAMESPACES = [
   "Common",
-  "Nav",
   "Language",
-  "Hero",
-  "Dashboard",
-  "Flow",
-  "FreeTrial",
   "Pricing",
-  "Credits",
-  "LandingAgents",
-  "LandingSdks",
   "CookieConsent",
   "Support",
 ] as const;

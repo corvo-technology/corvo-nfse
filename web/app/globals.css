@@ -58,8 +58,14 @@
   --color-ok: var(--ok);
   --color-danger-surface: var(--danger-surface);
   --color-danger-border: var(--danger-border);
-  --font-sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --font-sans: var(--font-stack-sans, "Instrument Sans"), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-stack-mono, "JetBrains Mono"), "SFMono-Regular", Consolas, monospace;
+}
+
+/* The public pages load their own fonts (fonts/index.ts); the dashboard does not set these. */
+.public-fonts {
+  --font-stack-sans: var(--font-instrument-ext), var(--font-instrument);
+  --font-stack-mono: var(--font-jetbrains), var(--font-jetbrains-ext);
 }
 
 body {
@@ -70,8 +76,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
+/* Unlayered, so it wins over border color utilities. The public site opts out and sets the default
+   in the base layer, so its own border colors apply. */
+*:where(:not(.site-ui, .site-ui *)) {
   border-color: var(--border);
+}
+
+@layer base {
+  .site-ui,
+  .site-ui * {
+    border-color: var(--border);
+  }
 }
 
 ::selection {
@@ -83,6 +98,14 @@ body {
     color: inherit;
     text-decoration: none;
   }
+}
+
+/* Public site colors, scoped so the dashboard keeps its own. */
+.site-ui {
+  --text-2: #a8a8a8;
+  --border: #262626;
+  --border-strong: #2b2b2b;
+  --accent: #45dba9;
 }
 
 /* Smooth scroll */
