@@ -37,7 +37,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label={t("label")} className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
           {column("product", <>
-            {link("/integrations", "sales")}
+            {link("/online-sales", "sales")}
             {link("/ai", "ai")}
             {link("/pricing", "pricing")}
             {link("/integrations", "integrations")}
@@ -46,7 +46,7 @@ export function SiteFooter() {
             {link("/nfc-e", "nfce")}
           </>)}
           {column("audience", <>
-            {link("/docs", "developers")}
+            {link("/developers", "developers")}
             {link("/docs", "docs")}
             {link("/accountants", "accountants")}
             <ReferralProgramLinkItem href={`/${locale}${REFERRAL_PATH}`} label={t("partners")} />

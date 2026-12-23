@@ -5,6 +5,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: páginas Vendas online e Desenvolvedores
+- Duas páginas públicas novas, em pt e en: `/online-sales` e `/developers`. O menu, o rodapé e a página inicial passam a apontar para elas; `/integrations`, `/docs` e `/api-docs` continuam nos mesmos endereços.
+
 ### Changed: nova página inicial do site
 - A página inicial foi refeita em blocos compartilhados (`web/components/site`), com menu e rodapé novos em todas as páginas públicas que os usam.
 - As páginas públicas passam a carregar Instrument Sans e JetBrains Mono (OFL), servidas pelo próprio site. Na página inicial, três passos e planos ficam lado a lado no computador.

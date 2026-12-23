@@ -9,9 +9,9 @@ import { REFERRAL_PATH } from "@/lib/referral-pages";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { key: "sales", path: "/integrations" },
+  { key: "sales", path: "/online-sales" },
   { key: "ai", path: "/ai" },
-  { key: "developers", path: "/docs" },
+  { key: "developers", path: "/developers" },
   { key: "accountants", path: "/accountants" },
   { key: "pricing", path: "/pricing" },
 ] as const;

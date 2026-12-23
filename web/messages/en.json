@@ -6553,5 +6553,214 @@
     "save": "Save",
     "saved": "Name saved.",
     "renameFailed": "Could not rename the workspace."
+  },
+  "SiteSales": {
+    "meta": {
+      "title": "Automatic invoices for online sales in Brazil",
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Stripe, Woovi, AbacatePay or PushinPay and the NFS-e issues itself."
+    },
+    "crumb": "Online sales",
+    "hero": {
+      "title": "You sell. Corvo handles the invoice.",
+      "lead": "For anyone selling courses, mentoring, subscriptions or services online. Connect your platform once and stop issuing invoices by hand.",
+      "connect": "Connect my platform",
+      "see": "See the platforms",
+      "note": "5 free invoices. No credit card.",
+      "window": "Payment approved",
+      "product": "Photography course",
+      "customer": "Maria Souza",
+      "buyer": "Maria Souza, through Hotmart",
+      "amount": "R$ 497.00"
+    },
+    "platforms": {
+      "title": "Pick where you sell.",
+      "tabs": "Sales platforms",
+      "labels": {
+        "when": "The invoice goes out when",
+        "quit": "If the customer backs out",
+        "know": "Good to know"
+      },
+      "more": "See the {name} integration",
+      "items": {
+        "hotmart": {
+          "when": "A purchase is approved or completed.",
+          "quit": "A refund or chargeback cancels the invoice.",
+          "know": "Invoices the full amount or just your share, without affiliates and co-producers."
+        },
+        "kiwify": {
+          "when": "A purchase is approved.",
+          "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the full amount or just your share."
+        },
+        "stripe": {
+          "when": "A charge is paid.",
+          "quit": "A refund cancels the invoice. A dispute flags the sale for you to decide.",
+          "know": "Looks up CPF or CNPJ, email and items with an optional read-only key."
+        },
+        "woovi": {
+          "when": "A Pix charge is paid.",
+          "quit": "A full refund cancels the invoice. A partial refund is ignored.",
+          "know": "If the charge has no CPF, it uses the details of whoever paid the Pix."
+        },
+        "abacatepay": {
+          "when": "A payment is completed, by Pix, card or boleto.",
+          "quit": "A refund cancels the invoice. A dispute flags the sale for you to decide.",
+          "know": "Looks up the full CPF or CNPJ and the product names with the API key."
+        },
+        "pushinpay": {
+          "when": "A charge is paid, by Pix or boleto.",
+          "quit": "A charge canceled after payment cancels the invoice.",
+          "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        }
+      },
+      "rule": "Automatic cancellation is a rule you turn on for each connection.",
+      "soon": "Coming soon: {names}.",
+      "all": "See all integrations"
+    },
+    "share": {
+      "title": "Have a co-producer or affiliate?",
+      "lead": "On Hotmart and Kiwify, you choose whether the invoice covers the total paid or only the part you keep.",
+      "paid": "The customer paid",
+      "paidAmount": "R$ 497.00",
+      "partner": "Co-producer's share",
+      "partnerAmount": "R$ 149.10",
+      "mine": "Your share, and the amount on your invoice",
+      "mineAmount": "R$ 347.90",
+      "note": "Example with a 30% co-production split."
+    },
+    "month": {
+      "title": "Month end without the rush.",
+      "missing": {
+        "title": "You see what's missing",
+        "body": "Sales without a CPF or CNPJ sit in a single list. Fill it in and the invoice goes out."
+      },
+      "customer": {
+        "title": "Your customer gets it",
+        "body": "If the platform provides an email address, the PDF and XML are sent to it once the invoice is authorized."
+      },
+      "accountant": {
+        "title": "So does your accountant",
+        "body": "Turn on delivery to your accountant and last month's package arrives as a link on the 1st."
+      }
+    },
+    "faq": {
+      "title": "Before you connect",
+      "items": {
+        "need": {
+          "q": "What do I need?",
+          "a": "A MEI or Simples Nacional CNPJ, an A1 digital certificate and an account on one of the connected platforms."
+        },
+        "goods": {
+          "q": "I sell physical products. Does it work?",
+          "a": "Automatic issuance from the platforms is NFS-e, for services. For products, Corvo issues NF-e and NFC-e from the dashboard, the API or your AI.",
+          "aTest": "On this installation, NF-e and NFC-e are in test mode only."
+        },
+        "old": {
+          "q": "What about past sales?",
+          "a": "The connection covers payments approved after you turn it on."
+        },
+        "missing": {
+          "q": "My platform isn't listed.",
+          "a": "You can issue through the API or import a spreadsheet in the dashboard."
+        }
+      }
+    },
+    "closing": {
+      "title": "Connect today. Your next sale goes out with an invoice.",
+      "lead": "The first 5 invoices are free, no credit card.",
+      "cta": "Connect my platform"
+    }
+  },
+  "SiteDevelopers": {
+    "meta": {
+      "title": "Brazilian invoice API for developers",
+      "description": "Issue NFS-e, NF-e and NFC-e through one REST API, with official libraries, signed webhooks and a free test environment. Open source under AGPL-3.0."
+    },
+    "crumb": "Developers",
+    "hero": {
+      "title": "The invoice API that fits in your sprint.",
+      "lead": "NFS-e, NF-e and NFC-e in the same call. Test for free, with no invoice limit, then switch keys to issue for real.",
+      "leadTest": "On this installation, NF-e and NFC-e are in test mode only.",
+      "key": "Create a test key",
+      "docs": "Read the docs",
+      "tabs": "Example language"
+    },
+    "more": "Also in Ruby, Rust, Java, Elixir and .NET. Or call the REST API directly.",
+    "moreSdks": "See the libraries",
+    "moreApi": "See the API reference",
+    "solved": {
+      "title": "We've already solved the tedious part.",
+      "duplicate": {
+        "title": "Duplicate invoices",
+        "body": "Send an idempotency key. Repeating the call doesn't create a second invoice."
+      },
+      "webhook": {
+        "title": "Knowing when it went out",
+        "body": "A signed webhook tells you when the invoice is authorized, rejected or canceled. The libraries already verify the signature."
+      },
+      "errors": {
+        "title": "Errors that say nothing",
+        "body": "Every error comes with an HTTP status, a code and the request id."
+      },
+      "certificates": {
+        "title": "One certificate per customer",
+        "body": "Each company has its own certificate, numbering and invoices, on the same integration."
+      },
+      "taxes": {
+        "title": "Taxes before you issue",
+        "body": "Calculate the NFS-e taxes before sending the invoice."
+      }
+    },
+    "path": {
+      "title": "The life of an invoice",
+      "send": {
+        "title": "POST /v1/invoices",
+        "body": "Your app sends the sale"
+      },
+      "queue": {
+        "title": "Queued",
+        "body": "Corvo signs it and sends it to the government"
+      },
+      "authorized": {
+        "title": "Authorized",
+        "body": "The government approves the invoice"
+      },
+      "webhook": {
+        "title": "Webhook",
+        "body": "Your app gets the notice"
+      }
+    },
+    "agent": {
+      "title": "Hand Corvo to your agent.",
+      "lead": "The MCP server issues, looks up and cancels invoices just like the API. You sign in through the browser, with no key in the config file.",
+      "cta": "See the AI page",
+      "window": "Terminal"
+    },
+    "host": {
+      "title": "Use our server or yours.",
+      "cloud": {
+        "title": "Corvo Cloud",
+        "price": "From {price} a month.",
+        "body": "We look after servers, certificates, updates and queues.",
+        "cta": "Start on Cloud"
+      },
+      "self": {
+        "title": "On your server",
+        "body": "The code is open, under AGPL-3.0, and runs with Docker Compose. You only pay for your own infrastructure.",
+        "cta": "View on GitHub"
+      }
+    },
+    "start": {
+      "title": "From sign-up to first invoice",
+      "key": "Create your account and generate a test key.",
+      "company": "Register the company and upload its A1 certificate.",
+      "issue": "Issue a test invoice and receive the webhook.",
+      "live": "Switch to the production key."
+    },
+    "closing": {
+      "title": "Issue your first test invoice today.",
+      "lead": "The test environment is free and doesn't use your balance.",
+      "cta": "Create a test key"
+    }
   }
 }
