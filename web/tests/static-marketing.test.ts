@@ -35,7 +35,8 @@ describe("static marketing pages", () => {
 
   it("sends a public CDN cache header on marketing pages and keeps private screens noindex", async () => {
     const rules = await (nextConfig as { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> }).headers();
-    const marketing = rules.filter((rule) => rule.source.startsWith("/:locale"));
+    // The referral pages are the one exception: rendered per request, never cached (referral-rendering.test.ts).
+    const marketing = rules.filter((rule) => rule.source.startsWith("/:locale") && !rule.source.includes("referral"));
     expect(marketing.length).toBeGreaterThan(0);
     for (const rule of marketing) {
       const cache = rule.headers.find((header) => header.key === "Cache-Control")?.value ?? "";

@@ -14,7 +14,8 @@ import { breadcrumbList } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ locale: string }> };
 
-export const revalidate = 60;
+/** Rendered on each request: a build without the API must never publish a 404. The rules stay in the data cache. */
+export const dynamic = "force-dynamic";
 
 const STEPS = ["send", "signup", "pay", "receive"] as const;
 const QUESTIONS = ["customer", "when", "annual", "refund", "existing", "invoices"] as const;

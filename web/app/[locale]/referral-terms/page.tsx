@@ -10,7 +10,8 @@ import { pageMetadata, seoLocale } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
-export const revalidate = 60;
+/** Rendered on each request: a build without the API must never publish a 404. The rules stay in the data cache. */
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = seoLocale((await params).locale);
