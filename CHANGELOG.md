@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: "Notas" em uma tela só
+- **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
+- **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".
+- **Nova nota.** O botão leva à página "O que você vendeu?"; com um só tipo liberado, vai direto ao formulário.
+- **Menu.** "Notas de serviço" e "Notas de produto" viram um item, "Notas".
+- **API.** `GET /invoices?type=all` passa a trazer `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` e `errorMessage`, e aceita `origin=integration|schedule|import`.
+
 ### Changed: menu, barra do topo e barra inferior do painel
 - **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
 - **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.

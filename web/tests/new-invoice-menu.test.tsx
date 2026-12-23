@@ -18,19 +18,13 @@ describe("NewInvoiceMenu", () => {
     expect(screen.getByRole("link", { name: /New invoice/ }).getAttribute("href")).toBe("/app/invoices/new");
   });
 
-  it("offers service, product and consumer sale to every member who may issue NF-e, with nothing to release", () => {
-    auth.permissions = ["nfse.invoices.issue", "nfe.documents.issue"];
+  it.each([
+    ["both permissions", ["nfse.invoices.issue", "nfe.documents.issue"]],
+    ["goods only: product or counter sale", ["nfe.documents.issue"]],
+  ])("asks what was sold with %s", (_label, permissions) => {
+    auth.permissions = permissions;
     renderMenu();
-    expect(screen.getByText("Service invoice (NFS-e)").getAttribute("href")).toBe("/app/invoices/new");
-    expect(screen.getByText("Product invoice (NF-e)").getAttribute("href")).toBe("/app/nfe/new");
-    expect(screen.getByText("Consumer sale (NFC-e)").getAttribute("href")).toBe("/app/nfe/new?type=nfce");
-  });
-
-  it("shows only the goods notes to a member who cannot issue NFS-e", () => {
-    auth.permissions = ["nfe.documents.issue"];
-    renderMenu();
-    expect(screen.queryByText("Service invoice (NFS-e)")).toBeNull();
-    expect(screen.getByText("Product invoice (NF-e)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /New invoice/ }).getAttribute("href")).toBe("/app/invoices/choose");
   });
 
   it("shows nothing to a member who can issue neither", () => {

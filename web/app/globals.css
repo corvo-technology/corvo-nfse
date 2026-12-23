@@ -501,3 +501,14 @@ html {
     .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) [data-bottom-bar] { display: none; }
   }
 }
+
+/* The notes screen: one typeface, no upper case, 44px targets, also inside the shared pieces it shows. */
+@layer utilities {
+  .notes-screen .font-mono {
+    font-family: var(--font-sans);
+  }
+  .notes-screen .btn,
+  .notes-screen .field {
+    min-height: 44px;
+  }
+}

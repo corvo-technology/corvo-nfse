@@ -119,12 +119,11 @@
       "members": "Members",
       "settings": "Settings",
       "companies": "Companies",
-      "invoices": "Service invoices",
+      "invoices": "Invoices",
       "billing": "Plan",
       "agents": "AI agents",
       "integrations": "Integrations",
       "customers": "Customers",
-      "nfe": "Product invoices",
       "roadmap": "Roadmap",
       "admin": "Admin",
       "referrals": "Refer and earn"
@@ -6797,5 +6796,84 @@
     "newNote": "New invoice",
     "customers": "Customers",
     "menu": "Menu"
+  },
+  "Notes": {
+    "title": "Invoices",
+    "new": "New invoice",
+    "import": "Import spreadsheet",
+    "download": "Download the month",
+    "filter": "Filter",
+    "tabsLabel": "Invoice type",
+    "tabs": {
+      "all": "All",
+      "nfse": "Service",
+      "nfe": "Product",
+      "nfce": "Counter"
+    },
+    "acronym": {
+      "nfse": "NFS-e",
+      "nfe": "NF-e",
+      "nfce": "NFC-e"
+    },
+    "kind": {
+      "nfse": "Service",
+      "nfe": "Product",
+      "nfce": "Counter"
+    },
+    "situation": "Status",
+    "situationAll": "All",
+    "scheduled": "Scheduled",
+    "sales": "Pending sales",
+    "origin": "Source",
+    "originAll": "All",
+    "more": "More filters",
+    "company": "Company",
+    "companyAll": "All",
+    "numbering": "Product and counter invoices have their own numbering.",
+    "gaps": "Check skipped numbers",
+    "table": {
+      "customer": "Customer",
+      "type": "Type",
+      "status": "Status",
+      "amount": "Amount",
+      "when": "When",
+      "action": "Action"
+    },
+    "items": "{count} items",
+    "number": "No. {number}",
+    "fix": "Fix",
+    "repeat": "Repeat",
+    "fixLabel": "Fix the invoice for {name}",
+    "repeatLabel": "Repeat the invoice for {name}",
+    "empty": "No invoices here yet.",
+    "emptyFiltered": "No invoices match these filters.",
+    "emit": "Issue an invoice",
+    "attention": {
+      "title": "{count, plural, one {{total} needs you} other {{total} need you}}: {parts}",
+      "rejected": "{count, plural, one {{total} rejected} other {{total} rejected}}",
+      "review": "{count, plural, one {{total} to decide} other {{total} to decide}}",
+      "noTaxId": "{count, plural, one {{total} sale without a tax ID} other {{total} sales without a tax ID}}",
+      "otherSales": "{count, plural, one {{total} pending sale} other {{total} pending sales}}",
+      "resolve": "Resolve",
+      "also": "See {what}"
+    },
+    "choose": {
+      "title": "What did you sell?",
+      "nfse": {
+        "title": "A service",
+        "examples": "Consulting, a website, a class, repairs.",
+        "note": "Service invoice, NFS-e"
+      },
+      "nfe": {
+        "title": "A product",
+        "examples": "A sale to a business or with delivery.",
+        "note": "Product invoice, NF-e"
+      },
+      "nfce": {
+        "title": "A sale at the counter",
+        "examples": "Shop, café. The customer takes it right away.",
+        "note": "Consumer receipt, NFC-e"
+      }
+    }
   }
 }

@@ -7,7 +7,6 @@ import {
   Building2,
   CreditCard,
   FileText,
-  Package,
   KeyRound,
   BookOpen,
   Home,
@@ -50,7 +49,6 @@ const navGroups: Array<{ label?: string; items: NavItem[] }> = [
     items: [
       { key: "Sidebar.nav.overview", href: "/app", icon: Home },
       { key: "Sidebar.nav.invoices", href: "/app/invoices", icon: FileText },
-      { key: "Sidebar.nav.nfe", href: "/app/nfe", icon: Package },
       { key: "Sidebar.nav.customers", href: "/app/customers", icon: Contact },
       { key: "Sidebar.nav.companies", href: "/app/companies", icon: Building2 },
       { key: "Sidebar.nav.integrations", href: "/app/integrations", icon: Plug },
@@ -114,7 +112,12 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
     };
   }, [canViewBilling, tenantId]);
 
-  const isActive = (href: string) => (href === "/app" ? activePath === "/app" : activePath.startsWith(href));
+  const isActive = (href: string) => {
+    if (href === "/app") return activePath === "/app";
+    // NF-e and NFC-e pages keep their addresses and belong to the same item.
+    if (href === "/app/invoices" && activePath.startsWith("/app/nfe")) return true;
+    return activePath.startsWith(href);
+  };
 
   const visible = ({ href }: NavItem) => {
     // Same table as the page guard: the menu never shows a page the member cannot open.
