@@ -39,6 +39,11 @@ export class ConsentDecisionDto extends ConsentRequestDto {
   @IsIn(['allow', 'deny'])
   decision!: 'allow' | 'deny';
 
+  /** What the app asked for (`scope` is what the person ticked). */
+  @IsOptional()
+  @IsString()
+  requested_scope?: string;
+
   @IsOptional()
   @IsUUID()
   tenant_id?: string;

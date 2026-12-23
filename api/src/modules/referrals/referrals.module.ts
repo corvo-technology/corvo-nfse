@@ -30,5 +30,7 @@ import { ReferralAttributionModule } from './referral-attribution.module';
         ReferralAccountService,
         ReferralAdminService,
       ],
+  /** The MCP tools call the service; nothing in a self-hosted install. */
+  exports: IS_SELF_HOSTED ? [] : [ReferralAccountService],
 })
 export class ReferralsModule {}

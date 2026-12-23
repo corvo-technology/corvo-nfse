@@ -4,8 +4,6 @@ import {
   Controller,
   ForbiddenException,
   Headers,
-  HttpException,
-  HttpStatus,
   Patch,
   Post,
   Req,
@@ -18,17 +16,19 @@ import type { RequestWithAuthContext } from '../auth-context';
 import { AuthUserService } from '../application/auth-user.service';
 import { CookieSessionService } from '../application/cookie-session.service';
 import { WorkspaceService } from '../application/workspace.service';
+import { assertWorkspaceCreationRate } from '../application/workspace-creation-limit';
 import type { AuthSession } from '../domain/auth-session';
 import { RequirePermission } from '../require-permission.decorator';
 import { WorkspaceNameDto } from './workspace.dto';
 
-/** Protection against runaway creation, per account; it is not a product limit. */
-const CREATIONS_PER_HOUR = 20;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,64}$/;
 
 type SessionRequest = RequestWithAuthContext & { authSession?: AuthSession };
 
-/** Signed-in people only: API keys and connected AI assistants never create workspaces. */
+/**
+ * Signed-in people only: API keys never create workspaces. Connected AI assistants do not call
+ * these routes; their tools use the same services, with their own scope and confirmation.
+ */
 @Controller('workspaces')
 @ApiTags('Auth')
 @ApiErrorResponses()
@@ -59,15 +59,7 @@ export class WorkspaceController {
         code: 'IDEMPOTENCY_KEY_REQUIRED',
         message: 'Send an Idempotency-Key of 8 to 64 letters, digits, - or _',
       });
-    const limit = await this.limiter.check(
-      `workspace-create:user:${session.authUserId}`,
-      { max: CREATIONS_PER_HOUR, windowMs: 3_600_000 },
-    );
-    if (!limit.allowed)
-      throw new HttpException(
-        { code: 'ERROR_RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+    await assertWorkspaceCreationRate(this.limiter, session.authUserId);
     const user = await this.users.findById(session.authUserId);
     if (!user)
       throw new ForbiddenException({

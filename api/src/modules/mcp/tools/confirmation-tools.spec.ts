@@ -47,6 +47,18 @@ import {
   createScheduleUpdateHandler,
 } from './schedule.tools';
 import { createWorkspaceSettingsUpdateHandler } from './workspace-settings-update.tool';
+import {
+  createReferralLinkHandler,
+  createReferralPayoutRequestHandler,
+} from './referral.tools';
+import {
+  createTeamInvitationCancelHandler,
+  createTeamInviteHandler,
+  createTeamMemberRemoveHandler,
+  createTeamMemberRoleUpdateHandler,
+  createWorkspaceCreateHandler,
+  createWorkspaceRenameHandler,
+} from './workspace.tools';
 
 const url =
   process.env.RATE_LIMIT_TEST_REDIS_URL ?? process.env.AUTH_TEST_REDIS_URL;
@@ -95,6 +107,35 @@ function world() {
   };
 }
 type World = ReturnType<typeof world>;
+
+const MEMBER = {
+  id: ID,
+  name: 'Bia',
+  email: 'bia@example.com',
+  role: 'developer',
+  isSelf: false,
+};
+const limiter = { check: async () => ({ allowed: true }) };
+const users = {
+  findById: async () => ({ id: 'user-1', email: 'ana@example.com' }),
+};
+const referralDeps = (referrals: Record<string, unknown>) =>
+  ({
+    referrals,
+    users,
+    limiter,
+    urls: { dashboardOrigin: () => 'https://app.example.com' },
+  }) as never;
+/** Every service of the workspace tools, as far as one scenario needs it. */
+const workspaceDeps = (service: Record<string, unknown>) =>
+  ({
+    workspaces: service,
+    memberships: { workspaceName: async () => 'Matriz' },
+    members: service,
+    invitations: service,
+    users,
+    limiter,
+  }) as never;
 
 const companiesOf = (data: World) => {
   const company = () => ({
@@ -598,6 +639,107 @@ const SCENARIOS: Record<string, (data: World) => Scenario> = {
         check: async () => ({ patch: {} }),
         update: done,
       } as never),
+    };
+  },
+  referral_link_create: () => {
+    const done = jest.fn(async () => ({ code: 'ABC23456' }));
+    return {
+      done,
+      args: { terms_version: 'v1' },
+      handler: createReferralLinkHandler(
+        referralDeps({
+          summary: async () => ({
+            code: null,
+            rules: { termsVersion: 'v1' },
+          }),
+          acceptAndGetCode: done,
+        }),
+      ),
+    };
+  },
+  referral_payout_request: () => {
+    const done = jest.fn(async () => ({ id: ID, status: 'requested' }));
+    return {
+      done,
+      args: { challenge_id: ID, code: '123456' },
+      handler: createReferralPayoutRequestHandler(
+        referralDeps({
+          previewPayout: async () => ({
+            amountCents: 5000,
+            pixKeyMask: '•••• 4725',
+          }),
+          requestPayout: done,
+        }),
+      ),
+    };
+  },
+  workspace_create: () => {
+    const done = jest.fn(async () => ({ id: ID, name: 'Filial' }));
+    return {
+      done,
+      args: { name: 'Filial' },
+      handler: createWorkspaceCreateHandler(
+        workspaceDeps({ assertCanCreate: async () => {}, create: done }),
+      ),
+    };
+  },
+  workspace_rename: () => {
+    const done = jest.fn(async () => ({ id: TENANT, name: 'Filial' }));
+    return {
+      done,
+      args: { name: 'Filial' },
+      handler: createWorkspaceRenameHandler(workspaceDeps({ rename: done })),
+    };
+  },
+  team_invite: () => {
+    const done = jest.fn(async () => ({ id: ID }));
+    return {
+      done,
+      args: { email: 'bia@example.com', name: 'Bia', role: 'viewer' },
+      handler: createTeamInviteHandler(
+        workspaceDeps({
+          checkInvite: async () => ({
+            email: 'bia@example.com',
+            pending: null,
+          }),
+          invite: done,
+        }),
+      ),
+    };
+  },
+  team_member_role_update: () => {
+    const done = jest.fn(async () => ({ id: ID, role: 'viewer' }));
+    return {
+      done,
+      args: { member_id: ID, role: 'viewer' },
+      handler: createTeamMemberRoleUpdateHandler(
+        workspaceDeps({ checkTarget: async () => MEMBER, changeRole: done }),
+      ),
+    };
+  },
+  team_member_remove: () => {
+    const done = jest.fn(async () => undefined);
+    return {
+      done,
+      args: { member_id: ID },
+      handler: createTeamMemberRemoveHandler(
+        workspaceDeps({ checkTarget: async () => MEMBER, removeMember: done }),
+      ),
+    };
+  },
+  team_invitation_cancel: () => {
+    const done = jest.fn(async () => undefined);
+    return {
+      done,
+      args: { invitation_id: ID },
+      handler: createTeamInvitationCancelHandler(
+        workspaceDeps({
+          listOpen: async () => [
+            { id: ID, email: 'bia@example.com', role: 'viewer' },
+          ],
+          revoke: done,
+        }),
+      ),
     };
   },
 };

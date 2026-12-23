@@ -77,7 +77,10 @@ export class McpToolResult {
  * Text sent to the agent on `initialize`: the order of the tools for a new
  * account. Self-hosted has no billing, so the purchase steps are left out.
  */
-export function mcpInstructions(selfHosted: boolean): string {
+export function mcpInstructions(
+  selfHosted: boolean,
+  referrals = false,
+): string {
   const lines = [
     'Corvo issues Brazilian NFS-e invoices. The person already signed in through OAuth. Follow this route:',
     '1. cnpj_lookup: fetch the public registry data of the CNPJ.',
@@ -99,11 +102,16 @@ export function mcpInstructions(selfHosted: boolean): string {
     'If an invoice is in manual_review, explain it to the person and suggest nfse_review with retry; use discard only after the person explicitly confirms. In a live connection both need the preview and confirm above.',
     'NF-e (goods, model 55) and NFC-e (sale to the consumer, model 65) are available to every account. They work in test (homologação) and in production. If the installation switched production off (NFE_PRODUCTION_ENABLED, off by default only on self-hosted installs), live emission answers 422 NFE_PRODUCTION_DISABLED. The shared tools take type "nfe" or "nfce" (nfse_issue, nfse_list, nfse_get, nfse_cancel, nfse_review, nfse_get_download_url, nfse_download_pdf; type "all" in nfse_list). Before the first note run nfe_settings_get with check_sefaz=true (its `readiness` asks the SEFAZ whether the company has an enabled state registration; a service-only company has none and cannot issue NF-e/NFC-e), fill the company with nfe_settings_update (the IE can be left out: the one found at the SEFAZ is used), always run nfe_validate (with type "nfe" or "nfce") before nfse_issue (its `warnings` say when the last SEFAZ check found the company may not be able to issue; they do not block the validation), for a sale made on a marketplace use nfe_marketplace_list to get the intermediary cnpj and store_id, use nfe_repeat to issue a new NF-e or NFC-e copying a previous one (nfse_email_resend also takes type), and use nfe_correct (NF-e only: the NFC-e has no correction letter), nfe_number_gaps and nfe_inutilize (model 55 or 65) for the rest. A NFC-e can be cancelled within 30 minutes of the authorization. Simples Nacional items take tax.csosn 102, 101, 400 or 500. Corvo calculates the CSOSN 101 credit (pCredSN from the company settings or the item; vCredICMSSN) and the approximate taxes vTotTrib from the IBPT table (see nfse_calculate; if the table or the NCM is missing it warns with IBPT_TABLE_UNAVAILABLE or IBPT_NCM_NOT_FOUND and leaves vTotTrib out; a vTotTrib you send wins). The person still informs CFOP, NCM, CSOSN and origin.',
     'If the person asks whether their system got a notice (webhook), use webhook_deliveries_list with the invoice_id; for a failed one, offer webhook_delivery_retry.',
+    'Workspaces and team (only when the person granted those permissions): workspace_list, workspace_create, workspace_rename, team_list, team_invite, team_member_role_update, team_member_remove and team_invitation_cancel. This connection stays in one workspace: a new or another workspace needs connecting Corvo again. Every change needs the preview and confirm above, in test connections too: it is real in both.',
     'If a tool says it lacks permission, ask the person to reconnect and tick that option when authorizing.',
   );
   if (!selfHosted)
     lines.push(
       "To suggest a feature for Corvo or vote on one, use roadmap_list, then roadmap_like or roadmap_suggest; suggestions wait for the Corvo team's approval.",
+    );
+  if (referrals)
+    lines.push(
+      "Referral program (the person's own, with permission): referral_summary, referral_list, referral_link_create, referral_payout_code and referral_payout_request. Never accept the program terms for the person. A payout needs the code e-mailed to them and then the preview and confirm above, in test connections too.",
     );
   return lines.join('\n');
 }

@@ -94,11 +94,12 @@ export class InvitationService {
     private readonly signupPolicy: SignupPolicyService,
   ) {}
 
-  async invite(
+  /** Everything that would refuse an invitation, without sending or changing anything. */
+  async checkInvite(
     tenantId: string,
     invitedByUserId: string,
     input: InviteInput,
-  ): Promise<InvitationSummary> {
+  ): Promise<{ email: string; pending: TenantInvitation | null }> {
     const email = input.email.trim().toLowerCase();
     await this.signupPolicy.assertMayInvite(invitedByUserId, email);
 
@@ -116,17 +117,32 @@ export class InvitationService {
       email,
       tenantId,
     );
-    if (pending) {
-      this.assertCooldown(pending);
-      await this.close(pending, 'revoked');
-    }
+    if (pending) this.assertCooldown(pending);
 
+    // The pending one of this e-mail is replaced, so it does not count.
     const open = await this.invitations.listOpenByTenant(tenantId);
-    if (open.length >= MAX_OPEN_INVITATIONS)
+    if (
+      open.filter((item) => item.id !== pending?.id).length >=
+      MAX_OPEN_INVITATIONS
+    )
       throw new BadRequestException({
         code: 'INVITATION_LIMIT_REACHED',
         message: 'Too many pending invitations. Revoke some before inviting.',
       });
+    return { email, pending };
+  }
+
+  async invite(
+    tenantId: string,
+    invitedByUserId: string,
+    input: InviteInput,
+  ): Promise<InvitationSummary> {
+    const { email, pending } = await this.checkInvite(
+      tenantId,
+      invitedByUserId,
+      input,
+    );
+    if (pending) await this.close(pending, 'revoked');
 
     const now = new Date();
     const token = this.newToken();

@@ -186,6 +186,7 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     TenantSettingsService,
     TenantContextGuard,
     TypeOrmTenantRepository,
+    WorkspaceService,
   ],
 })
 export class AuthModule {}
