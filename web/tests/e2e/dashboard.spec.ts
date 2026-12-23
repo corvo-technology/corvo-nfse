@@ -49,9 +49,9 @@ test("cookie login, single verification, reload and CSRF logout without session 
   expect(api.mutations.find((item) => item.path.endsWith("/verify"))?.body).toEqual({ email: "person@example.com", challengeId: "challenge-1", code: "123456" });
   const cookie = (await context.cookies()).find((item) => item.name === "gf_session_dev"); expect(cookie?.httpOnly).toBe(true);
   const storage = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage }, cookie: document.cookie })); expect(storage.local).toEqual({}); expect(storage.session).toEqual({}); expect(storage.cookie).not.toContain("gf_session_dev");
-  await page.reload(); await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await page.reload(); const account = page.getByRole("button", { name: /account menu/ }); await expect(account).toBeVisible();
   await expect(page.getByText("Common.skipToContent")).toHaveCount(0);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click(); await expect(page).toHaveURL(/\/login$/);
+  await account.click(); await page.getByRole("menuitem", { name: "Sign out", exact: true }).click(); await expect(page).toHaveURL(/\/login$/);
   expect(api.mutations.find((item) => item.path.endsWith("/logout"))?.csrf).toBe("test-csrf"); expect((await context.cookies()).some((item) => item.name === "gf_session_dev")).toBe(false);
 });
 test("invalid code stays in login and does not duplicate verification", async ({ page }) => {
