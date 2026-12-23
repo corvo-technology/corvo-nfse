@@ -73,6 +73,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   service_favorite_list: read('List favorite services'),
   service_profile_list: read('List service tax profiles'),
   webhook_deliveries_list: read('List webhook deliveries'),
+  referral_summary: read('Referral program summary'),
+  referral_list: read('List referrals, commissions and payouts'),
+  team_list: read('List the team'),
+  workspace_list: read('List workspaces'),
 
   // writes that can be changed back
   company_create: write('Create a company'),
@@ -97,6 +101,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
     idempotent: true,
   }),
   webhook_delivery_retry: write('Retry a webhook delivery', { world: true }),
+  referral_link_create: write('Create the referral link', { idempotent: true }),
+  referral_payout_code: write('E-mail a payout code', { world: true }),
+  workspace_create: write('Create a workspace'),
+  workspace_rename: write('Rename the workspace', { idempotent: true }),
 
   // irreversible: issue, cancel, delete, send, pay; or changes future emissions
   accountant_package_send: destructive('Send the month package', {
@@ -133,6 +141,17 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   schedule_resume: destructive('Resume a schedule', { idempotent: true }),
   schedule_update: destructive('Update a schedule', { idempotent: true }),
   service_favorite_delete: destructive('Delete a favorite service', {
+    idempotent: true,
+  }),
+  referral_payout_request: destructive('Request a referral payout', {
+    world: true,
+  }),
+  team_invitation_cancel: destructive('Cancel an invitation', {
+    idempotent: true,
+  }),
+  team_invite: destructive('Invite a team member', { world: true }),
+  team_member_remove: destructive('Remove a team member', { idempotent: true }),
+  team_member_role_update: destructive("Change a member's role", {
     idempotent: true,
   }),
 };

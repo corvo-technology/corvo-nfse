@@ -218,7 +218,7 @@ const ptWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada: chaves de API e conexões MCP não criam workspaces.",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
         },
         { kind: "heading", level: 2, body: "Escopos" },
         {
@@ -3207,6 +3207,26 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`billing:purchase` (opcional, desmarcado por padrão)",
               "Gerar cobranças de créditos (Pix ou cartão). O pagamento é sempre feito por você.",
               "admin, billing"
+            ],
+            [
+              "`referral:read` (opcional, só se o app pedir)",
+              "Ver o programa de indicação: link, saldo, indicados, comissões e saques",
+              "todos"
+            ],
+            [
+              "`referral:write` (opcional, só se o app pedir)",
+              "Criar o link de indicação e pedir saques por Pix",
+              "admin, developer, billing"
+            ],
+            [
+              "`workspace:read` (opcional, só se o app pedir)",
+              "Ver os workspaces e a equipe deste workspace",
+              "todos (a equipe só para admin)"
+            ],
+            [
+              "`workspace:manage` (opcional, só se o app pedir)",
+              "Criar workspaces, renomear este e administrar a equipe",
+              "admin"
             ]
           ]
         },
@@ -3537,6 +3557,108 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`pendente`, `pago` (com o novo saldo de créditos) ou `expirado`/`cancelado`"
             ]
           ]
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Indicação, workspaces e equipe"
+        },
+        {
+          "kind": "text",
+          "body": "As permissões `referral:*` e `workspace:*` envolvem dinheiro e pessoas: só aparecem na tela de aprovação quando o aplicativo pede, vêm desmarcadas e nunca são concedidas por padrão. Conexões existentes não as ganham, e renovar o token não amplia permissões. Cada chamada confere de novo o papel atual. O que elas fazem vale de verdade, também em conexão de teste."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Ferramenta",
+            "Escopo",
+            "Entrada principal",
+            "O que faz"
+          ],
+          "rows": [
+            [
+              "`workspace_list`",
+              "`workspace:read`",
+              "nenhuma",
+              "Nome e papel em cada workspace, e qual é o da conexão"
+            ],
+            [
+              "`team_list`",
+              "`workspace:read` (admin)",
+              "`limit?`, `cursor?`",
+              "Membros e convites pendentes"
+            ],
+            [
+              "`workspace_create`",
+              "`workspace:manage`",
+              "`name`",
+              "Cria um workspace; a conexão continua no atual (conecte de novo para usar o novo). Até 20 por hora"
+            ],
+            [
+              "`workspace_rename`",
+              "`workspace:manage`",
+              "`name`",
+              "Renomeia o workspace da conexão"
+            ],
+            [
+              "`team_invite`",
+              "`workspace:manage`",
+              "`email`, `name`, `role`",
+              "Envia um convite"
+            ],
+            [
+              "`team_member_role_update`",
+              "`workspace:manage`",
+              "`member_id`, `role`",
+              "Muda o papel; o dono e você mesmo não mudam"
+            ],
+            [
+              "`team_member_remove`",
+              "`workspace:manage`",
+              "`member_id`",
+              "Remove um membro; o dono não pode ser removido"
+            ],
+            [
+              "`team_invitation_cancel`",
+              "`workspace:manage`",
+              "`invitation_id`",
+              "Cancela um convite pendente"
+            ],
+            [
+              "`referral_summary`",
+              "`referral:read`",
+              "nenhuma",
+              "Link (se já existe), saldo, valores a liberar e regras"
+            ],
+            [
+              "`referral_list`",
+              "`referral:read`",
+              "nenhuma",
+              "Indicados, comissões e saques, com dados mascarados"
+            ],
+            [
+              "`referral_link_create`",
+              "`referral:write`",
+              "`terms_version`",
+              "Cria o link depois que você aceita os termos; o agente nunca aceita por você"
+            ],
+            [
+              "`referral_payout_code`",
+              "`referral:write`",
+              "`pix_key`",
+              "Envia o código ao seu e-mail; o agente não o recebe"
+            ],
+            [
+              "`referral_payout_request`",
+              "`referral:write`",
+              "`pix_key?`, `challenge_id`, `code`",
+              "Pede o saque do saldo disponível"
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "body": "As ferramentas que mudam algo, menos `referral_payout_code`, devolvem primeiro uma prévia e só executam com `confirm: true` e o `confirmation_token`. As de indicação só existem com o programa de indicação ligado."
         },
         {
           "kind": "text",

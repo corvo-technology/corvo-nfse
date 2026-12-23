@@ -74,6 +74,41 @@ export class InviteMemberService {
   }
 
   /**
+   * The member a role change or a removal would act on, refusing what they refuse before writing:
+   * for a preview.
+   */
+  async checkTarget(
+    tenantId: string,
+    actorUserId: string,
+    userId: string,
+    action: 'change_role' | 'remove',
+  ) {
+    const target = await this.membershipService.findByUser(userId, tenantId);
+    if (action === 'change_role' && userId === actorUserId)
+      throw new ForbiddenException({
+        code: 'CANNOT_CHANGE_OWN_ROLE',
+        message: 'You cannot change your own role',
+      });
+    if (!target?.isActive)
+      throw new NotFoundException({
+        code: 'MEMBER_NOT_FOUND',
+        message: 'Member not found',
+      });
+    if ((await this.membershipService.ownerUserId(tenantId)) === userId)
+      throw new WorkspaceOwnerProtectedError();
+    const user = (
+      await this.authUserService.getUsersByIds([userId], tenantId)
+    ).get(userId);
+    return {
+      id: userId,
+      name: user?.name ?? '',
+      email: user?.email ?? '',
+      role: target.role,
+      isSelf: userId === actorUserId,
+    };
+  }
+
+  /**
    * Only an admin, never on themselves or on the owner. It takes effect on the next request: the
    * member's API keys keep at most what the new role allows (none for a read-only one), and their
    * connected assistants have to be authorized again.

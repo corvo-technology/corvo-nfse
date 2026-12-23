@@ -3243,7 +3243,11 @@
       "revokedToast": "Access revoked.",
       "scopes": {
         "nfse:read": "Query and download invoices",
-        "nfse:write": "Issue invoices"
+        "nfse:write": "Issue invoices",
+        "referral:read": "See the referral program",
+        "referral:write": "Create the referral link and request payouts",
+        "workspace:read": "See workspaces and team",
+        "workspace:manage": "Manage workspaces and team"
       },
       "errors": {
         "loadFailed": "Could not load the connections.",
@@ -3254,7 +3258,11 @@
       "activity": "Activity",
       "scopesShort": {
         "nfse:read": "Read",
-        "nfse:write": "Issue"
+        "nfse:write": "Issue",
+        "referral:read": "Referrals",
+        "referral:write": "Payouts",
+        "workspace:read": "Team",
+        "workspace:manage": "Admin"
       },
       "usageCompact": "{calls, plural, one {# call} other {# calls}} · {invoices, plural, one {# invoice issued} other {# invoices issued}}",
       "connectedOn": "Connected {date}"
@@ -3287,7 +3295,11 @@
       "nfse:read": "Read and prepare operations",
       "nfse:write": "Create and change operations",
       "nfse:certificates": "Upload the company's digital certificate",
-      "billing:purchase": "Create credit charges (Pix or card). You always make the payment yourself."
+      "billing:purchase": "Create credit charges (Pix or card). You always make the payment yourself.",
+      "referral:read": "See your referral program",
+      "referral:write": "Create your referral link and request Pix payouts",
+      "workspace:read": "See your workspaces and the team",
+      "workspace:manage": "Create workspaces and manage the team"
     },
     "tools": {
       "read": {
@@ -3313,6 +3325,18 @@
       "purchase": {
         "credits": "Credit charges",
         "creditsDetail": "create a Pix code or card link; you pay"
+      },
+      "referral": {
+        "view": "Referrals",
+        "viewDetail": "your link, balance, referred people, commissions and payouts",
+        "act": "Link and payouts",
+        "actDetail": "real even in test; you accept the terms, and a payout needs the code sent to your e-mail"
+      },
+      "workspace": {
+        "view": "Workspaces and team",
+        "viewDetail": "names, e-mails and roles of this workspace's team",
+        "manage": "Administration",
+        "manageDetail": "real even in test; create workspaces, rename this one, invite, change roles and remove"
       }
     },
     "errors": {

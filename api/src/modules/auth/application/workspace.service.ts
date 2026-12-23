@@ -118,6 +118,14 @@ export class WorkspaceService {
     });
   }
 
+  /** What `create` would refuse, without creating: for a preview. */
+  async assertCanCreate(userId: string): Promise<void> {
+    if (this.mode === 'self_hosted') return;
+    await runAsSystem('workspace-bootstrap', () =>
+      this.assertMayCreate(userId),
+    );
+  }
+
   async rename(tenantId: string, name: string): Promise<Workspace> {
     await this.workspaces.rename(tenantId, name);
     // Every member sees the name in their selector.

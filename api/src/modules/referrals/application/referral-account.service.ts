@@ -38,6 +38,8 @@ export interface PayoutRequest {
   code?: string;
   /** Re-accepts the terms with the request; only used while the program is off. */
   termsVersion?: string;
+  /** Asks for the e-mailed code even for the saved key (connected assistants). */
+  requireCode?: boolean;
 }
 
 export interface PayoutView {
@@ -231,16 +233,9 @@ export class ReferralAccountService {
     // Checked again under the lock; this one spares the e-mailed code when the answer is no.
     await this.repository.write(() => this.assertCanWithdraw(user.id, now));
 
-    const stored = participant.pixKeyEnc
-      ? this.cipher.decrypt(participant.pixKeyEnc)
-      : null;
-    const key = request.pixKey ? this.validPixKey(request.pixKey) : stored;
-    if (!key)
-      throw new BadRequestException({
-        code: 'REFERRAL_PIX_KEY_REQUIRED',
-        message: 'Inform the Pix key',
-      });
-    if (key !== stored) await this.confirmPixKey(user, key, request);
+    const { key, stored } = this.payoutKey(participant, request.pixKey);
+    if (key !== stored || request.requireCode)
+      await this.confirmPixKey(user, key, request);
 
     const encrypted = this.cipher.encrypt(key);
     const mask = maskPixKey(key);
@@ -262,6 +257,30 @@ export class ReferralAccountService {
       await this.repository.savePixKey(user.id, encrypted, mask);
       return toPayout(payout);
     });
+  }
+
+  /** What `requestPayout` would withdraw and to which key, without asking for it. */
+  async previewPayout(userId: string, pixKey?: string, now = new Date()) {
+    const participant = await this.payoutParticipant(userId);
+    const amountCents = await this.repository.write(() =>
+      this.assertCanWithdraw(userId, now),
+    );
+    const { key } = this.payoutKey(participant, pixKey);
+    return { amountCents, pixKeyMask: maskPixKey(key) };
+  }
+
+  /** The key asked for or else the saved one. */
+  private payoutKey(participant: ReferralParticipant, pixKey?: string) {
+    const stored = participant.pixKeyEnc
+      ? this.cipher.decrypt(participant.pixKeyEnc)
+      : null;
+    const key = pixKey ? this.validPixKey(pixKey) : stored;
+    if (!key)
+      throw new BadRequestException({
+        code: 'REFERRAL_PIX_KEY_REQUIRED',
+        message: 'Inform the Pix key',
+      });
+    return { key, stored };
   }
 
   private async confirmPixKey(
