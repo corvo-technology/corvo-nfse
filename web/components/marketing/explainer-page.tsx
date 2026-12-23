@@ -33,7 +33,7 @@ export function explainerMetadataInput(t: Translate) {
   return { title: t("meta.title"), description: t("meta.description") };
 }
 
-export function explainerJsonLd(t: Translate, config: ExplainerConfig, locale: SeoLocale): Record<string, unknown>[] {
+export function explainerJsonLd(t: Translate, config: Pick<ExplainerConfig, "path" | "steps" | "faq">, locale: SeoLocale): Record<string, unknown>[] {
   const inLanguage = locale === "pt" ? "pt-BR" : "en";
   const url = pageUrl(locale, config.path);
   return [
