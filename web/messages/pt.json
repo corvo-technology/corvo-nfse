@@ -2593,6 +2593,55 @@
       "generic": "Confira este campo."
     }
   },
+  "InvoiceView": {
+    "back": "Voltar para notas",
+    "titleNumbered": {
+      "authorized": "Nota {number} autorizada",
+      "rejected": "Nota {number} rejeitada",
+      "failed": "A emissão da nota {number} falhou",
+      "queued": "Nota {number} na fila",
+      "scheduled": "Nota {number} agendada",
+      "processing": "Emitindo a nota {number}",
+      "retry_pending": "Nota {number} aguardando nova tentativa",
+      "reconciliation_required": "Conferindo a nota {number}",
+      "manual_review": "Nota {number} em revisão",
+      "cancelling": "Cancelando a nota {number}",
+      "cancelled": "Nota {number} cancelada"
+    },
+    "title": {
+      "authorized": "Nota autorizada",
+      "rejected": "Nota rejeitada",
+      "failed": "A emissão falhou",
+      "queued": "Nota na fila",
+      "scheduled": "Nota agendada",
+      "processing": "Emitindo a nota",
+      "retry_pending": "Nota aguardando nova tentativa",
+      "reconciliation_required": "Conferindo a nota",
+      "manual_review": "Nota em revisão",
+      "cancelling": "Cancelando a nota",
+      "cancelled": "Nota cancelada"
+    },
+    "mail": {
+      "sent": "PDF e XML enviados para o e-mail do cliente.",
+      "queued": "O e-mail com o PDF e o XML está na fila de envio.",
+      "failed": "O e-mail com o PDF e o XML não foi enviado."
+    },
+    "downloadPdf": "Baixar PDF",
+    "downloadXml": "Baixar XML",
+    "fix": "Corrigir e emitir de novo",
+    "again": "Emitir outra igual",
+    "data": "Dados da nota",
+    "customer": "Cliente",
+    "serviceDate": "Data do serviço",
+    "issuedBy": "Emitida por",
+    "yourCode": "Seu código",
+    "city": "Cidade",
+    "id": "Identificador na Corvo",
+    "history": "Histórico e avisos ao seu sistema",
+    "wrong": "Algo saiu errado?",
+    "wrongBoth": "Substituir troca esta nota por uma corrigida. Cancelar anula a nota de vez.",
+    "wrongCancel": "Cancelar anula a nota de vez."
+  },
   "FiscalDocs": {
     "title": "API Corvo — NFS-e",
     "intro": "O dashboard usa sessão por cookie HttpOnly e CSRF. Integrações externas usam x-api-key com o escopo necessário.",

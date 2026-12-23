@@ -110,7 +110,7 @@ export function ServiceShortcuts({ companyId, savedCustomerTaxId, current, onApp
           <p className="mb-2 text-[13px] font-medium text-text-2">{ti("recent")}</p>
           <ul className="flex flex-wrap gap-2">
             {(all ? favorites : favorites.slice(0, SHOWN)).map((favorite) => (
-              <li key={favorite.id} className="inline-flex max-w-full items-center overflow-hidden rounded-[12px] border border-[#6b6b6b]">
+              <li key={favorite.id} className="inline-flex max-w-full items-center overflow-hidden rounded-[12px] border note-outline">
                 <button type="button" className="min-h-11 min-w-0 truncate pl-3.5 pr-1 text-[14px] text-text hover:bg-hover" onClick={() => apply(favorite)}>{favorite.label}</button>
                 <button type="button" className="flex min-h-11 w-11 flex-none items-center justify-center text-text-3 hover:text-text" aria-label={t("remove", { name: favorite.label })} onClick={() => remove(favorite)}><X size={14} aria-hidden /></button>
               </li>

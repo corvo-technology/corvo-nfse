@@ -519,6 +519,13 @@ html {
 .note-ui .field-hint { font-size: 13px; }
 .note-ui .btn { min-height: 44px; }
 .note-ui .choice { border-radius: 12px; }
+/* Border colors as classes: the unlayered `*` rule above wins over color utilities. */
+.note-ui .note-outline, .note-ui .btn-secondary { border-color: #6b6b6b; }
+.note-ui .btn-danger { border-color: #7a4a38; }
+.note-ui .btn-issue { border-color: transparent; }
+.note-ui a[href="/app/webhooks"] { display: inline-flex; min-height: 44px; align-items: center; }
+.note-ui .note-ok { border-color: #2f7a61; background: #0f1f1a; }
+.note-ui .note-refused { border-color: #5a3a2e; background: #17110e; }
 .note-ui [role="combobox"] ~ button { display: flex; width: 44px; height: 44px; right: 2px; align-items: center; justify-content: center; }
 .note-ui .note-link { display: inline-flex; min-height: 44px; min-width: 44px; cursor: pointer; align-items: center; color: var(--accent); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .note-ui .btn-issue { min-height: 52px; background: #0b6b4c; color: #fff; border-radius: 12px; font-size: 16px; font-weight: 600; }
@@ -528,9 +535,10 @@ html {
 @media (max-width: 63.999rem) {
   html:has([data-issue-bar]) { scroll-padding-bottom: 112px; }
   .note-bar { position: fixed; inset: auto 0 0 0; z-index: 30; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border); background: var(--bg); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  /* With the on-screen keyboard open the bar goes back to the end of the page instead of covering the field. */
+  /* With the on-screen keyboard open the bar hides instead of covering the field. Only visibility changes: moving
+     it would shift the page under the finger that is leaving the field. */
   @media (pointer: coarse) {
-    .note-ui:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus) .note-bar { position: static; }
+    .note-ui:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus) .note-bar { visibility: hidden; }
   }
 }
 /* Computers: "Check the note" is a sheet of light paper beside the form. */
@@ -557,5 +565,7 @@ html {
     padding: 24px;
   }
   .note-paper .btn-ghost:hover { background: rgb(0 0 0 / 0.05); color: var(--ink); }
+  /* The sheet scrolls by itself when the tax estimate makes it tall: the button stays in sight. */
+  .note-paper .note-bar { position: sticky; bottom: -24px; margin-block: -8px; padding-block: 8px; background: var(--paper); }
   .note-paper .note-bar .btn-issue { width: 100%; }
 }

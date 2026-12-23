@@ -586,7 +586,7 @@ export default function NewInvoicePage() {
 
           <Section title={ti("who")}>
             {showCustomerBlock ? (
-              <div data-testid="chosen-customer" className="flex items-center justify-between gap-3 rounded-[12px] border border-[#2f7a61] bg-[#0f1f1a] p-4">
+              <div data-testid="chosen-customer" className="flex items-center justify-between gap-3 rounded-[12px] border note-ok p-4">
                 <div className="min-w-0">
                   <p className="break-words font-semibold text-text">{form.customerName}</p>
                   {documentLine && <p className="text-[14px] text-text-2">{documentLine}</p>}
@@ -668,7 +668,7 @@ export default function NewInvoicePage() {
               </span>
             </summary>
             <div className="flex flex-col gap-4 px-5 pb-5 sm:px-6 sm:pb-6">
-              <div role="radiogroup" aria-label={t("foreign.groupLabel")} className="inline-flex self-start rounded-[12px] border border-[#6b6b6b] p-0.5">
+              <div role="radiogroup" aria-label={t("foreign.groupLabel")} className="inline-flex self-start rounded-[12px] border note-outline p-0.5">
                 {([["", t("foreign.brazil")], ["yes", t("foreign.abroad")]] as const).map(([option, label]) => (
                   <label key={option} className={`flex min-h-11 cursor-pointer items-center rounded-[10px] px-4 text-[15px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] ${form.abroad === option ? "bg-active text-text" : "text-text-3 hover:text-text-2"}`}>
                     <input type="radio" name="customer-origin" value={option} checked={form.abroad === option} onChange={() => { setForm((f) => ({ ...f, abroad: option })); setFieldErrors({}); setChosen(false); setMoreState("open"); }} className="sr-only" />

@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: emissão e detalhe da nota de serviço no painel
+- A nova nota de serviço fica em duas colunas, com o formulário em "Para quem", "Qual serviço" e "Mais opções" e, ao lado, "Confira a nota" com o aviso do ambiente; no celular, uma barra fixa traz o cliente, o valor e "Emitir nota". Os erros aparecem junto de cada campo depois de tentar emitir. Se a conexão falhar, "Tentar de novo" reenvia a mesma nota com a mesma chave. O conteúdo enviado à API não mudou.
+- O detalhe da nota começa pelo resultado (autorizada, rejeitada, na fila ou cancelada), seguido dos dados, do histórico com os avisos (recolhido) e, no fim, de substituir ou cancelar.
+
 ### Changed: menu, barra do topo e barra inferior do painel
 - **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
 - **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.

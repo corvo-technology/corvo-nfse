@@ -2593,6 +2593,55 @@
       "generic": "Check this field."
     }
   },
+  "InvoiceView": {
+    "back": "Back to invoices",
+    "titleNumbered": {
+      "authorized": "Invoice {number} authorized",
+      "rejected": "Invoice {number} rejected",
+      "failed": "Invoice {number} could not be issued",
+      "queued": "Invoice {number} in the queue",
+      "scheduled": "Invoice {number} scheduled",
+      "processing": "Issuing invoice {number}",
+      "retry_pending": "Invoice {number} waiting for another try",
+      "reconciliation_required": "Checking invoice {number}",
+      "manual_review": "Invoice {number} under review",
+      "cancelling": "Cancelling invoice {number}",
+      "cancelled": "Invoice {number} cancelled"
+    },
+    "title": {
+      "authorized": "Invoice authorized",
+      "rejected": "Invoice rejected",
+      "failed": "The invoice could not be issued",
+      "queued": "Invoice in the queue",
+      "scheduled": "Invoice scheduled",
+      "processing": "Issuing the invoice",
+      "retry_pending": "Invoice waiting for another try",
+      "reconciliation_required": "Checking the invoice",
+      "manual_review": "Invoice under review",
+      "cancelling": "Cancelling the invoice",
+      "cancelled": "Invoice cancelled"
+    },
+    "mail": {
+      "sent": "PDF and XML sent to the customer's email.",
+      "queued": "The email with the PDF and XML is waiting to be sent.",
+      "failed": "The email with the PDF and XML was not sent."
+    },
+    "downloadPdf": "Download PDF",
+    "downloadXml": "Download XML",
+    "fix": "Fix and issue again",
+    "again": "Issue another like this",
+    "data": "Invoice details",
+    "customer": "Customer",
+    "serviceDate": "Service date",
+    "issuedBy": "Issued by",
+    "yourCode": "Your reference",
+    "city": "City",
+    "id": "Corvo ID",
+    "history": "History and notices to your system",
+    "wrong": "Something went wrong?",
+    "wrongBoth": "Replacing swaps this invoice for a corrected one. Cancelling voids it for good.",
+    "wrongCancel": "Cancelling voids the invoice for good."
+  },
   "FiscalDocs": {
     "title": "Corvo API — NFS-e",
     "intro": "The dashboard uses an HttpOnly session cookie and CSRF. External integrations use x-api-key with the required scope.",
