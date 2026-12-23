@@ -8,6 +8,7 @@ import { fetchDeploymentConfig } from "@/lib/deployment-config";
 import { SupportContactsProvider } from "@/lib/support-contacts-context";
 import { readSupportContacts } from "@/lib/support-contacts";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
+import { publicFonts } from "@/fonts";
 import "../globals.css";
 
 export const metadata = rootMetadata;
@@ -31,7 +32,7 @@ export default async function DashboardRootLayout({
   const messages = (await import(`../../messages/${locale}.json`)).default;
 
   return (
-    <html lang={locale} className="h-full antialiased">
+    <html lang={locale} className={`${publicFonts} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <CookieConsentWrapper />

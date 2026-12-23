@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: campos sem caixa e fonte do painel
+- **Campos do painel.** Campos da emissão de NFS-e, do agendamento e da repetição de NF-e que apareciam sem borda, fundo nem altura mínima voltam a ter caixa, e o ícone dos campos de data fica visível no fundo escuro.
+- **Fonte do painel e do login.** As telas passam a carregar Instrument Sans e JetBrains Mono, como o site, em vez das fontes do sistema.
+
 ### Added: páginas Vendas online e Desenvolvedores
 - Duas páginas públicas novas, em pt e en: `/online-sales` e `/developers`. O menu, o rodapé e a página inicial passam a apontar para elas; `/integrations`, `/docs` e `/api-docs` continuam nos mesmos endereços.
 

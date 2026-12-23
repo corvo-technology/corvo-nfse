@@ -62,7 +62,7 @@
   --font-mono: var(--font-stack-mono, "JetBrains Mono"), "SFMono-Regular", Consolas, monospace;
 }
 
-/* The public pages load their own fonts (fonts/index.ts); the dashboard does not set these. */
+/* Set on <html> by both root layouts, through the classes in fonts/index.ts. */
 .public-fonts {
   --font-stack-sans: var(--font-instrument-ext), var(--font-instrument);
   --font-stack-mono: var(--font-jetbrains), var(--font-jetbrains-ext);
@@ -302,6 +302,10 @@ html {
   .field[readonly] {
     cursor: not-allowed;
     opacity: 0.55;
+  }
+  /* Keeps the native picker icon visible on the dark background. */
+  input.field:is([type="date"], [type="month"], [type="datetime-local"]) {
+    color-scheme: dark;
   }
   textarea.field {
     min-height: 84px;
