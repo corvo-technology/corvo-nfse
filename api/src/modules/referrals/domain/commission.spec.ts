@@ -91,3 +91,34 @@ describe('referral code, Pix key and name', () => {
     expect(referredDisplayName('  ')).toBeNull();
   });
 });
+
+describe('commissionOf with the same percent on every payment (30/30)', () => {
+  const flat = { firstPercent: 30, recurringPercent: 30 };
+
+  it.each([
+    ['first monthly fee', 'plan', 'monthly', true, 9_990, 2_997],
+    ['renewal', 'plan', 'monthly', false, 9_990, 2_997],
+    ['first annual plan', 'plan', 'annual', true, 100_000, 30_000],
+    ['annual renewal', 'plan', 'annual', false, 100_000, 30_000],
+    ['one-off notes before a plan', 'avulso', null, true, 990, 297],
+    ['one-off notes after a plan', 'avulso', null, false, 990, 297],
+  ] as const)('%s', (_name, kind, cycle, firstPlan, baseCents, expected) => {
+    expect(
+      commissionOf({ baseCents, kind, cycle }, firstPlan, flat).amountCents,
+    ).toBe(expected);
+  });
+
+  it('pays exactly 30% of an annual plan: split in twelfths, rounded once', () => {
+    for (let baseCents = 1; baseCents <= 200_000; baseCents += 1) {
+      const { amountCents } = commissionOf(
+        { baseCents, kind: 'plan', cycle: 'annual' },
+        true,
+        flat,
+      );
+      // Integer arithmetic: the whole cents of 30% of the total, none lost to the split.
+      const expected = (baseCents * 30 - ((baseCents * 30) % 100)) / 100;
+      if (amountCents !== expected)
+        throw new Error(`${baseCents}: ${amountCents} != ${expected}`);
+    }
+  });
+});

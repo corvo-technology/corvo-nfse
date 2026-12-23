@@ -6360,6 +6360,7 @@
   "Referrals": {
     "title": "Indique e ganhe",
     "subtitle": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "subtitleFlat": "Você recebe {first}% de tudo o que a pessoa pagar por {months} meses.",
     "disabled": "O programa não está aceitando novas indicações. Seu saldo continua aqui e pode ser sacado.",
     "linkTitle": "Seu link de indicação",
     "loadFailed": "Não foi possível carregar suas indicações.",
@@ -6429,7 +6430,8 @@
       },
       "pay": {
         "title": "Ela paga, você ganha",
-        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses.",
+        "bodyFlat": "{first}% de tudo o que a pessoa pagar por {months} meses."
       },
       "receive": {
         "title": "Receba por Pix",
@@ -6466,7 +6468,8 @@
       },
       "rates": {
         "title": "Quanto você recebe",
-        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante."
+        "content": "{first}% da primeira mensalidade paga pela pessoa indicada e {recurring}% das demais compras dela, por {months} meses a partir do primeiro pagamento. No plano anual, os {first}% valem sobre um doze avos do valor e os {recurring}% sobre o restante.",
+        "contentFlat": "{first}% de tudo o que a pessoa indicada pagar, por {months} meses a partir do primeiro pagamento. No plano anual, são {first}% do valor pago, liberados de uma vez {days} dias após o pagamento."
       },
       "none": {
         "title": "O que não gera comissão",
@@ -6502,10 +6505,12 @@
   "ReferralPage": {
     "metaTitle": "Indique a Corvo e receba por Pix",
     "metaDescription": "Programa de indicação da Corvo: {first}% da primeira mensalidade e {recurring}% do que a pessoa indicada pagar, com saque por Pix.",
+    "metaDescriptionFlat": "Programa de indicação da Corvo: {first}% de tudo o que a pessoa indicada pagar por {months} meses, com saque por Pix.",
     "crumb": "Indique e ganhe",
     "eyebrow": "PROGRAMA DE INDICAÇÃO",
     "title": "Indique a Corvo e receba por Pix",
     "lead": "Você recebe {first}% da primeira mensalidade e {recurring}% de tudo o que a pessoa comprar por {months} meses.",
+    "leadFlat": "Você recebe {first}% de tudo o que a pessoa pagar por {months} meses.",
     "terms": "Ler os termos do programa",
     "card": {
       "title": "Pegue seu link",
@@ -6515,7 +6520,8 @@
     "example": {
       "title": "Um cliente de {monthly} por mês rende {total} em {months, plural, =12 {um ano} other {# meses}}",
       "note": "Comissão em reais, mês a mês, se a pessoa mantiver o plano. Exemplo ilustrativo.",
-      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}."
+      "chart": "Gráfico de barras da comissão por mês: {first} no mês 1 e {rest} em cada mês seguinte, até o mês {months}. Total de {total}.",
+      "chartFlat": "Gráfico de barras da comissão por mês: {first} em cada mês, até o mês {months}. Total de {total}."
     },
     "steps": {
       "title": "Do link ao Pix",
@@ -6529,7 +6535,8 @@
       },
       "pay": {
         "title": "Ela paga, você ganha",
-        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses."
+        "body": "{first}% da primeira mensalidade e {recurring}% das outras compras por {months} meses.",
+        "bodyFlat": "{first}% de tudo o que a pessoa pagar por {months} meses."
       },
       "receive": {
         "title": "Receba por Pix",
@@ -6548,7 +6555,8 @@
       },
       "annual": {
         "q": "E no plano anual?",
-        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante."
+        "a": "{first}% sobre o valor de um mês e {recurring}% sobre o restante.",
+        "aFlat": "{first}% do valor pago, liberado de uma vez {days} dias depois do pagamento."
       },
       "refund": {
         "q": "O que acontece se houver estorno?",

@@ -6360,6 +6360,7 @@
   "Referrals": {
     "title": "Refer and earn",
     "subtitle": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "subtitleFlat": "You get {first}% of everything the person pays for {months} months.",
     "disabled": "The program is not accepting new referrals. Your balance stays here and can be withdrawn.",
     "linkTitle": "Your referral link",
     "loadFailed": "Your referrals could not be loaded.",
@@ -6429,7 +6430,8 @@
       },
       "pay": {
         "title": "They pay, you earn",
-        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months."
+        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months.",
+        "bodyFlat": "{first}% of everything the person pays for {months} months."
       },
       "receive": {
         "title": "Get paid by Pix",
@@ -6466,7 +6468,8 @@
       },
       "rates": {
         "title": "How much you get",
-        "content": "{first}% of the first monthly fee paid by the referred person and {recurring}% of their other purchases, for {months} months from the first payment. On the annual plan, the {first}% applies to one twelfth of the amount and the {recurring}% to the rest."
+        "content": "{first}% of the first monthly fee paid by the referred person and {recurring}% of their other purchases, for {months} months from the first payment. On the annual plan, the {first}% applies to one twelfth of the amount and the {recurring}% to the rest.",
+        "contentFlat": "{first}% of everything the referred person pays, for {months} months from the first payment. On the annual plan, it is {first}% of the amount paid, released all at once {days} days after the payment."
       },
       "none": {
         "title": "What earns no commission",
@@ -6502,10 +6505,12 @@
   "ReferralPage": {
     "metaTitle": "Refer Corvo and get paid by Pix",
     "metaDescription": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
+    "metaDescriptionFlat": "Corvo referral program: {first}% of everything the referred person pays for {months} months, withdrawn by Pix.",
     "crumb": "Refer and earn",
     "eyebrow": "REFERRAL PROGRAM",
     "title": "Refer Corvo and get paid by Pix",
     "lead": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
+    "leadFlat": "You get {first}% of everything the person pays for {months} months.",
     "terms": "Read the program terms",
     "card": {
       "title": "Get your link",
@@ -6515,7 +6520,8 @@
     "example": {
       "title": "A customer paying {monthly} a month earns you {total} in {months, plural, =12 {a year} other {# months}}",
       "note": "Commission in reais, month by month, if the person keeps the plan. Illustrative example.",
-      "chart": "Bar chart of the commission per month: {first} in month 1 and {rest} in each following month, up to month {months}. {total} in total."
+      "chart": "Bar chart of the commission per month: {first} in month 1 and {rest} in each following month, up to month {months}. {total} in total.",
+      "chartFlat": "Bar chart of the commission per month: {first} in each month, up to month {months}. {total} in total."
     },
     "steps": {
       "title": "From link to Pix",
@@ -6529,7 +6535,8 @@
       },
       "pay": {
         "title": "They pay, you earn",
-        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months."
+        "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months.",
+        "bodyFlat": "{first}% of everything the person pays for {months} months."
       },
       "receive": {
         "title": "Get paid by Pix",
@@ -6548,7 +6555,8 @@
       },
       "annual": {
         "q": "And on the annual plan?",
-        "a": "{first}% of one month's worth and {recurring}% of the rest."
+        "a": "{first}% of one month's worth and {recurring}% of the rest.",
+        "aFlat": "{first}% of the amount paid, released all at once {days} days after the payment."
       },
       "refund": {
         "q": "What happens if there is a refund?",

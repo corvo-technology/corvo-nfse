@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
+import { REFERRAL_TERMS_PATH, rateMessageKey } from "@/lib/referral-pages";
 import {
   formatBrl,
   formatDay,
@@ -137,7 +137,7 @@ export default function ReferralsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={rules.enabled ? t("subtitle", rates) : t("disabled")} />
+      <PageHeader title={t("title")} subtitle={rules.enabled ? t(rateMessageKey(rules, "subtitle"), rates) : t("disabled")} />
       {failed && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-[13px] text-danger">
           <span>{t("reloadFailed")}</span>
@@ -194,7 +194,7 @@ export default function ReferralsPage() {
             <li key={step}>
               <Card className="h-full p-4">
                 <p className="text-[14px] font-medium">{t(`how.${step}.title`)}</p>
-                <p className="mt-1.5 text-[13px] text-text-3">{t(`how.${step}.body`, rates)}</p>
+                <p className="mt-1.5 text-[13px] text-text-3">{t(step === "pay" ? rateMessageKey(rules, "how.pay.body") : `how.${step}.body`, rates)}</p>
               </Card>
             </li>
           ))}
