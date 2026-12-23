@@ -83,7 +83,7 @@ describe("menu groups", () => {
   });
 
   it.each([["en", en], ["pt", pt]] as const)("%s: the note labels are short, without the acronym", (_locale, messages) => {
-    for (const label of [messages.Sidebar.nav.invoices, messages.Sidebar.nav.nfe]) expect(label).not.toContain("(");
+    for (const label of [messages.Sidebar.nav.invoices, messages.Notes.title]) expect(label).not.toContain("(");
   });
 });
 
@@ -92,13 +92,11 @@ describe("bottom bar", () => {
   const show = (pathname = "/app") => wrap(<BottomBar pathname={pathname} menuOpen={false} onMenu={onMenu} />);
   const names = () => Array.from(screen.getByRole("navigation", { name: "Shortcuts" }).querySelectorAll("a, button")).map((el) => el.textContent);
 
-  it("has five places, and asks which note when there is more than one kind", () => {
+  it("has five places, and New note asks what was sold when there is more than one kind", () => {
     show();
     expect(names()).toEqual(["Home", "Invoices", "New invoice", "Customers", "Menu"]);
     expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("href")).toBe("/app/invoices");
-    fireEvent.click(screen.getByRole("button", { name: "New invoice" }));
-    expect(within(screen.getByRole("dialog")).getAllByRole("link").map((l) => l.getAttribute("href")))
-      .toEqual(["/app/invoices/new", "/app/nfe/new", "/app/nfe/new?type=nfce"]);
+    expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe("/app/invoices/choose");
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(onMenu).toHaveBeenCalled();
   });
@@ -109,11 +107,11 @@ describe("bottom bar", () => {
     expect(screen.getByRole("link", { name: "New invoice" }).getAttribute("href")).toBe("/app/invoices/new");
   });
 
-  it("points Notes to the product notes for who only sees those, without Customers or New", () => {
+  it("keeps Notes for who only sees product notes, without Customers or New", () => {
     state.permissions = ["nfe.documents.view"];
     show("/app/nfe");
     expect(names()).toEqual(["Home", "Invoices", "Menu"]);
-    expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("href")).toBe("/app/nfe");
+    expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("href")).toBe("/app/invoices");
     expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("aria-current")).toBe("page");
   });
 

@@ -119,12 +119,11 @@
       "members": "Membros",
       "settings": "Configurações",
       "companies": "Empresas",
-      "invoices": "Notas de serviço",
+      "invoices": "Notas",
       "billing": "Plano",
       "agents": "Agentes de IA",
       "integrations": "Integrações",
       "customers": "Clientes",
-      "nfe": "Notas de produto",
       "roadmap": "Roadmap",
       "admin": "Admin",
       "referrals": "Indique e ganhe"
@@ -2572,6 +2571,117 @@
       "sent": "Pronto! Enviando a nota para {email}.",
       "failed": "Não foi possível reenviar o e-mail."
     }
+  },
+  "InvoiceIssue": {
+    "title": "Nova nota de serviço",
+    "issuingAs": "Emitindo por {name}",
+    "changeCompany": "Trocar empresa",
+    "who": "Para quem",
+    "what": "Qual serviço",
+    "search": "Buscar cliente",
+    "change": "Trocar",
+    "abroadInMore": "Cliente no exterior: o país, o endereço e o comércio exterior estão em Mais opções.",
+    "email": "E-mail do cliente",
+    "emailHint": "O PDF e o XML vão para este e-mail.",
+    "sendEmail": "Enviar a nota por e-mail",
+    "recent": "Seus últimos serviços",
+    "all": "Ver todos ({count})",
+    "fewer": "Ver menos",
+    "description": "Descrição na nota",
+    "amount": "Valor",
+    "date": "Data do serviço",
+    "moreHint": "Exterior, dedução, pedido e repetição",
+    "submit": "Emitir nota",
+    "submitRepeat": "Emitir e repetir",
+    "liveNotice": "Em produção a nota vale de verdade. Depois de emitida, só dá para cancelar ou substituir.",
+    "testNotice": "Nota de teste: não vale como documento fiscal.",
+    "lost": "A conexão falhou e não sabemos se a nota foi emitida. “Tentar de novo” envia exatamente a mesma nota, sem emitir duas vezes.",
+    "retry": "Tentar de novo",
+    "summary": {
+      "title": "Confira a nota",
+      "customer": "Cliente",
+      "service": "Serviço",
+      "date": "Data",
+      "plan": "Gasta do plano",
+      "oneNote": "1 nota",
+      "testNote": "Nada: nota de teste",
+      "noName": "Nome não informado",
+      "noDescription": "Nome do código de serviço"
+    },
+    "errors": {
+      "company": "A empresa emissora não está pronta para emitir.",
+      "customerName": "Informe o nome do cliente.",
+      "customerTaxId": "Informe um CPF ou CNPJ válido do cliente.",
+      "foreignTaxId": "Informe a identificação fiscal ou marque que o cliente não tem.",
+      "country": "Escolha o país.",
+      "foreignTrade": "Preencha os dados de comércio exterior.",
+      "postalCode": "Informe o código postal.",
+      "foreignCity": "Informe a cidade.",
+      "region": "Informe o estado ou a região.",
+      "street": "Informe o logradouro.",
+      "number": "Informe o número.",
+      "district": "Informe o bairro.",
+      "serviceCode": "Escolha o código do serviço, com 6 dígitos.",
+      "municipalityCode": "Informe o código IBGE com 7 dígitos.",
+      "nbsCode": "O NBS tem 9 dígitos. Complete ou apague.",
+      "competenceDate": "Informe a data do serviço. Não pode ser no futuro.",
+      "amount": "Informe um valor maior que zero.",
+      "customerEmail": "Informe um e-mail válido ou desmarque o envio.",
+      "city": "Informe a cidade ou apague a UF.",
+      "state": "Informe a UF.",
+      "endsOn": "A data precisa ser a partir da próxima nota.",
+      "required": "Preencha este campo.",
+      "generic": "Confira este campo."
+    }
+  },
+  "InvoiceView": {
+    "back": "Voltar para notas",
+    "titleNumbered": {
+      "authorized": "Nota {number} autorizada",
+      "rejected": "Nota {number} rejeitada",
+      "failed": "A emissão da nota {number} falhou",
+      "queued": "Nota {number} na fila",
+      "scheduled": "Nota {number} agendada",
+      "processing": "Emitindo a nota {number}",
+      "retry_pending": "Nota {number} aguardando nova tentativa",
+      "reconciliation_required": "Conferindo a nota {number}",
+      "manual_review": "Nota {number} em revisão",
+      "cancelling": "Cancelando a nota {number}",
+      "cancelled": "Nota {number} cancelada"
+    },
+    "title": {
+      "authorized": "Nota autorizada",
+      "rejected": "Nota rejeitada",
+      "failed": "A emissão falhou",
+      "queued": "Nota na fila",
+      "scheduled": "Nota agendada",
+      "processing": "Emitindo a nota",
+      "retry_pending": "Nota aguardando nova tentativa",
+      "reconciliation_required": "Conferindo a nota",
+      "manual_review": "Nota em revisão",
+      "cancelling": "Cancelando a nota",
+      "cancelled": "Nota cancelada"
+    },
+    "mail": {
+      "sent": "PDF e XML enviados para o e-mail do cliente.",
+      "queued": "O e-mail com o PDF e o XML está na fila de envio.",
+      "failed": "O e-mail com o PDF e o XML não foi enviado."
+    },
+    "downloadPdf": "Baixar PDF",
+    "downloadXml": "Baixar XML",
+    "fix": "Corrigir e emitir de novo",
+    "again": "Emitir outra igual",
+    "data": "Dados da nota",
+    "customer": "Cliente",
+    "serviceDate": "Data do serviço",
+    "issuedBy": "Emitida por",
+    "yourCode": "Seu código",
+    "city": "Cidade",
+    "id": "Identificador na Corvo",
+    "history": "Histórico e avisos ao seu sistema",
+    "wrong": "Algo saiu errado?",
+    "wrongBoth": "Substituir troca esta nota por uma corrigida. Cancelar anula a nota de vez.",
+    "wrongCancel": "Cancelar anula a nota de vez."
   },
   "FiscalDocs": {
     "title": "API Corvo — NFS-e",
@@ -6839,5 +6949,174 @@
     "newNote": "Nova nota",
     "customers": "Clientes",
     "menu": "Menu"
+  },
+  "AppHome": {
+    "attention": {
+      "title": "Precisa de você",
+      "viewAll": "Ver todas",
+      "rejected": "A nota para {name} foi rejeitada",
+      "rejectedAnonymous": "Uma nota sem cliente identificado foi rejeitada",
+      "noCustomer": "cliente não identificado",
+      "openToSee": "Abra a nota para ver o motivo.",
+      "fix": "Corrigir",
+      "fixName": "Corrigir a nota de {name}",
+      "view": "Ver nota",
+      "viewName": "Ver a nota de {name}",
+      "moreRejected": "{count, plural, one {Mais # nota rejeitada neste período} other {Mais # notas rejeitadas neste período}}",
+      "periodRejected": "{count, plural, one {# nota rejeitada neste período} other {# notas rejeitadas neste período}}",
+      "openList": "Abra a lista de notas para ver o motivo.",
+      "viewNotes": "Ver notas",
+      "salesText": "Ainda não há nota para elas.",
+      "viewSales": "Ver vendas",
+      "credits": "{left, plural, =0 {Não resta nenhuma das {total} notas do plano} one {Resta # das {total} notas do plano} other {Restam # das {total} notas do plano}}",
+      "planRenews": "O plano renova em {date}.",
+      "planEnds": "O plano termina em {date}.",
+      "planBlocked": "O plano está parado e não emite notas.",
+      "buy": "Comprar notas"
+    },
+    "authorized": {
+      "title": "Notas autorizadas",
+      "period": "Período",
+      "days7": "7 dias",
+      "days30": "30 dias",
+      "today": "hoje",
+      "unavailable": "Indisponível",
+      "and": "e {rest}",
+      "join": " e ",
+      "queued": "{count} na fila",
+      "rejected": "{count, plural, one {# rejeitada} other {# rejeitadas}}",
+      "chart": "Notas autorizadas por dia nos últimos {days} dias, {total} no total.",
+      "day": "{day}: {count}."
+    },
+    "recent": {
+      "title": "Últimas notas",
+      "viewAll": "Ver todas",
+      "customer": "Cliente",
+      "status": "Situação",
+      "amount": "Valor",
+      "when": "Quando",
+      "action": "Ação",
+      "number": "nº {number}",
+      "fix": "Corrigir",
+      "repeat": "Repetir",
+      "fixNote": "Corrigir a nota de {name}",
+      "repeatNote": "Repetir a nota de {name}",
+      "empty": "Nenhuma nota neste período.",
+      "unavailable": "Indisponível"
+    }
+  },
+  "FirstAccess": {
+    "title": "Falta pouco para a primeira nota",
+    "subtitle": "{done, plural, =0 {Quatro passos para fazer} =1 {Um passo pronto, três para fazer} =2 {Dois passos prontos, dois para fazer} other {Três passos prontos, um para fazer}}. Você pode parar e continuar depois.",
+    "done": "feito",
+    "company": {
+      "doneTitle": "Empresa cadastrada",
+      "title": "Cadastre a sua empresa",
+      "text": "Digite o CNPJ e a Corvo busca o nome e o endereço.",
+      "action": "Cadastrar empresa"
+    },
+    "certificate": {
+      "title": "Envie o certificado digital",
+      "text": "É o arquivo A1, que termina em .pfx ou .p12, e a senha dele.",
+      "action": "Enviar certificado"
+    },
+    "dps": {
+      "title": "Informe o número da próxima nota",
+      "textLive": "Nunca emitiu nota? É só dizer, e a Corvo começa do 1.",
+      "textTest": "Nunca emitiu nota? É só dizer. No teste, a Corvo escolhe a numeração.",
+      "action": "Informar número",
+      "skip": "Nunca emiti nota"
+    },
+    "invoice": {
+      "testTitle": "Emita uma nota de teste",
+      "testText": "Não vale como nota e não gasta o seu plano.",
+      "testTextNoBilling": "Não vale como nota.",
+      "testAction": "Emitir nota de teste",
+      "liveTitle": "Emita a primeira nota",
+      "liveText": "Ela vale de verdade e usa uma nota do seu plano ou avulsa.",
+      "liveTextNoBilling": "Ela vale de verdade.",
+      "liveAction": "Emitir nota"
+    },
+    "noCertificate": "Ainda não tem o certificado?",
+    "howToGet": "Ver como conseguir o A1"
+  },
+  "Notes": {
+    "title": "Notas",
+    "new": "Nova nota",
+    "import": "Importar planilha",
+    "download": "Baixar o mês",
+    "filter": "Filtrar",
+    "tabsLabel": "Tipo de nota",
+    "tabs": {
+      "all": "Todas",
+      "nfse": "Serviço",
+      "nfe": "Produto",
+      "nfce": "Balcão"
+    },
+    "acronym": {
+      "nfse": "NFS-e",
+      "nfe": "NF-e",
+      "nfce": "NFC-e"
+    },
+    "kind": {
+      "nfse": "Serviço",
+      "nfe": "Produto",
+      "nfce": "Balcão"
+    },
+    "situation": "Situação",
+    "situationAll": "Todas",
+    "scheduled": "Agendadas",
+    "sales": "Vendas pendentes",
+    "origin": "Origem",
+    "originAll": "Todas",
+    "more": "Mais filtros",
+    "company": "Empresa",
+    "companyAll": "Todas",
+    "numbering": "Produto e balcão têm numeração própria.",
+    "gaps": "Conferir números pulados",
+    "table": {
+      "customer": "Cliente",
+      "type": "Tipo",
+      "status": "Situação",
+      "amount": "Valor",
+      "when": "Quando",
+      "action": "Ação"
+    },
+    "items": "{count} itens",
+    "number": "nº {number}",
+    "fix": "Corrigir",
+    "repeat": "Repetir",
+    "fixLabel": "Corrigir a nota de {name}",
+    "repeatLabel": "Repetir a nota de {name}",
+    "empty": "Nenhuma nota por aqui ainda.",
+    "emptyFiltered": "Nenhuma nota com esses filtros.",
+    "emit": "Emitir uma nota",
+    "attention": {
+      "title": "{count, plural, one {{total} precisa de você} other {{total} precisam de você}}: {parts}",
+      "rejected": "{count, plural, one {{total} rejeitada} other {{total} rejeitadas}}",
+      "review": "{count, plural, one {{total} para decidir} other {{total} para decidir}}",
+      "noTaxId": "{count, plural, one {{total} venda sem CPF} other {{total} vendas sem CPF}}",
+      "otherSales": "{count, plural, one {{total} venda pendente} other {{total} vendas pendentes}}",
+      "resolve": "Resolver",
+      "also": "Ver {what}"
+    },
+    "choose": {
+      "title": "O que você vendeu?",
+      "nfse": {
+        "title": "Um serviço",
+        "examples": "Consultoria, site, aula, manutenção.",
+        "note": "Nota de serviço, NFS-e"
+      },
+      "nfe": {
+        "title": "Um produto",
+        "examples": "Venda para empresa ou com entrega.",
+        "note": "Nota de produto, NF-e"
+      },
+      "nfce": {
+        "title": "Uma venda no balcão",
+        "examples": "Loja, café. O cliente leva na hora.",
+        "note": "Cupom do consumidor, NFC-e"
+      }
+    }
   }
 }

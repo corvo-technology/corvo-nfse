@@ -5,6 +5,23 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: "Notas" em uma tela só
+- **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
+- **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".
+- **Nova nota.** O botão leva à página "O que você vendeu?"; com um só tipo liberado, vai direto ao formulário.
+- **Menu.** "Notas de serviço" e "Notas de produto" viram um item, "Notas".
+- **API.** `GET /invoices?type=all` passa a trazer `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` e `errorMessage`, e aceita `origin=integration|schedule|import`.
+
+### Changed: emissão e detalhe da nota de serviço no painel
+- A nova nota de serviço fica em duas colunas, com o formulário em "Para quem", "Qual serviço" e "Mais opções" e, ao lado, "Confira a nota" com o aviso do ambiente; no celular, uma barra fixa traz o cliente, o valor e "Emitir nota". Os erros aparecem junto de cada campo depois de tentar emitir. Se a conexão falhar, "Tentar de novo" reenvia a mesma nota com a mesma chave. O conteúdo enviado à API não mudou.
+- O detalhe da nota começa pelo resultado (autorizada, rejeitada, na fila ou cancelada), seguido dos dados, do histórico com os avisos (recolhido) e, no fim, de substituir ou cancelar.
+
+### Changed: tela Início e primeiro acesso do painel
+- **Precisa de você.** Nota rejeitada, vendas esperando e plano acabando ficam em um só cartão, cada um com um botão; aparecem três e o resto em "Ver todas". O código técnico do erro não é mais exibido ali.
+- **Notas autorizadas.** Os quatro cartões de números e o gráfico grande dão lugar a um total com barras por dia, em 7 ou 30 dias.
+- **Últimas notas.** Tabela com situação, valor, quando e a ação de corrigir ou repetir; no celular, lista.
+- **Primeiro acesso.** Enquanto a conta não tem nenhuma nota, o Início mostra os quatro passos até a primeira, no lugar da faixa de progresso.
+
 ### Added: o que falam da Corvo na página inicial
 - Entre a seção da IA e os planos, três falas sobre a Corvo (em inglês, com a indicação de tradução) e três números: notas processadas em testes, estrelas no GitHub e linguagens com biblioteca, com link para o código. As estrelas são lidas pelo servidor, sem chave, com cache de um dia; se o GitHub não responder, a página usa um valor fixado no código.
 

@@ -33,9 +33,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathToPage: Record<string, string> = {
     "/app": t("Overview.title"),
     "/app/companies": t("Companies.title"),
-    "/app/invoices": t("Invoices.title"),
+    "/app/invoices": t("Notes.title"),
+    "/app/invoices/choose": t("Notes.choose.title"),
     "/app/invoices/new": t("Invoices.newTitle"),
-    "/app/nfe": t("Nfe.title"),
+    "/app/nfe": t("Notes.title"),
     "/app/nfe/new": t("Nfe.new.title"),
     "/app/nfe/number-gaps": t("Nfe.gaps.title"),
     "/app/customers": t("Customers.title"),
@@ -75,8 +76,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const onEnvironmentChange = () => {
       const path = window.location.pathname;
       if (/^\/app\/companies\/[^/]+$/.test(path)) router.replace("/app/companies");
-      else if (/^\/app\/invoices\/(?!new$)[^/]+$/.test(path)) router.replace("/app/invoices");
-      else if (/^\/app\/nfe\/(?!new$|number-gaps$)[^/]+$/.test(path)) router.replace("/app/nfe");
+      else if (/^\/app\/invoices\/(?!(?:new|choose|import)$)[^/]+$/.test(path)) router.replace("/app/invoices");
+      else if (/^\/app\/nfe\/(?!new$|number-gaps$)[^/]+$/.test(path)) router.replace("/app/invoices?type=nfe");
     };
     window.addEventListener("fiscal-environment-change", onEnvironmentChange);
     return () => window.removeEventListener("fiscal-environment-change", onEnvironmentChange);

@@ -71,7 +71,7 @@ describe("foreign trade payload", () => {
 describe("New invoice page", () => {
   it("shows the section only for a customer abroad and sends service.foreignTrade", async () => {
     render(wrap(<NewInvoicePage />));
-    await screen.findByLabelText(/^Issuing company/);
+    await screen.findByText(/^Issuing as/);
     expect(screen.queryByRole("heading", { name: "Foreign trade" })).toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: "Abroad" }));
@@ -93,8 +93,8 @@ describe("New invoice page", () => {
     type(/^City\*/, "Austin");
     type(/^State, province/, "TX");
     type(/^Postal code/, "78701");
-    type(/^Billing email/, "billing@globex.test");
-    type(/^Total amount/, "1000,00");
+    type(/^Customer email/, "billing@globex.test");
+    type(/^Amount/, "1000,00");
     type(/^Service mode/, "1");
     type(/^Relationship/, "0");
     type(/^Currency\*/, "220");
@@ -103,10 +103,12 @@ describe("New invoice page", () => {
     type(/^Customer support/, "01");
     type(/^Temporary goods/, "2");
     expect(screen.getByLabelText(/^Import declaration/)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Import declaration/).getAttribute("aria-invalid")).toBe("true");
     type(/^Import declaration/, "DI-0001");
 
-    const submit = screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement;
+    const submit = screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement;
     await waitFor(() => expect(submit.disabled).toBe(false));
     fireEvent.click(submit);
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());

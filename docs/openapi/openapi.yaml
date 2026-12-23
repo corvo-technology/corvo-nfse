@@ -5173,7 +5173,8 @@ paths:
         - description: >-
             `nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters:
             `companyId`, `status`, `externalId`). `all` lists every type in one summary shape
-            (`companyId`, `status` and `externalId` only).
+            (`companyId`, `status`, `externalId` and `origin` = `integration`, `schedule` or
+            `import` only).
           in: query
           name: type
           required: false
@@ -12157,10 +12158,25 @@ components:
         createdAt:
           format: date-time
           type: string
+        customerName:
+          description: Who the note is for; null on a sale to an unidentified consumer.
+          nullable: true
+          type: string
+        description:
+          description: The service (NFS-e) or the first item (NF-e, NFC-e).
+          nullable: true
+          type: string
         environment:
           enum:
             - test
             - live
+          type: string
+        errorCode:
+          description: Only on `rejected`, `denied` and `failed`.
+          nullable: true
+          type: string
+        errorMessage:
+          nullable: true
           type: string
         externalId:
           nullable: true
@@ -12172,10 +12188,22 @@ components:
           format: date-time
           nullable: true
           type: string
+        itemCount:
+          description: NF-e and NFC-e only.
+          nullable: true
+          type: integer
         number:
           description: NFS-e number or NF-e number.
           nullable: true
           type: integer
+        portalFlag:
+          description: 'NFS-e only: what the national portal says of the note.'
+          nullable: true
+          type: string
+        scheduledFor:
+          format: date-time
+          nullable: true
+          type: string
         status:
           description: The state, in the vocabulary of the type (NFS-e or NF-e statuses).
           type: string
@@ -12197,6 +12225,13 @@ components:
         - externalId
         - issuedAt
         - createdAt
+        - customerName
+        - description
+        - itemCount
+        - scheduledFor
+        - portalFlag
+        - errorCode
+        - errorMessage
       type: object
     MeiLimit:
       properties:

@@ -14,7 +14,7 @@ import { Select } from "@/components/ui/select";
 const currentMonth = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`; };
 
 /** "Download the month package": a ZIP with the XML and PDF of the month's notes and a summary sheet for the accountant. */
-export function InvoicePackageButton() {
+export function InvoicePackageButton({ label, className }: { label?: string; className?: string }) {
   const t = useTranslations("InvoicePackage");
   const apiError = useApiErrorText();
   const [open, setOpen] = useState(false);
@@ -48,7 +48,7 @@ export function InvoicePackageButton() {
   }
 
   return <>
-    <Button variant="secondary" onClick={() => { setMessage(null); setOpen(true); }}><PackageOpen size={15} aria-hidden />{t("button")}</Button>
+    <Button variant="secondary" className={className} onClick={() => { setMessage(null); setOpen(true); }}><PackageOpen size={15} aria-hidden />{label ?? t("button")}</Button>
     <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={t("title")}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void download(); }}>
         <p className="text-sm text-text-3">{t("hint")}</p>

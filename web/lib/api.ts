@@ -308,11 +308,20 @@ export const invoicePackages = {
   setAccountant: async (companyId: string, accountantEmail: string | null) => unwrap(await request<Envelope<AccountantSettings>>(`/companies/${idPath(companyId)}/accountant-package`, json({ accountantEmail }, "PUT"))),
   sendToAccountant: async (companyId: string, month: string) => unwrap(await request<Envelope<{ status: AccountantSendStatus }>>(`/companies/${idPath(companyId)}/accountant-package/send`, json({ month }))).status,
 };
+/** One document of the list of every type (`GET /invoices?type=all`). */
+export interface InvoiceSummary {
+  id: string; type: "nfse" | "nfe" | "nfce"; companyId: string; status: string; number: number | null; amount: string | null; externalId: string | null; createdAt: string;
+  customerName: string | null; description: string | null; itemCount: number | null; scheduledFor: string | null; portalFlag: string | null; errorCode: string | null; errorMessage: string | null;
+}
 export const invoices = {
+  /** NFS-e, NF-e and NFC-e together, newest first, of the types the member may read. */
+  summaries: async (params: PageParams & { companyId?: string; status?: string; origin?: InvoiceOriginKind } = {}, signal?: AbortSignal): Promise<Page<InvoiceSummary>> => toPage(await request<ListBody<InvoiceSummary>>(`/invoices${query({ type: "all", ...params })}`, { signal })),
   overview: async (period: OverviewPeriod = "7d", signal?: AbortSignal): Promise<InvoiceOverview> => {
     const result = unwrap(await request<Envelope<Omit<InvoiceOverview, "recentInvoices"> & { recentInvoices: (InvoiceWire | OverviewNfeWire)[] }>>(`/invoices/overview${query({ period })}`, { signal }));
     return { ...result, recentInvoices: result.recentInvoices.map((item) => (item.type === "nfe" || item.type === "nfce" ? adaptOverviewNfe(item as OverviewNfeWire) : adaptInvoice(item as InvoiceWire))) };
   },
+  /** Whether the environment has any note at all: NFS-e, NF-e or NFC-e, in any status. */
+  hasAny: async (environment: FiscalEnvironment, signal?: AbortSignal): Promise<boolean> => (await request<ListBody<unknown>>(`/invoices${query({ type: "all", limit: 1 })}`, { signal, headers: { "X-Corvo-Environment": environment } })).data.length > 0,
   /** `environment` overrides the active one for this call only (used to look at both environments). */
   list: async (params: InvoiceQuery = {}, signal?: AbortSignal, environment?: FiscalEnvironment): Promise<Page<Invoice>> => { const page = toPage(await request<ListBody<InvoiceBody>>(`/invoices${query(params)}`, { signal, ...(environment ? { headers: { "X-Corvo-Environment": environment } } : {}) })); return { ...page, items: page.items.map(adaptInvoice) }; },
   get: async (id: string, signal?: AbortSignal) => adaptInvoice(unwrap(await request<Envelope<InvoiceBody>>(`/invoices/${idPath(id)}`, { signal }))),
