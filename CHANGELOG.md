@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: tela Início e primeiro acesso do painel
+- **Precisa de você.** Nota rejeitada, vendas esperando e plano acabando ficam em um só cartão, cada um com um botão; aparecem três e o resto em "Ver todas". O código técnico do erro não é mais exibido ali.
+- **Notas autorizadas.** Os quatro cartões de números e o gráfico grande dão lugar a um total com barras por dia, em 7 ou 30 dias.
+- **Últimas notas.** Tabela com situação, valor, quando e a ação de corrigir ou repetir; no celular, lista.
+- **Primeiro acesso.** Enquanto a conta não tem nenhuma nota, o Início mostra os quatro passos até a primeira, no lugar da faixa de progresso.
+
 ### Changed: menu, barra do topo e barra inferior do painel
 - **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
 - **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.
