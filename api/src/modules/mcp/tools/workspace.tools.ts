@@ -16,7 +16,11 @@ import type { MembershipService } from '@/modules/auth/application/membership.se
 import { assertWorkspaceCreationRate } from '@/modules/auth/application/workspace-creation-limit';
 import type { WorkspaceService } from '@/modules/auth/application/workspace.service';
 import { TENANT_MEMBERSHIP_ROLES } from '@/modules/auth/domain/permission';
-import type { ITenantMembershipRepository } from '@/modules/auth/domain/tenant-membership.repository';
+import type {
+  ITenantMembershipRepository,
+  TenantMembershipWithEstablishmentName,
+} from '@/modules/auth/domain/tenant-membership.repository';
+import { DEFAULT_WORKSPACE_NAME } from '@/modules/auth/domain/workspace-name';
 import { ChangeRoleDto } from '@/modules/auth/http/change-role.dto';
 import { InviteMemberDto } from '@/modules/auth/http/invite-member.dto';
 import { WorkspaceNameDto } from '@/modules/auth/http/workspace.dto';
@@ -181,12 +185,28 @@ async function input<T extends object>(
 
 const args = (raw: unknown) => (raw ?? {}) as Record<string, unknown>;
 
-export function createWorkspaceListHandler(
-  memberships: Pick<
-    ITenantMembershipRepository,
-    'listActiveWithEstablishmentByAuthUserAndProduct'
-  >,
-) {
+type WorkspaceDirectory = Pick<
+  ITenantMembershipRepository,
+  'listActiveWithEstablishmentByAuthUserAndProduct'
+>;
+
+/**
+ * The name to show, by the panel's rule (web/lib/workspaces.ts): a workspace nobody named gets the
+ * default one, told apart by the start of its id when the person has several.
+ */
+function workspaceLabel(
+  tenantId: string,
+  rows: TenantMembershipWithEstablishmentName[],
+): string {
+  const name = rows.find((row) => row.tenantId === tenantId)?.establishmentName;
+  if (name) return name;
+  const several = rows.filter((row) => !row.establishmentName).length > 1;
+  return several
+    ? `${DEFAULT_WORKSPACE_NAME} (${tenantId.slice(0, 4)})`
+    : DEFAULT_WORKSPACE_NAME;
+}
+
+export function createWorkspaceListHandler(memberships: WorkspaceDirectory) {
   return async (_params: unknown, ctx: AuthContext) => {
     const rows =
       await memberships.listActiveWithEstablishmentByAuthUserAndProduct(
@@ -196,7 +216,7 @@ export function createWorkspaceListHandler(
     return {
       // Only the name and the role of the other workspaces: nothing to reach into them with.
       workspaces: rows.map((row) => ({
-        name: row.establishmentName,
+        name: workspaceLabel(row.tenantId, rows),
         role: row.role,
         current: row.tenantId === ctx.activeTenantId,
         ...(row.tenantId === ctx.activeTenantId ? { id: row.tenantId } : {}),
@@ -236,13 +256,26 @@ export function createWorkspaceCreateHandler(deps: WorkspaceDeps) {
   };
 }
 
-export function createWorkspaceRenameHandler(deps: WorkspaceDeps) {
+export function createWorkspaceRenameHandler(
+  deps: WorkspaceDeps,
+  directory: WorkspaceDirectory,
+) {
+  const currentName = async (ctx: AuthContext) =>
+    (await deps.memberships.workspaceName(ctx.activeTenantId)) ||
+    workspaceLabel(
+      ctx.activeTenantId,
+      await directory.listActiveWithEstablishmentByAuthUserAndProduct(
+        ctx.authUserId,
+        'corvo',
+      ),
+    );
+
   return async (raw: unknown, ctx: AuthContext) => {
     const { name } = await input(WorkspaceNameDto, { name: args(raw).name });
     if (args(raw).confirm !== true)
       return previewResult({
         action: 'workspace_rename',
-        current_name: await deps.memberships.workspaceName(ctx.activeTenantId),
+        current_name: await currentName(ctx),
         new_name: name,
       });
     const workspace = await deps.workspaces.rename(ctx.activeTenantId, name);
