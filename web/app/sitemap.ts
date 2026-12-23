@@ -70,8 +70,8 @@ export const ROADMAP_PAGE: SitemapPage = { path: ROADMAP_PATH, changeFrequency: 
 
 /** Listed only while the referral program is on (both pages answer 404 otherwise). */
 export const REFERRAL_PAGES: SitemapPage[] = [
-  { path: REFERRAL_PATH, changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-22" },
-  { path: REFERRAL_TERMS_PATH, changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
+  { path: REFERRAL_PATH, changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-23" },
+  { path: REFERRAL_TERMS_PATH, changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-23" },
 ];
 
 /**

@@ -707,7 +707,7 @@ export const envSchema = z
       .int()
       .min(0)
       .max(100)
-      .default(10),
+      .default(30),
     /** Months, from the referred person's first payment, that still earn commission. */
     REFERRAL_COMMISSION_MONTHS: z.coerce
       .number()
