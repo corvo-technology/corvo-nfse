@@ -5,6 +5,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: páginas de preços e de parceiros
+- `/pricing` e `/referrals` passam a usar os blocos da nova página inicial, nos mesmos endereços. Preços ganhou uma calculadora de notas por mês; Parceiros, um simulador de comissão.
+
 ### Changed: nova página inicial do site
 - A página inicial foi refeita em blocos compartilhados (`web/components/site`), com menu e rodapé novos em todas as páginas públicas que os usam.
 - As páginas públicas passam a carregar Instrument Sans e JetBrains Mono (OFL), servidas pelo próprio site. Na página inicial, três passos e planos ficam lado a lado no computador.

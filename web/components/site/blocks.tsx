@@ -38,13 +38,13 @@ export function PaperSection({ id, labelledBy, children }: { id?: string; labell
 }
 
 /** The closing call of a page: green band with a diagonal top edge. */
-export function GreenCta({ title, lead, cta }: { title: string; lead: string; cta: string }) {
+export function GreenCta({ title, lead, cta, href = SIGNUP_HREF }: { title: string; lead: string; cta: string; href?: string }) {
   return (
     <section aria-labelledby="site-cta" className="bg-accent px-6 pb-[104px] pt-[150px] text-ink [clip-path:polygon(0_64px,100%_0,100%_100%,0_100%)]">
       <div className={cn(CONTAINER, "flex flex-col items-start")}>
         <h2 id="site-cta" className={cn(H2, "max-w-[720px]")}><NoBreakTerms text={title} /></h2>
         <p className={cn(LEAD, "mt-4")}><NoBreakTerms text={lead} /></p>
-        <Link href={SIGNUP_HREF} className={cn(BUTTON_INK, "mt-8")}>{cta}</Link>
+        <Link href={href} className={cn(BUTTON_INK, "mt-8")}>{cta}</Link>
       </div>
     </section>
   );
