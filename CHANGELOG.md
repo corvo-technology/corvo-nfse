@@ -5,15 +5,6 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
-### Changed: menu, barra do topo e barra inferior do painel
-- **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
-- **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.
-- **Celular.** Barra fixa embaixo com Início, Notas, Nova nota, Clientes e Menu; o ambiente atual aparece escrito no topo.
-
-### Fixed: campos sem caixa e fonte do painel
-- **Campos do painel.** Campos da emissão de NFS-e, do agendamento e da repetição de NF-e que apareciam sem borda, fundo nem altura mínima voltam a ter caixa, e o ícone dos campos de data fica visível no fundo escuro.
-- **Fonte do painel e do login.** As telas passam a carregar Instrument Sans e JetBrains Mono, como o site, em vez das fontes do sistema.
-
 ### Added: páginas Vendas online e Desenvolvedores
 - Duas páginas públicas novas, em pt e en: `/online-sales` e `/developers`. O menu, o rodapé e a página inicial passam a apontar para elas; `/integrations`, `/docs` e `/api-docs` continuam nos mesmos endereços.
 
@@ -66,6 +57,9 @@ There are no tagged releases yet: the maintained version is the current code on 
 - **Limpeza das notas de teste.** A limpeza diária do worker agora apaga as notas do ambiente de teste (NFS-e, NF-e e NFC-e) já autorizadas, canceladas, rejeitadas ou com falha e mais velhas que `TEST_INVOICE_RETENTION_DAYS` dias (padrão 30), junto com eventos, histórico, itens, mensagens da fila, links de download, avisos de webhook e os arquivos PDF/XML. Nota em andamento, com mensagem pendente ou do ambiente real nunca é apagada, e a numeração não volta. Vale a mesma chave `DATA_RETENTION_ENABLED`: desligada, só conta e registra (`event=data_retention`).
 
 ### Changed
+- **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
+- **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.
+- **Celular.** Barra fixa embaixo com Início, Notas, Nova nota, Clientes e Menu; o ambiente atual aparece escrito no topo.
 - **Vigia de negócio com menos e-mails repetidos.** Problemas urgentes avisam uma vez e de novo quando resolvidos. Certificado vencendo e venda de integração precisando de atenção passam para um único resumo diário (a partir das 9h de São Paulo), cada um uma só vez e sem e-mail de resolvido. `MONITOR_REPEAT_HOURS` vale só para os urgentes e o padrão passa de `6` para `0` (não repetir): quem definiu a variável à mão precisa mudar para `0`.
 - **E-mails de nota fiscal (NFS-e, NF-e e NFC-e) sem anexos.** Em vez do PDF e do XML anexados, o e-mail traz só os botões "Baixar PDF" e "Baixar XML", que baixam o arquivo direto, por um link permanente servido só pelo domínio da API (`/d/<token>/pdf` e `/d/<token>/xml`, fora de `/v1`, sem login e fora da especificação OpenAPI; não há tela intermediária, e o antigo `/d/<token>` de e-mails já enviados leva ao PDF). Reenviar o e-mail reaproveita o mesmo link; `POST /v1/invoices/{id}/email` aceita `regenerateLink: true` para trocá-lo (o link antigo passa a responder "Link inválido ou substituído"). Nota cancelada responde "Esta nota foi cancelada." e não oferece download. O token do link não aparece mais no log de acesso da API. Em self-hosted, `PUBLIC_API_URL` precisa estar acessível a quem recebe a nota.
 - **MCP: ações grandes pedem confirmação.** `import_emit`, `nfse_issue_batch`, `nfse_cancel`, `nfse_substitute`, `nfe_inutilize`, `customer_delete` e `credits_purchase` só mostram uma prévia até a chamada trazer `confirm: true` (muda para quem chama essas ferramentas direto). Todas as ferramentas agora informam se só leem ou se são destrutivas (anotações do MCP).
@@ -75,6 +69,8 @@ There are no tagged releases yet: the maintained version is the current code on 
 - Payment integrations documentation restored, with the API reference and permissions (#139).
 
 ### Fixed
+- **Campos do painel.** Campos da emissão de NFS-e, do agendamento e da repetição de NF-e que apareciam sem borda, fundo nem altura mínima voltam a ter caixa, e o ícone dos campos de data fica visível no fundo escuro.
+- **Fonte do painel e do login.** As telas passam a carregar Instrument Sans e JetBrains Mono, como o site, em vez das fontes do sistema.
 - Consultas do encerramento de conexões MCP e de convites passam a usar o schema configurado (`DB_SCHEMA`).
 - `GET /v1/imports/{id}/errors.csv` de uma importação que não existe responde `404` (antes, `400` sem corpo).
 - **Resumo semanal: remetente e nova tentativa.** `WEEKLY_SUMMARY_FROM` passa a ser opcional e, sem ela, o resumo sai de `EMAIL_FROM` (quem quer um remetente próprio precisa definir a variável). Quando o envio falha de vez, o registro da semana é liberado e a execução das 18h tenta de novo, só para quem não recebeu. A falha definitiva de um e-mail da fila `email` passa a gerar um log de erro estruturado (`email_job_failed`).
