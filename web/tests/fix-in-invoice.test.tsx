@@ -33,7 +33,7 @@ const company: Company = {
 const renderIn = (children: React.ReactNode) => render(<NextIntlClientProvider locale="en" messages={messages}>{children}</NextIntlClientProvider>);
 const field = (label: string) => screen.getByLabelText(new RegExp(label, "i")) as HTMLInputElement;
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
-const loaded = () => waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+const loaded = () => waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
@@ -46,19 +46,19 @@ afterEach(cleanup);
 describe("new invoice: fix without leaving", () => {
   it("keeps what was typed when the person leaves the page and comes back", async () => {
     renderIn(<NewInvoicePage />); await loaded();
-    fill("Service description", "Software development"); fill("Name /", "Test customer");
+    fill("Description on the invoice", "Software development"); fill("Name /", "Test customer");
     cleanup();
     renderIn(<NewInvoicePage />); await loaded();
-    await waitFor(() => expect(field("Service description").value).toBe("Software development"));
+    await waitFor(() => expect(field("Description on the invoice").value).toBe("Software development"));
     expect(field("Name /").value).toBe("Test customer");
   });
 
   it("clears the draft after the note is issued", async () => {
     mocks.create.mockResolvedValue({ id: "invoice-1" });
     renderIn(<NewInvoicePage />); await loaded();
-    fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Service description", "Software development"); fill("Total amount", "19900");
-    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
-    fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
+    fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Description on the invoice", "Software development"); fill("^Amount", "19900");
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(Object.keys(sessionStorage).some((key) => key.startsWith("corvo:invoice-draft:"))).toBe(false));
   });
@@ -67,15 +67,19 @@ describe("new invoice: fix without leaving", () => {
     mocks.list.mockResolvedValue({ items: [{ ...company, status: "blocked", setupGaps: ["certificate"] }], hasMore: false, nextCursor: null });
     mocks.get.mockResolvedValue({ ...company, status: "ready", setupGaps: [] });
     renderIn(<NewInvoicePage />); await loaded();
-    fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Service description", "Software development"); fill("Total amount", "19900");
-    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
-    const submit = () => screen.getByRole("button", { name: messages.Invoices.submit }) as HTMLButtonElement;
-    expect(submit().disabled).toBe(true);
+    fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Description on the invoice", "Software development"); fill("^Amount", "19900");
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
+    const submit = () => screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement;
+    fireEvent.click(submit());
+    expect(mocks.create).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: messages.Invoices.fix.fixHere }));
     fireEvent.click(await screen.findByRole("button", { name: "fake-upload" }));
-    await waitFor(() => expect(submit().disabled).toBe(false));
+    await waitFor(() => expect(screen.queryByRole("button", { name: messages.Invoices.fix.fixHere })).toBeNull());
+    mocks.create.mockResolvedValue({ id: "invoice-1" });
+    fireEvent.click(submit());
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.get).toHaveBeenCalledWith("company-1");
-    expect(field("Service description").value).toBe("Software development");
+    expect(field("Description on the invoice").value).toBe("Software development");
   });
 
   it("sets the municipality code in the modal", async () => {

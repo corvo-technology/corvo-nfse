@@ -26,8 +26,8 @@ const company = {
 } as unknown as Company;
 
 const LABEL = {
-  taxId: /CPF or CNPJ/, name: /^Name \/ legal name/, email: /^Billing email/, description: /^Service description/,
-  amount: /^Total amount/, competence: /^Competence date/, submit: "Issue NFS-e",
+  taxId: /CPF or CNPJ/, name: /^Name \/ legal name/, email: /^Customer email/, description: /^Description on the invoice/,
+  amount: /^Amount/, competence: /^Service date/, submit: "Issue invoice",
 };
 
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
@@ -37,8 +37,8 @@ const open = async () => {
   await waitFor(() => expect(field(LABEL.amount).value).toBeDefined());
   await waitFor(() => expect(screen.getByText(/Company default: 010101/)).toBeTruthy());
 };
-const submit = async () => {
-  fireEvent.click(screen.getByRole("button", { name: LABEL.submit }));
+const submit = async (name = LABEL.submit) => {
+  fireEvent.click(screen.getByRole("button", { name }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
   const [body, key] = mocks.create.mock.calls[0];
   return { body: JSON.parse(JSON.stringify(body)), key };
@@ -84,7 +84,7 @@ describe("new invoice: the body sent to the API", () => {
     fill(/^NBS code/, "122051900"); fill(/^Service location IBGE/, "3304557"); fill(/^Deduction from the ISS base/, "10000");
     fill(/^Purchase order/, " PO-1 "); fill(/^Notes on the invoice/, " Part 2 "); fill(/^Your reference/, "order-9");
     fill(/^City/, "Rio de Janeiro"); fill(/^State/, "rj");
-    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
     const sent = await submit();
     expect(sent.body).toEqual({
       companyTaxId: "11222333000181", externalId: "order-9",
@@ -118,7 +118,7 @@ describe("new invoice: the body sent to the API", () => {
     fill(LABEL.description, "Monthly fee"); fill(LABEL.amount, "20000"); fill(/^Purchase order/, "PO-2");
     fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.repeat.label) }));
     fill(/^Repeat until/, "2026-12-31");
-    await submit();
+    await submit("Issue and repeat");
     await waitFor(() => expect(mocks.schedule).toHaveBeenCalledTimes(1));
     const [body, key] = mocks.schedule.mock.calls[0];
     expect(key).toBe(`${KEY}:recurrence`);

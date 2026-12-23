@@ -501,3 +501,61 @@ html {
     .has-bottom-bar:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"])):focus) [data-bottom-bar] { display: none; }
   }
 }
+
+/* New service invoice and invoice detail: one typeface (no mono, no capitals), larger fields, readable secondary text. */
+.note-ui {
+  --surface: #101010;
+  --text-3: #9a9a9a;
+  --text-4: #929292;
+  --text-5: #8a8a8a;
+}
+.note-ui .font-mono { font-family: var(--font-sans), system-ui, sans-serif; }
+.note-ui .eyebrow { font-family: inherit; font-size: 13px; letter-spacing: normal; text-transform: none; }
+.note-ui .uppercase:not(input) { text-transform: none; }
+.note-ui .field { min-height: 48px; border-color: #6b6b6b; border-radius: 12px; font-size: 16px; }
+.note-ui .field:focus-visible { border-color: var(--accent); }
+.note-ui .field[aria-invalid="true"] { border-color: var(--danger); }
+.note-ui .field-label { font-size: 14px; }
+.note-ui .field-hint { font-size: 13px; }
+.note-ui .btn { min-height: 44px; }
+.note-ui .choice { border-radius: 12px; }
+.note-ui [role="combobox"] ~ button { display: flex; width: 44px; height: 44px; right: 2px; align-items: center; justify-content: center; }
+.note-ui .note-link { display: inline-flex; min-height: 44px; min-width: 44px; cursor: pointer; align-items: center; color: var(--accent); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.note-ui .btn-issue { min-height: 52px; background: #0b6b4c; color: #fff; border-radius: 12px; font-size: 16px; font-weight: 600; }
+.note-ui .btn-issue:hover { filter: brightness(1.12); }
+
+/* Phones: the issue button lives in a fixed bar with the customer and the amount. */
+@media (max-width: 63.999rem) {
+  html:has([data-issue-bar]) { scroll-padding-bottom: 112px; }
+  .note-bar { position: fixed; inset: auto 0 0 0; z-index: 30; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--border); background: var(--bg); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  /* With the on-screen keyboard open the bar goes back to the end of the page instead of covering the field. */
+  @media (pointer: coarse) {
+    .note-ui:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus) .note-bar { position: static; }
+  }
+}
+/* Computers: "Check the note" is a sheet of light paper beside the form. */
+@media (min-width: 64rem) {
+  .note-paper {
+    --text: #0d0d0c;
+    --text-2: #2b2a27;
+    --text-3: #4a4944;
+    --text-4: #4a4944;
+    --text-5: #4a4944;
+    --accent: #0b6b4c;
+    --accent-surface: #dcebe2;
+    --accent-border: #9fc4b2;
+    --warn: #6b5200;
+    --danger: #8a2f12;
+    --danger-surface: #f3ded6;
+    --danger-border: #d3a493;
+    --surface: #e9e7df;
+    --border: #d3d0c5;
+    --border-soft: #d3d0c5;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .note-paper .btn-ghost:hover { background: rgb(0 0 0 / 0.05); color: var(--ink); }
+  .note-paper .note-bar .btn-issue { width: 100%; }
+}

@@ -45,11 +45,17 @@ async function reachFiscal() {
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
+/** Trying to issue with a problem sends nothing and points at what to fix. */
+function expectRefused() {
+  fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(document.querySelector('[aria-invalid="true"], [data-invalid="true"]')).toBeTruthy();
+}
 async function prepareInvoice() {
   renderUI(<NewInvoicePage />);
-  await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
-  fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Service description", "Software development"); fill("Total amount", "19900");
-  fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
+  await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
+  fill("CPF or CNPJ", "52998224725"); fill("Name /", "Test customer"); fill("Description on the invoice", "Software development"); fill("^Amount", "19900");
+  fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
 }
 beforeEach(() => {
   mocks.environment = "test"; mocks.list.mockReset(); mocks.create.mockReset(); mocks.schedule.mockReset(); mocks.push.mockReset(); mocks.findCustomer.mockReset(); mocks.findCustomer.mockResolvedValue(null);
@@ -137,23 +143,23 @@ describe("Invoice company defaults", () => {
   it("issues for a customer abroad: its own fields replace the CPF/CNPJ and the Brazilian address", async () => {
     mocks.create.mockResolvedValue({ id: "inv-9" });
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
     fireEvent.click(screen.getByRole("radio", { name: messages.Invoices.foreign.abroad }));
     expect(screen.queryByLabelText(/CPF or CNPJ/i)).toBeNull();
-    fill("Name /", "Acme Inc."); fill("Service description", "Software development"); fill("Total amount", "19900");
-    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
-    expect((screen.getByRole("button", { name: messages.Invoices.submit }) as HTMLButtonElement).disabled).toBe(true);
+    fill("Name /", "Acme Inc."); fill("Description on the invoice", "Software development"); fill("^Amount", "19900");
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
+    expectRefused();
     fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Invoices.foreign.country}`)), { target: { value: "US" } });
     fill("Tax id \\(NIF\\)", "12-3456789"); fill("Street", "1 Market St"); fill("^Number", "100"); fill("District or neighbourhood", "SoMa"); fill("City", "San Francisco"); fill("State, province or region", "CA"); fill("Postal code", "94105");
     fillForeignTrade();
-    fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     const sent = mocks.create.mock.calls[0][0];
     expect(sent.customer).toEqual({ name: "Acme Inc.", email: undefined, foreign: { taxId: "12-3456789", country: "US", postalCode: "94105", city: "San Francisco", region: "CA", street: "1 Market St", number: "100", district: "SoMa" } });
   });
   it("keeps the rarely used fields under More options and opens them when one is filled", async () => {
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
     const more = screen.getByText(messages.Invoices.more.title).closest("details") as HTMLDetailsElement;
     expect(more.open).toBe(false);
     expect(screen.getByRole("radio", { name: messages.Invoices.foreign.brazil })).toHaveProperty("checked", true);
@@ -163,35 +169,35 @@ describe("Invoice company defaults", () => {
   it("sends the reason instead of a tax id when the customer abroad has none", async () => {
     mocks.create.mockResolvedValue({ id: "inv-9" });
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
     fireEvent.click(screen.getByRole("radio", { name: messages.Invoices.foreign.abroad }));
-    fill("Name /", "Acme Inc."); fill("Service description", "Software development"); fill("Total amount", "19900");
-    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
+    fill("Name /", "Acme Inc."); fill("Description on the invoice", "Software development"); fill("^Amount", "19900");
+    fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
     fireEvent.change(screen.getByLabelText(new RegExp(`^${messages.Invoices.foreign.country}`)), { target: { value: "DE" } });
     fireEvent.click(screen.getByRole("checkbox", { name: messages.Invoices.foreign.noTaxIdToggle }));
     fireEvent.change(screen.getByLabelText(messages.Invoices.foreign.reasonLabel), { target: { value: "not_required" } });
     fill("Street", "Unter den Linden"); fill("^Number", "1"); fill("District or neighbourhood", "Mitte"); fill("City", "Berlin"); fill("State, province or region", "BE"); fill("Postal code", "10117");
     fillForeignTrade();
-    fireEvent.click(screen.getByRole("button", { name: messages.Invoices.submit }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     expect(mocks.create.mock.calls[0][0].customer.foreign).toEqual({ noTaxIdReason: "not_required", country: "DE", postalCode: "10117", city: "Berlin", region: "BE", street: "Unter den Linden", number: "1", district: "Mitte" });
   });
   it("fills the name and the email of a customer saved from an earlier invoice, once the document is complete", async () => {
     mocks.findCustomer.mockResolvedValue({ taxId: "52998224725", name: "Maria da Silva", email: "maria@example.com", lastUsedAt: "", createdAt: "", updatedAt: "" });
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
     fill("CPF or CNPJ", "5299822472");
     expect(mocks.findCustomer).not.toHaveBeenCalled();
     fill("CPF or CNPJ", "52998224725");
     await waitFor(() => expect(field("Name /").value).toBe("Maria da Silva"));
     expect(mocks.findCustomer).toHaveBeenCalledWith("52998224725", expect.anything());
-    expect(field("Billing email").value).toBe("maria@example.com");
+    expect(field("Customer email").value).toBe("maria@example.com");
     expect(screen.getByText(messages.Invoices.hints.savedCustomer)).toBeTruthy();
   });
   it("never replaces a name the person already typed", async () => {
     mocks.findCustomer.mockResolvedValue({ taxId: "52998224725", name: "Maria da Silva", email: null, lastUsedAt: "", createdAt: "", updatedAt: "" });
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
     fill("Name /", "Maria S. Souza"); fill("CPF or CNPJ", "52998224725");
     await waitFor(() => expect(mocks.findCustomer).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -201,7 +207,7 @@ describe("Invoice company defaults", () => {
     await prepareInvoice();
     expect(screen.getByText(/Company default: 010101/)).toBeTruthy(); expect(screen.getByRole("combobox", { name: /Default service code|Tax code/i })).toBeTruthy();
     expect(field("Service location IBGE").required).toBe(false);
-    const submit = screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement; expect(submit.disabled).toBe(false);
+    const submit = screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement; expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     const payload = JSON.parse(JSON.stringify(mocks.create.mock.calls[0][0]));
@@ -210,13 +216,13 @@ describe("Invoice company defaults", () => {
   });
   it("supports explicit per-invoice service and location overrides", async () => {
     await prepareInvoice(); chooseService("010201"); fill("Service location IBGE", "3304557");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce()); expect(mocks.create.mock.calls[0][0].service).toMatchObject({ code: "010201", municipalityCode: "3304557" });
   });
   it("sends the NBS code and fills it in again the next time the same service code is used", async () => {
     window.localStorage.clear();
     await prepareInvoice(); fill("NBS code", "122051900");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0][0].service).toEqual({ description: "Software development", fiscal: { nbsCode: "122051900" } });
     cleanup(); mocks.create.mockClear();
@@ -224,7 +230,7 @@ describe("Invoice company defaults", () => {
     await waitFor(() => expect(field("NBS code").value).toBe("122051900"));
     // The person can still clear it, and then nothing is sent.
     fill("NBS code", "");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0][0].service).not.toHaveProperty("fiscal");
     window.localStorage.clear();
@@ -234,15 +240,15 @@ describe("Invoice company defaults", () => {
     const other: Company = { ...company, id: "company-2", legalName: "Other LTDA", taxId: "27125453000109" };
     mocks.list.mockResolvedValue({ items: [company, other], hasMore: false, nextCursor: null });
     await prepareInvoice(); fill("NBS code", "122051900");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     cleanup(); mocks.create.mockClear();
     await prepareInvoice();
     await waitFor(() => expect(field("NBS code").value).toBe("122051900"));
     // Another company with the same default service code (010101): nothing recalled, and nothing sent.
-    fireEvent.change(screen.getByLabelText(/^Issuing company/i), { target: { value: "company-2" } });
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.changeCompany })); fireEvent.change(screen.getByLabelText(/^Issuing company/i), { target: { value: "company-2" } });
     expect(field("NBS code").value).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0][0].service).not.toHaveProperty("fiscal");
     window.localStorage.clear();
@@ -251,22 +257,22 @@ describe("Invoice company defaults", () => {
     window.localStorage.clear();
     mocks.create.mockRejectedValue(new ApiError(422, "Request validation failed", "ERROR_VALIDATION", undefined, [{ field: "service.fiscal.nbsCode", code: "INVALID", message: "nbsCode must be 9 digits" }]));
     await prepareInvoice(); fill("NBS code", "122051900");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(field("NBS code").getAttribute("aria-invalid")).toBe("true"));
   });
   it("falls back to LC 116 item 10.09 (100901) when the company has no default service code", async () => {
     mocks.list.mockResolvedValue({ items: [{ ...company, defaultServiceCode: undefined }], hasMore: false, nextCursor: null });
     await prepareInvoice();
     expect(screen.getByText(/we use 100901/)).toBeTruthy();
-    const issue = screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
+    const issue = screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
     fireEvent.click(issue); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0][0].service.code).toBeUndefined();
   });
   it("issues without tomador when no customer data is filled, and without a description", async () => {
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
-    fill("Total amount", "19900"); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) }));
-    const issue = screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
+    fill("^Amount", "19900"); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) }));
+    const issue = screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
     fireEvent.click(issue); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     const payload = JSON.parse(JSON.stringify(mocks.create.mock.calls[0][0]));
     expect(payload).not.toHaveProperty("customer"); expect(payload.service).toEqual({});
@@ -274,14 +280,14 @@ describe("Invoice company defaults", () => {
   it("sends the declared ISS base deduction and lists it in the summary", async () => {
     await prepareInvoice(); fill("Deduction from the ISS base", "8000");
     expect(screen.getByText(messages.Invoices.summary.deduction)).toBeTruthy();
-    const issue = screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
+    const issue = screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement; expect(issue.disabled).toBe(false);
     fireEvent.click(issue); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ amount: 199, deduction: 80 });
   });
   it("issues the first note now and creates the recurrence from the next period", async () => {
     await prepareInvoice(); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.repeat.label) }));
     fireEvent.change(screen.getByLabelText(messages.Invoices.repeat.frequency), { target: { value: "WEEKLY" } });
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" })); await waitFor(() => expect(mocks.schedule).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submitRepeat })); await waitFor(() => expect(mocks.schedule).toHaveBeenCalledOnce());
     const [body, key] = mocks.schedule.mock.calls[0];
     expect(mocks.create).toHaveBeenCalledOnce();
     expect(key).toBe(`${mocks.create.mock.calls[0][1]}:recurrence`);
@@ -291,7 +297,7 @@ describe("Invoice company defaults", () => {
   });
   it("explains a missing Simples rate in the user's language and links to the company, never the API's English", async () => {
     mocks.create.mockRejectedValueOnce(new ApiError(422, "Request validation failed", "ERROR_VALIDATION", undefined, [{ field: "simplesRate", code: "ERROR_SIMPLES_RATE_REQUIRED", message: "The company's Simples Nacional rate is required to issue (set simplesRate with PATCH /companies/x)" }]));
-    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(messages.ApiErrors.simples_rate_required);
     expect(alert.textContent).not.toContain("PATCH");
@@ -299,58 +305,59 @@ describe("Invoice company defaults", () => {
   });
   it("shows the translated text of a top-level error that has no field", async () => {
     mocks.create.mockRejectedValueOnce(new ApiError(402, "Insufficient credits", "ERROR_INSUFFICIENT_CREDITS"));
-    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     expect((await screen.findByRole("alert")).textContent).toContain(messages.ApiErrors.insufficient_credits);
   });
   it("does not create a recurrence unless asked", async () => {
-    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" })); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    await prepareInvoice(); fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit })); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.schedule).not.toHaveBeenCalled();
   });
   it("says the note was issued when only the recurrence fails, and retries without a second note", async () => {
     mocks.schedule.mockRejectedValueOnce(new Error("boom"));
     await prepareInvoice(); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.repeat.label) }));
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submitRepeat }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(messages.Invoices.repeat.createdButFailed.slice(0, 30)));
     expect(mocks.push).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" })); await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submitRepeat })); await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     expect(mocks.create.mock.calls[1][1]).toBe(mocks.create.mock.calls[0][1]);
     expect(mocks.schedule.mock.calls[1][1]).toBe(mocks.schedule.mock.calls[0][1]);
   });
   it("omits the deduction when the field is empty", async () => {
     await prepareInvoice();
     expect(screen.queryByText(messages.Invoices.summary.deduction)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" })); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit })); await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(JSON.parse(JSON.stringify(mocks.create.mock.calls[0][0]))).not.toHaveProperty("deduction");
   });
   it("blocks issuing while the deduction is not less than the total amount", async () => {
     await prepareInvoice(); fill("Deduction from the ISS base", "19900");
     expect(screen.getByText(messages.Invoices.fields.invalidDeduction)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(true);
+    expectRefused();
     fill("Deduction from the ISS base", "19899");
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement).disabled).toBe(false);
   });
   it("needs a valid CPF or CNPJ as soon as any customer data is filled", async () => {
     renderUI(<NewInvoicePage />);
-    await waitFor(() => expect(screen.getByRole("option", { name: company.legalName })).toBeTruthy());
-    fill("Total amount", "19900"); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.Invoices.sendEmail.label) })); fill("Name /", "Only a name");
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(screen.getByText(`Issuing as ${company.legalName}`)).toBeTruthy());
+    fill("^Amount", "19900"); fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(messages.InvoiceIssue.sendEmail) })); fill("Name /", "Only a name");
+    expectRefused();
     fill("CPF or CNPJ", "52998224725");
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: messages.InvoiceIssue.submit }) as HTMLButtonElement).disabled).toBe(false);
   });
   it("does not let an override conceal a missing issuer municipality", async () => {
     mocks.list.mockResolvedValue({ items: [{ ...company, municipalityCode: undefined, setupGaps: ["municipality_code"] }], hasMore: false, nextCursor: null });
     await prepareInvoice(); fill("Service location IBGE", "3304557");
-    expect((screen.getByRole("button", { name: "Issue NFS-e" }) as HTMLButtonElement).disabled).toBe(true); expect(mocks.create).not.toHaveBeenCalled();
+    expectRefused(); expect(mocks.create).not.toHaveBeenCalled();
   });
   it("loads more companies by cursor and resets overrides when changing issuer", async () => {
     mocks.list.mockResolvedValueOnce({ items: [company], hasMore: true, nextCursor: "company-next" }).mockResolvedValueOnce({ items: [{ ...company, id: "company-2", legalName: "Second company", taxId: "41834687000148", municipalityCode: "3304557", defaultServiceCode: "010201" }], hasMore: false, nextCursor: null });
     await prepareInvoice(); chooseService("010601"); fill("Service location IBGE", "3550308");
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.changeCompany }));
     fireEvent.click(screen.getByRole("button", { name: "Load more companies" }));
     await waitFor(() => expect(screen.getByRole("option", { name: "Second company" })).toBeTruthy());
     expect(mocks.list).toHaveBeenLastCalledWith({ limit: 100, cursor: "company-next" });
     fireEvent.change(field("Issuing company"), { target: { value: "company-2" } });
     expect((screen.getByRole("combobox", { name: /Default service code|Tax code/i }) as HTMLInputElement).value).toBe(""); expect(field("Service location IBGE").value).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Issue NFS-e" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.InvoiceIssue.submit }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce()); expect(mocks.create.mock.calls[0][0].companyTaxId).toBe("41834687000148");
   });
 });
