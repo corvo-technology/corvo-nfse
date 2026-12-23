@@ -14,6 +14,8 @@ const HIGHLIGHTED = "equipe";
 const FEATURES = ["types", "companies", "email", "integrations", "api", "downloads"] as const;
 /** The yearly discount, read from the catalog. */
 const annualDiscount = Math.round((1 - PLANS[0].annualMonthlyCents / PLANS[0].monthlyCents) * 100);
+/** The yearly savings are whole reais for every plan, so they are shown without cents. */
+const wholeBrl = (cents: number) => brl(cents).replace(/,00$/, "");
 
 function PlanCards({ cycle }: { cycle: BillingCycle }) {
   const t = useTranslations("Site.plans");
@@ -21,8 +23,7 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
   return (
-    // Both tab panels share one grid cell: `h-full` lets the shorter monthly cards fill the yearly height.
-    <ul className="grid h-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {PLANS.map((plan) => {
         const name = plan.slug.charAt(0).toUpperCase() + plan.slug.slice(1);
         const highlighted = plan.slug === HIGHLIGHTED;
@@ -32,34 +33,34 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
               <h3 className="text-[20px] font-semibold tracking-[-0.02em]">{name}</h3>
               {highlighted && <span className="whitespace-nowrap text-[13px] font-semibold text-accent">{plans("plans.equipe.badge")}</span>}
             </div>
-            {/* In the yearly cycle the block grows, so wrapped lines do not push one button below the others. */}
-            <div className={cn("mt-4", cycle === "annual" && "flex-1")}>
-              {cycle === "annual" && (
-                <p className="mb-1.5 text-[15px] leading-none text-text-2 tabular-nums">
-                  <span className="sr-only">{t("fullPrice")} </span>
-                  <s>{brl(plan.monthlyCents)}</s>
-                </p>
-              )}
-              <p className="whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
-                {brl(perMonthCents(plan, cycle))}
-                <span className="ml-1 text-[15px] font-normal tracking-normal text-text-2">{plans("perMonth")}</span>
-              </p>
-              <p className="mt-3 text-[16px] text-text-2">{plans("notesPerMonth", { count: nf.format(plan.credits) })}</p>
-              <p className="mt-1 text-[14px] text-text-2">{t("perNote", { price: brl(perNoteCents(plan, cycle)) })}</p>
+            {/* Both cycles have the same lines, so the cards keep their height and the buttons line up. */}
+            <p className="mt-3.5 min-h-6 text-[16px] text-text-2 tabular-nums">
               {cycle === "annual" && (
                 <>
-                  <p className="mt-3 text-pretty text-[14px] text-text-2">{plans("billedOnce", { total: brl(chargeTotalCents(plan, cycle)) })}</p>
-                  <p className="mt-1 text-pretty text-[14px] font-semibold text-accent">{t("save", { amount: brl(yearlySavingsCents(plan)) })}</p>
+                  <span className="sr-only">{t("fullPrice")} </span>
+                  <s>{brl(plan.monthlyCents)}</s>
                 </>
               )}
-            </div>
-            <Link href={SIGNUP_HREF} className={cn(highlighted ? BUTTON_GREEN : BUTTON_OUTLINE, "mt-6 w-full")}>{t("choose", { plan: name })}</Link>
-            <div className={cn("mt-6 border-t pt-5", highlighted ? "border-[#2f7a61]" : "border-[#262626]")}>
-              <p className="text-[14px] font-semibold">{t("included")}</p>
-              <ul className="mt-3 flex flex-col gap-2.5 text-[14px] leading-snug text-text-2">
+            </p>
+            <p className="whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+              {brl(perMonthCents(plan, cycle))}
+              <span className="ml-1 text-[15px] font-normal tracking-normal text-text-2">{plans("perMonth")}</span>
+            </p>
+            <p className={cn("mt-2.5 whitespace-nowrap text-[15px]", cycle === "annual" ? "font-semibold text-accent" : "text-text-2")}>
+              {cycle === "annual" ? t("save", { amount: wholeBrl(yearlySavingsCents(plan)) }) : t("yearlyPrice", { price: brl(perMonthCents(plan, "annual")) })}
+            </p>
+            <p className="mt-[18px] text-[17px] font-semibold">{plans("notesPerMonth", { count: nf.format(plan.credits) })}</p>
+            <p className="mt-1 text-[14.5px] text-text-2">{t("perNote", { price: brl(perNoteCents(plan, cycle)) })}</p>
+            <Link href={SIGNUP_HREF} className={cn(highlighted ? BUTTON_GREEN : BUTTON_OUTLINE, "mt-[22px] w-full")}>{t("choose", { plan: name })}</Link>
+            <p className="mt-2.5 whitespace-nowrap text-center text-[13.5px] text-text-2">
+              {cycle === "annual" ? t("chargedYearly", { total: brl(chargeTotalCents(plan, cycle)) }) : t("chargedMonthly")}
+            </p>
+            <div className={cn("mt-4 border-t pt-5", highlighted ? "border-[#2f7a61]" : "border-[#262626]")}>
+              <p className="text-[14.5px] font-semibold">{t("included")}</p>
+              <ul className="mt-3 flex flex-col gap-2.5 text-[15px] leading-snug text-[#d6d6d6]">
                 {FEATURES.map((feature) => (
                   <li key={feature} className="flex gap-2">
-                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+                    <Check aria-hidden className="mt-px size-[18px] shrink-0 text-accent" />
                     <span className="min-w-0">{t(`features.${feature}`)}</span>
                   </li>
                 ))}

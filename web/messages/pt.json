@@ -1062,11 +1062,14 @@
       "fullPrice": "Preço no plano mensal",
       "save": "Economize {amount} por ano",
       "perNote": "{price} por nota",
+      "yearlyPrice": "No anual, {price} por mês",
+      "chargedYearly": "{total} uma vez por ano",
+      "chargedMonthly": "Cobrado todo mês",
       "included": "Tudo incluso:",
       "features": {
         "types": "NFS-e, NF-e e NFC-e",
         "companies": "Empresas ilimitadas",
-        "email": "Nota enviada por e-mail ao cliente",
+        "email": "Nota por e-mail ao cliente",
         "integrations": "Integração com Hotmart, Kiwify e Stripe",
         "api": "API, webhook e IA (MCP)",
         "downloads": "XML e PDF para baixar"

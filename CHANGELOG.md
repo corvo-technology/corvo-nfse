@@ -6,7 +6,7 @@ There are no tagged releases yet: the maintained version is the current code on 
 ## Unreleased
 
 ### Changed: cartões de plano do site
-- Na página inicial e em `/pricing`, a aba anual vem primeiro e já marcada, e a calculadora de notas abre no preço anual. Cada cartão mostra o preço por nota e a lista do que está incluso; no anual, também o preço mensal riscado e quanto se economiza por ano.
+- Na página inicial e em `/pricing`, a aba anual vem primeiro e já marcada, e a calculadora de notas abre no preço anual. Cada cartão mostra o preço por nota e a lista do que está incluso; no anual, também o preço mensal riscado e quanto se economiza por ano; no mensal, o preço por mês do anual. A cobrança aparece embaixo do botão.
 
 ### Added: páginas Vendas online e Desenvolvedores
 - Duas páginas públicas novas, em pt e en: `/online-sales` e `/developers`. O menu, o rodapé e a página inicial passam a apontar para elas; `/integrations`, `/docs` e `/api-docs` continuam nos mesmos endereços.

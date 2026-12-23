@@ -1062,11 +1062,14 @@
       "fullPrice": "Price on the monthly plan",
       "save": "Save {amount} a year",
       "perNote": "{price} per invoice",
+      "yearlyPrice": "Yearly: {price} a month",
+      "chargedYearly": "{total} once a year",
+      "chargedMonthly": "Billed every month",
       "included": "Everything included:",
       "features": {
         "types": "NFS-e, NF-e and NFC-e",
         "companies": "Unlimited companies",
-        "email": "Invoice emailed to your customer",
+        "email": "Emailed to your customer",
         "integrations": "Works with Hotmart, Kiwify and Stripe",
         "api": "API, webhook and AI (MCP)",
         "downloads": "XML and PDF downloads"
