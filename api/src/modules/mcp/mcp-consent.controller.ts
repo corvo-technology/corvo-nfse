@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
@@ -14,6 +15,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { data } from '@/shared/http/response';
+import { WorkspaceDeletionReader } from '@/modules/account-deletion/infra/workspace-deletion.reader';
 import type { RequestWithAuthContext } from '../auth/auth-context';
 import { IOAuthClientRepository } from '../auth/domain/oauth-client.repository';
 import type { OAuthClient } from '../auth/domain/oauth-client';
@@ -47,6 +49,7 @@ export class McpConsentController {
     private readonly clients: IOAuthClientRepository,
     private readonly mcpAuth: McpAuthService,
     @Optional() private readonly config?: ConfigService,
+    @Optional() private readonly deletion?: WorkspaceDeletionReader,
   ) {}
 
   /** What the screen shows: the app, what it asks for and the workspaces to choose from. */
@@ -126,6 +129,11 @@ export class McpConsentController {
         error_description: 'Selected workspace is not available for this user',
       });
     }
+    if (await this.deletion?.isPending(body.tenant_id))
+      throw new ConflictException({
+        code: 'WORKSPACE_PENDING_DELETION',
+        message: 'This workspace is waiting to be deleted',
+      });
     const granted = [
       ...this.requestedScopes(body.scope, client),
       ...this.checkedOptionalScopes(body.scope, body.requested_scope),

@@ -6,7 +6,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * - `tenants` and `auth_users` record the request and its deadline.
  * - `retained_payments` keeps the money received after a workspace is gone, with no customer data.
  * - `deletion_notices` sends each e-mail once; the address is erased as soon as it is queued.
- * - A trigger refuses any new fiscal document in a workspace being deleted, whatever the path
+ * - A trigger refuses any new fiscal document or assistant connection in a workspace being deleted,
+ *   whatever the path
  *   (request, schedule, import or sales platform). Documents already created are not touched.
  */
 export class AddWorkspaceDeletion1797300000000 implements MigrationInterface {
@@ -91,11 +92,15 @@ export class AddWorkspaceDeletion1797300000000 implements MigrationInterface {
       await runner.query(
         `CREATE TRIGGER trg_${table}_workspace_deletion BEFORE INSERT ON ${s}.${table} FOR EACH ROW EXECUTE FUNCTION ${s}.refuse_document_of_deleted_workspace()`,
       );
+    // Nor a new or reopened assistant connection: consent may pick a workspace other than the one open.
+    await runner.query(
+      `CREATE TRIGGER trg_mcp_connections_workspace_deletion BEFORE INSERT OR UPDATE OF revoked_at ON ${s}.mcp_connections FOR EACH ROW WHEN (NEW.revoked_at IS NULL) EXECUTE FUNCTION ${s}.refuse_document_of_deleted_workspace()`,
+    );
   }
 
   async down(runner: QueryRunner): Promise<void> {
     const s = this.schema(runner);
-    for (const table of ['nfse_invoices', 'nfe_documents'])
+    for (const table of ['nfse_invoices', 'nfe_documents', 'mcp_connections'])
       await runner.query(
         `DROP TRIGGER IF EXISTS trg_${table}_workspace_deletion ON ${s}.${table}`,
       );

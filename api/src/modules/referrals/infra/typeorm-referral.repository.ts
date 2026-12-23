@@ -311,7 +311,7 @@ export class TypeOrmReferralRepository extends ReferralRepository {
 
   adminCommissions(limit: number, after: CommissionPosition | null) {
     return this.query<AdminCommission>(
-      `SELECT c.id, a.email AS "referrerEmail", b.email AS "referredEmail", c.kind, i.provider,
+      `SELECT c.id, a.email AS "referrerEmail", b.email AS "referredEmail", c.kind, COALESCE(i.provider, kept.provider) AS provider,
               c.paid_at AS "paidAt", c.amount_cents AS "amountCents",
               c.reversed_cents AS "reversedCents", c.cancel_reason AS "cancelReason",
               to_char(c.paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "sortKey"
@@ -319,6 +319,8 @@ export class TypeOrmReferralRepository extends ReferralRepository {
          LEFT JOIN ${this.t('auth_users')} a ON a.id = c.referrer_user_id
          LEFT JOIN ${this.t('auth_users')} b ON b.id = c.referred_user_id
          LEFT JOIN ${this.t('payment_intents')} i ON i.id = c.payment_intent_id
+         -- The payment of a workspace that was erased.
+         LEFT JOIN ${this.t('retained_payments')} kept ON kept.id = c.payment_intent_id
         ${after ? 'WHERE (c.paid_at, c.id) < ($2::timestamptz, $3::uuid)' : ''}
         ORDER BY c.paid_at DESC, c.id DESC LIMIT $1`,
       after ? [limit, after.paidAt, after.id] : [limit],

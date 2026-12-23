@@ -538,6 +538,13 @@ describeReal('deleting workspaces and accounts', () => {
       await expect(insertInvoice(owner.id, a.company)).rejects.toThrow(
         'workspace_pending_deletion',
       );
+      // A revoked assistant connection cannot be reopened either.
+      await expect(
+        admin.query(
+          `UPDATE ${t('mcp_connections')} SET revoked_at = NULL WHERE tenant_id = $1`,
+          [owner.id],
+        ),
+      ).rejects.toThrow('workspace_pending_deletion');
       // What was already under way goes on to the end.
       await admin.query(
         `UPDATE ${t('nfse_invoices')} SET status = 'processing' WHERE tenant_id = $1 AND status = 'queued'`,
