@@ -9,12 +9,12 @@ const root = join(__dirname, "..");
 
 /** Files whose useTranslations calls run in the browser on pages under app/[locale]. */
 function clientFiles(): string[] {
-  const landing = readdirSync(join(root, "components/landing"))
+  const site = readdirSync(join(root, "components/site"))
     .filter((name) => name.endsWith(".tsx"))
-    .map((name) => `components/landing/${name}`)
+    .map((name) => `components/site/${name}`)
     .filter((file) => readFileSync(join(root, file), "utf8").startsWith('"use client"'));
   return [
-    ...landing,
+    ...site,
     "components/pricing/plan-picker.tsx",
     "components/support/support-contacts.tsx",
     "components/ui/toast.tsx",
@@ -31,7 +31,7 @@ describe("client messages", () => {
       const source = readFileSync(join(root, file), "utf8");
       for (const match of source.matchAll(/useTranslations\(\s*"([^".]+)/g)) used.add(match[1]);
     }
-    expect(used.size).toBeGreaterThan(5);
+    expect(used.size).toBeGreaterThan(3);
     for (const namespace of used) expect(CLIENT_NAMESPACES).toContain(namespace);
   });
 

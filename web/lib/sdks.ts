@@ -22,7 +22,7 @@ const SAMPLE = {
   company: "11222333000181",
   description: "Consultoria",
   amount: "450",
-  date: "2026-10-16",
+  date: "2026-12-22",
   key: "order-42",
 };
 

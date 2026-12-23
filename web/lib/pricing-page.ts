@@ -6,8 +6,8 @@ import { breadcrumbList, type Crumb } from "@/lib/structured-data";
 /** Path of the public pricing page, without the locale. */
 export const PRICING_PATH = "/pricing";
 
-/** The questions of the pricing page, in order. Their texts live in the `PricingPage.faq.items` messages. */
-export const PRICING_FAQ_IDS = ["cost", "counts", "test", "limit", "cancel", "pay"] as const;
+/** The questions of the pricing page, in order. Their texts live in the `SitePricing.faq.items` messages. */
+export const PRICING_FAQ_IDS = ["counts", "limit", "accumulate", "pay", "cancel", "cost"] as const;
 export type PricingFaqId = (typeof PRICING_FAQ_IDS)[number];
 
 /** "R$ 1.234,56". Same format in both locales: prices are always in BRL. Server-safe copy of the one in the plan picker. */

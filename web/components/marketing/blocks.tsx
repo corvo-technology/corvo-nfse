@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Footer } from "@/components/landing/footer";
-import { Nav } from "@/components/landing/nav";
+import { SiteFooter } from "@/components/site/footer";
+import { SiteHeader } from "@/components/site/header";
 import { JsonLd } from "@/components/seo/json-ld";
 
 /**
  * Building blocks of the public product pages (integrations, NF-e, NFC-e). They reuse the
- * landing's header, footer, tokens and classes: nothing here has a look of its own.
+ * site's header, footer, tokens and classes: nothing here has a look of its own.
  */
 
 export const PRIMARY_LINK =
@@ -18,9 +18,9 @@ export function MarketingShell({ children, jsonLd }: { children: ReactNode; json
   return (
     <div className="min-h-screen bg-bg text-text font-sans">
       {jsonLd ? <JsonLd data={jsonLd} /> : null}
-      <Nav />
+      <SiteHeader />
       <main>{children}</main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

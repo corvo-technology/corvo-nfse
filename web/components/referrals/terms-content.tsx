@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { rateMessageKey } from "@/lib/referral-pages";
 import { formatBrl } from "@/lib/referrals";
 import type { ReferralRules } from "@/lib/referral-rules";
 
@@ -30,7 +31,7 @@ export function ReferralTermsContent({ rules }: { rules: ReferralRules }) {
       {REFERRAL_TERMS_SECTIONS.map((key) => (
         <section key={key} aria-labelledby={`referral-${key}`}>
           <h2 id={`referral-${key}`} className="mb-2 text-[15px] font-semibold">{t(`sections.${key}.title`)}</h2>
-          <p className="whitespace-pre-line text-[14.5px] leading-[1.65] text-text-2">{t(`sections.${key}.content`, values)}</p>
+          <p className="whitespace-pre-line text-[14.5px] leading-[1.65] text-text-2">{t(key === "rates" ? rateMessageKey(rules, "sections.rates.content") : `sections.${key}.content`, values)}</p>
         </section>
       ))}
     </article>

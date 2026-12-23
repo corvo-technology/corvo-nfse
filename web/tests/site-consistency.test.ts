@@ -38,9 +38,8 @@ describe("links in the generated llms.txt and llms-full.txt", () => {
 
 describe("issuance status code", () => {
   it("never shows 201 for POST /v1/invoices on the landing: issuance is asynchronous (202)", () => {
-    const landing = readdirSync(join(__dirname, "..", "components/landing"))
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => read(`components/landing/${file}`))
+    const landing = ["components/site", "components/home"]
+      .flatMap((dir) => readdirSync(join(__dirname, "..", dir)).map((file) => read(`${dir}/${file}`)))
       .join("\n");
     expect(landing).not.toMatch(/POST \/v1\/invoices\s*<span[^>]*>201</);
   });

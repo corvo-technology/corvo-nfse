@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: () => {} }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("@/components/landing/nav", () => ({ Nav: () => <nav /> }));
-vi.mock("@/components/landing/footer", () => ({ Footer: () => <footer /> }));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => <nav /> }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer /> }));
 
 import AboutPage, { generateMetadata } from "@/app/[locale]/about/page";
 import sitemap from "@/app/sitemap";
@@ -66,9 +66,8 @@ describe("/about facts page", () => {
   });
 
   it("is linked from the footer in both languages", () => {
-    const footer = readFileSync("components/landing/footer.tsx", "utf8");
-    expect(footer).toContain("href={`/${locale}/about`}");
-    expect(footer).toContain('t("about")');
+    const footer = readFileSync("components/site/footer.tsx", "utf8");
+    expect(footer).toContain('link("/about", "about")');
     expect(pt.Footer.about).toBe("Sobre");
     expect(en.Footer.about).toBe("About");
   });
