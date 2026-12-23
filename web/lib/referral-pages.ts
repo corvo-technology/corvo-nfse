@@ -1,3 +1,5 @@
+import { PLANS } from "@/lib/plans-catalog";
+
 export const REFERRAL_PATH = "/referrals";
 export const REFERRAL_TERMS_PATH = "/referral-terms";
 /** Where signing up (or in) from the program page lands: the dashboard page with the link. */
@@ -13,11 +15,13 @@ export function rateMessageKey<K extends string>(rules: Rates, key: K): K | `${K
   return isFlatRate(rules) ? `${key}Flat` : key;
 }
 
+const EXAMPLE_MONTHLY_CENTS = PLANS.find((plan) => plan.slug === "equipe")!.monthlyCents;
+
 /**
- * The illustrative example of the program page: a customer paying `monthlyCents` every month, for
+ * The illustrative example of the program page: a referred person on the monthly Equipe plan, for
  * one year at most. Same rounding as the API (down, per payment).
  */
-export function referralExample(rules: { firstPaymentPercent: number; recurringPercent: number; commissionMonths: number }, monthlyCents = 10_000) {
+export function referralExample(rules: { firstPaymentPercent: number; recurringPercent: number; commissionMonths: number }, monthlyCents = EXAMPLE_MONTHLY_CENTS) {
   const months = Math.min(12, rules.commissionMonths);
   const bars = Array.from({ length: months }, (_, month) => Math.floor((monthlyCents * (month === 0 ? rules.firstPaymentPercent : rules.recurringPercent)) / 100));
   return { monthlyCents, months, bars, totalCents: bars.reduce((sum, value) => sum + value, 0) };

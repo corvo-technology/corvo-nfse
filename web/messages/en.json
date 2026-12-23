@@ -6350,7 +6350,8 @@
   },
   "ReferralLink": {
     "fieldLabel": "Your referral link",
-    "placeholder": "Your link appears here",
+    "placeholder": "Click Copy my link to create yours",
+    "placeholderShort": "Your link appears here",
     "copy": "Copy my link",
     "copied": "Link copied",
     "consent": "By copying the link, you agree to the <terms>program terms</terms>.",
@@ -6360,7 +6361,7 @@
   "Referrals": {
     "title": "Refer and earn",
     "subtitle": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
-    "subtitleFlat": "You get {first}% of everything the person pays for {months} months.",
+    "subtitleFlat": "Earn {first}% of everything the person you refer pays for {months} months.",
     "disabled": "The program is not accepting new referrals. Your balance stays here and can be withdrawn.",
     "linkTitle": "Your referral link",
     "loadFailed": "Your referrals could not be loaded.",
@@ -6376,7 +6377,7 @@
       "paid": "Already received",
       "paidNote": "{count, plural, =0 {No payouts paid} one {# payout paid} other {# payouts paid}}",
       "ask": "Request payout",
-      "missing": "{amount} more to reach the minimum payout.",
+      "missing": "{amount} more before you can withdraw.",
       "openPayout": "You already have a request in progress.",
       "acceptFirst": "Copy your link to accept the current terms and be able to withdraw."
     },
@@ -6384,6 +6385,7 @@
       "title": "Commissions",
       "counts": "{signups, plural, one {# signup} other {# signups}}, {paying, plural, one {# has paid} other {# have paid}}",
       "empty": "No referrals recorded yet.",
+      "noSignups": "You have no referrals yet. Send your link to the first person.",
       "referred": "Referred",
       "purchase": "Purchase",
       "date": "Date",
@@ -6421,21 +6423,21 @@
     "how": {
       "title": "How it works",
       "send": {
-        "title": "Copy and send your link",
-        "body": "Send it to people who issue invoices: clients, colleagues or your accountant."
+        "title": "Send your link",
+        "body": "Send it to anyone who needs to issue invoices: clients, colleagues or followers."
       },
       "signup": {
         "title": "The person creates an account",
-        "body": "Whoever comes through your link and opens a new account is linked to you."
+        "body": "Through your link, they are recorded as your referral."
       },
       "pay": {
         "title": "They pay, you earn",
         "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months.",
-        "bodyFlat": "{first}% of everything the person pays for {months} months."
+        "bodyFlat": "It is {first}% of every payment, whether for a plan or one-off invoices."
       },
       "receive": {
         "title": "Get paid by Pix",
-        "body": "Each commission is released in {days} days. With {minimum}, you can withdraw."
+        "body": "Each commission is released in {days} days. Withdrawals start at {minimum}."
       }
     },
     "payout": {
@@ -6469,7 +6471,7 @@
       "rates": {
         "title": "How much you get",
         "content": "{first}% of the first monthly fee paid by the referred person and {recurring}% of their other purchases, for {months} months from the first payment. On the annual plan, the {first}% applies to one twelfth of the amount and the {recurring}% to the rest.",
-        "contentFlat": "{first}% of everything the referred person pays, for {months} months from the first payment. On the annual plan, it is {first}% of the amount paid, released all at once {days} days after the payment."
+        "contentFlat": "{first}% of every payment made by the person you refer, for {months} months from their first payment. On the annual plan, the {first}% applies to the total paid."
       },
       "none": {
         "title": "What earns no commission",
@@ -6504,71 +6506,74 @@
   },
   "ReferralPage": {
     "metaTitle": "Refer Corvo and get paid by Pix",
+    "metaTitleFlat": "Corvo referral program: earn {first}% for {months} months",
     "metaDescription": "Corvo referral program: {first}% of the first monthly fee and {recurring}% of what the referred person pays, withdrawn by Pix.",
     "metaDescriptionFlat": "Corvo referral program: {first}% of everything the referred person pays for {months} months, withdrawn by Pix.",
     "crumb": "Refer and earn",
     "eyebrow": "REFERRAL PROGRAM",
     "title": "Refer Corvo and get paid by Pix",
+    "titleFlat": "Refer Corvo and earn {first}% for {months} months",
     "lead": "You get {first}% of the first monthly fee and {recurring}% of everything the person buys for {months} months.",
-    "leadFlat": "You get {first}% of everything the person pays for {months} months.",
+    "leadFlat": "You get {first}% of everything the person you refer pays for {months} months. The money arrives by Pix.",
     "terms": "Read the program terms",
     "card": {
       "title": "Get your link",
-      "signup": "Create an account and get my link",
-      "prompt": "Not signed in to your account yet?"
+      "signup": "Get my link",
+      "prompt": "All you need is a free Corvo account."
     },
     "example": {
-      "title": "A customer paying {monthly} a month earns you {total} in {months, plural, =12 {a year} other {# months}}",
+      "title": "One referral on the Equipe plan earns you {total} in {months, plural, =12 {a year} other {# months}}",
       "note": "Commission in reais, month by month, if the person keeps the plan. Illustrative example.",
+      "noteFlat": "That is {first} a month, if the person keeps the monthly plan for {months} months.",
       "chart": "Bar chart of the commission per month: {first} in month 1 and {rest} in each following month, up to month {months}. {total} in total.",
       "chartFlat": "Bar chart of the commission per month: {first} in each month, up to month {months}. {total} in total."
     },
     "steps": {
       "title": "From link to Pix",
       "send": {
-        "title": "Copy and send your link",
-        "body": "Send it to people who issue invoices: clients, colleagues or your accountant."
+        "title": "Send your link",
+        "body": "Send it to anyone who needs to issue invoices: clients, colleagues or followers."
       },
       "signup": {
         "title": "The person creates an account",
-        "body": "Whoever comes through your link and opens a new account is linked to you."
+        "body": "Through your link, they are recorded as your referral."
       },
       "pay": {
         "title": "They pay, you earn",
         "body": "{first}% of the first monthly fee and {recurring}% of the other purchases for {months} months.",
-        "bodyFlat": "{first}% of everything the person pays for {months} months."
+        "bodyFlat": "It is {first}% of every payment, whether for a plan or one-off invoices."
       },
       "receive": {
         "title": "Get paid by Pix",
-        "body": "Each commission is released in {days} days. With {minimum}, you can withdraw."
+        "body": "Each commission is released in {days} days. Withdrawals start at {minimum}."
       }
     },
     "faq": {
       "title": "Frequently asked questions",
       "customer": {
-        "q": "Do I need to be a paying customer?",
-        "a": "No. You only need a Corvo account."
+        "q": "Do I need a paid plan to refer someone?",
+        "a": "No. You just need an account."
       },
       "when": {
-        "q": "When does the commission become available?",
-        "a": "{days} days after the payment of the referred person."
+        "q": "When can I withdraw?",
+        "a": "{days} days after each payment, once your balance is at least {minimum}."
       },
       "annual": {
-        "q": "And on the annual plan?",
+        "q": "What about the annual plan?",
         "a": "{first}% of one month's worth and {recurring}% of the rest.",
-        "aFlat": "{first}% of the amount paid, released all at once {days} days after the payment."
+        "aFlat": "Also {first}%, on the full amount paid. You get the commission all at once."
       },
       "refund": {
-        "q": "What happens if there is a refund?",
-        "a": "The commission of that payment is canceled. On a partial refund, it goes down in the same proportion."
+        "q": "What if the person asks for a refund?",
+        "a": "The commission on that payment is canceled. If the refund is partial, it goes down in the same proportion."
       },
       "existing": {
-        "q": "Can someone who already has an account be referred?",
-        "a": "No. Referrals only count for new accounts."
+        "q": "Can I refer someone who already uses Corvo?",
+        "a": "No. It only counts for new accounts."
       },
       "invoices": {
         "q": "Can I see the invoices of the people I referred?",
-        "a": "No. You only see the first name and last initial, the status and your commission."
+        "a": "No. You only see their first name and last initial, the status and your commission."
       }
     }
   },
