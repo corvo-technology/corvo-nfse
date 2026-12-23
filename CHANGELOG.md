@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: tela Início e primeiro acesso do painel
+- **Precisa de você.** Nota rejeitada, vendas esperando e plano acabando ficam em um só cartão, cada um com um botão; aparecem três e o resto em "Ver todas". O código técnico do erro não é mais exibido ali.
+- **Notas autorizadas.** Os quatro cartões de números e o gráfico grande dão lugar a um total com barras por dia, em 7 ou 30 dias.
+- **Últimas notas.** Tabela com situação, valor, quando e a ação de corrigir ou repetir; no celular, lista.
+- **Primeiro acesso.** Enquanto a conta não tem nenhuma nota, o Início mostra os quatro passos até a primeira, no lugar da faixa de progresso.
+
 ### Added: o que falam da Corvo na página inicial
 - Entre a seção da IA e os planos, três falas sobre a Corvo (em inglês, com a indicação de tradução) e três números: notas processadas em testes, estrelas no GitHub e linguagens com biblioteca, com link para o código. As estrelas são lidas pelo servidor, sem chave, com cache de um dia; se o GitHub não responder, a página usa um valor fixado no código.
 

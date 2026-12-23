@@ -6839,5 +6839,95 @@
     "newNote": "Nova nota",
     "customers": "Clientes",
     "menu": "Menu"
+  },
+  "AppHome": {
+    "attention": {
+      "title": "Precisa de você",
+      "viewAll": "Ver todas",
+      "rejected": "A nota para {name} foi rejeitada",
+      "rejectedAnonymous": "Uma nota sem cliente identificado foi rejeitada",
+      "noCustomer": "cliente não identificado",
+      "openToSee": "Abra a nota para ver o motivo.",
+      "fix": "Corrigir",
+      "fixName": "Corrigir a nota de {name}",
+      "view": "Ver nota",
+      "viewName": "Ver a nota de {name}",
+      "moreRejected": "{count, plural, one {Mais # nota rejeitada neste período} other {Mais # notas rejeitadas neste período}}",
+      "periodRejected": "{count, plural, one {# nota rejeitada neste período} other {# notas rejeitadas neste período}}",
+      "openList": "Abra a lista de notas para ver o motivo.",
+      "viewNotes": "Ver notas",
+      "salesText": "Ainda não há nota para elas.",
+      "viewSales": "Ver vendas",
+      "credits": "{left, plural, =0 {Não resta nenhuma das {total} notas do plano} one {Resta # das {total} notas do plano} other {Restam # das {total} notas do plano}}",
+      "planRenews": "O plano renova em {date}.",
+      "planEnds": "O plano termina em {date}.",
+      "planBlocked": "O plano está parado e não emite notas.",
+      "buy": "Comprar notas"
+    },
+    "authorized": {
+      "title": "Notas autorizadas",
+      "period": "Período",
+      "days7": "7 dias",
+      "days30": "30 dias",
+      "today": "hoje",
+      "unavailable": "Indisponível",
+      "and": "e {rest}",
+      "join": " e ",
+      "queued": "{count} na fila",
+      "rejected": "{count, plural, one {# rejeitada} other {# rejeitadas}}",
+      "chart": "Notas autorizadas por dia nos últimos {days} dias, {total} no total.",
+      "day": "{day}: {count}."
+    },
+    "recent": {
+      "title": "Últimas notas",
+      "viewAll": "Ver todas",
+      "customer": "Cliente",
+      "status": "Situação",
+      "amount": "Valor",
+      "when": "Quando",
+      "action": "Ação",
+      "number": "nº {number}",
+      "fix": "Corrigir",
+      "repeat": "Repetir",
+      "fixNote": "Corrigir a nota de {name}",
+      "repeatNote": "Repetir a nota de {name}",
+      "empty": "Nenhuma nota neste período.",
+      "unavailable": "Indisponível"
+    }
+  },
+  "FirstAccess": {
+    "title": "Falta pouco para a primeira nota",
+    "subtitle": "{done, plural, =0 {Quatro passos para fazer} =1 {Um passo pronto, três para fazer} =2 {Dois passos prontos, dois para fazer} other {Três passos prontos, um para fazer}}. Você pode parar e continuar depois.",
+    "done": "feito",
+    "company": {
+      "doneTitle": "Empresa cadastrada",
+      "title": "Cadastre a sua empresa",
+      "text": "Digite o CNPJ e a Corvo busca o nome e o endereço.",
+      "action": "Cadastrar empresa"
+    },
+    "certificate": {
+      "title": "Envie o certificado digital",
+      "text": "É o arquivo A1, que termina em .pfx ou .p12, e a senha dele.",
+      "action": "Enviar certificado"
+    },
+    "dps": {
+      "title": "Informe o número da próxima nota",
+      "textLive": "Nunca emitiu nota? É só dizer, e a Corvo começa do 1.",
+      "textTest": "Nunca emitiu nota? É só dizer. No teste, a Corvo escolhe a numeração.",
+      "action": "Informar número",
+      "skip": "Nunca emiti nota"
+    },
+    "invoice": {
+      "testTitle": "Emita uma nota de teste",
+      "testText": "Não vale como nota e não gasta o seu plano.",
+      "testTextNoBilling": "Não vale como nota.",
+      "testAction": "Emitir nota de teste",
+      "liveTitle": "Emita a primeira nota",
+      "liveText": "Ela vale de verdade e usa uma nota do seu plano ou avulsa.",
+      "liveTextNoBilling": "Ela vale de verdade.",
+      "liveAction": "Emitir nota"
+    },
+    "noCertificate": "Ainda não tem o certificado?",
+    "howToGet": "Ver como conseguir o A1"
   }
 }

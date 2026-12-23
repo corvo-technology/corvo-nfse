@@ -6839,5 +6839,95 @@
     "newNote": "New invoice",
     "customers": "Customers",
     "menu": "Menu"
+  },
+  "AppHome": {
+    "attention": {
+      "title": "Needs you",
+      "viewAll": "View all",
+      "rejected": "The invoice for {name} was rejected",
+      "rejectedAnonymous": "An invoice with no customer was rejected",
+      "noCustomer": "unnamed customer",
+      "openToSee": "Open the invoice to see why.",
+      "fix": "Fix it",
+      "fixName": "Fix the invoice for {name}",
+      "view": "View invoice",
+      "viewName": "View the invoice for {name}",
+      "moreRejected": "{count, plural, one {# more rejected invoice in this period} other {# more rejected invoices in this period}}",
+      "periodRejected": "{count, plural, one {# rejected invoice in this period} other {# rejected invoices in this period}}",
+      "openList": "Open the invoice list to see why.",
+      "viewNotes": "View invoices",
+      "salesText": "They have no invoice yet.",
+      "viewSales": "View sales",
+      "credits": "{left, plural, =0 {None of your plan’s {total} invoices are left} one {# of your plan’s {total} invoices is left} other {# of your plan’s {total} invoices are left}}",
+      "planRenews": "The plan renews on {date}.",
+      "planEnds": "The plan ends on {date}.",
+      "planBlocked": "The plan is paused and cannot issue invoices.",
+      "buy": "Buy invoices"
+    },
+    "authorized": {
+      "title": "Authorized invoices",
+      "period": "Period",
+      "days7": "7 days",
+      "days30": "30 days",
+      "today": "today",
+      "unavailable": "Unavailable",
+      "and": "and {rest}",
+      "join": " and ",
+      "queued": "{count} in the queue",
+      "rejected": "{count} rejected",
+      "chart": "Authorized invoices per day in the last {days} days, {total} in total.",
+      "day": "{day}: {count}."
+    },
+    "recent": {
+      "title": "Latest invoices",
+      "viewAll": "View all",
+      "customer": "Customer",
+      "status": "Status",
+      "amount": "Amount",
+      "when": "When",
+      "action": "Action",
+      "number": "no. {number}",
+      "fix": "Fix",
+      "repeat": "Repeat",
+      "fixNote": "Fix the invoice for {name}",
+      "repeatNote": "Repeat the invoice for {name}",
+      "empty": "No invoices in this period.",
+      "unavailable": "Unavailable"
+    }
+  },
+  "FirstAccess": {
+    "title": "Almost ready for your first invoice",
+    "subtitle": "{done, plural, =0 {Four steps to go} =1 {One step done, three to go} =2 {Two steps done, two to go} other {Three steps done, one to go}}. You can stop and pick up later.",
+    "done": "done",
+    "company": {
+      "doneTitle": "Company registered",
+      "title": "Register your company",
+      "text": "Type the CNPJ and Corvo looks up the name and address.",
+      "action": "Register company"
+    },
+    "certificate": {
+      "title": "Upload the digital certificate",
+      "text": "It is the A1 file, ending in .pfx or .p12, and its password.",
+      "action": "Upload certificate"
+    },
+    "dps": {
+      "title": "Set the number of your next invoice",
+      "textLive": "Never issued an invoice? Just say so, and Corvo starts at 1.",
+      "textTest": "Never issued an invoice? Just say so. In test, Corvo picks the numbering.",
+      "action": "Set the number",
+      "skip": "I never issued one"
+    },
+    "invoice": {
+      "testTitle": "Issue a test invoice",
+      "testText": "It is not a real invoice and does not use your plan.",
+      "testTextNoBilling": "It is not a real invoice.",
+      "testAction": "Issue test invoice",
+      "liveTitle": "Issue your first invoice",
+      "liveText": "It is a real one and uses one invoice from your plan or credits.",
+      "liveTextNoBilling": "It is a real one.",
+      "liveAction": "Issue invoice"
+    },
+    "noCertificate": "No certificate yet?",
+    "howToGet": "See how to get an A1 (in Portuguese)"
   }
 }

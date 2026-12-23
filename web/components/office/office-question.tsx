@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/card";
  * Onboarding question for accountants. Only for an admin of a workspace with no company yet, and only when the
  * installation offers the office mode (so with the operator switch off it is never shown).
  */
-export function OfficeQuestion() {
+export function OfficeQuestion({ quiet = false }: { /** For a screen that already has its one green button. */ quiet?: boolean } = {}) {
   const { can, tenantId } = useAuth();
   const admin = can("settings.manage");
   const { settings, setSettings } = useOfficeMode(admin);
@@ -31,10 +31,10 @@ export function OfficeQuestion() {
   }, [admin, tenantId, settings]);
 
   if (!admin || !empty || answered || !settings?.proxyModeAvailable || settings.proxyMode) return null;
-  return <OfficeQuestionCard onSettings={setSettings} onAnswered={() => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); }} onUnavailable={() => setAnswered(true)} />;
+  return <OfficeQuestionCard quiet={quiet} onSettings={setSettings} onAnswered={() => { if (tenantId) writeFlag(tenantId, "officeQuestionAnswered"); setAnswered(true); }} onUnavailable={() => setAnswered(true)} />;
 }
 
-function OfficeQuestionCard({ onSettings, onAnswered, onUnavailable }: { onSettings: (settings: TenantSettings) => void; onAnswered: () => void; onUnavailable: () => void }) {
+function OfficeQuestionCard({ quiet, onSettings, onAnswered, onUnavailable }: { quiet: boolean; onSettings: (settings: TenantSettings) => void; onAnswered: () => void; onUnavailable: () => void }) {
   const t = useTranslations("Office.question");
   const router = useRouter();
   const apiError = useApiErrorText();
@@ -62,8 +62,8 @@ function OfficeQuestionCard({ onSettings, onAnswered, onUnavailable }: { onSetti
         {error && <p role="alert" className="mt-2 text-[12.5px] text-danger">{error}</p>}
       </div>
       <div className="flex gap-2">
-        <Button variant="accent" loading={busy} onClick={() => void yes()}>{t("yes")}</Button>
-        <Button disabled={busy} onClick={onAnswered}>{t("no")}</Button>
+        <Button variant={quiet ? "secondary" : "accent"} className={quiet ? "min-h-11" : undefined} loading={busy} onClick={() => void yes()}>{t("yes")}</Button>
+        <Button variant={quiet ? "secondary" : undefined} disabled={busy} className={quiet ? "min-h-11" : undefined} onClick={onAnswered}>{t("no")}</Button>
       </div>
     </Card>
   );
