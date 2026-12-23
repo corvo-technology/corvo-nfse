@@ -1200,6 +1200,30 @@
         }
       }
     },
+    "proof": {
+      "title": "What people say about Corvo.",
+      "quotes": {
+        "agent": {
+          "text": "Perfect support. I managed to issue the service invoices I needed, and I'll keep using Corvo through my agent.",
+          "author": "Corvo customer",
+          "context": "Issues through an AI agent · translated from Portuguese"
+        },
+        "tester": {
+          "text": "It's working. This is going to be my NF-e issuing engine.",
+          "author": "Someone who tested it",
+          "context": "Comment on X, December 2026 · translated from Portuguese"
+        },
+        "friend": {
+          "text": "There's Corvo, and you can even run it self-hosted too.",
+          "author": "Someone recommending it to a friend",
+          "context": "Comment on X, December 2026 · translated from Portuguese"
+        }
+      },
+      "invoices": "invoices processed in testing",
+      "stars": "GitHub stars",
+      "languages": "languages with a library",
+      "code": "See the code on GitHub"
+    },
     "cases": {
       "title": "Which one are you?",
       "online": {
