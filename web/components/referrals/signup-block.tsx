@@ -39,8 +39,8 @@ export function ReferralSignupBlock({ termsVersion, termsHref, signupLabel, sign
       />
       {!isAuthenticated && (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-text-3">{signupPrompt}</p>
           <Link href={REFERRAL_SIGNUP_HREF} className="btn btn-secondary w-full justify-center">{signupLabel}</Link>
+          <p className="text-[13px] text-text-3">{signupPrompt}</p>
         </div>
       )}
     </div>

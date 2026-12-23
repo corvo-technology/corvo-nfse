@@ -96,7 +96,8 @@ export default function ReferralsPage() {
     recurring: rules.recurringPercent,
     months: rules.commissionMonths,
     days: rules.holdDays,
-    minimum: money(rules.minPayoutCents),
+    // Whole amounts read without cents in the steps ("R$ 20").
+    minimum: money(rules.minPayoutCents).replace(/[.,]00$/, ""),
   };
   const missing = rules.minPayoutCents - balance.availableCents;
   const canAsk = !balance.hasOpenPayout && missing <= 0 && (summary.termsAccepted || !rules.enabled);
@@ -172,7 +173,7 @@ export default function ReferralsPage() {
           <p className="text-[13px] text-text-3">{t("commissions.counts", { signups: summary.signups, paying: summary.paying })}</p>
         </div>
         {commissions.length === 0 ? (
-          <EmptyState title={t("commissions.empty")} />
+          <EmptyState title={t(rules.enabled && summary.signups === 0 ? "commissions.noSignups" : "commissions.empty")} />
         ) : (
           <DataTable columns={commissionColumns} rows={commissions} rowKey={(c) => c.id} caption={t("commissions.title")} />
         )}

@@ -36,21 +36,37 @@ afterEach(cleanup);
 
 const SINGLE = {
   pt: {
-    lead: "Você recebe 30% de tudo o que a pessoa pagar por 12 meses.",
+    title: "Indique a Corvo e ganhe 30% por 12 meses",
+    metaTitle: "Programa de indicação da Corvo: ganhe 30% por 12 meses",
+    pageLead: "Você recebe 30% de tudo o que a pessoa indicada pagar durante 12 meses. O dinheiro cai por Pix.",
+    lead: "Ganhe 30% de tudo o que a pessoa indicada pagar por 12 meses.",
     metadata: "Programa de indicação da Corvo: 30% de tudo o que a pessoa indicada pagar por 12 meses, com saque por Pix.",
-    step: "30% de tudo o que a pessoa pagar por 12 meses.",
-    annual: "30% do valor pago, liberado de uma vez 30 dias depois do pagamento.",
-    terms: "30% de tudo o que a pessoa indicada pagar, por 12 meses a partir do primeiro pagamento. No plano anual, são 30% do valor pago, liberados de uma vez 30 dias após o pagamento.",
-    chart: "Gráfico de barras da comissão por mês: R$ 30 em cada mês, até o mês 12. Total de R$ 360.",
+    step: "São 30% de cada pagamento, seja plano ou notas avulsas.",
+    payout: "Cada comissão libera em 30 dias. O saque começa em R$ 20.",
+    annual: "Também 30%, sobre o valor total pago. Você recebe a comissão de uma vez.",
+    terms: "30% de cada pagamento feito pela pessoa indicada, durante 12 meses a partir do primeiro pagamento dela. No plano anual, os 30% valem sobre o total pago.",
+    example: "Uma indicação no plano Equipe rende R$ 431,64 em um ano",
+    note: "São R$ 35,97 por mês, se a pessoa mantiver o plano mensal por 12 meses.",
+    chart: "Gráfico de barras da comissão por mês: R$ 35,97 em cada mês, até o mês 12. Total de R$ 431,64.",
+    missing: "Faltam R$ 20,00 para você poder sacar.",
+    empty: "Você ainda não tem indicações. Envie seu link para a primeira pessoa.",
     split: /primeira mensalidade|um mês/,
   },
   en: {
-    lead: "You get 30% of everything the person pays for 12 months.",
+    title: "Refer Corvo and earn 30% for 12 months",
+    metaTitle: "Corvo referral program: earn 30% for 12 months",
+    pageLead: "You get 30% of everything the person you refer pays for 12 months. The money arrives by Pix.",
+    lead: "Earn 30% of everything the person you refer pays for 12 months.",
     metadata: "Corvo referral program: 30% of everything the referred person pays for 12 months, withdrawn by Pix.",
-    step: "30% of everything the person pays for 12 months.",
-    annual: "30% of the amount paid, released all at once 30 days after the payment.",
-    terms: "30% of everything the referred person pays, for 12 months from the first payment. On the annual plan, it is 30% of the amount paid, released all at once 30 days after the payment.",
-    chart: "Bar chart of the commission per month: R$30 in each month, up to month 12. R$360 in total.",
+    step: "It is 30% of every payment, whether for a plan or one-off invoices.",
+    payout: "Each commission is released in 30 days. Withdrawals start at R$20.",
+    annual: "Also 30%, on the full amount paid. You get the commission all at once.",
+    terms: "30% of every payment made by the person you refer, for 12 months from their first payment. On the annual plan, the 30% applies to the total paid.",
+    example: "One referral on the Equipe plan earns you R$431.64 in a year",
+    note: "That is R$35.97 a month, if the person keeps the monthly plan for 12 months.",
+    chart: "Bar chart of the commission per month: R$35.97 in each month, up to month 12. R$431.64 in total.",
+    missing: "R$20.00 more before you can withdraw.",
+    empty: "You have no referrals yet. Send your link to the first person.",
     split: /first monthly fee|one month/,
   },
 };
@@ -60,9 +76,11 @@ describe.each(["pt", "en"] as const)("referral texts (%s)", (locale) => {
 
   it("says one sentence on the public page when both percents are equal, with equal bars", async () => {
     fetchRules.mockResolvedValue(flat);
-    expect((await generateMetadata(params(locale))).description).toContain(expected.metadata);
+    const metadata = await generateMetadata(params(locale));
+    expect(metadata.title).toEqual({ absolute: expected.metaTitle });
+    expect(metadata.description).toContain(expected.metadata);
     const { container } = render(await ReferralProgramPage(params(locale)));
-    for (const sentence of [expected.lead, expected.step, expected.annual]) expect(text(container)).toContain(sentence);
+    for (const sentence of [expected.title, expected.pageLead, expected.step, expected.payout, expected.annual, expected.example, expected.note]) expect(text(container)).toContain(sentence);
     expect(text(container)).not.toMatch(expected.split);
     expect(screen.getByRole("img").getAttribute("aria-label")?.replace(/\u00a0/g, " ")).toBe(expected.chart);
     expect(new Set(bars(container)).size).toBe(1);
@@ -78,7 +96,7 @@ describe.each(["pt", "en"] as const)("referral texts (%s)", (locale) => {
     expect((await generateMetadata(params(locale))).description).toContain("10%");
     const page = render(await ReferralProgramPage(params(locale)));
     expect(text(page.container)).toMatch(expected.split);
-    expect(screen.getByRole("img").getAttribute("aria-label")).toContain("10");
+    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/11[,.]99/);
     expect(new Set(bars(page.container)).size).toBe(2);
     cleanup();
     const terms = render(withIntl(locale, <ReferralTermsContent rules={split} />));
@@ -98,6 +116,7 @@ describe.each(["pt", "en"] as const)("referral texts (%s)", (locale) => {
         // Subtitle and the "they pay" step.
         expect(text(container)).toContain(expected.lead);
         expect(text(container)).toContain(expected.step);
+        for (const sentence of [expected.payout, expected.missing, expected.empty]) expect(text(container)).toContain(sentence);
         expect(text(container)).not.toMatch(expected.split);
       } else {
         expect(text(container)).toMatch(expected.split);

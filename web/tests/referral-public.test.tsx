@@ -23,7 +23,7 @@ const api = vi.hoisted(() => ({ summary: vi.fn(), acceptAndGetCode: vi.fn() }));
 vi.mock("@/lib/referrals", async (original) => ({ ...(await original<typeof import("@/lib/referrals")>()), referrals: api }));
 
 const withIntl = (node: React.ReactNode) => <NextIntlClientProvider locale="pt" messages={pt}>{node}</NextIntlClientProvider>;
-const block = () => render(withIntl(<ReferralSignupBlock termsVersion="v1" termsHref="/pt/referral-terms" signupLabel="Criar conta e pegar meu link" signupPrompt="Ainda não entrou na sua conta?" />));
+const block = () => render(withIntl(<ReferralSignupBlock termsVersion="v1" termsHref="/pt/referral-terms" signupLabel="Pegar meu link" signupPrompt="Basta ter uma conta grátis na Corvo." />));
 
 beforeEach(() => {
   session.isAuthenticated = false;
@@ -37,12 +37,12 @@ afterEach(cleanup);
 describe("public copy block", () => {
   it("sends a visitor to sign up and records nothing", () => {
     block();
-    expect(screen.getByRole("link", { name: "Criar conta e pegar meu link" }).getAttribute("href")).toBe("/login?mode=signup&next=%2Fapp%2Freferrals");
+    expect(screen.getByRole("link", { name: "Pegar meu link" }).getAttribute("href")).toBe("/login?mode=signup&next=%2Fapp%2Freferrals");
     screen.getByRole("button", { name: "Copiar meu link" }).click();
     expect(push).toHaveBeenCalledWith("/login?mode=signup&next=%2Fapp%2Freferrals");
     expect(api.acceptAndGetCode).not.toHaveBeenCalled();
     expect(api.summary).not.toHaveBeenCalled();
-    expect(screen.getByText("Ainda não entrou na sua conta?")).toBeTruthy();
+    expect(screen.getByText("Basta ter uma conta grátis na Corvo.")).toBeTruthy();
     expect(safeNextPath("/app/referrals")).toBe("/app/referrals");
   });
 
@@ -51,7 +51,7 @@ describe("public copy block", () => {
     api.summary.mockResolvedValue({ code: "abcdefghjkmn" });
     block();
     await screen.findByDisplayValue(`${window.location.origin}/r/abcdefghjkmn`);
-    expect(screen.queryByRole("link", { name: "Criar conta e pegar meu link" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pegar meu link" })).toBeNull();
   });
 });
 
@@ -75,7 +75,7 @@ describe("program on and off", () => {
   });
 
   it("builds the example from the rates in force", () => {
-    expect(referralExample(rules)).toMatchObject({ months: 12, totalCents: 14_000 });
-    expect(referralExample({ ...rules, commissionMonths: 3 }).bars).toEqual([3000, 1000, 1000]);
+    expect(referralExample(rules)).toMatchObject({ months: 12, monthlyCents: 11_990, totalCents: 16_786 });
+    expect(referralExample({ ...rules, commissionMonths: 3 }).bars).toEqual([3597, 1199, 1199]);
   });
 });
