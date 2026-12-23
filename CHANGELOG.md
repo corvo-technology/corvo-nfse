@@ -13,6 +13,7 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ### Changed: cartões de plano do site
 - Na página inicial e em `/pricing`, a aba anual vem primeiro e já marcada, e a calculadora de notas abre no preço anual. Cada cartão mostra o preço por nota e a lista do que está incluso; no anual, também o preço mensal riscado e quanto se economiza por ano; no mensal, o preço por mês do anual. A cobrança aparece embaixo do botão.
+
 ### Changed: menu, barra do topo e barra inferior do painel
 - **Menu lateral em grupos.** "Visão geral" passa a se chamar Início; os itens vêm sem grupo, "Para desenvolvedores" e "Conta", com rótulos curtos e alvos de 44px.
 - **Barra do topo.** Workspace à esquerda; ambiente (Teste em amarelo, Produção em verde) e menu da pessoa à direita, com idioma, documentação, suporte e Sair.
