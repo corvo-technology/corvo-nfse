@@ -10,8 +10,8 @@ export interface ReferralRules {
   termsVersion: string;
 }
 
-/** The last answer of the API, on or off. Keeps the links in place through a failure. */
-let lastKnown: ReferralRules | null = null;
+/** The last answer of the API: rules, null (off) or `undefined` (never read). Carries pages and links through a failure. */
+let lastKnown: ReferralRules | null | undefined;
 
 /**
  * Null when the program does not exist (no API, self-hosted) or is off; `undefined` when the API
@@ -41,22 +41,21 @@ async function readReferralRules(revalidate: number): Promise<ReferralRules | nu
 export async function fetchReferralRules(revalidate = 60): Promise<ReferralRules | null> {
   const rules = await readReferralRules(revalidate);
   if (rules !== undefined) lastKnown = rules;
-  return lastKnown;
+  return lastKnown ?? null;
 }
 
 /**
- * For the program pages, where null means a 404. A failure throws instead, so the revalidation
- * fails and the page already published stays. A build cannot fail for it: there it reads as off
- * until the first revalidation.
+ * For the program pages, where null means a 404. A failure answers with the last known rules; with
+ * none it throws (a temporary error, never a 404). Call it per request, not during the build.
  */
 export async function requireReferralRules(): Promise<ReferralRules | null> {
   const rules = await readReferralRules(60);
   if (rules !== undefined) return (lastKnown = rules);
-  if (process.env.NEXT_PHASE === "phase-production-build") return null;
+  if (lastKnown !== undefined) return lastKnown;
   throw new Error("The referral program rules could not be read");
 }
 
 /** Forget the remembered answer (tests only). */
 export function resetReferralRulesCache(): void {
-  lastKnown = null;
+  lastKnown = undefined;
 }

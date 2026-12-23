@@ -6350,7 +6350,7 @@
   },
   "ReferralLink": {
     "fieldLabel": "Your referral link",
-    "placeholder": "Your link appears here",
+    "placeholder": "Click Copy my link to create yours",
     "copy": "Copy my link",
     "copied": "Link copied",
     "consent": "By copying the link, you agree to the <terms>program terms</terms>.",
