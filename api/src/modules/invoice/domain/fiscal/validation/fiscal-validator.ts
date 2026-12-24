@@ -175,7 +175,12 @@ export function validateFiscalContext(
     }
     const hasAnyCode =
       !isBlank(classification.classCode) || !isBlank(classification.cst);
-    if (hasAnyCode || classification.catalogValidated) {
+    // The NBS alone is valid while IBS/CBS are not required: CST, cClassTrib and cIndOp
+    // only exist inside the IBSCBS group, which is then not sent.
+    const ibsCbsRequired =
+      applicability?.cbs.status === 'REQUIRED' ||
+      applicability?.ibs.status === 'REQUIRED';
+    if (hasAnyCode || (classification.catalogValidated && ibsCbsRequired)) {
       if (isBlank(classification.classCode)) {
         errors.push({
           field: 'classification.classCode',

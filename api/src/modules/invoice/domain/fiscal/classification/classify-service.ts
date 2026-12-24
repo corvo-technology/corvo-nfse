@@ -198,6 +198,19 @@ const validateAgainstCatalog = async (
     );
   }
   if (validation.status === 'ambiguous') {
+    // Only the NBS was informed: several CST x cClassTrib only matter for the IBSCBS group.
+    // When it is required, the applicability step asks for the missing codes.
+    if (
+      classification.cst === null &&
+      classification.classCode === null &&
+      classification.operationIndicator === null
+    ) {
+      return ok({
+        ...classification,
+        catalogValidated: false,
+        catalogVersions: {},
+      });
+    }
     return err(
       fiscalError({
         code: 'FISCAL_CLASSIFICATION_AMBIGUOUS',
