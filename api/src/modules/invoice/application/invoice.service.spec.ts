@@ -300,6 +300,40 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       );
     });
 
+    it.each([
+      [null, 'DOCUMENTS_NOT_READY', 409],
+      [new Date(), 'DOCUMENT_NOT_AVAILABLE', 404],
+    ])(
+      'documentsReadyAt %s and no stored file: %s',
+      async (documentsReadyAt, code, status) => {
+        invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+          makeAuthorizedInvoice({ documentsReadyAt }),
+        );
+        const missing = Object.assign(new Error('missing'), {
+          name: 'NoSuchKey',
+        });
+        documentStorage.getXml.mockRejectedValue(missing);
+        documentStorage.getPdf.mockRejectedValue(missing);
+        for (const request of [
+          service.getXml('inv-1', 'tenant-1'),
+          service.getPdf('inv-1', 'tenant-1'),
+        ])
+          await expect(request).rejects.toMatchObject({
+            status,
+            response: { code },
+          });
+      },
+    );
+
+    it('does not hide another storage failure', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+        makeAuthorizedInvoice(),
+      );
+      const down = new Error('storage down');
+      documentStorage.getPdf.mockRejectedValue(down);
+      await expect(service.getPdf('inv-1', 'tenant-1')).rejects.toBe(down);
+    });
+
     it('returns 404 for an invoice that was never authorized', async () => {
       const invoice = makeAuthorizedInvoice({
         status: 'cancelled',
