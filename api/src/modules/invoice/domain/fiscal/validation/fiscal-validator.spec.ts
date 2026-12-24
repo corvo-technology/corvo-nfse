@@ -590,4 +590,25 @@ describe('validateFiscalContext', () => {
     );
     expect(fields).toHaveLength(3);
   });
+
+  it('accepts the NBS alone while IBS/CBS are not required', () => {
+    const { errors } = validateFiscalContext(
+      context({
+        applicability: applicability({
+          cbs: na('IBS/CBS no DAS'),
+          ibs: na('IBS/CBS no DAS'),
+        }),
+        classification: classification({
+          classCode: null,
+          cst: null,
+          operationIndicator: null,
+          catalogValidated: true,
+        }),
+        rtcTaxes: undefined,
+      }),
+    );
+    expect(
+      errors.filter((error) => error.field.startsWith('classification')),
+    ).toEqual([]);
+  });
 });
