@@ -63,7 +63,8 @@ function tribIssqnFor(
  * `regEspTrib` (RTC v1.01 `TSRegEspTrib`) from the stored special tax
  * regime. Rejects free text that predates this validation (old rows may
  * still hold it) and enforces E0174 (MEI) / E0175 (ME/EPP via Simples
- * Nacional, the only `regApTribSN` Corvo sends): both require regEspTrib=0.
+ * Nacional): both require regEspTrib=0. E0175 only covers `regApTribSN` 1; a
+ * special regime with 2 is refused too, as it was never proven with the Sefin.
  */
 function resolveRegEspTrib(
   specialTaxRegime: string | null,
@@ -490,8 +491,13 @@ export class DpsBuilder {
     // retention applies (Sefin 656/658 mandate pAliq for tpRetISSQN 2/3); the
     // engine blocks emission beforehand when retention is required and the
     // rate is missing, so this never silently sends a zeroed rate.
+    // Above the ISS sublimit (regApTribSN 2) the Sefin applies the rate of the
+    // municipality and refuses pAliq when its agreement is active (E0635).
+    const municipalIss =
+      (input.emitente.simplesTotTrib?.regApTribSN ?? 1) !== 1;
     const simplesRetentionRate =
       !ibsCbsOnlyEvent &&
+      !municipalIss &&
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador
         ? input.emitente.simplesIssRate
@@ -499,6 +505,7 @@ export class DpsBuilder {
     if (
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador &&
+      !municipalIss &&
       simplesRetentionRate === null
     ) {
       return err(
@@ -587,6 +594,7 @@ export class DpsBuilder {
         ...(simplesRetentionRate !== null
           ? { aliqIss: Number(simplesRetentionRate) }
           : !ibsCbsOnlyEvent &&
+              !(opSimpNac === OpcaoSimplesNacional.MeEpp && municipalIss) &&
               result.taxes.iss !== undefined &&
               result.taxes.iss.rate !== undefined
             ? { aliqIss: Number(result.taxes.iss.rate) }

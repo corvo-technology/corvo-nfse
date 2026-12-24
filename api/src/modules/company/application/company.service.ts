@@ -369,7 +369,10 @@ export class CompanyService {
         ibsCbsRegularOption: current?.ibsCbsRegularOption ?? false,
         ibsCbsRegularFrom: current?.ibsCbsRegularFrom ?? null,
         simplesIssRate: current?.simplesIssRate ?? null,
-        simplesApuracao: current?.simplesApuracao ?? null,
+        simplesApuracao:
+          mergedRegime.taxRegime === 'SIMPLES_NACIONAL'
+            ? (current?.simplesApuracao ?? null)
+            : null,
         validFrom: todayInEstablishmentTimezone(),
         source: 'company_api',
         ...declarationReview(declaredBy),

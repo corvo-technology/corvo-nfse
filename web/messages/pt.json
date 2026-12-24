@@ -2774,7 +2774,7 @@
     "invalid_uuid": "Identificador inválido.",
     "unknown_field": "Campo não reconhecido.",
     "deduction_not_allowed_for_regime": "Esta empresa não pode declarar dedução do ISS no regime atual.",
-    "simples_sublimit_not_supported": "O Simples Nacional acima do sublimite ainda não é atendido.",
+    "simples_sublimit_not_supported": "O Simples Nacional com tributos federais fora do DAS (regApTribSN 3) ainda não é atendido.",
     "schedule_horizon_exceeded": "A primeira data está longe demais. Escolha uma data mais próxima.",
     "first_date_too_soon": "A primeira data deve ser a partir de amanhã.",
     "ends_before_start": "O prazo final deve ser depois da primeira data.",

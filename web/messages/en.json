@@ -2774,7 +2774,7 @@
     "invalid_uuid": "Invalid identifier.",
     "unknown_field": "Unknown field.",
     "deduction_not_allowed_for_regime": "This company cannot declare an ISS deduction under its current regime.",
-    "simples_sublimit_not_supported": "Simples Nacional above the sublimit is not supported yet.",
+    "simples_sublimit_not_supported": "Simples Nacional with federal taxes outside the DAS (regApTribSN 3) is not supported yet.",
     "schedule_horizon_exceeded": "The first date is too far ahead. Pick a closer date.",
     "first_date_too_soon": "The first date must be tomorrow or later.",
     "ends_before_start": "The deadline must be after the first date.",

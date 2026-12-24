@@ -611,4 +611,25 @@ describe('validateFiscalContext', () => {
       errors.filter((error) => error.field.startsWith('classification')),
     ).toEqual([]);
   });
+
+  it.each([
+    ['ISS_MUNICIPAL', false],
+    ['SN', true],
+  ] as const)(
+    'Simples %s with a calculated ISS: refused = %s',
+    (simplesApuracao, refused) => {
+      const { errors } = validateFiscalContext(
+        context({
+          companyProfile: profile({
+            taxRegime: 'SIMPLES_NACIONAL',
+            simplesApuracao,
+          }),
+          rtcTaxes: undefined,
+        }),
+      );
+      expect(errors.some((error) => error.field === 'legacyTaxes.iss')).toBe(
+        refused,
+      );
+    },
+  );
 });
