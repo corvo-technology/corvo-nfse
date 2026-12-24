@@ -258,6 +258,22 @@ describe('InvoiceIntakeService deduction by regime (Anexo I)', () => {
     ).rejects.toBeInstanceOf(FiscalValidationError);
   });
 
+  it('accepts a deduction above the ISS sublimit (E0441/E0442 only cover regApTribSN 1)', async () => {
+    const intake = build([
+      {
+        ...profile('SIMPLES_NACIONAL', '2025-01-01', null),
+        simplesApuracao: 'ISS_MUNICIPAL',
+      },
+    ]);
+    await expect(
+      intake.prepare(
+        dto({ service: { description: 'x', code: '010101' } }),
+        TENANT,
+        'test',
+      ),
+    ).resolves.toBeDefined();
+  });
+
   it('accepts a deduction for a Simples company on a listed cTribNac', async () => {
     const intake = build([profile('SIMPLES_NACIONAL', '2025-01-01', null)]);
     await expect(intake.prepare(dto(), TENANT, 'test')).resolves.toBeDefined();

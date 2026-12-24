@@ -13,7 +13,10 @@ import type {
   TaxStrategy,
 } from './tax-strategy';
 
-function regularIss(classification: ServiceTaxClassification): Obligation {
+/** ISS by the municipal rate: regular regimes and ME/EPP above the ISS sublimit. */
+export function regularIss(
+  classification: ServiceTaxClassification,
+): Obligation {
   const { taxation, rate } = classification.iss;
   if (taxation === 'EXEMPT') {
     return {
