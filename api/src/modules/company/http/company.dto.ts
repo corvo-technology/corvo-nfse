@@ -313,10 +313,10 @@ export class UpsertFiscalProfileDto {
   @IsOptional() @IsDateString() ibsCbsRegularFrom?: string | null;
 
   @ApiPropertyOptional({
-    enum: ['SN'],
+    enum: ['SN', 'ISS_MUNICIPAL'],
     example: 'SN',
     description:
-      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). Only SN (1) is supported; omit it for MEI. ISS_MUNICIPAL and REGULAR (above a sublimit) are refused.',
+      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). SN (1): everything in the DAS. ISS_MUNICIPAL (2): above the ISS sublimit, the ISS follows the municipal rate, so the service tax profile needs issRate. REGULAR (3) is refused. Omit it for MEI.',
   })
   @IsOptional()
   @IsIn(['SN', 'ISS_MUNICIPAL', 'REGULAR'])
