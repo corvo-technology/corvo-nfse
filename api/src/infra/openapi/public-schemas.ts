@@ -428,6 +428,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     classificationSource: str(),
     reviewStatus: str({ enum: REVIEW_STATUS }),
     catalogVersion: nullable(str()),
+    pisCofinsCst: nullable(str()),
+    approximateTaxRates: nullable(
+      obj({ federal: str(), state: str(), municipal: str() }, ['state']),
+    ),
     createdAt: dateTime(),
   }),
   NfeSettings: obj({

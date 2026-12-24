@@ -61,6 +61,12 @@ class ServiceProfileFields {
   @IsIn(['UNKNOWN', 'NONE_CONFIRMED', 'CONFIGURED'])
   withholding_policy?: string;
   @IsOptional() @IsObject() withholding_rates?: Record<string, string>;
+  @ValidateIf(nullable) @IsString() @MaxLength(2) pis_cofins_cst?:
+    string | null;
+  @ValidateIf(nullable) @IsObject() approximate_tax_rates?: Record<
+    string,
+    string
+  > | null;
   @IsOptional() @IsDateString() effective_from?: string;
   @ValidateIf(nullable) @IsDateString() effective_until?: string | null;
 }
@@ -113,6 +119,15 @@ const FIELD_PROPERTIES = {
   withholding_rates: {
     type: 'object',
     description: 'Percent strings keyed irrf, pis, cofins, csll, inss',
+  },
+  pis_cofins_cst: {
+    type: ['string', 'null'],
+    description: 'PIS/Cofins CST without tax base: 04, 06, 07, 08, 09, 49, 99',
+  },
+  approximate_tax_rates: {
+    type: ['object', 'null'],
+    description:
+      'Approximate tax load (Lei 12.741/2012), percent strings keyed federal, state, municipal',
   },
   effective_from: { type: 'string', description: 'YYYY-MM-DD' },
   effective_until: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
@@ -178,6 +193,8 @@ function view(profile: CompanyServiceTaxProfile) {
     iss_withholding_default: profile.issWithholdingDefault,
     withholding_policy: profile.withholdingPolicy,
     withholding_rates: profile.withholdingRates,
+    pis_cofins_cst: profile.pisCofinsCst ?? null,
+    approximate_tax_rates: profile.approximateTaxRates ?? null,
     effective_from: profile.effectiveFrom,
     effective_until: profile.effectiveUntil,
     review_status: profile.reviewStatus,
@@ -200,6 +217,8 @@ function dtoFields(input: ServiceProfileFields): Record<string, unknown> {
     issWithholdingDefault: 'iss_withholding_default',
     withholdingPolicy: 'withholding_policy',
     withholdingRates: 'withholding_rates',
+    pisCofinsCst: 'pis_cofins_cst',
+    approximateTaxRates: 'approximate_tax_rates',
     effectiveFrom: 'effective_from',
     effectiveUntil: 'effective_until',
   };

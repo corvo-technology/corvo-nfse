@@ -11999,6 +11999,27 @@
         ],
         "type": "object"
       },
+      "ApproximateTaxRates": {
+        "properties": {
+          "federal": {
+            "maxLength": 10,
+            "type": "string"
+          },
+          "municipal": {
+            "maxLength": 10,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "federal",
+          "municipal"
+        ],
+        "type": "object"
+      },
       "BillingPlan": {
         "properties": {
           "plan": {
@@ -13477,6 +13498,21 @@
       },
       "CreateServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApproximateTaxRates"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`."
+          },
           "catalogVersion": {
             "maxLength": 40,
             "nullable": true,
@@ -13558,6 +13594,12 @@
               "MIXED",
               "PARTNER_SALON"
             ],
+            "type": "string"
+          },
+          "pisCofinsCst": {
+            "description": "PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.",
+            "maxLength": 2,
+            "nullable": true,
             "type": "string"
           },
           "regimeApplicability": {
@@ -19842,6 +19884,25 @@
       },
       "ServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "nullable": true,
+            "properties": {
+              "federal": {
+                "type": "string"
+              },
+              "municipal": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "federal",
+              "municipal"
+            ],
+            "type": "object"
+          },
           "catalogVersion": {
             "nullable": true,
             "type": "string"
@@ -19927,6 +19988,10 @@
             ],
             "type": "string"
           },
+          "pisCofinsCst": {
+            "nullable": true,
+            "type": "string"
+          },
           "regimeApplicability": {
             "items": {
               "enum": [
@@ -19992,6 +20057,8 @@
           "classificationSource",
           "reviewStatus",
           "catalogVersion",
+          "pisCofinsCst",
+          "approximateTaxRates",
           "createdAt"
         ],
         "type": "object"
@@ -20432,6 +20499,21 @@
       },
       "UpdateServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApproximateTaxRates"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`."
+          },
           "catalogVersion": {
             "maxLength": 40,
             "nullable": true,
@@ -20512,6 +20594,12 @@
               "MIXED",
               "PARTNER_SALON"
             ],
+            "type": "string"
+          },
+          "pisCofinsCst": {
+            "description": "PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.",
+            "maxLength": 2,
+            "nullable": true,
             "type": "string"
           },
           "regimeApplicability": {
