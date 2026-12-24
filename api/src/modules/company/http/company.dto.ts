@@ -363,6 +363,12 @@ class WithholdingRatesDto {
   @IsOptional() @IsString() @MaxLength(10) inss?: string;
 }
 
+class ApproximateTaxRatesDto {
+  @IsString() @MaxLength(10) federal!: string;
+  @IsOptional() @IsString() @MaxLength(10) state?: string;
+  @IsString() @MaxLength(10) municipal!: string;
+}
+
 export class CreateServiceTaxProfileDto {
   @IsString() @MaxLength(120) name!: string;
 
@@ -442,6 +448,27 @@ export class CreateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
 
   @ApiProperty({ type: String, example: '2027-01-01' })
   @IsDateString()
@@ -523,6 +550,27 @@ export class UpdateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
   @IsOptional() @IsDateString() effectiveFrom?: string;
   @IsOptional() @IsDateString() effectiveUntil?: string | null;
   @IsOptional() @IsString() @MaxLength(30) classificationSource?: string;

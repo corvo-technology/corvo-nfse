@@ -1,4 +1,7 @@
-import type { CompanyServiceTaxProfile } from '../domain/service-tax-profile';
+import type {
+  ApproximateTaxRates,
+  CompanyServiceTaxProfile,
+} from '../domain/service-tax-profile';
 import type { NewServiceTaxProfile } from '../domain/service-tax-profile.repository';
 import type {
   CreateServiceTaxProfileDto,
@@ -14,6 +17,17 @@ function withholdingRatesFromDto(
     if (value !== undefined) result[key] = value;
   }
   return result;
+}
+
+function approximateTaxRatesFromDto(
+  rates: ApproximateTaxRates | null | undefined,
+): ApproximateTaxRates | null {
+  if (rates === null || rates === undefined) return null;
+  return {
+    federal: rates.federal,
+    ...(rates.state !== undefined ? { state: rates.state } : {}),
+    municipal: rates.municipal,
+  };
 }
 
 export function mergeServiceTaxProfile(
@@ -56,6 +70,11 @@ export function mergeServiceTaxProfile(
       dto.withholdingRates !== undefined
         ? withholdingRatesFromDto(dto.withholdingRates)
         : { ...existing.withholdingRates },
+    pisCofinsCst: keep(dto.pisCofinsCst, existing.pisCofinsCst),
+    approximateTaxRates:
+      dto.approximateTaxRates !== undefined
+        ? approximateTaxRatesFromDto(dto.approximateTaxRates)
+        : existing.approximateTaxRates,
     effectiveFrom: keep(dto.effectiveFrom, existing.effectiveFrom),
     effectiveUntil: keep(dto.effectiveUntil, existing.effectiveUntil),
     classificationSource: keep(
@@ -86,6 +105,8 @@ export function serviceTaxProfileInputFromDto(
     issWithholdingDefault: dto.issWithholdingDefault ?? false,
     withholdingPolicy: dto.withholdingPolicy ?? 'UNKNOWN',
     withholdingRates: withholdingRatesFromDto(dto.withholdingRates),
+    pisCofinsCst: dto.pisCofinsCst ?? null,
+    approximateTaxRates: approximateTaxRatesFromDto(dto.approximateTaxRates),
     effectiveFrom: dto.effectiveFrom,
     effectiveUntil: dto.effectiveUntil ?? null,
     classificationSource: dto.classificationSource ?? 'manual',

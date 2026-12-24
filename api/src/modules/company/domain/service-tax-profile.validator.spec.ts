@@ -235,4 +235,43 @@ describe('validateServiceTaxProfile', () => {
       validateServiceTaxProfile(makeInput({ cst: '  ', classCode: '' })),
     ).toEqual([]);
   });
+
+  it('accepts a PIS/Cofins CST without base and the approximate tax load', () => {
+    expect(
+      validateServiceTaxProfile(
+        makeInput({
+          pisCofinsCst: '99',
+          approximateTaxRates: { federal: '13.45', municipal: '4.91' },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses a CST that needs a tax base and an incomplete tax load', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({
+        pisCofinsCst: '01',
+        approximateTaxRates: { federal: '101', municipal: '' },
+      }),
+    );
+    expect(issues.map((issue) => [issue.field, issue.code])).toEqual([
+      ['pisCofinsCst', 'invalid_option'],
+      ['approximateTaxRates.federal', 'out_of_range'],
+      ['approximateTaxRates.municipal', 'required'],
+    ]);
+  });
+
+  it.each(['', '  '])(
+    'refuses a blank approximate state rate "%s"',
+    (state) => {
+      const issues = validateServiceTaxProfile(
+        makeInput({
+          approximateTaxRates: { federal: '13.45', state, municipal: '4.91' },
+        }),
+      );
+      expect(issues.map((issue) => [issue.field, issue.code])).toEqual([
+        ['approximateTaxRates.state', 'required'],
+      ]);
+    },
+  );
 });
