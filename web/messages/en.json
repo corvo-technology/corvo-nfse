@@ -18,6 +18,7 @@
       "pushinpay": "Sale (PushinPay)",
       "stripe": "Sale (Stripe)",
       "kiwify": "Sale (Kiwify)",
+      "mercadopago": "Sale (Mercado Pago)",
       "hotmart": "Sale (Hotmart)",
       "generic": "Integration sale"
     }
@@ -3650,6 +3651,7 @@
       "pushinpay": "Pix, boleto and recurring Pix paid on PushinPay.",
       "stripe": "Card, Pix and boleto paid on Stripe.",
       "kiwify": "Approved sales on Kiwify.",
+      "mercadopago": "Approved payments on Mercado Pago (Pix, card and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
       "other": "Confirmed payments."
     },
@@ -5413,7 +5415,7 @@
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
-        "extra": "With the Access Token, looks up the tax ID, e-mail and items of the payment (read only)",
+        "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
       "stripe": {
@@ -5674,6 +5676,14 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "mercadopago": {
+        "title": "Automatic NFS-e invoice for Mercado Pago sales",
+        "desc": "Connect Mercado Pago to Corvo and issue the NFS-e for every approved payment, with no code. A refund cancels the invoice if you turn the rule on.",
+        "lead": "Connect Mercado Pago and Corvo issues the NFS-e for every approved payment. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells and gets paid through Mercado Pago and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Mercado Pago and the company and paste the production Access Token. Copy the webhook address, add it under Webhooks > Configure notifications in your application and tick the Payments event. Paste in Corvo the secret signature Mercado Pago shows. Corvo only reads the payment; it does not charge, refund or change anything.",
+        "verify": "Corvo checks the Mercado Pago signature (the x-signature header, with the secret signature) and the secret in the webhook address. A call without a valid signature is refused."
       }
     }
   },
@@ -6790,6 +6800,11 @@
           "when": "A charge is paid, by Pix or boleto.",
           "quit": "A charge canceled after payment cancels the invoice.",
           "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        },
+        "mercadopago": {
+          "when": "A payment is approved.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Transfers and deposits to the account do not create invoices."
         }
       },
       "rule": "Automatic cancellation is a rule you turn on for each connection.",
