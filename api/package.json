@@ -56,8 +56,8 @@
     ]
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1184.0",
-    "@aws-sdk/s3-request-presigner": "^3.1184.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^11.1.28",
     "@nestjs/config": "^4.0.4",
@@ -77,8 +77,8 @@
     "@opentelemetry/sdk-trace": "^3.1.1",
     "@sentry/nestjs": "^10.69.0",
     "archiver": "^5.0.0",
-    "argon2": "^0.45.1",
-    "brace-expansion": "5.1.2",
+    "argon2": "^0.45.3",
+    "brace-expansion": "5.1.4",
     "bullmq": "^5.78.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -91,15 +91,15 @@
     "fontkit": "^2.0.4",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.0",
-    "jose": "^6.2.19",
-    "js-yaml": "5.5.0",
+    "jose": "^6.3.1",
+    "js-yaml": "5.6.0",
     "libphonenumber-js": "1.13.18",
     "luxon": "~3.7.0",
     "multer": "2.5.0",
     "nanoid": "3",
     "nestjs-pino": "^4.6.1",
     "node-forge": "^1.4.0",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.6",
     "open-nfse": "github:corvo-technology/open-nfse#1b542c6814253e4d5ea030171ec42ae77cab5e7c",
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
@@ -107,7 +107,7 @@
     "pino-http": "^11.0.0",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
-    "resend": "^6.41.0",
+    "resend": "^6.44.0",
     "rxjs": "^7.8.1",
     "stripe": "23.1.0",
     "typeorm": "^0.3.31",
@@ -137,8 +137,8 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "codewright": "^0.21.0",
-    "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
@@ -156,12 +156,13 @@
     "tsc-alias": "^1.9.12",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   },
   "resolutions": {
-    "@nestjs/swagger/js-yaml": "5.5.0",
+    "@nestjs/swagger/js-yaml": "5.6.0",
     "typeorm/**/brace-expansion": "1.1.22",
-    "@nestjs/platform-express/multer": "2.5.0"
+    "@nestjs/platform-express/multer": "2.5.0",
+    "@nestjs/cli/minimatch": "11.0.10"
   },
   "jest": {
     "moduleFileExtensions": [
