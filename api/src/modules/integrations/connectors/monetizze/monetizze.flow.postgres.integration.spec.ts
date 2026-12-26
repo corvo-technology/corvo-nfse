@@ -20,9 +20,11 @@ import {
   type IssueInvoiceCommand,
 } from '../../domain/invoice-issuance.port';
 import { IntegrationConnectionOrmEntity } from '../../infra/integration-connection.orm-entity';
+import { IntegrationCustomerLinkOrmEntity } from '../../infra/integration-customer-link.orm-entity';
 import { IntegrationEventOrmEntity } from '../../infra/integration-event.orm-entity';
 import { IntegrationOperationOrmEntity } from '../../infra/integration-operation.orm-entity';
 import { IntegrationRuleOrmEntity } from '../../infra/integration-rule.orm-entity';
+import { TypeOrmCustomerMemoryRepository } from '../../infra/typeorm-customer-memory.repository';
 import { TypeOrmIntegrationConnectionRepository } from '../../infra/typeorm-integration-connection.repository';
 import { TypeOrmIntegrationEventRepository } from '../../infra/typeorm-integration-event.repository';
 import { TypeOrmIntegrationOperationRepository } from '../../infra/typeorm-integration-operation.repository';
@@ -195,6 +197,12 @@ describePostgres('Monetizze connector through the real pipeline', () => {
       issuance,
       events,
       cancellation,
+      undefined,
+      undefined,
+      new TypeOrmCustomerMemoryRepository(
+        db.getRepository(IntegrationCustomerLinkOrmEntity),
+      ),
+      registry,
     );
     processor = new EventProcessorService(
       events,
@@ -214,6 +222,7 @@ describePostgres('Monetizze connector through the real pipeline', () => {
   beforeEach(async () => {
     await db.query(`DELETE FROM ${t('integration_events')}`);
     await db.query(`DELETE FROM ${t('integration_operations')}`);
+    await db.query(`DELETE FROM ${t('integration_customer_links')}`);
     issuance.invoices.clear();
     issuance.commands = [];
     cancellation.calls = [];
@@ -272,27 +281,144 @@ describePostgres('Monetizze connector through the real pipeline', () => {
     expect(issuance.commands[0].request).toMatchObject({ amount: 72.4 });
   });
 
-  it('Finalizada followed by Completa does not issue a second invoice', async () => {
-    const { publicId, webhookSecret } = await activeConnection();
-    await receiver.receive(
-      publicId,
-      delivery(fixture('sale-approved'), webhookSecret),
+  const withStatus = (status: number, change?: (event: Json) => void) =>
+    changed('sale-approved', (e) => {
+      e.venda.codigo_status = status;
+      e.tipoEvento = { codigo: status };
+      change?.(e);
+    });
+  const send = async (
+    target: { publicId: string; webhookSecret: string },
+    body: string,
+  ) => {
+    const result = await receiver.receive(
+      target.publicId,
+      delivery(body, target.webhookSecret),
     );
     await drain();
-    await receiver.receive(
-      publicId,
-      delivery(
-        changed('sale-approved', (e) => {
-          e.venda.codigo_status = 6;
-          e.tipoEvento = { codigo: 6, descricao: 'Completa' };
-        }),
-        webhookSecret,
-      ),
+    return result;
+  };
+  const sales = (): Promise<
+    Array<{
+      operation_key: string;
+      commercial_state: string;
+      block_reason: string | null;
+    }>
+  > =>
+    db.query(
+      `SELECT operation_key, commercial_state, block_reason FROM ${t('integration_operations')} ORDER BY created_at`,
     );
-    await drain();
+  const issued = {
+    operation_key: 'monetizze:9000001',
+    commercial_state: 'paid',
+    block_reason: null,
+  };
+
+  it('Finalizada and, 30 days later, Completa of the same sale issue one invoice', async () => {
+    const target = await activeConnection();
+    await send(target, fixture('sale-approved'));
+    // Completa keeps the date the payment was confirmed (dataFinalizada).
+    await send(target, withStatus(6));
     expect(await count('integration_events')).toBe(2);
-    expect(await count('integration_operations')).toBe(1);
-    expect(issuance.invoices.size).toBe(1);
+    expect(issuance.commands).toHaveLength(1);
+    expect(issuance.commands[0].request).toMatchObject({
+      competenceDate: '2026-11-26',
+    });
+    expect(await sales()).toEqual([issued]);
+  });
+
+  it('Completa for a sale that waits for data neither duplicates it nor issues', async () => {
+    const target = await activeConnection({ allowAnonymousCustomer: false });
+    const noDocument = (e: Json) => delete e.comprador.cnpj_cpf;
+    await send(target, withStatus(2, noDocument));
+    await send(target, withStatus(6, noDocument));
+    expect(issuance.commands).toHaveLength(0);
+    expect(await sales()).toEqual([
+      { ...issued, block_reason: 'customer_tax_id_missing' },
+    ]);
+  });
+
+  it('Bloqueada after the invoice changes nothing, and the way back to Completa issues nothing new', async () => {
+    const target = await activeConnection({ cancelOnRefund: true });
+    await send(target, fixture('sale-approved'));
+    await expect(send(target, withStatus(5))).resolves.toEqual({
+      status: 'ignored',
+    });
+    await send(target, withStatus(2));
+    await send(target, withStatus(6));
+    expect(issuance.commands).toHaveLength(1);
+    expect(cancellation.calls).toHaveLength(0);
+    expect(await sales()).toEqual([issued]);
+  });
+
+  it('Bloqueada before the invoice does not hold the sale: Finalizada still issues it', async () => {
+    const target = await activeConnection();
+    await send(target, withStatus(5));
+    expect(await count('integration_operations')).toBe(0);
+    await send(target, fixture('sale-approved'));
+    expect(issuance.commands).toHaveLength(1);
+    expect(await sales()).toEqual([issued]);
+  });
+
+  it('an ambiguous amount goes to attention and no invoice is asked for', async () => {
+    const target = await activeConnection();
+    await send(
+      target,
+      withStatus(2, (e) => (e.venda.valor = '1.457')),
+    );
+    expect(issuance.commands).toHaveLength(0);
+    const rows: Array<{ state: string }> = await db.query(
+      `SELECT state FROM ${t('integration_events')}`,
+    );
+    expect(rows).toEqual([{ state: 'needs_attention' }]);
+  });
+
+  /** A charge of a subscription; without a document unless one is given. */
+  const charge = (
+    code: string,
+    subscription: number,
+    buyer: { cnpj_cpf?: string; email?: string } = {},
+  ) =>
+    withStatus(2, (e) => {
+      e.venda.codigo = code;
+      e.assinatura = { codigo: subscription, parcela: 2 };
+      delete e.comprador.cnpj_cpf;
+      Object.assign(e.comprador, buyer);
+    });
+
+  it('the next charge of a subscription reuses the confirmed CPF, another subscription does not', async () => {
+    const target = await activeConnection({ allowAnonymousCustomer: false });
+    await send(target, charge('1', 3184, { cnpj_cpf: '52998224725' }));
+    await send(target, charge('2', 3184));
+    await send(target, charge('3', 9999));
+    expect(issuance.commands.map((c) => c.request.customer?.taxId)).toEqual([
+      '52998224725',
+      '52998224725',
+    ]);
+    expect((await sales()).map((s) => s.block_reason)).toEqual([
+      null,
+      null,
+      'customer_tax_id_missing',
+    ]);
+  });
+
+  it('a charge that waited is issued once the subscription gets a CPF', async () => {
+    const target = await activeConnection({ allowAnonymousCustomer: false });
+    await send(target, charge('1', 3184));
+    expect(issuance.commands).toHaveLength(0);
+    await send(target, charge('2', 3184, { cnpj_cpf: '52998224725' }));
+    expect(issuance.commands.map((c) => c.request.externalId).sort()).toEqual([
+      'monetizze:1',
+      'monetizze:2',
+    ]);
+  });
+
+  it('a subscription charge with another e-mail is not given the remembered CPF', async () => {
+    const target = await activeConnection({ allowAnonymousCustomer: false });
+    await send(target, charge('1', 3184, { cnpj_cpf: '52998224725' }));
+    await send(target, charge('2', 3184, { email: 'outra@example.com' }));
+    expect(issuance.commands).toHaveLength(1);
+    expect((await sales())[1].block_reason).toBe('customer_memory_mismatch');
   });
 
   it('Monetizze retrying the same delivery does not issue twice', async () => {

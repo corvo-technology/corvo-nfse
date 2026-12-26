@@ -193,9 +193,35 @@ describe('MonetizzeConnector.normalize', () => {
     const body = edit('sale-approved', (e) => (e.venda.valor = value));
     await expect(normalize(body)).rejects.toThrow(ConnectorDataError);
   });
-  it('reads Brazilian-formatted amounts', async () => {
-    const body = edit('sale-approved', (e) => (e.venda.valor = '1.457,00'));
-    expect((await normalize(body)).amountCents).toBe(145700);
+  it.each([
+    ['1457.00', 145700],
+    ['1.457,00', 145700],
+    ['1,457.00', 145700],
+    ['97', 9700],
+    ['97.9', 9790],
+    ['97,90', 9790],
+    ['R$ 1.457,00', 145700],
+    [97, 9700],
+    [97.9, 9790],
+  ])('reads a sale value of %j as %i cents', async (value, cents) => {
+    const body = edit('sale-approved', (e) => (e.venda.valor = value));
+    expect((await normalize(body)).amountCents).toBe(cents);
+  });
+  it.each(['1.457', '1,457', '1.457.000', '97.900', 1.457])(
+    'refuses the ambiguous sale value %j instead of guessing',
+    async (value) => {
+      const body = edit('sale-approved', (e) => (e.venda.valor = value));
+      await expect(normalize(body)).rejects.toThrow(ConnectorDataError);
+    },
+  );
+  it('refuses an ambiguous producer share too', async () => {
+    const body = edit(
+      'sale-approved',
+      (e) => (e.venda.valorRecebido = '1.457'),
+    );
+    await expect(normalize(body, connection('mine'))).rejects.toThrow(
+      ConnectorDataError,
+    );
   });
   it('pads a CPF and a CNPJ that lost their leading zeros', async () => {
     const cpf = edit(
@@ -231,6 +257,11 @@ describe('MonetizzeConnector.normalize', () => {
       venda: '9000001',
       assinatura: '3184',
     });
+    expect(connector.customerRefs).toEqual(['assinatura']);
+  });
+  it('does not treat a zero as a subscription', async () => {
+    const body = edit('sale-approved', (e) => (e.assinatura = { codigo: 0 }));
+    expect((await normalize(body)).externalRefs).toEqual({ venda: '9000001' });
   });
   it('maps a refund to refunded, pointing at the sale', async () => {
     const op = await normalize(fixture('sale-refunded'));

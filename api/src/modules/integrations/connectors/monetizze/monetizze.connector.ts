@@ -25,7 +25,9 @@ import {
 
 /**
  * `venda.codigo_status` (documented enumeration): 2 Finalizada/Aprovada and 6 Completa are a paid sale;
- * 4 Devolvida is a refund. 1 Aguardando, 3 Cancelada (never paid), 5 Bloqueada and the rest are ignored.
+ * 4 Devolvida is a refund. 1 Aguardando, 3 Cancelada (never paid) and the rest are ignored.
+ * 5 Bloqueada ("venda em disputa" in the official example) is ignored on purpose: the shared code never
+ * moves a sale back from `disputed` to `paid`, so a dispute the seller wins would hold the sale forever.
  */
 const STATUS_STATE: Record<number, CommercialState> = {
   2: 'paid',
@@ -58,6 +60,8 @@ function statusOf(body: MonetizzeBody): number | null {
  */
 @Injectable()
 export class MonetizzeConnector implements Connector {
+  /** `assinatura.codigo` is the unique key of one subscription, so every charge of it has the same buyer. */
+  readonly customerRefs = ['assinatura'] as const;
   readonly manifest = {
     id: 'monetizze',
     name: 'Monetizze',
@@ -167,7 +171,10 @@ export class MonetizzeConnector implements Connector {
     const subscription = text(section(body, 'assinatura').codigo);
     const externalRefs: Record<string, string> = {
       venda: code,
-      ...(subscription ? { assinatura: subscription } : {}),
+      // A zero would tie unrelated sales to one buyer.
+      ...(subscription && subscription !== '0'
+        ? { assinatura: subscription }
+        : {}),
     };
     const operationKey = `monetizze:${code}`;
     const total = moneyCents(sale.valor);

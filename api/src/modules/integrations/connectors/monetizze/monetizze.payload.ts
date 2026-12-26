@@ -87,17 +87,26 @@ export function codeOf(value: unknown): number | null {
   return raw !== null && /^\d{1,4}$/.test(raw) ? Number(raw) : null;
 }
 
-/** Reais as "97.00", 97, or Brazilian "1.457,00"; integer cents, null when unreadable. */
+/**
+ * The accepted ways of writing reais, with at most two decimals. A lone separator followed by three
+ * digits ("1.457") could be a thousand or a fraction, so it is refused instead of guessed.
+ */
+const MONEY_FORMATS = [
+  /^\d+(\.\d{1,2})?$/, // 97, 97.9, 1457.00
+  /^\d+,\d{1,2}$/, // 97,90
+  /^\d{1,3}(\.\d{3})+,\d{1,2}$/, // 1.457,00
+  /^\d{1,3}(,\d{3})+\.\d{1,2}$/, // 1,457.00
+];
+
+/** Reais as text or number into integer cents; null when unreadable or ambiguous. */
 export function moneyCents(value: unknown): number | null {
-  let raw = text(value);
-  if (!raw) return null;
-  raw = raw.replace(/\s|R\$/g, '');
-  const comma = raw.lastIndexOf(',');
-  const dot = raw.lastIndexOf('.');
-  if (comma > dot) raw = raw.replaceAll('.', '').replace(',', '.');
-  else raw = raw.replaceAll(',', '');
-  if (!/^\d+(\.\d+)?$/.test(raw)) return null;
-  return Math.round(Number(raw) * 100);
+  const raw = text(value)?.replace(/\s|R\$/g, '');
+  if (!raw || !MONEY_FORMATS.some((format) => format.test(raw))) return null;
+  const decimal =
+    raw.lastIndexOf(',') > raw.lastIndexOf('.')
+      ? raw.replaceAll('.', '').replace(',', '.')
+      : raw.replaceAll(',', '');
+  return Math.round(Number(decimal) * 100);
 }
 
 /** "yyyy-mm-dd H:i:s" in Brasilia time (documented format); ISO strings with an offset are accepted. */
