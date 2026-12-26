@@ -335,6 +335,25 @@ export class NfseWorkflowService {
       }
       if (!(error instanceof DpsBuildRejectionError)) throw error;
       recordDpsValidationFailure(error.error.code);
+      // A DPS already sent may be at the portal even though it no longer builds (a retry that
+      // crossed the layout cutover). Rejecting would refund it and invite a second NFS-e: manual
+      // review only asks the portal by the DPS id, and rejects once it confirms it never existed.
+      if (!neverSent) {
+        if (invoice.status === 'processing')
+          await this.lifecycle.transition(
+            invoice,
+            invoice.transitionTo(
+              'reconciliation_required',
+              error.error.message,
+            ),
+          );
+        await this.toManualReview(
+          invoice,
+          'The DPS could not be rebuilt to check or resend it',
+          error.error.message,
+        );
+        return;
+      }
       await this.rejectBeforeProcessing(
         invoice,
         error.error.code,
@@ -1485,8 +1504,9 @@ export class NfseWorkflowService {
           }
         : {}),
     };
-    // Lookup only: an issue without a snapshot was refused above.
-    if (fiscalSnapshot === null) return payload;
+    // A lookup only needs the ids, and must not depend on the DPS still being buildable: after the
+    // layout cutover an older note may not build. An issue without a snapshot was refused above.
+    if (use === 'nfse.query' || fiscalSnapshot === null) return payload;
     // The numbering was already reserved and persisted above, so a failure from
     // here on keeps the number associated with this invoice.
     const dpsNumber = invoice.dpsNumber;
