@@ -36,7 +36,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Isso vale para Stripe, AbacatePay, Hotmart e Kiwify (e, quando chegarem, Mercado Pago, Asaas, Pagar.me e Eduzz). Na Woovi, vale a devolução total do Pix. Na Monetizze, quando chegar, vale a venda devolvida. Na PushinPay, vale a cobrança cancelada depois de paga.",
+      text: "Isso vale para Stripe, AbacatePay, Hotmart e Kiwify (e, quando chegarem, Mercado Pago, Asaas, Pagar.me e Eduzz). Na Woovi, vale a devolução total do Pix. Na Monetizze, vale a venda devolvida. Na PushinPay, vale a cobrança cancelada depois de paga.",
     },
     { kind: "h2", text: "Chargeback e disputa: a decisão é sua" },
     {
@@ -57,7 +57,7 @@ export const post: BlogPost = {
         ["Hotmart", "Cancela a nota (reembolso parcial é ignorado)", "Chargeback conta como reembolso. Protesto deixa a venda marcada"],
         ["Kiwify", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["Eduzz (em breve)", "Cancela a nota", "Chargeback conta como reembolso"],
-        ["Monetizze (em breve)", "Venda devolvida cancela a nota", "Não se aplica"],
+        ["Monetizze", "Venda devolvida cancela a nota", "A venda bloqueada (em disputa) é ignorada"],
       ],
     },
     {

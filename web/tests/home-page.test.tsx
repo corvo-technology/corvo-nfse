@@ -128,8 +128,8 @@ describe("home page", () => {
   it("names the live platforms and the ones to come", () => {
     wrap("pt");
     const strip = screen.getByRole("region", { name: "Plataformas integradas" });
-    expect(within(strip).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Stripe", "Hotmart", "Kiwify", "Woovi", "AbacatePay", "PushinPay"]);
-    expect(strip.textContent).toContain("Em breve: Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze.");
+    expect(within(strip).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Stripe", "Hotmart", "Kiwify", "Monetizze", "Woovi", "AbacatePay", "PushinPay"]);
+    expect(strip.textContent).toContain("Em breve: Mercado Pago, Asaas, Pagar.me e Eduzz.");
   });
 
   it.each(["pt", "en"] as const)("keeps every footer link, in %s", (locale) => {

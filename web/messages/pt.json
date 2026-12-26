@@ -18,6 +18,7 @@
       "pushinpay": "Venda (PushinPay)",
       "stripe": "Venda (Stripe)",
       "kiwify": "Venda (Kiwify)",
+      "monetizze": "Venda (Monetizze)",
       "hotmart": "Venda (Hotmart)",
       "generic": "Venda pela integração"
     }
@@ -3650,6 +3651,7 @@
       "pushinpay": "Pix, boleto e Pix recorrente pagos na PushinPay.",
       "stripe": "Cartão, Pix e boleto pagos no Stripe.",
       "kiwify": "Vendas aprovadas na Kiwify.",
+      "monetizze": "Vendas finalizadas na Monetizze.",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
       "other": "Pagamentos confirmados."
     },
@@ -5482,7 +5484,7 @@
       "monetizze": {
         "pays": "Vendas",
         "emit": "Venda finalizada ou completa: emite a nota",
-        "cancel": "Venda devolvida: cancela a nota",
+        "cancel": "Venda devolvida: cancela a nota. Venda bloqueada (em disputa): nada muda",
         "extra": "Nota pelo valor total ou só pela sua parte",
         "note": "Chave única"
       }
@@ -5674,6 +5676,14 @@
         "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "monetizze": {
+        "title": "Nota fiscal automática na Monetizze",
+        "desc": "Conecte a Monetizze à Corvo e emita a NFS-e de cada venda finalizada, sem código. Venda devolvida cancela a nota se você ligar a regra.",
+        "lead": "Conecte a Monetizze e a Corvo emite a NFS-e de cada venda finalizada. Venda devolvida, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores e coprodutores que vendem na Monetizze e precisam emitir a própria nota, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Monetizze e a empresa. Na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo server to server com o endereço da conexão e escolha os produtos. Copie a Chave única, cole na Corvo e marque Finalizada/Aprovada, Completa e Devolvida.",
+        "verify": "A Monetizze não assina o aviso. A Corvo confere a Chave única que vem no aviso e o segredo que vai no endereço do webhook."
       }
     }
   },
@@ -6769,6 +6779,11 @@
         "kiwify": {
           "when": "Compra aprovada.",
           "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor total ou só pela sua parte."
+        },
+        "monetizze": {
+          "when": "Venda finalizada ou completa.",
+          "quit": "Venda devolvida cancela a nota. Venda em disputa não muda nada.",
           "know": "Emite pelo valor total ou só pela sua parte."
         },
         "stripe": {

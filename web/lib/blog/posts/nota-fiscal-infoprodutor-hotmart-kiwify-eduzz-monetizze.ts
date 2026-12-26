@@ -33,7 +33,7 @@ export const post: BlogPost = {
         ["Hotmart", "A compra é aprovada ou completa", "Reembolso ou chargeback. Um protesto só deixa a venda marcada"],
         ["Kiwify", "A compra é aprovada", "Reembolso. Chargeback deixa a venda marcada"],
         ["Eduzz (em breve)", "A fatura é paga", "Reembolso, chargeback ou fatura cancelada"],
-        ["Monetizze (em breve)", "A venda é finalizada ou completa", "A venda é devolvida"],
+        ["Monetizze", "A venda é finalizada ou completa", "A venda é devolvida"],
       ],
     },
     {

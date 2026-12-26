@@ -32,17 +32,17 @@ import IntegrationPage, { generateMetadata, generateStaticParams } from "@/app/[
 import sitemap from "@/app/sitemap";
 import { buildLlmsTxt } from "@/lib/llms";
 
-const LIVE = ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify"];
-const SOON = ["mercadopago", "asaas", "pagarme", "eduzz", "monetizze"];
+const LIVE = ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "monetizze"];
+const SOON = ["mercadopago", "asaas", "pagarme", "eduzz"];
 const params = (locale: string, id: string) => ({ params: Promise.resolve({ locale, id }) });
 
 const jsonLd = (html: string) =>
   [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) => JSON.parse(match[1].replace(/\\u003c/g, "<")) as Record<string, unknown>);
 
 describe("integration landing pages", () => {
-  it("builds static params for the six live ids in both languages, none for the others", () => {
+  it("builds static params for the seven live ids in both languages, none for the others", () => {
     const list = generateStaticParams();
-    expect(list).toHaveLength(12);
+    expect(list).toHaveLength(14);
     for (const id of SOON) expect(list.some((entry) => entry.id === id)).toBe(false);
     for (const id of LIVE) for (const locale of ["pt", "en"]) expect(list).toContainEqual({ locale, id });
   });
@@ -61,6 +61,18 @@ describe("integration landing pages", () => {
     expect(html).toContain('href="/pt/start"');
     expect(html).toContain('href="/pt/docs/payment-integrations"');
     expect(html).toContain('href="/pt/integrations"');
+  });
+
+  it.each([
+    ["pt", "Nota fiscal automática na Monetizze", "Venda bloqueada (em disputa): nada muda"],
+    ["en", "Automatic NFS-e invoice for Monetizze sales", "Blocked (disputed) sale: nothing changes"],
+  ])("renders the Monetizze page in %s with what happens to a disputed sale", async (locale, title, disputed) => {
+    const html = renderToStaticMarkup(await IntegrationPage(params(locale, "monetizze")));
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain(title);
+    expect(html).toContain(disputed);
+    expect(html).toContain("Chave única");
+    expect(html).toContain(`href="/${locale}/docs/payment-integrations"`);
   });
 
   it("has FAQPage and BreadcrumbList JSON-LD whose answers are the visible ones", async () => {
