@@ -189,6 +189,7 @@ const ptWithRetiredCredits: DocsTree = {
           rows: [
             ["`X-API-Key`", "Obrigatório para autenticação por chave."],
             ["`Content-Type: application/json`", "Corpos JSON."],
+            ["`Corvo-Workspace`", "Opcional: ID do workspace em que a requisição age."],
             [
               "`Idempotency-Key`",
               "Opcional na emissão e na solicitação de email; recomendado para repetição segura dessas operações.",
@@ -218,7 +219,7 @@ const ptWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada e, se for `full_access`, os que usam o plano dele. No painel, quem cria e renomeia workspace é uma pessoa conectada; um agente MCP com a permissão `workspace:manage` também pode, sempre com prévia e confirmação. Pela API, veja Workspaces pela API abaixo.",
         },
         { kind: "heading", level: 3, body: "Plano próprio ou compartilhado" },
         {
@@ -228,6 +229,30 @@ const ptWithRetiredCredits: DocsTree = {
             "**No plano de outro workspace:** quem é dono do principal pode criar um workspace que usa as notas do plano dele, em uma fatura só. Dá para definir um limite de notas por mês, mudar o limite depois e acompanhar o uso em Configurações, na aba Uso.",
             "Nos dois casos, empresas, notas, clientes e equipe ficam separados. No workspace que usa o plano de outro não aparecem preços nem o total do plano. Quando o limite acaba, dá para pedir mais notas a quem paga o plano.",
           ],
+        },
+        { kind: "heading", level: 3, body: "Workspaces pela API" },
+        {
+          kind: "text",
+          body: "Use quando um só sistema emite para vários clientes e cada um precisa de empresas, notas e clientes separados. Crie um workspace por cliente com `POST /workspaces`: ele usa o seu plano. Nenhuma chave nova é criada: para agir nele, mande o ID no cabeçalho `Corvo-Workspace` com a mesma chave.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Sem o cabeçalho, a requisição é do workspace da chave. O ambiente (`test` ou `live`) continua sendo o da chave.",
+            "Para criar workspaces e agir neles é preciso uma chave `full_access`. Criar exige plano pago ativo, mesmo com chave de teste.",
+            "`monthlyLimit` é o limite de notas por período de cobrança. Ausente ou `null`, não há limite.",
+            "Repetir o mesmo `externalId` em `POST /workspaces` devolve o workspace que já existe, sem alterar nada.",
+            "Pedir em um workspace algo que é de outro responde `404`.",
+            "Os webhooks do workspace que paga o plano também recebem os eventos dos que usam o plano. O campo `workspaceId` diz de qual veio.",
+            "`GET /workspaces/usage` mostra o consumo do plano e de cada workspace.",
+            "Cada chave tem 300 requisições por minuto em cada workspace e 1200 por minuto somando todos.",
+          ],
+        },
+        {
+          kind: "code",
+          label: "bash",
+          language: "bash",
+          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_sua_chave'\n\ncurl -X POST \"$BASE_URL/workspaces\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Cliente Exemplo\",\"externalId\":\"cliente-001\",\"monthlyLimit\":50}'\n\ncurl \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H \"Corvo-Workspace: ID_DO_WORKSPACE\"",
         },
         { kind: "heading", level: 2, body: "Escopos" },
         {
@@ -346,7 +371,8 @@ const ptWithRetiredCredits: DocsTree = {
           kind: "table",
           head: ["Identidade", "Limite em janela de 60 segundos"],
           rows: [
-            ["API key validada (somada entre endpoints)", "300"],
+            ["API key validada, em cada workspace (somada entre endpoints)", "300"],
+            ["API key validada, somando todos os workspaces", "1200"],
             ["Rotas públicas, por IP", "120"],
             ["Tenant inteiro (todas as chaves e sessões somadas)", "600"],
             ["Proteção anterior à autenticação, por IP", "1200"],
@@ -354,7 +380,7 @@ const ptWithRetiredCredits: DocsTree = {
         },
         {
           kind: "text",
-          body: "Rotas sensíveis têm orçamentos adicionais por rota, somados ao limite geral: OTP, magic link, OAuth e Turnstile (10 a 30 por minuto por IP), registro, token e revogação de clientes MCP (10 a 30 por minuto por IP) e as rotas autenticadas custosas `POST /invoices`, `POST /invoices/calculate` (120 por minuto por tenant), `POST /invoices/batches` (10 por minuto por tenant) e upload de certificado (10 por minuto por tenant). Health checks, preflight e o recebimento Stripe são isentos. Criar mais API keys não aumenta o teto: o limite do tenant vale para todas somadas.",
+          body: "Rotas sensíveis têm orçamentos adicionais por rota, somados ao limite geral: OTP, magic link, OAuth e Turnstile (10 a 30 por minuto por IP), registro, token e revogação de clientes MCP (10 a 30 por minuto por IP) e as rotas autenticadas custosas `POST /invoices`, `POST /invoices/calculate` (120 por minuto por tenant), `POST /invoices/batches` (10 por minuto por tenant) e upload de certificado (10 por minuto por tenant). Health checks, preflight e o recebimento Stripe são isentos. Criar mais API keys não aumenta o teto de um workspace: o limite do tenant vale para todas somadas.",
         },
         {
           kind: "text",
