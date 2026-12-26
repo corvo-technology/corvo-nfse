@@ -285,7 +285,7 @@ describe('MercadoPagoConnector.normalize', () => {
     ['cancelled', 'canceled'],
     ['rejected', 'canceled'],
     ['in_process', 'pending'],
-    ['in_mediation', 'disputed'],
+    ['in_mediation', 'pending'],
     ['authorized', 'pending'],
   ])('status %s becomes %s', async (status, state) => {
     const op = await make({ ...payment('payment-approved'), status }).run();

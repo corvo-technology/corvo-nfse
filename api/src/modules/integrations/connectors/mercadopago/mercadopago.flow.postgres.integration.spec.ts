@@ -546,40 +546,76 @@ describePostgres('Mercado Pago connector through the real pipeline', () => {
     ]);
   });
 
-  it('a claim opened and closed after the invoice only flags the sale: nothing cancelled, nothing issued twice', async () => {
-    const connection = await activeConnection('live', true, true);
-    payment = approved();
-    await deliver(connection, 1);
-    payment = approved({
+  const claim = () =>
+    approved({
       status: 'in_mediation',
       date_last_updated: '2026-11-22T09:00:00.000-03:00',
     });
-    await deliver(connection, 2);
-    const flagged = [
+  const submitted = [
+    {
+      commercial_state: 'paid',
+      fiscal_status: 'submitted',
+      block_reason: null,
+    },
+  ];
+
+  it('a claim opened before the invoice does not issue, and winning it issues one invoice', async () => {
+    const connection = await activeConnection();
+    payment = claim();
+    await deliver(connection, 1);
+    expect(issuance.commands).toHaveLength(0);
+    expect(await operationRows()).toEqual([
       {
-        commercial_state: 'disputed',
-        fiscal_status: 'submitted',
-        block_reason: 'refund_after_invoice',
+        commercial_state: 'pending',
+        fiscal_status: 'blocked',
+        block_reason: 'not_paid',
       },
-    ];
-    expect(await operationRows()).toEqual(flagged);
+    ]);
+    payment = approved();
+    await deliver(connection, 2);
+    await deliver(connection, 3);
+    expect(issuance.commands).toHaveLength(1);
+    expect(await operationRows()).toEqual(submitted);
+  });
+
+  it('a claim opened and closed after the invoice changes nothing: nothing cancelled, nothing issued twice', async () => {
+    const connection = await activeConnection('live', true, true);
+    payment = approved();
+    await deliver(connection, 1);
+    payment = claim();
+    await deliver(connection, 2);
+    expect(await operationRows()).toEqual(submitted);
     payment = approved();
     await deliver(connection, 3);
-    expect(await operationRows()).toEqual(flagged);
+    expect(await operationRows()).toEqual(submitted);
     expect(issuance.commands).toHaveLength(1);
     expect(cancellation.calls).toHaveLength(0);
   });
 
-  it('a claim opened before the invoice keeps the sale blocked even after it closes', async () => {
-    const connection = await activeConnection();
-    payment = approved({ status: 'in_mediation' });
-    await deliver(connection, 1);
-    expect(await blockReason()).toBe('disputed');
-    payment = approved();
-    await deliver(connection, 2);
-    expect(issuance.commands).toHaveLength(0);
-    expect(await blockReason()).toBe('disputed');
-  });
+  it.each([
+    [true, 1, 'cancel_requested'],
+    [false, 0, 'refund_after_invoice'],
+  ])(
+    'a claim after the invoice that ends refunded follows the refund rule (cancel on refund: %s)',
+    async (cancelOnRefund, cancellations, reason) => {
+      const connection = await activeConnection('live', true, cancelOnRefund);
+      payment = approved();
+      await deliver(connection, 1);
+      payment = claim();
+      await deliver(connection, 2);
+      payment = paymentFixture('payment-refunded');
+      await deliver(connection, 3);
+      expect(issuance.commands).toHaveLength(1);
+      expect(cancellation.calls).toHaveLength(cancellations);
+      expect(await operationRows()).toEqual([
+        {
+          commercial_state: 'refunded',
+          fiscal_status: 'submitted',
+          block_reason: reason,
+        },
+      ]);
+    },
+  );
 
   it('a refund that arrives first blocks the later paid notice', async () => {
     const { publicId, webhookSecret } = await activeConnection();

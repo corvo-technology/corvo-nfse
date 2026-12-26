@@ -5414,7 +5414,7 @@
       "mercadopago": {
         "pays": "Pagamentos",
         "emit": "Pagamento aprovado: emite a nota",
-        "cancel": "Reembolso: cancela a nota. Chargeback ou reclamação: a venda fica marcada para você decidir",
+        "cancel": "Reembolso: cancela a nota. Chargeback: a venda fica marcada para você decidir",
         "extra": "Com o Access Token, lê CPF/CNPJ, e-mail e itens do pagamento (só consulta). Transferências e depósitos não geram nota",
         "note": "Assinatura x-signature"
       },
@@ -6803,7 +6803,7 @@
         },
         "mercadopago": {
           "when": "Pagamento aprovado.",
-          "quit": "Reembolso total cancela a nota. Chargeback ou reclamação marca a venda para você decidir.",
+          "quit": "Reembolso total cancela a nota. Chargeback marca a venda para você decidir.",
           "know": "Transferências e depósitos na conta não geram nota."
         }
       },

@@ -31,8 +31,8 @@ const STATUS_STATE: Record<string, CommercialState> = {
   approved: 'paid',
   refunded: 'refunded',
   charged_back: 'disputed',
-  // An open claim: flag the sale, never cancel on it.
-  in_mediation: 'disputed',
+  // `in_mediation` (open claim) is left out on purpose, so it reads as pending: `disputed` never goes back to
+  // paid and would block a sale whose claim the seller wins. A claim lost ends as refunded or charged_back.
   cancelled: 'canceled',
   rejected: 'canceled',
 };

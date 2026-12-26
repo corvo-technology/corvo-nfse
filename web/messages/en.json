@@ -5414,7 +5414,7 @@
       "mercadopago": {
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
-        "cancel": "Refund: cancels the invoice. Chargeback or claim: the sale is flagged for you to decide",
+        "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
         "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
@@ -6803,7 +6803,7 @@
         },
         "mercadopago": {
           "when": "A payment is approved.",
-          "quit": "A full refund cancels the invoice. A chargeback or claim flags the sale for you to decide.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
           "know": "Transfers and deposits to the account do not create invoices."
         }
       },
