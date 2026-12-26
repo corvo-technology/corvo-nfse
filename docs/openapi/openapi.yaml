@@ -8704,6 +8704,9 @@ paths:
       description: >-
         Changes the name, the monthly limit or the `externalId`. An absent field is unchanged;
         `monthlyLimit: null` removes the limit.
+
+
+        Permission: `settings.manage`.
       operationId: workspaces_update
       parameters:
         - description: Identifier (UUID) of the workspace.
@@ -8759,6 +8762,8 @@ paths:
       summary: Change a workspace
       tags:
         - Workspaces
+      x-required-permissions:
+        - settings.manage
   /workspaces/usage:
     get:
       description: >-

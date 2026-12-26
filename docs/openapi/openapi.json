@@ -12295,7 +12295,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the name, the monthly limit or the `externalId`. An absent field is unchanged; `monthlyLimit: null` removes the limit.",
+        "description": "Changes the name, the monthly limit or the `externalId`. An absent field is unchanged; `monthlyLimit: null` removes the limit.\n\nPermission: `settings.manage`.",
         "operationId": "workspaces_update",
         "parameters": [
           {
@@ -12382,6 +12382,9 @@
         "summary": "Change a workspace",
         "tags": [
           "Workspaces"
+        ],
+        "x-required-permissions": [
+          "settings.manage"
         ]
       }
     },

@@ -566,8 +566,6 @@ describeReal('isolation between the workspaces of one account', () => {
       'POST mcp',
       'DELETE mcp/connections/:id',
       'POST mcp/consent',
-      // The limit of another workspace, only for the owner of its payer: not a role here.
-      'PATCH workspaces/:id',
       // Any member of a shared workspace may ask its payer for more notes.
       'POST workspaces/current/limit-request',
       // A link to a document the viewer may already download.

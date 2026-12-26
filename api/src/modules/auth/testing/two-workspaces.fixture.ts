@@ -5,6 +5,7 @@ import type { DataSource } from 'typeorm';
 export const MARKER = 'bsecret';
 
 export type WorkspaceResources = Record<
+  | 'workspace'
   | 'company'
   | 'certificate'
   | 'nfse'
@@ -29,8 +30,7 @@ export type WorkspaceResources = Record<
   | 'auditEvent'
   | 'payment'
   | 'mcpConnection'
-  | 'externalId'
-  | 'workspace',
+  | 'externalId',
   string
 >;
 

@@ -192,6 +192,7 @@ export class WorkspaceController {
    */
   @Patch(':id')
   @ApiKeyWorkspaceRoute()
+  @RequirePermission('settings.manage')
   @ApiOperation({ summary: 'Change a workspace' })
   async update(
     @Req() req: SessionRequest,
@@ -221,6 +222,7 @@ export class WorkspaceController {
 
   /** Asks the payer's owner for more notes; one e-mail a day per workspace. */
   @Post('current/limit-request')
+  @RequirePermission('nfse.invoices.issue')
   @HttpCode(200)
   async requestMore(@Req() req: SessionRequest) {
     this.requireSession(req);

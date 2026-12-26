@@ -136,7 +136,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
         amount: -1,
         type: 'invoice_authorized',
         reservedInvoiceId: invoiceId,
-        periodId: periodId ?? undefined,
+        periodId: (periodId as string | null) ?? undefined,
         isReservation: true,
       });
     });
