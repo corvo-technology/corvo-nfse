@@ -49,7 +49,7 @@ export const post: BlogPost = {
       rows: [
         ["Mercado Pago (em breve)", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["Stripe", "Cancela a nota", "A venda fica marcada para você decidir"],
-        ["Asaas (em breve)", "Cancela a nota", "Pedido de chargeback: a venda fica marcada"],
+        ["Asaas", "Cancela a nota (reembolso parcial é ignorado)", "Pedido de chargeback: a venda fica marcada"],
         ["Pagar.me (em breve)", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada"],
         ["Woovi", "Devolução total do Pix cancela a nota (parcial é ignorada)", "Não se aplica"],
         ["AbacatePay", "Cancela a nota", "A venda fica marcada para você decidir"],

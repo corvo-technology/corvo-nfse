@@ -60,7 +60,7 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
   });
 
   it("documents how to connect Asaas", () => {
-    for (const term of ["access_token", "asaas-access-token", "PAYMENT_RECEIVED", "PAYMENT_CONFIRMED", "PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "asaas:<", "api-sandbox.asaas.com"])
+    for (const term of ["access_token", "asaas-access-token", "PAYMENT_RECEIVED", "PAYMENT_CONFIRMED", "PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "asaas:<", "api-sandbox.asaas.com", "RECEIVED_IN_CASH", "PAYMENT_RECEIVED_IN_CASH_UNDONE", "cus_"])
       expect(text).toContain(term);
   });
 
