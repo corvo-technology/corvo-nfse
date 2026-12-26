@@ -308,4 +308,22 @@ describe('reconcile', () => {
     expect(outcome.status).toBe('matched');
     expect(outcome.differences).toEqual([]);
   });
+
+  it('does not compare IBS/CBS when the DPS only declared the group (Simples/MEI)', () => {
+    const base = resultOf({});
+    const local: FiscalCalculationResult = {
+      ...base,
+      applicability: { ...base.applicability, ibscbsDeclaration: true },
+    };
+    const authorized = nfseOf(
+      {},
+      ibscbsOf({ vBC: 1000, vCBS: 9, vIBSTot: 1, vIBSUF: 1, vIBSMun: 0 }),
+    );
+
+    const outcome = reconcile(local, authorized, TOLERANCE);
+
+    expect(outcome.status).toBe('matched');
+    expect(outcome.differences).toEqual([]);
+    expect(outcome.localValues).not.toHaveProperty('cbs');
+  });
 });
