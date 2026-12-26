@@ -76,8 +76,11 @@ function build(
   };
   const memberships = {
     listForTenant: jest.fn().mockResolvedValue(opts.members ?? []),
+    workspaceName: jest.fn().mockResolvedValue('Estúdio Exemplo'),
     create: jest.fn(),
     update: jest.fn(),
+    lock: jest.fn(),
+    findByUser: jest.fn().mockResolvedValue({ isActive: true, role: 'admin' }),
   };
   const events = {
     publishBestEffort: jest.fn(),
@@ -474,11 +477,28 @@ describe('InvitationService', () => {
   });
 
   describe('preview', () => {
+    it.each([
+      ['no longer a member', { isActive: false, role: 'admin' }],
+      ['no longer an admin', { isActive: true, role: 'developer' }],
+    ])('refuses when the inviter is %s', async (_, inviter) => {
+      const f = build({ invitation: invitation() });
+      f.memberships.findByUser.mockResolvedValue(inviter);
+      await expect(f.service.preview(USER, 'good-token')).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(f.service.accept(USER, 'good-token')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(f.invitations.claim).not.toHaveBeenCalled();
+      expect(f.memberships.create).not.toHaveBeenCalled();
+    });
+
     it('shows the role and inviter only to the invited e-mail', async () => {
       const f = build({ invitation: invitation() });
       await expect(f.service.preview(USER, 'good-token')).resolves.toEqual({
         role: 'developer',
         invitedBy: 'Ana',
+        workspaceName: 'Estúdio Exemplo',
       });
       const other = build({
         invitation: invitation(),

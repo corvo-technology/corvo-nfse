@@ -1,4 +1,5 @@
 import {
+  CST,
   JustificativaSubstituicao,
   CodigoNaoNif,
   buildDps,
@@ -10,6 +11,7 @@ import {
   RegimeEspecialTributacao,
   TipoAmbienteDps,
   TipoRetISSQN,
+  TipoRetPisCofins,
   TipoTribISSQN,
   type BuildDpsParams,
   type ComExterior,
@@ -63,7 +65,8 @@ function tribIssqnFor(
  * `regEspTrib` (RTC v1.01 `TSRegEspTrib`) from the stored special tax
  * regime. Rejects free text that predates this validation (old rows may
  * still hold it) and enforces E0174 (MEI) / E0175 (ME/EPP via Simples
- * Nacional, the only `regApTribSN` Corvo sends): both require regEspTrib=0.
+ * Nacional): both require regEspTrib=0. E0175 only covers `regApTribSN` 1; a
+ * special regime with 2 is refused too, as it was never proven with the Sefin.
  */
 function resolveRegEspTrib(
   specialTaxRegime: string | null,
@@ -491,8 +494,13 @@ export class DpsBuilder {
     // retention applies (Sefin 656/658 mandate pAliq for tpRetISSQN 2/3); the
     // engine blocks emission beforehand when retention is required and the
     // rate is missing, so this never silently sends a zeroed rate.
+    // Above the ISS sublimit (regApTribSN 2) the Sefin applies the rate of the
+    // municipality and refuses pAliq when its agreement is active (E0635).
+    const municipalIss =
+      (input.emitente.simplesTotTrib?.regApTribSN ?? 1) !== 1;
     const simplesRetentionRate =
       !ibsCbsOnlyEvent &&
+      !municipalIss &&
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador
         ? input.emitente.simplesIssRate
@@ -500,6 +508,7 @@ export class DpsBuilder {
     if (
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador &&
+      !municipalIss &&
       simplesRetentionRate === null
     ) {
       return err(
@@ -520,7 +529,15 @@ export class DpsBuilder {
     if (!regEspTrib.ok) return err(regEspTrib.error);
 
     const simplesTotTrib = input.emitente.simplesTotTrib;
+    const { approximateTaxRates, pisCofinsCst } = result.classification;
+    const approximateTax = (rate: string | undefined): number =>
+      toDecimal(result.taxableAmounts.gross)
+        .mul(toDecimal(rate ?? '0'))
+        .div(100)
+        .toDecimalPlaces(2)
+        .toNumber();
     if (
+      approximateTaxRates == null &&
       simplesTotTrib !== undefined &&
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       simplesTotTrib.totalRate === null
@@ -588,19 +605,29 @@ export class DpsBuilder {
         ...(simplesRetentionRate !== null
           ? { aliqIss: Number(simplesRetentionRate) }
           : !ibsCbsOnlyEvent &&
+              !(opSimpNac === OpcaoSimplesNacional.MeEpp && municipalIss) &&
               result.taxes.iss !== undefined &&
               result.taxes.iss.rate !== undefined
             ? { aliqIss: Number(result.taxes.iss.rate) }
             : {}),
         tribISSQN: tribIssqnFor(result.applicability.iss, ibsCbsOnlyEvent),
         tpRetISSQN,
-        // The SDK picks the allowed `totTrib` member per regime (E0710/E0712):
+        // The rates of the service profile (Lei 12.741/2012) are valid for every regime.
+        // Without them the SDK picks the allowed `totTrib` member (E0710/E0712):
         // indTotTrib 0 for MEI when nothing is informed, pTotTribSN for ME/EPP.
-        ...(simplesTotTrib === undefined
-          ? { vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 } }
-          : opSimpNac === OpcaoSimplesNacional.MeEpp
-            ? { pTotTribSN: Number(simplesTotTrib.totalRate) }
-            : {}),
+        ...(approximateTaxRates != null
+          ? {
+              vTotTrib: {
+                vTotTribFed: approximateTax(approximateTaxRates.federal),
+                vTotTribEst: approximateTax(approximateTaxRates.state),
+                vTotTribMun: approximateTax(approximateTaxRates.municipal),
+              },
+            }
+          : simplesTotTrib === undefined
+            ? { vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 } }
+            : opSimpNac === OpcaoSimplesNacional.MeEpp
+              ? { pTotTribSN: Number(simplesTotTrib.totalRate) }
+              : {}),
       },
       // A customer abroad is added after the assembly: the simple path only knows CPF and CNPJ.
       ...(input.invoice.customer !== null &&
@@ -655,6 +682,32 @@ export class DpsBuilder {
 
     if (ibscbs !== undefined) {
       dps = { ...dps, infDPS: { ...dps.infDPS, IBSCBS: ibscbs } };
+    }
+    if (pisCofinsCst != null) {
+      const { tribMun, tribFed, totTrib } = dps.infDPS.valores.trib;
+      dps = {
+        ...dps,
+        infDPS: {
+          ...dps.infDPS,
+          valores: {
+            ...dps.infDPS.valores,
+            trib: {
+              // Element order of TCInfoTributacao: tribFed comes before totTrib.
+              tribMun,
+              tribFed: {
+                ...tribFed,
+                piscofins: {
+                  CST: pisCofinsCst as CST,
+                  vPis: 0,
+                  vCofins: 0,
+                  tpRetPisCofins: TipoRetPisCofins.PisCofinsCsllNaoRetidos,
+                },
+              },
+              totTrib,
+            },
+          },
+        },
+      };
     }
     const discount = toDecimal(input.invoice.discountAmount);
     if (discount.gt(0)) {

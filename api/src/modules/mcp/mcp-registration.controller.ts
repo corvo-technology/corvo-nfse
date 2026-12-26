@@ -1,8 +1,17 @@
 import { Throttle } from '@nestjs/throttler';
 import { RawResponse } from '@/shared/http/response.interceptor';
-import { Body, Controller, HttpCode, Inject, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Inject,
+  Optional,
+  Post,
+  Res,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { nanoid } from 'nanoid';
 import { PublicRoute } from '../auth/application/public-route.decorator';
 import { IOAuthClientRepository } from '../auth/domain/oauth-client.repository';
@@ -14,6 +23,7 @@ import {
   supportedScopes,
 } from './mcp-client-policy';
 import { RegisterClientDto } from './dto/register-client.dto';
+import { referralsEnabled } from './referrals-enabled';
 
 const DEFAULT_CLIENT_NAME = 'Aplicativo de IA';
 
@@ -47,6 +57,7 @@ export class McpRegistrationController {
   constructor(
     @Inject(IOAuthClientRepository)
     private readonly clients: IOAuthClientRepository,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -93,7 +104,9 @@ export class McpRegistrationController {
       );
     }
 
-    const offered = new Set(supportedScopes());
+    const offered = new Set(
+      supportedScopes(undefined, referralsEnabled(this.config)),
+    );
     const requested =
       body.scope === undefined
         ? []

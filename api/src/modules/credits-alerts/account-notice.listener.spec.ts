@@ -68,6 +68,32 @@ describe('AccountNoticeListener', () => {
     ).toBe('Créditos adicionados');
   });
 
+  it('tells admin and billing members that the plan is active', async () => {
+    const { listener, email, recipients } = build();
+    await listener.handle(
+      accountNotice('t1', {
+        kind: 'plan-activated',
+        planSlug: 'solo',
+        planName: 'Solo',
+        monthlyAllowance: 100,
+        maxActiveCompanies: null,
+        extraNoteCents: 99,
+        cycle: 'monthly',
+        amountCents: 5990,
+        renewsAt: new Date('2026-07-10T15:00:00Z'),
+        method: 'pix-automatico',
+      }),
+    );
+    expect(recipients.emailsFor).toHaveBeenCalledWith('t1');
+    const [, message] = (
+      email.enqueueNotice.mock.calls as unknown as Array<
+        [unknown, { subject: string; html: string }]
+      >
+    )[0];
+    expect(message.subject).toBe('Seu plano Solo já está ativo');
+    expect(message.html).toContain('https://corvo.tech/app/billing');
+  });
+
   it('sends security notices to admins only', async () => {
     const { listener, email, recipients } = build();
     await listener.handle(
@@ -509,6 +535,7 @@ describe('AccountNoticeListener', () => {
         name: 'Maria <b>Silva</b>',
         role: 'billing',
         token: 'tok_123',
+        workspaceName: 'Estúdio <i>Exemplo</i>',
         inviterName: 'Ana',
       }),
     );
@@ -527,6 +554,11 @@ describe('AccountNoticeListener', () => {
     // The invitee is greeted by the name the admin typed, and it cannot inject markup.
     expect(message.html).toContain('Olá, Maria &lt;b&gt;Silva&lt;/b&gt;.');
     expect(message.html).not.toContain('<b>Silva</b>');
+    expect(message.subject).toBe(
+      'Convite para Estúdio <i>Exemplo</i> no Corvo',
+    );
+    expect(message.html).toContain('Estúdio &lt;i&gt;Exemplo&lt;/i&gt;');
+    expect(message.html).not.toContain('<i>Exemplo</i>');
   });
 
   it('tells only the main admin that the invite was accepted', async () => {

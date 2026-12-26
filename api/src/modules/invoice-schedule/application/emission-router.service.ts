@@ -45,6 +45,81 @@ export class EmissionRouterService {
     );
   }
 
+  /**
+   * What `emit` would do, without saving, numbering or charging anything. `replay` says this
+   * idempotency key already issued it.
+   */
+  async preview(
+    dto: CreateInvoiceDto,
+    tenantId: string,
+    authContext: AuthContext,
+    idempotencyKey?: string,
+  ): Promise<EmissionResult & { replay: boolean }> {
+    const options = dto.options;
+    if (options?.type === 'SCHEDULE' || options?.type === 'RECURRING') {
+      const draft = await this.schedules.draftFromEmission(
+        dto,
+        tenantId,
+        authContext,
+        undefined,
+        idempotencyKey,
+      );
+      return {
+        kind: 'schedule',
+        schedule: draft.schedule,
+        replay: draft.replay,
+      };
+    }
+    this.assertNoRecurrence(options);
+    const prepared = await this.invoices.prepareEmission(
+      dto,
+      tenantId,
+      authContext,
+      idempotencyKey,
+    );
+    const invoice = prepared.invoice;
+    const warnings =
+      prepared.kind === 'replay'
+        ? []
+        : await this.meiLimit.warningsFor(
+            tenantId,
+            executionEnvironment(authContext),
+            invoice.companyId,
+            invoice.amount,
+          );
+    return {
+      kind: 'invoice',
+      invoice,
+      replay: prepared.kind === 'replay',
+      ...(warnings.length > 0 && { warnings }),
+    };
+  }
+
+  private assertNoRecurrence(options: CreateInvoiceDto['options']): void {
+    if (options?.recurrence)
+      throw new ScheduleValidationError(
+        'options.recurrence',
+        'not_allowed',
+        'options.recurrence is only allowed when options.type is RECURRING',
+      );
+  }
+
+  /** `scheduleNfe` without saving. */
+  previewScheduleNfe(
+    body: Record<string, unknown>,
+    tenantId: string,
+    authContext: AuthContext,
+    idempotencyKey?: string,
+  ) {
+    return this.schedules.draftNfeFromEmission(
+      body,
+      tenantId,
+      authContext,
+      undefined,
+      idempotencyKey,
+    );
+  }
+
   async emit(
     dto: CreateInvoiceDto,
     tenantId: string,
@@ -63,12 +138,7 @@ export class EmissionRouterService {
           idempotencyKey,
         ),
       };
-    if (options?.recurrence)
-      throw new ScheduleValidationError(
-        'options.recurrence',
-        'not_allowed',
-        'options.recurrence is only allowed when options.type is RECURRING',
-      );
+    this.assertNoRecurrence(options);
     const invoice = await this.invoices.emit(
       dto,
       tenantId,

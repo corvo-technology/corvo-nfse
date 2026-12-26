@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsNumber,
   IsOptional,
@@ -17,6 +18,13 @@ import type { Invoice } from '@/modules/invoice/domain/invoice';
 import type { IInvoiceRepository } from '@/modules/invoice/domain/invoice.repository';
 import type { CreateInvoiceDto } from '@/modules/invoice/http/invoice.dto';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
+import {
+  CONFIRMATION_PROPERTIES,
+  LIVE_CONFIRM_NOTE,
+  type PreviewResult,
+} from './confirmation';
+import { previewNfse, type PreviewCompanies } from './emission-preview';
 
 export class NfseRepeatInput {
   /** The note to copy: its id or its access key. */
@@ -32,6 +40,7 @@ export class NfseRepeatInput {
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsDateString() competence_date?: string;
   @IsOptional() @IsString() @MaxLength(255) idempotency_key?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export const NFSE_REPEAT_TOOL = {
@@ -40,7 +49,8 @@ export const NFSE_REPEAT_TOOL = {
     'Issue a new NFS-e copying a previous one: same company, customer, service description, service code, municipality, amount, discount, deduction, purchase order and notes. ' +
     'Use it for "emit the same invoice as last month for customer X": find the previous note with nfse_list or nfse_query, then pass its invoice_id or access_key. ' +
     'Optional amount, description and competence_date replace the copied values (a new amount drops the copied discount and deduction); competence_date defaults to today (America/Sao_Paulo). ' +
-    'It uses a credit like nfse_issue and returns immediately with the queued status; use nfse_query to follow it. Confirm amount and customer with the user before calling.',
+    'It uses a credit like nfse_issue and returns immediately with the queued status; use nfse_query to follow it. Confirm amount and customer with the user before calling.' +
+    LIVE_CONFIRM_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -66,8 +76,10 @@ export const NFSE_REPEAT_TOOL = {
       },
       idempotency_key: {
         type: 'string',
-        description: 'Repeat the same key to avoid issuing twice.',
+        description:
+          'Repeat the same key to avoid issuing twice. In a live connection, when left out, one is derived from the confirmation_token.',
       },
+      ...CONFIRMATION_PROPERTIES,
     },
     required: [],
   },
@@ -101,21 +113,25 @@ function repeatedCustomer(customer: SavedCustomer) {
 }
 
 export function createNfseRepeatHandler(
-  emitter: Pick<EmissionRouterService, 'emit'>,
+  emitter: Pick<EmissionRouterService, 'emit' | 'preview'>,
   invoiceRepo: Pick<
     IInvoiceRepository,
     'findByIdAndTenantId' | 'findByAccessKeyAndTenantId'
   >,
+  companies: PreviewCompanies,
 ) {
   return async function nfseRepeatHandler(
     rawParams: unknown,
     ctx: AuthContext,
-  ): Promise<{
-    invoice_id: string;
-    access_key: string;
-    status: string;
-    copied_from_invoice_id: string;
-  }> {
+  ): Promise<
+    | PreviewResult<object>
+    | {
+        invoice_id: string;
+        access_key: string;
+        status: string;
+        copied_from_invoice_id: string;
+      }
+  > {
     const params = plainToInstance(
       NfseRepeatInput,
       rawParams as Record<string, unknown>,
@@ -136,7 +152,7 @@ export function createNfseRepeatHandler(
           environment,
         );
     if (!source) {
-      throw new Error(
+      throw new McpToolError(
         `Invoice not found: ${params.invoice_id ?? params.access_key}`,
       );
     }
@@ -164,6 +180,11 @@ export function createNfseRepeatHandler(
       competenceDate:
         params.competence_date ?? SAO_PAULO_DATE.format(new Date()),
     } as unknown as CreateInvoiceDto;
+
+    if (environment === 'live' && params.confirm !== true)
+      return previewNfse(emitter, companies, dto, ctx, params.idempotency_key, {
+        copied_from_invoice_id: source.id,
+      });
 
     const emitted = await emitter.emit(
       dto,

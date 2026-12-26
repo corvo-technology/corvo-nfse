@@ -1,31 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, Menu } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { setFiscalEnvironment } from "@/lib/api";
-import { SupportMenu, SupportPills } from "@/components/support/support-contacts";
-import { EnvSwitch } from "@/components/dashboard/env-switch";
+import { useSignOut } from "@/lib/use-sign-out";
+import { CorvoLogo } from "@/components/ui/corvo-logo";
+import { AccountMenu } from "@/components/dashboard/account-menu";
+import { EnvButton } from "@/components/dashboard/env-button";
+import { EnvSwitch, type FiscalEnv } from "@/components/dashboard/env-switch";
 import { HIGHLIGHT_ENV_EVENT } from "@/components/onboarding/first-note-banner";
-import { Select } from "@/components/ui/select";
+import { WorkspaceSwitcher } from "@/components/dashboard/workspace-switcher";
 
-interface TopbarProps {
-  page: string;
-  menuOpen: boolean;
-  onMenuToggle: () => void;
-}
-
-export function Topbar({ page, menuOpen, onMenuToggle }: TopbarProps) {
+export function Topbar() {
   const t = useTranslations();
-  const locale = useLocale();
-  const router = useRouter();
-  const { session, logout, switchTenant, fiscalEnvironment, switchFiscalEnvironment } = useAuth();
-  const [failure, setFailure] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { switchTenant, fiscalEnvironment, switchFiscalEnvironment } = useAuth();
+  const { signOut, busy: signingOut, failed: signOutFailed } = useSignOut();
+  const [switchFailed, setSwitchFailed] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [highlightEnv, setHighlightEnv] = useState(false);
 
   // After the first test note the selector is pointed out for a few seconds.
@@ -36,21 +29,14 @@ export function Topbar({ page, menuOpen, onMenuToggle }: TopbarProps) {
     return () => { window.removeEventListener(HIGHLIGHT_ENV_EVENT, onHighlight); clearTimeout(timer); };
   }, []);
 
-  const handleSignOut = async () => {
-    if (busy) return;
-    setBusy(true); setFailure(false);
-    try { await logout(); router.replace("/login"); }
-    catch { setFailure(true); }
-    finally { setBusy(false); }
-  };
   const handleTenant = async (tenantId: string) => {
-    setBusy(true); setFailure(false);
+    setSwitching(true); setSwitchFailed(false);
     try { await switchTenant(tenantId); }
-    catch { setFailure(true); }
-    finally { setBusy(false); }
+    catch { setSwitchFailed(true); }
+    finally { setSwitching(false); }
   };
 
-  const handleEnvironment = (env: "test" | "live") => {
+  const handleEnvironment = (env: FiscalEnv) => {
     setHighlightEnv(false);
     setFiscalEnvironment(env);
     switchFiscalEnvironment(env);
@@ -58,57 +44,29 @@ export function Topbar({ page, menuOpen, onMenuToggle }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 flex-none items-center justify-between border-b border-border bg-bg/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70 lg:px-8">
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onMenuToggle}
-          aria-label={t("Common.openMenu")}
-          aria-expanded={menuOpen}
-          aria-controls="app-sidebar"
-          className="-ml-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-2 transition-colors hover:bg-white/5 hover:text-text lg:hidden"
-        >
-          <Menu size={19} aria-hidden />
-        </button>
-        <nav aria-label="Breadcrumb" className="min-w-0 text-[14.5px]">
-          <ol className="flex min-w-0 items-center">
-            <li className="hidden text-text-3 sm:block">
-              {t("Common.brand")}
-              <span aria-hidden className="mx-2 text-text-5">/</span>
-            </li>
-            <li aria-current="page" className="truncate font-medium text-text">
-              {page}
-            </li>
-          </ol>
-        </nav>
+    <header className="sticky top-0 z-20 flex h-16 flex-none items-center justify-between gap-2 border-b border-border bg-bg/80 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70 sm:px-4 lg:px-8">
+      <div className="flex min-w-0 items-center gap-1">
+        <Link href="/app" aria-label={t("Common.brand")} className="flex h-11 w-11 flex-none items-center justify-center rounded-lg lg:hidden">
+          <CorvoLogo size={18} variant="green" />
+        </Link>
+        <WorkspaceSwitcher disabled={switching || signingOut} onSwitch={(tenantId) => void handleTenant(tenantId)} />
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-3">
-        <SupportPills />
-        <SupportMenu className="hidden sm:block xl:hidden" />
-        <Link
-          href={`/${locale}/docs`}
-          aria-label={t("Topbar.docsLabel")}
-          className="hidden min-h-9 items-center rounded-md px-2 font-mono text-xs text-text-3 transition-colors hover:text-text sm:flex"
-        >
-          {t("Topbar.docs")}
-        </Link>
-
-        <EnvSwitch value={fiscalEnvironment} onChange={handleEnvironment} highlight={highlightEnv} />
-
-        {failure && <span role="alert" className="text-xs text-danger">{t("Session.actionFailed")}</span>}
-        {(session?.availableTenants.length ?? 0) > 1 && <Select aria-label={t("Session.workspace")} className="max-w-40" disabled={busy} value={session?.activeTenantId} onChange={(event) => void handleTenant(event.target.value)}>{session?.availableTenants.map((item) => <option key={item.tenantId} value={item.tenantId}>{item.establishmentName}</option>)}</Select>}
-        <LocaleSwitcher />
-        <button
-          type="button"
-          onClick={handleSignOut}
-          disabled={busy}
-          aria-label={t("Common.signOut")}
-          title={t("Common.signOut")}
-          className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-white/5 hover:text-text"
-        >
-          <LogOut size={16} aria-hidden />
-        </button>
+      <div className="flex flex-none items-center gap-3">
+        {(switchFailed || signOutFailed) && (
+          <span role="alert" className="absolute right-3 top-full mt-1 rounded-md border border-danger-border bg-danger-surface px-3 py-1.5 text-[13px] text-danger">
+            {t("Session.actionFailed")}
+          </span>
+        )}
+        <div className="hidden lg:block">
+          <EnvSwitch value={fiscalEnvironment} onChange={handleEnvironment} highlight={highlightEnv} />
+        </div>
+        <div className="hidden lg:block">
+          <AccountMenu busy={signingOut} onSignOut={() => void signOut()} />
+        </div>
+        <div className="lg:hidden">
+          <EnvButton value={fiscalEnvironment} onChange={handleEnvironment} highlight={highlightEnv} />
+        </div>
       </div>
     </header>
   );

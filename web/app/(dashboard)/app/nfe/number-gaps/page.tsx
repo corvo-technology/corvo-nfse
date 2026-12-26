@@ -46,7 +46,7 @@ export default function NfeNumberGapsPage() {
 
   return (
     <div className="flex max-w-[900px] flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<Link href="/app/nfe" className="btn btn-secondary">{t("back")}</Link>} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} actions={<Link href="/app/invoices?type=nfe" className="btn btn-secondary">{t("back")}</Link>} />
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
       {notice && <p role="status" className="banner banner-ok">{notice}</p>}
       <Card className="overflow-hidden">

@@ -7,6 +7,7 @@ import { TypeOrmWorkspaceRepository } from './infra/typeorm-workspace.repository
 import { HttpApiRateLimitGuard } from '@/shared/http/rate-limit.guard';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { WorkspaceDeletionGuard } from './workspace-deletion.guard';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigModule } from '@/infra/config/config.module';
 import { ActiveTenantService } from './application/active-tenant.service';
@@ -57,8 +58,11 @@ import { EmailModule } from '@/modules/email/email.module';
 import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
+import { WorkspaceService } from './application/workspace.service';
+import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import { ProxyModePolicy } from './application/proxy-mode.policy';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
 
 @Module({
   imports: [
@@ -74,6 +78,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     OtpModule,
     EmailModule,
     AuthOauthModule,
+    ReferralAttributionModule,
   ],
   controllers: [
     AuthController,
@@ -82,6 +87,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     MagicLinkController,
     OAuthController,
     ApiKeyController,
+    WorkspaceController,
   ],
   providers: [
     ActiveTenantService,
@@ -122,6 +128,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     // NEW: identity & magic-link providers
     MagicLinkService,
     PasswordlessWorkspaceService,
+    WorkspaceService,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,
@@ -157,6 +164,8 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
       provide: APP_GUARD,
       useClass: TurnstileProofGuard,
     },
+    // After CSRF and permissions: only a request that would otherwise run is refused here.
+    { provide: APP_GUARD, useClass: WorkspaceDeletionGuard },
   ],
   exports: [
     CookiePolicyService,
@@ -180,6 +189,7 @@ import { ProxyModePolicy } from './application/proxy-mode.policy';
     TenantSettingsService,
     TenantContextGuard,
     TypeOrmTenantRepository,
+    WorkspaceService,
   ],
 })
 export class AuthModule {}

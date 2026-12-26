@@ -1,3 +1,4 @@
+import { paysMunicipalIss } from '@/modules/company/domain/fiscal-profile';
 import { Decimal } from '@/shared/types/money';
 import type { FiscalContext, FiscalWarning } from '../fiscal-context';
 import { moneyString } from '../money';
@@ -175,7 +176,13 @@ export function validateFiscalContext(
     }
     const hasAnyCode =
       !isBlank(classification.classCode) || !isBlank(classification.cst);
-    if (hasAnyCode || classification.catalogValidated) {
+    // The NBS alone is valid while the IBSCBS group is not sent: CST, cClassTrib and cIndOp
+    // only exist inside it. The Simples/MEI declaration sends it without amounts.
+    const ibsCbsRequired =
+      applicability?.cbs.status === 'REQUIRED' ||
+      applicability?.ibs.status === 'REQUIRED' ||
+      applicability?.ibscbsDeclaration === true;
+    if (hasAnyCode || (classification.catalogValidated && ibsCbsRequired)) {
       if (isBlank(classification.classCode)) {
         errors.push({
           field: 'classification.classCode',
@@ -293,7 +300,11 @@ export function validateFiscalContext(
     const isMei = companyProfile.taxRegime === 'MEI';
     const isSimples = companyProfile.taxRegime === 'SIMPLES_NACIONAL';
     if (isMei || isSimples) {
-      if (legacyTaxes !== undefined && legacyTaxes.iss !== null) {
+      if (
+        legacyTaxes !== undefined &&
+        legacyTaxes.iss !== null &&
+        !paysMunicipalIss(companyProfile)
+      ) {
         errors.push({
           field: 'legacyTaxes.iss',
           code: 'TAX_CALCULATION_UNSUPPORTED',

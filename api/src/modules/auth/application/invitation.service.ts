@@ -94,11 +94,12 @@ export class InvitationService {
     private readonly signupPolicy: SignupPolicyService,
   ) {}
 
-  async invite(
+  /** Everything that would refuse an invitation, without sending or changing anything. */
+  async checkInvite(
     tenantId: string,
     invitedByUserId: string,
     input: InviteInput,
-  ): Promise<InvitationSummary> {
+  ): Promise<{ email: string; pending: TenantInvitation | null }> {
     const email = input.email.trim().toLowerCase();
     await this.signupPolicy.assertMayInvite(invitedByUserId, email);
 
@@ -116,17 +117,32 @@ export class InvitationService {
       email,
       tenantId,
     );
-    if (pending) {
-      this.assertCooldown(pending);
-      await this.close(pending, 'revoked');
-    }
+    if (pending) this.assertCooldown(pending);
 
+    // The pending one of this e-mail is replaced, so it does not count.
     const open = await this.invitations.listOpenByTenant(tenantId);
-    if (open.length >= MAX_OPEN_INVITATIONS)
+    if (
+      open.filter((item) => item.id !== pending?.id).length >=
+      MAX_OPEN_INVITATIONS
+    )
       throw new BadRequestException({
         code: 'INVITATION_LIMIT_REACHED',
         message: 'Too many pending invitations. Revoke some before inviting.',
       });
+    return { email, pending };
+  }
+
+  async invite(
+    tenantId: string,
+    invitedByUserId: string,
+    input: InviteInput,
+  ): Promise<InvitationSummary> {
+    const { email, pending } = await this.checkInvite(
+      tenantId,
+      invitedByUserId,
+      input,
+    );
+    if (pending) await this.close(pending, 'revoked');
 
     const now = new Date();
     const token = this.newToken();
@@ -184,16 +200,24 @@ export class InvitationService {
   async preview(
     authUserId: string,
     token: string,
-  ): Promise<{ role: TenantMembershipRole; invitedBy: string }> {
+  ): Promise<{
+    role: TenantMembershipRole;
+    invitedBy: string;
+    workspaceName: string;
+  }> {
     const user = await this.authUsers.findById(authUserId);
     return runAsSystem('invitation-accept', async () => {
       const invitation = await this.usable(token, user);
+      await this.assertInviterStillAdmin(invitation);
       const inviter = invitation.invitedByUserId
         ? await this.authUsers.findById(invitation.invitedByUserId)
         : null;
       return {
         role: invitation.role,
         invitedBy: inviter?.name || inviter?.email || '',
+        // Empty when nobody named it: the panel shows its own default.
+        workspaceName:
+          (await this.memberships.workspaceName(invitation.tenantId)) ?? '',
       };
     });
   }
@@ -206,6 +230,9 @@ export class InvitationService {
     const result = await runAsSystem('invitation-accept', () =>
       this.unitOfWork.execute(async () => {
         const invitation = await this.usable(token, user);
+        // With the lock, a removal or demotion of the inviter cannot slip in before the commit.
+        await this.memberships.lock(invitation.tenantId);
+        await this.assertInviterStillAdmin(invitation);
         // Single use: only one concurrent accept gets past this line.
         if (
           !(await this.invitations.claim(
@@ -310,6 +337,19 @@ export class InvitationService {
     return invitation;
   }
 
+  /** An invitation is only as good as the admin who sent it. */
+  private async assertInviterStillAdmin(
+    invitation: TenantInvitation,
+  ): Promise<void> {
+    const inviter = invitation.invitedByUserId
+      ? await this.memberships.findByUser(
+          invitation.invitedByUserId,
+          invitation.tenantId,
+        )
+      : null;
+    if (!inviter?.isActive || inviter.role !== 'admin') throw invalid();
+  }
+
   private async findOpen(
     tenantId: string,
     id: string,
@@ -373,6 +413,9 @@ export class InvitationService {
         role: invitation.role,
         token,
         inviterName: inviter?.name || inviter?.email || undefined,
+        workspaceName: await this.memberships.workspaceName(
+          invitation.tenantId,
+        ),
       }),
     );
   }

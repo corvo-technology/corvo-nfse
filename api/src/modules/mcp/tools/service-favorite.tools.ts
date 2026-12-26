@@ -20,6 +20,7 @@ import type { CompanyService } from '@/modules/company/application/company.servi
 import type { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
 import type { ServiceFavorite } from '@/modules/service-favorites/domain/service-favorite';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 type Companies = Pick<CompanyService, 'findById'>;
 
@@ -264,7 +265,9 @@ export function createServiceFavoriteCreateHandler(
     if (typeof params.description === 'string')
       params.description = params.description.trim();
     if (params.kind === 'product' && params.description.length > 120)
-      throw new Error('Invalid input: description: up to 120 characters');
+      throw new McpToolError(
+        'Invalid input: description: up to 120 characters',
+      );
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     const tenantId = await scope(companies, params.company_id, ctx);

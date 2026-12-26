@@ -12,12 +12,10 @@ import {
   Res,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { createHash } from 'crypto';
 import { IOAuthClientRepository } from '../auth/domain/oauth-client.repository';
 import type { OAuthClient } from '../auth/domain/oauth-client';
 import type { Request, Response } from 'express';
 import { PublicRoute } from '../auth/application/public-route.decorator';
-import { IAuthSessionRepository } from '../auth/domain/auth-session.repository';
 import { AuthorizeQueryDto } from './dto/authorize-query.dto';
 
 import { McpAuthService, TokenResponse } from './mcp-auth.service';
@@ -42,8 +40,6 @@ export class McpOAuthController {
     @Inject(IOAuthClientRepository)
     private readonly clients: IOAuthClientRepository,
     private readonly urls: McpUrlService,
-    @Inject(IAuthSessionRepository)
-    private readonly sessionRepository: IAuthSessionRepository,
     private readonly mcpAuth: McpAuthService,
   ) {}
 
@@ -151,17 +147,7 @@ export class McpOAuthController {
       return;
     }
 
-    const hash = createHash('sha256').update(rawToken).digest('hex');
-    const session =
-      await this.sessionRepository.findActiveByRefreshTokenHash(hash);
-    if (session) {
-      await this.mcpAuth.revokeSession(
-        session.id,
-        session.activeTenantId!,
-        session.authUserId,
-        session.clientId,
-      );
-    }
+    await this.mcpAuth.revokeRefreshToken(rawToken);
     res.status(200).json({});
   }
 

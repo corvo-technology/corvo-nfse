@@ -11,7 +11,7 @@ import { NfseSubstituteInput } from '../dto/tool-input.dto';
 import type { InvoiceService } from '@/modules/invoice/application/invoice.service';
 import {
   CONFIRM_NOTE,
-  CONFIRM_PROPERTY,
+  CONFIRMATION_PROPERTIES,
   previewResult,
   type PreviewResult,
 } from './confirmation';
@@ -48,7 +48,7 @@ export const NFSE_SUBSTITUTE_TOOL = {
         maxLength: 2000,
         description: 'New notes; an empty text removes them',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['invoice_id', 'description'],
   },

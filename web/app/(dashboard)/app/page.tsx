@@ -1,30 +1,34 @@
 "use client";
 
-import { availableNotes } from "@/components/dashboard/notes-balance";
 import { useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import Link from "next/link";
-import { NewInvoiceMenu } from "@/components/dashboard/new-invoice-menu";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { InvoiceTable } from "@/components/dashboard/invoice-table";
-import { SalesWaitingBanner } from "@/components/dashboard/integrations/sales-waiting-banner";
-import { GettingStartedBanner } from "@/components/dashboard/getting-started-banner";
-import { OfficeQuestion } from "@/components/office/office-question";
-import { InvoiceHeatmap } from "@/components/dashboard/invoice-heatmap";
-import { billing as billingApi, invoices as invoicesApi } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
-import type { BillingPlan } from "@/lib/types";
-import type { InvoiceOverview, OverviewPeriod } from "@/lib/api";
-import { useBillingEnabled } from "@/lib/deployment-config-context";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
+import { AttentionCard, type AttentionItem } from "@/components/dashboard/home/attention-card";
+import { AuthorizedCard } from "@/components/dashboard/home/authorized-card";
+import { FirstAccess } from "@/components/dashboard/home/first-access";
+import { RecentNotes, canIssueLike } from "@/components/dashboard/home/recent-notes";
+import { SalesWaitingBanner } from "@/components/dashboard/integrations/sales-waiting-banner";
+import { NewInvoiceMenu } from "@/components/dashboard/new-invoice-menu";
+import { OfficeQuestion } from "@/components/office/office-question";
+import { Skeleton } from "@/components/ui/skeleton";
+import { billing as billingApi, invoices as invoicesApi } from "@/lib/api";
+import type { InvoiceOverview, OverviewPeriod } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useBillingEnabled } from "@/lib/deployment-config-context";
+import { invoiceHref } from "@/lib/invoice-href";
+import { canOpenPath } from "@/lib/route-permissions";
+import type { BillingPlan } from "@/lib/types";
 import { useInvoiceErrorText } from "@/lib/use-api-error";
+import { useGettingStarted } from "@/lib/use-getting-started";
+import { usePendingSales } from "@/lib/use-pending-sales";
+
+/** The authority's own message may open with its code ("E0014 - ..."); the home screen shows only the sentence. */
+const withoutCode = (text: string) => text.replace(/^\s*[A-Z]{0,3}\d{3,4}\s*[-–:]\s*/, "");
 
 export default function OverviewPage() {
   const t = useTranslations("Overview");
+  const th = useTranslations("AppHome");
+  const tSales = useTranslations("Integrations.pendingSales");
   const invoiceError = useInvoiceErrorText();
   const { can, tenantId, fiscalEnvironment } = useAuth();
   const invoiceView = can("nfse.invoices.view");
@@ -40,8 +44,9 @@ export default function OverviewPage() {
   const overview = overviewState?.key === overviewKey ? overviewState : null;
   const billing = billingState?.key === scope ? billingState : null;
   const loading = invoiceView && !overview;
-  const billingLoading = billingView && !billing;
-  const error = overview?.error;
+  const error = Boolean(overview?.error);
+  const start = useGettingStarted();
+  const { sales } = usePendingSales();
 
   useEffect(() => {
     if (!invoiceView || !tenantId) return;
@@ -60,7 +65,7 @@ export default function OverviewPage() {
   useEffect(() => {
     if (!billingView || !tenantId) return;
     let cancelled = false;
-    // One automatic retry: a single failed read must not turn the card into "Indisponível".
+    // One automatic retry: a single failed read must not turn into an error on screen.
     const load = (retry: boolean) => billingApi.plan().then((data) => {
       if (!cancelled) setBillingState({ key: scope, data });
     }).catch(() => {
@@ -73,56 +78,87 @@ export default function OverviewPage() {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [billingView, tenantId, scope, billingAttempt]);
 
-  const counts = overview?.data?.counts;
-  const available = billing?.data ? availableNotes(billing.data) : 0;
-  const used = billing?.data?.usage.creditsUsed ?? 0;
-  const allowance = billing?.data?.usage.monthlyAllowance ?? 0;
+  // Any sign of a note in the overview settles it without waiting for the first-access reads.
+  const data = overview?.data;
+  const hasNotes = Boolean(data && (data.recentInvoices.length > 0 || data.dailyActivity.some((day) => day.count > 0) || Object.values(data.counts).some((count) => count > 0)));
+  if (!hasNotes && start.status === "loading") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-10 w-40" />
+        <Skeleton className="h-[180px]" />
+        <span className="sr-only">{tc("loading")}</span>
+      </div>
+    );
+  }
+  if (!hasNotes && start.status === "ready") {
+    return (
+      <FirstAccess state={start}>
+        <OfficeQuestion quiet />
+        <SalesWaitingBanner />
+      </FirstAccess>
+    );
+  }
 
-  const kpis = [
-    ...(invoiceView ? [
-      { label: t("kpi.authorized"), value: error ? t("unavailable") : (counts?.authorized ?? 0), tone: "text-accent", loading },
-      { label: t("kpi.rejected"), value: error ? t("unavailable") : (counts?.rejected ?? 0), tone: (counts?.rejected ?? 0) > 0 ? "text-danger" : "text-text", loading },
-      { label: t("kpi.processing"), value: error ? t("unavailable") : (counts?.processing ?? 0), tone: "text-text", loading },
-    ] : []),
-    ...(billingView ? [{ label: t("kpi.credits"), value: billing?.error ? t("unavailable") : `${available}`, suffix: undefined as string | undefined, tone: available === 0 && billing?.data ? "text-warn" : "text-text", loading: billingLoading, hint: t("kpi.notesHint") }] : []),
-  ];
-
-  const recent = overview?.data?.recentInvoices ?? [];
-  const rejectedRecent = recent.filter((invoice) => invoice.status === "rejected").slice(0, 3);
-  const creditsLow = billingView && allowance > 0 && used / allowance >= 0.8 && (billing?.data?.usage.avulsoBalance ?? 0) === 0;
-  const hasAttention = rejectedRecent.length > 0 || creditsLow;
-  const periodLabel = period === "7d" ? t("last7days") : t("last30days");
+  const items: AttentionItem[] = [];
+  const rejected = (data?.recentInvoices ?? []).filter((invoice) => invoice.status === "rejected");
+  for (const invoice of rejected) {
+    const reason = invoice.lastErrorMessage ? withoutCode(invoiceError(invoice.lastErrorCode, invoice.lastErrorMessage)) : "";
+    const fix = canIssueLike(invoice, can);
+    items.push({
+      key: invoice.id,
+      title: invoice.customerName ? th("attention.rejected", { name: invoice.customerName }) : th("attention.rejectedAnonymous"),
+      text: reason || th("attention.openToSee"),
+      action: {
+        label: th(fix ? "attention.fix" : "attention.view"),
+        name: th(fix ? "attention.fixName" : "attention.viewName", { name: invoice.customerName || th("attention.noCustomer") }),
+        href: invoiceHref(invoice),
+      },
+    });
+  }
+  // The overview only brings the last five notes: the other rejected ones of the period must not vanish.
+  const others = (data?.counts.rejected ?? 0) - rejected.length;
+  if (others > 0) {
+    items.push({
+      key: "more-rejected",
+      title: th(rejected.length ? "attention.moreRejected" : "attention.periodRejected", { count: others }),
+      text: th("attention.openList"),
+      action: { label: th("attention.viewNotes"), href: "/app/invoices" },
+    });
+  }
+  if (sales.length > 0) {
+    items.push({
+      key: "sales",
+      title: tSales("banner", { count: sales.length }),
+      text: th("attention.salesText"),
+      action: canOpenPath("/app/invoices", can) ? { label: th("attention.viewSales"), href: "/app/invoices?filter=sales" } : null,
+    });
+  }
+  const plan = billingView ? billing?.data : undefined;
+  if (plan && can("billing.payments.view")) {
+    const { creditsUsed, creditsRemaining, monthlyAllowance, avulsoBalance, periodEnd } = plan.usage;
+    if (monthlyAllowance > 0 && creditsUsed / monthlyAllowance >= 0.8 && avulsoBalance === 0) {
+      const { blocked, cancelAtPeriodEnd } = plan.subscription;
+      const end = periodEnd ? new Date(periodEnd) : null;
+      const date = end && !Number.isNaN(end.getTime()) ? new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(end) : null;
+      items.push({
+        key: "credits",
+        title: th("attention.credits", { left: blocked ? 0 : creditsRemaining, total: monthlyAllowance }),
+        text: blocked ? th("attention.planBlocked") : date ? th(cancelAtPeriodEnd ? "attention.planEnds" : "attention.planRenews", { date }) : null,
+        action: { label: th("attention.buy"), href: "/app/billing" },
+      });
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        subtitle={periodLabel}
-        actions={
-          <>
-            {invoiceView && <div role="group" aria-label={t("period")} className="flex rounded-[9px] border border-border-strong p-0.5">
-              {(["7d", "30d"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={period === p}
-                  onClick={() => setPeriod(p)}
-                  className={cn(
-                    "min-h-9 flex-1 cursor-pointer whitespace-nowrap rounded-[7px] px-3.5 text-[13px] transition-colors",
-                    period === p ? "bg-active text-text" : "text-text-3 hover:text-text"
-                  )}
-                >
-                  {p === "7d" ? t("days7") : t("days30")}
-                </button>
-              ))}
-            </div>}
-            <NewInvoiceMenu />
-          </>
-        }
-      />
-      <GettingStartedBanner />
-      <OfficeQuestion />
-      <SalesWaitingBanner />
+      <header className="dash-in flex items-center justify-between gap-4">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-text sm:text-[32px]">{t("title")}</h1>
+        {/* On phones and tablets the bottom bar already has "Nova nota". */}
+        <div className="hidden flex-none lg:block">
+          <NewInvoiceMenu triggerClassName="min-h-12 px-5 text-[15px]" />
+        </div>
+      </header>
+      <OfficeQuestion quiet />
 
       {error && (
         <div role="alert" className="banner banner-danger dash-in">
@@ -130,101 +166,16 @@ export default function OverviewPage() {
           {t("loadFailed")}
         </div>
       )}
-
       {billing?.error && billingView && (
         <div role="alert" className="banner banner-danger flex items-center justify-between gap-3">
           <span>{t("creditsLoadFailed")}</span>
-          <button type="button" className="btn btn-sm" onClick={() => { setBillingState(null); setBillingAttempt((n) => n + 1); }}>{tc("retry")}</button>
+          <button type="button" className="btn btn-secondary min-h-11" onClick={() => { setBillingState(null); setBillingAttempt((n) => n + 1); }}>{tc("retry")}</button>
         </div>
       )}
-      {hasAttention && <section aria-label={t("attention.title")} className="dash-in">
-        <h2 className="mb-2 text-[13px] font-medium text-text-3">{t("attention.title")}</h2>
-        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[12px] border border-warn/30 bg-surface">
-          {rejectedRecent.map((invoice) => (
-            <li key={invoice.id}>
-              <Link href={`/app/invoices/${invoice.id}`} className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[14px] text-text">{t("attention.rejected")} · {invoice.customerName || invoice.serviceDescription}</span>
-                  {invoice.lastErrorMessage && <span className="truncate text-[13px] text-text-3">{invoiceError(invoice.lastErrorCode, invoice.lastErrorMessage)}</span>}
-                </span>
-                {invoice.lastErrorCode && <span className="flex-none font-mono text-[12px] text-danger">{invoice.lastErrorCode}</span>}
-              </Link>
-            </li>
-          ))}
-          {creditsLow && <li>
-            <Link href="/app/billing" className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <span className="text-[14px] text-text">{t("attention.creditsLow")}</span>
-              <span className="font-mono text-[12px] text-warn">{t("attention.creditsLowDetail", { used, allowance })}</span>
-            </Link>
-          </li>}
-        </ul>
-      </section>}
 
-      {kpis.length > 0 && <section aria-label={t("title")} className="dash-in dash-in-1">
-        <dl className={cn("grid overflow-hidden rounded-[12px] border border-border bg-surface", kpis.length === 4 ? "grid-cols-2 lg:grid-cols-4" : kpis.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1")}>
-          {kpis.map((kpi, i) => (
-            <div
-              key={kpi.label}
-              className={cn(
-                "kpi-tile flex flex-col gap-2 p-4 sm:p-5",
-                "border-border",
-                kpis.length === 4 && i % 2 === 0 && "border-r",
-                kpis.length === 4 && i < 2 && "border-b lg:border-b-0",
-                kpis.length === 4 && i < 3 && "lg:border-r",
-                kpis.length === 3 && i < 2 && "border-b sm:border-b-0 sm:border-r"
-              )}
-            >
-              <dt className="eyebrow">{kpi.label}</dt>
-              <dd className={cn("font-mono text-[32px] font-medium leading-none tracking-tight tabular-nums", kpi.tone)}>
-                {kpi.loading ? (
-                  <>
-                    <Skeleton className="h-7 w-14" />
-                    <span className="sr-only">{tc("loading")}</span>
-                  </>
-                ) : (
-                  <>
-                    {kpi.value}
-                    {"suffix" in kpi && kpi.suffix && <span className="text-[16px] text-text-4">{kpi.suffix}</span>}
-                  </>
-                )}
-              </dd>
-              {"hint" in kpi && <p className="text-[11px] text-text-4">{kpi.hint}</p>}
-            </div>
-          ))}
-        </dl>
-      </section>}
-
-      {invoiceView && <Card className="premium-card dash-in dash-in-2 p-5 sm:p-6">
-        <div className="mb-7 flex items-center justify-between gap-3">
-          <div>
-            <p className="eyebrow mb-1.5">{periodLabel}</p>
-            <h2 className="text-[17px] font-medium tracking-tight">{t("invoicesPerDay")}</h2>
-          </div>
-          <span className="rounded-full border border-accent-border bg-accent-surface px-2.5 py-1 font-mono text-[12px] text-accent">{period === "7d" ? t("days7") : t("days30")}</span>
-        </div>
-        {loading ? (
-          <Skeleton className="h-[240px]" />
-        ) : (
-          error ? <EmptyState tone="danger" icon={AlertTriangle} title={t("loadFailed")} /> :
-          <InvoiceHeatmap dailyActivity={overview?.data?.dailyActivity ?? []} locale={locale} recentInvoices={recent} timezone={overview?.data?.timezone} />
-        )}
-      </Card>}
-
-      {invoiceView && <Card className="dash-in dash-in-3 overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
-          <h2 className="text-[15px] font-medium">{t("recentInvoices")}</h2>
-          <Link href="/app/invoices" className="rounded-md py-1 text-[13px] text-text-3 transition-colors hover:text-text">
-            {t("viewAllInvoices")} →
-          </Link>
-        </div>
-        <div className="border-t border-border">
-          {error && !loading ? (
-            <EmptyState tone="danger" icon={AlertTriangle} title={t("loadFailed")} />
-          ) : (
-            <InvoiceTable invoices={recent} loading={loading} emptyText={t("noData")} timeAgoT={tc} maxRows={5} />
-          )}
-        </div>
-      </Card>}
+      <AttentionCard key={scope} items={items} />
+      {invoiceView && <AuthorizedCard period={period} onPeriod={setPeriod} data={data} loading={loading} failed={error} />}
+      {invoiceView && <RecentNotes invoices={data?.recentInvoices ?? []} loading={loading} failed={error} />}
     </div>
   );
 }

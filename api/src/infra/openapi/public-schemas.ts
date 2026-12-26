@@ -428,6 +428,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     classificationSource: str(),
     reviewStatus: str({ enum: REVIEW_STATUS }),
     catalogVersion: nullable(str()),
+    pisCofinsCst: nullable(str()),
+    approximateTaxRates: nullable(
+      obj({ federal: str(), state: str(), municipal: str() }, ['state']),
+    ),
     createdAt: dateTime(),
   }),
   NfeSettings: obj({
@@ -926,6 +930,28 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       externalId: nullable(str()),
       issuedAt: nullable(dateTime()),
       createdAt: dateTime(),
+      customerName: nullable(
+        str({
+          description:
+            'Who the note is for; null on a sale to an unidentified consumer.',
+        }),
+      ),
+      description: nullable(
+        str({
+          description: 'The service (NFS-e) or the first item (NF-e, NFC-e).',
+        }),
+      ),
+      itemCount: nullable(int({ description: 'NF-e and NFC-e only.' })),
+      scheduledFor: nullable(dateTime()),
+      portalFlag: nullable(
+        str({
+          description: 'NFS-e only: what the national portal says of the note.',
+        }),
+      ),
+      errorCode: nullable(
+        str({ description: 'Only on `rejected`, `denied` and `failed`.' }),
+      ),
+      errorMessage: nullable(str()),
     },
     [],
     {
@@ -1424,6 +1450,19 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     createdAt: dateTime(),
   }),
 
+  NfeMarketplace: obj({
+    id: uuid(),
+    companyId: uuid(),
+    name: str({ description: 'How you call it, e.g. "TikTok Shop".' }),
+    cnpj: str({
+      description: 'CNPJ of the platform, 14 characters without punctuation.',
+    }),
+    storeId: str({
+      description: 'Your store id on the platform (NF-e `idCadIntTran`).',
+    }),
+    createdAt: dateTime(),
+  }),
+
   // --- Schedules (snake_case) ---------------------------------------------
   // ScheduleResponseDto and ScheduleRunResponseDto are DTO classes.
 
@@ -1761,8 +1800,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         monthly_allowance: int(),
         daily_usage: int(),
         daily_limit: nullable(int()),
-        active_companies: int(),
-        max_active_companies: int(),
+        active_companies: int({
+          description:
+            'Live (production) companies that were not deleted; test companies are not counted.',
+        }),
+        max_active_companies: int({
+          description:
+            'Live companies the plan allows (999999 means no limit); informative, it blocks no emission.',
+        }),
         period_start: dateTime(),
         period_end: dateTime(),
       },
@@ -1788,8 +1833,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       monthlyAllowance: int(),
       dailyUsage: int(),
       dailyLimit: nullable(int()),
-      activeCompanies: int(),
-      maxActiveCompanies: int(),
+      activeCompanies: int({
+        description:
+          'Companies of the workspace in the live (production) environment that were not deleted. Test (homologação) companies are not counted, whatever their status. It is informative: it does not block an emission.',
+      }),
+      maxActiveCompanies: int({
+        description:
+          'Live companies the plan allows (999999 means no limit). The plan of a workspace with only avulso credits is the free one (1). It is informative: no emission is refused for exceeding it.',
+      }),
       periodStart: nullable(dateTime()),
       periodEnd: nullable(dateTime()),
     },
@@ -1966,6 +2017,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     sendEmail: bool({
       description: 'Whether the invoice would be e-mailed to the customer.',
+    }),
+    remembersCustomer: bool({
+      description:
+        'True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.',
     }),
   }),
   IntegrationOperationResolved: obj({

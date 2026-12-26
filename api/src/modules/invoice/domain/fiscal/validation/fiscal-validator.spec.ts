@@ -590,4 +590,76 @@ describe('validateFiscalContext', () => {
     );
     expect(fields).toHaveLength(3);
   });
+
+  it('accepts the NBS alone while IBS/CBS are not required', () => {
+    const { errors } = validateFiscalContext(
+      context({
+        applicability: applicability({
+          cbs: na('IBS/CBS no DAS'),
+          ibs: na('IBS/CBS no DAS'),
+        }),
+        classification: classification({
+          classCode: null,
+          cst: null,
+          operationIndicator: null,
+          catalogValidated: true,
+        }),
+        rtcTaxes: undefined,
+      }),
+    );
+    expect(
+      errors.filter((error) => error.field.startsWith('classification')),
+    ).toEqual([]);
+  });
+
+  it('asks for the whole classification when the Simples/MEI declaration sends IBSCBS', () => {
+    const { errors } = validateFiscalContext(
+      context({
+        applicability: {
+          ...applicability({
+            cbs: na('IBS/CBS no DAS'),
+            ibs: na('IBS/CBS no DAS'),
+          }),
+          ibscbsDeclaration: true,
+        },
+        classification: classification({
+          classCode: null,
+          cst: null,
+          operationIndicator: null,
+          catalogValidated: true,
+        }),
+        rtcTaxes: undefined,
+      }),
+    );
+    expect(
+      errors
+        .map((error) => error.field)
+        .filter((field) => field.startsWith('classification')),
+    ).toEqual([
+      'classification.classCode',
+      'classification.cst',
+      'classification.operationIndicator',
+    ]);
+  });
+
+  it.each([
+    ['ISS_MUNICIPAL', false],
+    ['SN', true],
+  ] as const)(
+    'Simples %s with a calculated ISS: refused = %s',
+    (simplesApuracao, refused) => {
+      const { errors } = validateFiscalContext(
+        context({
+          companyProfile: profile({
+            taxRegime: 'SIMPLES_NACIONAL',
+            simplesApuracao,
+          }),
+          rtcTaxes: undefined,
+        }),
+      );
+      expect(errors.some((error) => error.field === 'legacyTaxes.iss')).toBe(
+        refused,
+      );
+    },
+  );
 });

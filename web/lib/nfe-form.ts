@@ -1,6 +1,10 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
-import { maskCurrency } from "./masks";
-import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeItemInput } from "./nfe";
+import { maskCurrency, maskTaxId } from "./masks";
+import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeIndPres, type NfeItemInput } from "./nfe";
+
+/** How the sale was made (`indPres`), as the select keeps it. */
+export const NFE_IND_PRES = ["1", "2", "3", "4", "5", "9"] as const;
+export type NfeIndPresForm = (typeof NFE_IND_PRES)[number];
 
 /** What the person types: everything is text until it is sent. */
 export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
@@ -8,6 +12,12 @@ export interface NfePaymentForm { tPag: string; amount: string }
 export interface NfeFormState {
   companyId: string;
   natOp: string;
+  /** How the sale was made; "1" (in person) by default. */
+  indPres?: NfeIndPresForm;
+  /** Sale on a marketplace (TikTok Shop, Mercado Livre...): its CNPJ and the seller's id there. */
+  marketplace?: boolean;
+  intermediaryCnpj?: string;
+  intermediaryId?: string;
   recipient: { taxId: string; name: string; indIeDest: "1" | "2" | "9"; stateRegistration: string; email: string; street: string; number: string; complement: string; district: string; zip: string; cityCode: string; city: string; state: string };
   items: NfeItemForm[];
   payments: NfePaymentForm[];
@@ -19,10 +29,13 @@ export interface NfeFormState {
 /** Payment means the SEFAZ knows (tPag); the ones people use most come first. */
 export const PAYMENT_MEANS = ["17", "01", "03", "04", "15", "99"] as const;
 
+/** Every sale may name a marketplace except in person outside the store (5): NT 2020.006 rule B25c-20. */
+export const takesIntermediary = (indPres: NfeIndPresForm | undefined): boolean => indPres !== "5";
+
 export const emptyItem = (): NfeItemForm => ({ code: "", description: "", ncm: "", cfop: "5102", unit: "UN", quantity: "1", unitPrice: "", csosn: "" });
 export const emptyPayment = (): NfePaymentForm => ({ tPag: "17", amount: "" });
 export const emptyForm = (companyId = ""): NfeFormState => ({
-  companyId, natOp: "",
+  companyId, natOp: "", indPres: "1", marketplace: false, intermediaryCnpj: "", intermediaryId: "",
   recipient: { taxId: "", name: "", indIeDest: "9", stateRegistration: "", email: "", street: "", number: "", complement: "", district: "", zip: "", cityCode: "", city: "", state: "" },
   items: [emptyItem()], payments: [emptyPayment()], change: "", additionalInfo: "", sendEmail: true,
 });
@@ -97,9 +110,14 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     ...itemExtras(item),
     ...(itemTax(item) ? { tax: itemTax(item) } : {}),
   }));
+  const intermediary = form.marketplace && takesIntermediary(form.indPres) ? { cnpj: text(form.intermediaryCnpj ?? ""), id: text(form.intermediaryId ?? "") } : undefined;
+  const indPres = form.indPres ?? "1";
   return {
     companyId: form.companyId,
     ...(optional(form.natOp) ? { natOp: text(form.natOp) } : {}),
+    // In person (1) is the API default without a marketplace; with one the API would assume internet (2), so it is sent.
+    ...(indPres !== "1" || intermediary ? { indPres: Number(indPres) as NfeIndPres } : {}),
+    ...(intermediary ? { intermediary } : {}),
     recipient: {
       taxId: text(r.taxId), name: text(r.name), indIeDest: Number(r.indIeDest) as 1 | 2 | 9,
       ...(r.indIeDest === "1" ? { stateRegistration: text(r.stateRegistration) } : {}),
@@ -142,6 +160,8 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
   const items = itemsFromDocument(doc);
   return {
     companyId: doc.companyId, natOp: doc.natOp,
+    indPres: NFE_IND_PRES.find((value) => value === String(doc.indPres ?? 1)) ?? "1",
+    marketplace: Boolean(doc.intermediary?.cnpj), intermediaryCnpj: doc.intermediary?.cnpj ? maskTaxId(doc.intermediary.cnpj) : "", intermediaryId: doc.intermediary?.id ?? "",
     recipient,
     items,
     payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),

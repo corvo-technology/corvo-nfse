@@ -71,6 +71,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
       enabled: true,
       createCustomer: jest.fn().mockResolvedValue(`cus_${randomUUID()}`),
       liveSubscriptions: jest.fn().mockResolvedValue([]),
+      cancelNow: jest.fn(),
       findCheckout: jest.fn().mockResolvedValue(null),
       createCheckout: jest
         .fn()
@@ -85,6 +86,7 @@ describePostgres('Stripe billing with real PostgreSQL transactions', () => {
         })),
       createPaymentCheckout: jest.fn(),
       intentOfPayment: jest.fn(),
+      invoiceOfPayment: jest.fn(),
       checkout: jest.fn(),
       subscription: jest.fn(),
       scheduleChange: jest.fn(),

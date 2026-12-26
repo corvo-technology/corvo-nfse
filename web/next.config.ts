@@ -16,6 +16,9 @@ const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 /** Static marketing pages: browsers revalidate, the CDN keeps them for an hour. */
 const publicCache = [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" }];
 
+/** Referral pages are rendered per request and may answer 404 or an error: nothing in between keeps them. */
+const noStore = [{ key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }];
+
 const staticAssetCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
 
 const nextConfig: NextConfig = {
@@ -46,6 +49,8 @@ const nextConfig: NextConfig = {
       // Marketing pages and docs are static: let the CDN cache them.
       { source: "/:locale(en|pt)", headers: publicCache },
       { source: "/:locale(en|pt)/:path*", headers: publicCache },
+      // Last on purpose: the later rule wins for the same header.
+      { source: "/:locale(en|pt)/:page(referrals|referral-terms)", headers: noStore },
     ];
   },
 };

@@ -18,7 +18,10 @@ export type SystemPurpose =
   | 'platform-admin'
   | 'data_retention'
   | 'download-link'
-  | 'certificate-holder-backfill';
+  | 'referrals'
+  | 'account-deletion'
+  | 'certificate-holder-backfill'
+  | 'access-key-ownership';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

@@ -50,7 +50,7 @@ describe("llms.txt and llms-full.txt", () => {
   });
 
   it("serves text/markdown", async () => {
-    expect(rootIndex().headers.get("content-type")).toContain("text/markdown");
+    expect((await rootIndex()).headers.get("content-type")).toContain("text/markdown");
     const response = await localeFull(new Request("https://www.corvo.tech/pt/llms-full.txt"), { params: Promise.resolve({ locale: "pt" }) });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");

@@ -1,4 +1,4 @@
-import type { NfeDocument } from '../domain/nfe-document';
+import type { NfeDocument, NfeIntermediary } from '../domain/nfe-document';
 import { nfeRepeatNotNormal } from './nfe-errors';
 
 const money = (value: string): number => Number(value);
@@ -50,6 +50,15 @@ function payments(doc: NfeDocument) {
   };
 }
 
+/** The `intermediary` of the request, for a marketplace sale (`indIntermed` 1); none otherwise. */
+function intermediaryRequest(
+  intermediary: NfeIntermediary | null | undefined,
+): { cnpj: string; id: string } | undefined {
+  if (intermediary?.indIntermed !== 1) return undefined;
+  if (!intermediary.cnpj || !intermediary.idCadIntTran) return undefined;
+  return { cnpj: intermediary.cnpj, id: intermediary.idCadIntTran };
+}
+
 /**
  * The request that issues a new note with the content of this one: the parties, items, payments,
  * nature of operation and additional information. Never the key, number, protocol, date, external id
@@ -75,6 +84,8 @@ export function repeatRequest(
       ...common,
       natOp: s.natOp,
       tpImp: s.tpImp,
+      indPres: s.indPres,
+      intermediary: intermediaryRequest(s.intermediary),
       recipient: r && {
         taxId: r.taxId,
         name: r.name,

@@ -880,7 +880,8 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .createQueryBuilder('i')
       .where('i.id = :id', { id: invoiceId })
       .getOneOrFail();
-    const accessKey = fixture.accessKey!;
+    // A new note has a key of its own: one that another invoice holds is never accepted.
+    const accessKey = [...fixture.accessKey!].reverse().join('');
     const xml = (
       await app
         .get<IDocumentStorage>(DOCUMENT_STORAGE)
@@ -889,7 +890,9 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
           invoiceId,
           fixture.environment as ExecutionEnvironment,
         )
-    ).replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>');
+    )
+      .replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>')
+      .replaceAll(fixture.accessKey!, accessKey);
     const captured: string[] = [];
     const http = fiscalTransport.get('https://sefin.nfse.gov.br');
     const capture = (body: string) => {

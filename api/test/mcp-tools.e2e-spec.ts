@@ -101,6 +101,10 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         'nfse_email_resend',
         'company_update',
         'accountant_package_send',
+        'nfe_marketplace_list',
+        'roadmap_list',
+        'roadmap_suggest',
+        'roadmap_like',
         'service_favorite_list',
         'service_favorite_create',
         'service_favorite_delete',
@@ -403,7 +407,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
        ON CONFLICT (id) DO NOTHING`,
       [companyId, tenantId, 'Empresa Lote E2E', taxId],
     );
-    const call = (confirm = true) =>
+    const call = (confirmation: Record<string, unknown> = {}) =>
       mcpPost(fullToken.accessToken, {
         jsonrpc: '2.0',
         id: 60,
@@ -430,7 +434,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
                 idempotency_key: 'e2e-batch-row-3',
               },
             ],
-            confirm,
+            ...confirmation,
           },
         },
       }).expect(200);
@@ -450,8 +454,14 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
       JSON.parse(res.body.result.content[0].text) as Payload;
 
     // Without confirm: only a preview, nothing is saved.
-    const previewRes = await call(false);
-    expect(JSON.parse(previewRes.body.result.content[0].text)).toMatchObject({
+    const preview = async () =>
+      JSON.parse(
+        (await call()).body.result.content[0].text as string,
+      ) as Record<string, unknown>;
+    const confirmed = (token: unknown) =>
+      call({ confirm: true, confirmation_token: token });
+    const shown = await preview();
+    expect(shown).toMatchObject({
       status: 'preview',
       done: false,
       preview: { invoices_to_issue: 2, total_amount: 30 },
@@ -462,7 +472,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         .count({ where: { tenantId, companyId } }),
     ).toBe(0);
 
-    const first = payload(await call());
+    const first = payload(await confirmed(shown.confirmation_token));
     expect(first).toMatchObject({ total: 3, accepted: 2, rejected: 1 });
     expect(first.results.map((r) => [r.index, r.status])).toEqual([
       [0, 'accepted'],
@@ -475,7 +485,16 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
       .count({ where: { tenantId, companyId } });
     expect(saved).toBe(2);
 
-    const retry = payload(await call());
+    // The same confirmation again only repeats the answer.
+    expect(payload(await confirmed(shown.confirmation_token))).toMatchObject({
+      confirmation_replayed: true,
+      results: first.results,
+    });
+
+    // A new confirmation of the same items is held by their idempotency keys.
+    const retry = payload(
+      await confirmed((await preview()).confirmation_token),
+    );
     expect(retry.results[0]).toMatchObject({
       status: 'accepted',
       replayed: true,

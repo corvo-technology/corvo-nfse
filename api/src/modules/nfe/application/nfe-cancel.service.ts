@@ -9,6 +9,7 @@ import { CANCEL_TP_EVENTO } from '../domain/nfe-event';
 import { TypeormNfeEvents } from '../infra/typeorm-nfe-events';
 import { isAcceptedText } from '../domain/validators/text-charset.validator';
 import {
+  assertNfeCancellable,
   nfeInvalidState,
   nfeJustificationLength,
   nfeNotFound,
@@ -67,8 +68,7 @@ export class NfeCancelService {
     this.context.assertEnvironment(environment);
     const current = await this.documents.findById(id, tenantId, environment);
     if (!current) throw nfeNotFound();
-    if (current.status !== 'authorized')
-      throw nfeInvalidState(current.status, 'cancelled');
+    assertNfeCancellable(current.status);
 
     const snapshot = current.toSnapshot();
     const issuer = await this.context.issuer(

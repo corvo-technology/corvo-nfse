@@ -170,6 +170,19 @@ const REQUESTER_LABEL: Record<InvoiceRequester['type'], string> = {
   system: 'Sistema',
 };
 
+/**
+ * Statuses `InvoiceService.cancel` accepts: queued, authorized and processing are cancelled (or the
+ * request registered); cancelling and cancelled answer as they are. Anything else is a 409.
+ */
+export function assertInvoiceCancellable(status: InvoiceStatus): void {
+  if (
+    !['queued', 'authorized', 'processing', 'cancelling', 'cancelled'].includes(
+      status,
+    )
+  )
+    throw new InvoiceNotCancellableError(status);
+}
+
 export class Invoice {
   private constructor(private readonly props: InvoiceProps) {}
 

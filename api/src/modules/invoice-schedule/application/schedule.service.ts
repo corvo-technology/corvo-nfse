@@ -55,6 +55,12 @@ interface ScheduleOptions {
   recurrence?: { frequency?: Frequency; endsOn?: string };
 }
 
+export interface ScheduleDraft {
+  schedule: InvoiceSchedule;
+  replay: boolean;
+  requestHash: string;
+}
+
 export interface UpdateSchedulePatch {
   /** Fields of the invoice body to change (merged over what is stored). */
   invoice?: Record<string, unknown>;
@@ -113,6 +119,34 @@ export class ScheduleService {
     now: Date = new Date(),
     idempotencyKey?: string,
   ): Promise<InvoiceSchedule> {
+    const draft = await this.draftFromEmission(
+      dto,
+      tenantId,
+      authContext,
+      now,
+      idempotencyKey,
+    );
+    if (draft.replay) return draft.schedule;
+    return this.insertReplaying(
+      draft.schedule,
+      tenantId,
+      executionEnvironment(authContext),
+      idempotencyKey,
+      draft.requestHash,
+    );
+  }
+
+  /**
+   * Everything `createFromEmission` checks, without saving: the schedule it would create, or
+   * (`replay`) the one this idempotency key already created.
+   */
+  async draftFromEmission(
+    dto: CreateInvoiceDto,
+    tenantId: string,
+    authContext: AuthContext,
+    now: Date = new Date(),
+    idempotencyKey?: string,
+  ): Promise<ScheduleDraft> {
     const options: ScheduleOptions =
       (dto as { options?: ScheduleOptions }).options ?? {};
     const kind = KIND_BY_TYPE[options.type ?? ''];
@@ -137,7 +171,7 @@ export class ScheduleService {
         idempotencyKey,
         requestHash,
       );
-      if (replay) return replay;
+      if (replay) return { schedule: replay, replay: true, requestHash };
     }
     await this.assertRoomForOne(tenantId);
 
@@ -160,13 +194,7 @@ export class ScheduleService {
       now,
       this.horizonDays,
     );
-    return this.insertReplaying(
-      schedule,
-      tenantId,
-      environment,
-      idempotencyKey,
-      requestHash,
-    );
+    return { schedule, replay: false, requestHash };
   }
 
   /**
@@ -181,6 +209,31 @@ export class ScheduleService {
     now: Date = new Date(),
     idempotencyKey?: string,
   ): Promise<InvoiceSchedule> {
+    const draft = await this.draftNfeFromEmission(
+      rawBody,
+      tenantId,
+      authContext,
+      now,
+      idempotencyKey,
+    );
+    if (draft.replay) return draft.schedule;
+    return this.insertReplaying(
+      draft.schedule,
+      tenantId,
+      executionEnvironment(authContext),
+      idempotencyKey,
+      draft.requestHash,
+    );
+  }
+
+  /** `draftFromEmission` for an NF-e. */
+  async draftNfeFromEmission(
+    rawBody: Record<string, unknown>,
+    tenantId: string,
+    authContext: AuthContext,
+    now: Date = new Date(),
+    idempotencyKey?: string,
+  ): Promise<ScheduleDraft> {
     const {
       type: _type,
       options: rawOptions,
@@ -219,7 +272,7 @@ export class ScheduleService {
         idempotencyKey,
         requestHash,
       );
-      if (replay) return replay;
+      if (replay) return { schedule: replay, replay: true, requestHash };
     }
     await this.assertRoomForOne(tenantId);
 
@@ -242,13 +295,7 @@ export class ScheduleService {
       now,
       this.horizonDays,
     );
-    return this.insertReplaying(
-      schedule,
-      tenantId,
-      environment,
-      idempotencyKey,
-      requestHash,
-    );
+    return { schedule, replay: false, requestHash };
   }
 
   private async insertReplaying(
@@ -351,30 +398,66 @@ export class ScheduleService {
     patch: UpdateSchedulePatch,
     now: Date = new Date(),
   ): Promise<InvoiceSchedule> {
-    return this.mutate(id, tenantId, async (schedule) => {
-      const change: UpdateScheduleInput = {
-        endsOn: patch.endsOn,
-        frequency: patch.frequency,
-        anchorOn: patch.anchorOn,
-      };
-      if (patch.invoice) {
-        const merged = { ...schedule.props.invoiceInput, ...patch.invoice };
-        if (schedule.props.documentType === 'nfe') {
-          assertEditableNfePatch(patch.invoice);
-          await this.nfe.validate(tenantId, schedule.props.environment, merged);
-        } else {
-          await assertEditableInvoicePatch(patch.invoice);
-          await this.validate(
-            merged,
-            tenantId,
-            schedule.props.environment,
-            now,
-          );
-        }
-        change.invoiceInput = merged;
+    return this.mutate(id, tenantId, (schedule) =>
+      this.applyUpdate(schedule, tenantId, patch, now),
+    );
+  }
+
+  /** `update` without saving: the schedule as it is and as it would be, after the same checks. */
+  async draftUpdate(
+    id: string,
+    tenantId: string,
+    patch: UpdateSchedulePatch,
+    now: Date = new Date(),
+  ): Promise<{ before: InvoiceSchedule; after: InvoiceSchedule }> {
+    const before = await this.get(id, tenantId);
+    const after = InvoiceSchedule.restore(before.props);
+    await this.applyUpdate(after, tenantId, patch, now);
+    return { before, after };
+  }
+
+  /** `resume` without saving. */
+  async draftResume(
+    id: string,
+    tenantId: string,
+    now: Date = new Date(),
+  ): Promise<InvoiceSchedule> {
+    const draft = InvoiceSchedule.restore((await this.get(id, tenantId)).props);
+    await this.assertRoomForOne(tenantId);
+    draft.resume(todayInSaoPaulo(now));
+    return draft;
+  }
+
+  /** `cancel` without saving: the schedule that would be cancelled, as it is now. */
+  async draftCancel(id: string, tenantId: string): Promise<InvoiceSchedule> {
+    const schedule = await this.get(id, tenantId);
+    InvoiceSchedule.restore(schedule.props).cancel();
+    return schedule;
+  }
+
+  private async applyUpdate(
+    schedule: InvoiceSchedule,
+    tenantId: string,
+    patch: UpdateSchedulePatch,
+    now: Date,
+  ): Promise<void> {
+    const change: UpdateScheduleInput = {
+      endsOn: patch.endsOn,
+      frequency: patch.frequency,
+      anchorOn: patch.anchorOn,
+    };
+    if (patch.invoice) {
+      const merged = { ...schedule.props.invoiceInput, ...patch.invoice };
+      if (schedule.props.documentType === 'nfe') {
+        assertEditableNfePatch(patch.invoice);
+        await this.nfe.validate(tenantId, schedule.props.environment, merged);
+      } else {
+        await assertEditableInvoicePatch(patch.invoice);
+        await this.validate(merged, tenantId, schedule.props.environment, now);
       }
-      schedule.update(change, todayInSaoPaulo(now), this.horizonDays);
-    });
+      change.invoiceInput = merged;
+    }
+    schedule.update(change, todayInSaoPaulo(now), this.horizonDays);
   }
 
   async pause(id: string, tenantId: string): Promise<InvoiceSchedule> {

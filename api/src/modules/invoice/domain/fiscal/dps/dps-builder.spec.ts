@@ -1202,6 +1202,36 @@ describe('DpsBuilder', () => {
     }
   });
 
+  it('sends the PIS/Cofins CST and the approximate tax load of the service profile', async () => {
+    const simples = input({
+      result: {
+        taxRegime: 'SIMPLES_NACIONAL',
+        classification: classification({
+          pisCofinsCst: '99',
+          approximateTaxRates: { federal: '13.45', municipal: '4.91' },
+        }),
+        applicability: applicability({
+          strategy: 'simples',
+          customerRequired: false,
+          cbs: na('Simples sem opção pelo regime regular'),
+          ibs: na('Simples sem opção pelo regime regular'),
+        }),
+      },
+      invoice: { customer: null },
+      emitente: { simplesTotTrib: { regApTribSN: 1, totalRate: '6.54' } },
+    });
+    for (const layout of ['rtc-v1.01', 'nt009-r1'] as const) {
+      const dps = dpsFrom(await new DpsBuilder().build(simples, layout));
+      const { tribFed, totTrib } = dps.infDPS.valores.trib;
+      expect(tribFed).toEqual({
+        piscofins: { CST: '99', vPis: 0, vCofins: 0, tpRetPisCofins: '0' },
+      });
+      expect(totTrib).toEqual({
+        vTotTrib: { vTotTribFed: 134.5, vTotTribEst: 0, vTotTribMun: 49.1 },
+      });
+    }
+  });
+
   it('signed Simples Nacional DPS for the Produção Restrita carries infDPS/indDest and passes the nt009-r1 XSD (E1235)', async () => {
     const certificate = throwawayCertificate();
     for (const customer of [

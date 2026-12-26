@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { OperationEmitter } from './operation-emitter.service';
 import {
+  MemoryCustomerLinks,
   MemoryEvents,
   MemoryOperations,
   MemoryRules,
@@ -16,6 +17,9 @@ import {
 } from '../domain/invoice-issuance.port';
 import type { IntegrationConnection } from '../domain/integration-connection';
 import type { NormalizedOperation } from '../domain/connector';
+import { ConnectorRegistry } from '../domain/connector-registry';
+import type { Connector } from '../domain/connector';
+import type { KnownCustomerByEmail } from '../domain/saved-customer.port';
 import type { ConnectionService } from './connection.service';
 import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import { QuotaExceededError } from '@/modules/plans/application/quota.service';
@@ -707,7 +711,7 @@ describe('OperationEmitter with saved customers', () => {
       ctx.events,
       new FakeCancellation(),
       undefined,
-      { find },
+      { find, findByEmail: jest.fn().mockResolvedValue([]) },
     );
     return { ...ctx, emitter, find };
   }
@@ -778,5 +782,299 @@ describe('OperationEmitter with saved customers', () => {
     });
     await emitter.run(await upsert(buyer({ taxId: null, taxIdMasked: true })));
     expect(find).not.toHaveBeenCalled();
+  });
+});
+
+describe('OperationEmitter remembering the customer of a subscription', () => {
+  const OTHER_TENANT = '22222222-2222-4222-8222-222222222222';
+  const TAX = '52998224725';
+  const OTHER_TAX = '11144477735';
+
+  const sale = (
+    n: number,
+    over: {
+      subscription?: string | null;
+      email?: string | null;
+      taxId?: string | null;
+      name?: string | null;
+    } = {},
+  ) =>
+    snapshot({
+      operationKey: `installment:${n}`,
+      externalRefs: {
+        installmentId: `i${n}`,
+        ...(over.subscription === null
+          ? {}
+          : { subscriptionId: over.subscription ?? 'sub1' }),
+      },
+      customer:
+        over.taxId === undefined && over.email === undefined
+          ? null
+          : {
+              name: over.name ?? null,
+              email: over.email ?? null,
+              taxId: over.taxId ?? null,
+              taxIdMasked: false,
+            },
+    });
+
+  function build(
+    opts: {
+      byEmail?: KnownCustomerByEmail[] | 'fail';
+      saved?: { name: string; email: string | null } | null;
+    } = {},
+  ) {
+    const ctx = setup();
+    const links = new MemoryCustomerLinks();
+    const registry = new ConnectorRegistry();
+    registry.register({
+      manifest: { id: 'fake' },
+      customerRefs: ['subscriptionId'],
+    } as unknown as Connector);
+    const findByEmail = jest
+      .fn()
+      .mockImplementation(() =>
+        opts.byEmail === 'fail'
+          ? Promise.reject(new Error('db down'))
+          : Promise.resolve(opts.byEmail ?? []),
+      );
+    const find = jest.fn().mockResolvedValue(opts.saved ?? null);
+    const make = (memory = links) =>
+      new OperationEmitter(
+        ctx.connections,
+        ctx.operations,
+        ctx.rules,
+        ctx.issuance,
+        ctx.events,
+        new FakeCancellation(),
+        undefined,
+        { find, findByEmail },
+        memory,
+        registry,
+      );
+    return {
+      ...ctx,
+      links,
+      registry,
+      find,
+      findByEmail,
+      emitter: make(),
+      make,
+    };
+  }
+
+  it('the first installment waits; once the owner completes it, the next ones leave alone', async () => {
+    const { emitter, operations, issuance, upsert, links } = build();
+    const first = await upsert(sale(1));
+    expect(await emitter.run(first)).toMatchObject({
+      state: 'needs_attention',
+    });
+    expect(operations.rows.get(first.id)?.blockReason).toBe(
+      'customer_tax_id_missing',
+    );
+    // The owner types the document (what completeCustomer stores) and asks again.
+    await operations.updateCustomer(first.id, TENANT, {
+      name: 'Cliente Exemplo',
+      email: null,
+      taxId: TAX,
+      taxIdMasked: false,
+    });
+    await emitter.run((await operations.findById(first.id, TENANT))!);
+    expect(links.rows.size).toBe(1);
+
+    await emitter.run(await upsert(sale(2)));
+    expect(issuance.calls).toHaveLength(2);
+    expect(issuance.calls[1].request.customer).toMatchObject({ taxId: TAX });
+  });
+
+  it('a sale the platform sent with a valid document also becomes memory', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(
+      await upsert(sale(1, { taxId: TAX, name: 'Maria Exemplo' })),
+    );
+    await emitter.run(await upsert(sale(2)));
+    expect(issuance.calls[1].request.customer).toMatchObject({ taxId: TAX });
+  });
+
+  it('completes name and e-mail from the saved customer', async () => {
+    const { emitter, upsert, issuance } = build({
+      saved: { name: 'Maria Cadastro', email: 'maria@exemplo.com' },
+    });
+    await emitter.run(
+      await upsert(sale(1, { taxId: TAX, name: 'Maria Exemplo' })),
+    );
+    await emitter.run(await upsert(sale(2)));
+    expect(issuance.calls[1].request.customer).toMatchObject({
+      taxId: TAX,
+      name: 'Maria Cadastro',
+      email: 'maria@exemplo.com',
+    });
+  });
+
+  it('a different e-mail on the sale does not use the memory and keeps the sale waiting', async () => {
+    const { emitter, upsert, issuance, operations } = build();
+    await emitter.run(
+      await upsert(sale(1, { taxId: TAX, email: 'dono@exemplo.com' })),
+    );
+    const next = await upsert(sale(2, { email: 'outra@exemplo.com' }));
+    expect(await emitter.run(next)).toMatchObject({ state: 'needs_attention' });
+    expect(issuance.calls).toHaveLength(1);
+    expect(operations.rows.get(next.id)?.blockReason).toBe(
+      'customer_memory_mismatch',
+    );
+  });
+
+  it('the same e-mail, in another case and with spaces, uses the memory', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(
+      await upsert(sale(1, { taxId: TAX, email: 'Dono@Exemplo.com' })),
+    );
+    await emitter.run(await upsert(sale(2, { email: '  dono@exemplo.com ' })));
+    expect(issuance.calls).toHaveLength(2);
+  });
+
+  it('a sale without e-mail uses the memory even when an e-mail was remembered', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(
+      await upsert(sale(1, { taxId: TAX, email: 'dono@exemplo.com' })),
+    );
+    await emitter.run(await upsert(sale(2)));
+    expect(issuance.calls).toHaveLength(2);
+  });
+
+  it('when the customer of the subscription changes, the last confirmed one is used', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(await upsert(sale(1, { taxId: TAX })));
+    await emitter.run(await upsert(sale(2, { taxId: OTHER_TAX })));
+    await emitter.run(await upsert(sale(3)));
+    expect(issuance.calls[2].request.customer).toMatchObject({
+      taxId: OTHER_TAX,
+    });
+  });
+
+  it('another subscription does not borrow the memory', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(await upsert(sale(1, { taxId: TAX })));
+    const other = await upsert(sale(2, { subscription: 'sub2' }));
+    expect(await emitter.run(other)).toMatchObject({
+      state: 'needs_attention',
+    });
+    expect(issuance.calls).toHaveLength(1);
+  });
+
+  it('a sale without any reference the connector declares is not matched', async () => {
+    const { emitter, upsert, issuance } = build();
+    await emitter.run(await upsert(sale(1, { taxId: TAX })));
+    const lone = await upsert(sale(2, { subscription: null }));
+    expect(await emitter.run(lone)).toMatchObject({ state: 'needs_attention' });
+    expect(issuance.calls).toHaveLength(1);
+  });
+
+  it('never crosses workspaces, connections or environments', async () => {
+    const { emitter, upsert, issuance, links, operations, make } = build();
+    await emitter.run(await upsert(sale(1, { taxId: TAX })));
+    const entries = [...links.rows.keys()];
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toBe(`${TENANT}|c1|test|subscriptionId|sub1`);
+    // The same subscription id under another key part finds nothing.
+    for (const scope of [
+      { tenantId: OTHER_TENANT, connectionId: 'c1', environment: 'test' },
+      { tenantId: TENANT, connectionId: 'c2', environment: 'test' },
+      { tenantId: TENANT, connectionId: 'c1', environment: 'live' },
+    ] as const)
+      expect(
+        await links.find(scope, [{ kind: 'subscriptionId', value: 'sub1' }]),
+      ).toEqual([]);
+    expect(make()).toBeDefined();
+    expect(issuance.calls).toHaveLength(1);
+    expect(operations.rows.size).toBe(1);
+  });
+
+  it('a failing memory keeps the sale waiting, as before, and never breaks a sale that left', async () => {
+    const { emitter, upsert, issuance, links, operations } = build();
+    links.failing = true;
+    const waiting = await upsert(sale(1));
+    expect(await emitter.run(waiting)).toMatchObject({
+      state: 'needs_attention',
+    });
+    const leaving = await upsert(sale(2, { taxId: TAX }));
+    expect(await emitter.run(leaving)).toMatchObject({ state: 'processed' });
+    expect(operations.rows.get(leaving.id)?.fiscalStatus).toBe('submitted');
+    expect(issuance.calls).toHaveLength(1);
+  });
+
+  it('when a binding appears, the older sales of the subscription waiting for the document leave', async () => {
+    const { emitter, upsert, issuance, operations } = build();
+    const old1 = await upsert(sale(1));
+    const old2 = await upsert(sale(2));
+    const unrelated = await upsert(sale(3, { subscription: 'sub9' }));
+    for (const op of [old1, old2, unrelated]) await emitter.run(op);
+    expect(issuance.calls).toHaveLength(0);
+
+    await emitter.run(await upsert(sale(4, { taxId: TAX })));
+    expect(operations.rows.get(old1.id)?.fiscalStatus).toBe('submitted');
+    expect(operations.rows.get(old2.id)?.fiscalStatus).toBe('submitted');
+    expect(operations.rows.get(unrelated.id)?.fiscalStatus).toBe(
+      'needs_attention',
+    );
+    expect(issuance.calls).toHaveLength(3);
+  });
+
+  describe('lookup by e-mail in the saved customers', () => {
+    const match = (taxId: string | null): KnownCustomerByEmail => ({
+      name: 'Cliente Cadastro',
+      email: 'cli@exemplo.com',
+      taxId,
+    });
+
+    it('exactly one saved customer with that e-mail and a document is used', async () => {
+      const { emitter, upsert, issuance, findByEmail } = build({
+        byEmail: [match(TAX)],
+      });
+      await emitter.run(await upsert(sale(1, { email: 'Cli@Exemplo.com ' })));
+      expect(findByEmail).toHaveBeenCalledWith(
+        TENANT,
+        'test',
+        'cli@exemplo.com',
+      );
+      expect(issuance.calls[0].request.customer).toMatchObject({
+        taxId: TAX,
+        name: 'Cliente Cadastro',
+      });
+    });
+
+    it.each([
+      ['no customer', []],
+      ['two customers', [match(TAX), match(OTHER_TAX)]],
+      ['one customer without a document', [match(null)]],
+    ])('%s with that e-mail keeps the sale waiting', async (_name, found) => {
+      const { emitter, upsert, issuance } = build({ byEmail: found });
+      const op = await upsert(sale(1, { email: 'cli@exemplo.com' }));
+      expect(await emitter.run(op)).toMatchObject({ state: 'needs_attention' });
+      expect(issuance.calls).toHaveLength(0);
+    });
+
+    it('a failing lookup keeps the sale waiting', async () => {
+      const { emitter, upsert, issuance } = build({ byEmail: 'fail' });
+      const op = await upsert(sale(1, { email: 'cli@exemplo.com' }));
+      expect(await emitter.run(op)).toMatchObject({ state: 'needs_attention' });
+      expect(issuance.calls).toHaveLength(0);
+    });
+
+    it('is not tried when the sale has no e-mail', async () => {
+      const { emitter, upsert, findByEmail } = build({ byEmail: [match(TAX)] });
+      await emitter.run(await upsert(sale(1)));
+      expect(findByEmail).not.toHaveBeenCalled();
+    });
+
+    it('a sale that already has a document never looks anything up', async () => {
+      const { emitter, upsert, findByEmail } = build({
+        byEmail: [match(OTHER_TAX)],
+      });
+      await emitter.run(
+        await upsert(sale(1, { taxId: TAX, email: 'cli@exemplo.com' })),
+      );
+      expect(findByEmail).not.toHaveBeenCalled();
+    });
   });
 });

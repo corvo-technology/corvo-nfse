@@ -16,6 +16,7 @@ import type {
   ScheduleRetryEmailJobData,
   SchedulePausedEmailJobData,
   NoticeEmailJobData,
+  WeeklySummaryJobRef,
 } from '@/infra/queues/email-job.types';
 
 export type EnqueueOtpInput = {
@@ -23,6 +24,10 @@ export type EnqueueOtpInput = {
   code: string;
   expiresInMinutes: number;
   productKey: string;
+  /** Set when the code confirms a Pix key rather than a sign-in. */
+  pixKeyMask?: string;
+  /** Set when the code confirms deleting a workspace or an account. */
+  deletion?: boolean;
 };
 
 export type EnqueueWelcomeInput = {
@@ -95,6 +100,8 @@ export class EmailService {
       email: otpEmail({
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
+        pixKeyMask: input.pixKeyMask,
+        deletion: input.deletion,
       }),
       kind: 'otp',
       code: input.code,
@@ -232,9 +239,19 @@ export class EmailService {
   }
 
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */
-  async enqueueNotice(to: string, email: RenderedEmail): Promise<void> {
+  async enqueueNotice(
+    to: string,
+    email: RenderedEmail,
+    weeklySummary?: WeeklySummaryJobRef,
+  ): Promise<void> {
     const emailId = `notice_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    const data: NoticeEmailJobData = {
+      emailId,
+      to,
+      email,
+      kind: 'notice',
+      ...(weeklySummary ? { weeklySummary } : {}),
+    };
     await this.queue.add('email', 'notice', data, {
       attempts: 3,
       backoffMs: 5_000,

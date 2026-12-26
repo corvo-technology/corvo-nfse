@@ -210,6 +210,11 @@ const enWithRetiredCredits: DocsTree = {
           body: "Credits, plan and webhook settings belong to the account. A `test` key with `full_access` can manage webhooks and read credits and billing. Plan changes, checkout and the billing portal exist only in the dashboard.",
         },
         { kind: "callout", tone: "accent", body: "The server resolves the account from authentication; resources of another account return `404`." },
+        { kind: "heading", level: 2, body: "Workspaces" },
+        {
+          kind: "text",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
+        },
         { kind: "heading", level: 2, body: "Scopes" },
         {
           kind: "table",
@@ -300,7 +305,7 @@ const enWithRetiredCredits: DocsTree = {
             ["`ERROR_COMPANY_NOT_READY` / `ERROR_COMPANY_BLOCKED`", "Company with incomplete setup (for example without `municipalityCode`), in test and in `live`, or blocked. Without an active certificate the answer is `ERROR_CERTIFICATE_NOT_FOUND` (404)."],
             ["`ERROR_IDEMPOTENCY_CONFLICT`", "Same `Idempotency-Key` with a different payload (409)."],
             ["`ERROR_TAX_REGIME_NOT_SUPPORTED`", "Only MEI and Simples Nacional companies are supported (422)."],
-            ["`ERROR_VALIDATION` with `details[].code` `ERROR_DEDUCTION_NOT_ALLOWED_FOR_REGIME` or `ERROR_SIMPLES_SUBLIMIT_NOT_SUPPORTED`", "A deduction from the ISS base that a MEI or a Simples company cannot declare, or a Simples company above a sublimit (`regApTribSN` 2 or 3), which is not supported yet (422)."],
+            ["`ERROR_VALIDATION` with `details[].code` `ERROR_DEDUCTION_NOT_ALLOWED_FOR_REGIME` or `ERROR_SIMPLES_SUBLIMIT_NOT_SUPPORTED`", "A deduction from the ISS base that a MEI or a Simples company cannot declare, or a Simples company with federal taxes outside the DAS (`regApTribSN` 3), which is not supported yet (422)."],
             ["`ERROR_GONE`", "Retired operation, such as one-off credit purchases (410)."],
           ],
         },
@@ -2922,6 +2927,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Corvo checks the notice's authentication, stores the event and answers right away. Processing happens in the background.",
             "If the payment is confirmed and a service rule exists, the invoice is issued. The competence date is the confirmation date (São Paulo time zone).",
             "The same payment never produces two invoices, even if the platform sends the notice again.",
+            "When the notice carries no CPF/CNPJ (such as Pix Automático installments on Woovi), the sale waits for the details only once: when it is issued, Corvo remembers the customer of that subscription and the following charges go out on their own. If a charge's e-mail differs from the remembered e-mail, the sale stops at `customer_memory_mismatch`. With nothing remembered, Corvo still looks in your customers for the single customer with the same e-mail; with none or more than one, the sale keeps waiting for the details.",
           ],
         },
         { kind: "heading", level: 2, body: "By platform" },
@@ -2929,9 +2935,10 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "There is no credential to provide. Corvo generates an authentication token shown when you create the connection. Copy and save this token. The `test` environment uses the Woovi sandbox and `live` uses the production account.",
+            "There is no required credential. Corvo generates an authentication token shown when you create the connection. Copy and save this token. The `test` environment uses the Woovi sandbox and `live` uses the production account.",
             "In Woovi, create a webhook with the connection `webhookUrl` and the paid charge event (`OPENPIX:CHARGE_COMPLETED`). Under HTTP headers, add an `Authorization` header with the `webhookToken` in the Value field.",
             "The invoice customer is the charge customer, never whoever paid the Pix.",
+            "Optional credential: `appId`, the Woovi AppID (applications area, API/Plugins). A Pix Automático installment arrives without the payer; with the `appId`, Corvo asks the Woovi API (`GET /api/v1/transaction/{endToEndId}`, read-only) who paid that Pix and uses their CPF/CNPJ, so the sale goes out without asking for details. Without the `appId`, or if the lookup fails, the sale waits for the details once and Corvo remembers the subscription customer for the next installments.",
             "Each charge becomes one invoice, identified by its `correlationID`. The service description on the invoice is the charge `comment`; without one, the company default is used.",
             "Refunds: also select `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` in the webhook. Corvo links the refund to the sale by the Pix `endToEndId`. A partial refund is ignored.",
           ],
@@ -3012,7 +3019,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "What to do"],
           rows: [
-            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale and retry issuing from the dashboard."],
+            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale (you can search a saved customer by name, CPF/CNPJ or e-mail and fill the form with one click) and issue from the dashboard. On platforms with subscriptions, Corvo remembers the customer for the next charges."],
+            ["`customer_memory_mismatch`", "The sale's e-mail differs from the e-mail of the customer Corvo remembered for that subscription. Check who paid and enter the CPF/CNPJ in the dashboard; the confirmed customer then applies to the next charges."],
             ["`no_rule` / `ambiguous_rule`", "Create or adjust the rules, then retry from the dashboard."],
             ["`invoice_rejected`", "Fiscal validation refused the request. The message names the field; fix it and retry from the dashboard."],
             ["`quota_exceeded`", "No credits or plan limit reached. After fixing it, retry from the dashboard."],
@@ -3206,7 +3214,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse:read`",
               "Query, list and download the PDF of invoices",
-              "admin, developer, billing"
+              "admin, developer, billing, viewer"
             ],
             [
               "`nfse:write`",
@@ -3222,6 +3230,26 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`billing:purchase` (optional, unchecked by default)",
               "Create credit charges (Pix or card). The payment is always made by you.",
               "admin, billing"
+            ],
+            [
+              "`referral:read` (optional, only if the app asks)",
+              "See the referral program: link, balance, referred people, commissions and payouts",
+              "everyone"
+            ],
+            [
+              "`referral:write` (optional, only if the app asks)",
+              "Create the referral link and request Pix payouts",
+              "admin, developer, billing"
+            ],
+            [
+              "`workspace:read` (optional, only if the app asks)",
+              "See the workspaces and this workspace's team",
+              "everyone (the team for admins only)"
+            ],
+            [
+              "`workspace:manage` (optional, only if the app asks)",
+              "Create workspaces, rename this one and manage the team",
+              "admin"
             ]
           ]
         },
@@ -3275,25 +3303,25 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`schedule_update`",
               "`nfse:write`",
               "`schedule_id` and what changes: `amount?`, `description?`, `purchase_order?`, `notes?` (an empty text removes it), `customer?`, `send_email?`, `ends_on?` (or `null`), `frequency?`, `first_date?`",
-              "the schedule"
+              "the schedule; in live, first a preview with each changed field before and after and the next run"
             ],
             [
               "`schedule_pause`",
               "`nfse:write`",
               "`schedule_id`",
-              "the schedule"
+              "the schedule; direct, no confirmation"
             ],
             [
               "`schedule_resume`",
               "`nfse:write`",
               "`schedule_id`",
-              "the schedule"
+              "the schedule; in live, first a preview with customer, amount, frequency and next run"
             ],
             [
               "`schedule_cancel`",
               "`nfse:write`",
               "`schedule_id`",
-              "the schedule"
+              "the schedule; in live, needs a confirmation"
             ],
             [
               "`import_create`",
@@ -3410,13 +3438,13 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`nfse_email_resend`",
               "`nfse:write`",
               "`invoice_id`, `email?` (another destination)",
-              "`{ invoice_id, email_id, status }` (authorized invoice only)"
+              "`{ invoice_id, email_id, status }` (authorized invoice only); in live, an address other than the one on the note needs a confirmation first"
             ],
             [
               "`nfse_review`",
               "`nfse:write`",
               "`invoice_id`, `action` (`retry` or `discard`)",
-              "`{ invoice_id, action, outcome, status, invoice }`. Only for notes in `manual_review`. `retry` re-checks the portal with the same DPS and never issues a second note; `discard` rejects only if the portal confirms it was never registered (the number is skipped)"
+              "`{ invoice_id, action, outcome, status, invoice }`. Only for notes in `manual_review`. `retry` re-checks the portal with the same DPS and never issues a second note; `discard` rejects only if the portal confirms it was never registered (the number is skipped); in live, `retry` and `discard` need a confirmation first"
             ],
             [
               "`company_update`",
@@ -3428,7 +3456,31 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`accountant_package_send`",
               "`nfse:write`",
               "`company_id` or `tax_id`, `month?` (`YYYY-MM`, default previous month), `confirm`",
-              "Without `confirm: true` only a preview `{ month, recipient, note_count }`; with it, sends and returns `{ sent, status }`"
+              "First a preview `{ month, recipient, note_count, confirmation_token }`; with `confirm: true` and the token, sends and returns `{ sent, status }`"
+            ],
+            [
+              "`nfe_marketplace_list`",
+              "`nfse:read`",
+              "`company_id`",
+              "`{ id, name, cnpj, store_id, created_at }[]` (use `cnpj` and `store_id` in `intermediary {cnpj, id}`)"
+            ],
+            [
+              "`roadmap_list`",
+              "`nfse:read`",
+              "—",
+              "`{ items: [{ id, status, title, description, title_en?, description_en?, likes, liked_by_me, launched_at }], my_suggestions }`. Only on Corvo Cloud"
+            ],
+            [
+              "`roadmap_suggest`",
+              "`nfse:write`",
+              "`title` (3–80), `description` (10–1000)",
+              "`{ id, title, status: \"pending\", created_at }`; stays in review until the Corvo team approves it. Only on Corvo Cloud"
+            ],
+            [
+              "`roadmap_like`",
+              "`nfse:write`",
+              "`item_id`, `liked?` (default `true`; `false` removes the like)",
+              "`{ likes, liked_by_me }`. Only on Corvo Cloud"
             ],
             [
               "`service_favorite_list`",
@@ -3493,7 +3545,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`certificate_upload`",
               "`nfse:certificates`",
               "`tax_id` (company CNPJ), `pfx_base64` (.pfx/.p12 file in base64, up to 50 KB), `password`",
-              "Public data only: CNPJ, holder, expiry and whether it replaced another certificate. The password is never returned"
+              "Public data only: CNPJ, holder, expiry and whether it replaced another certificate. The password is never returned; in live, replacing the certificate the company already has needs a confirmation first"
             ],
             [
               "`credits_purchase`",
@@ -3510,6 +3562,108 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           ]
         },
         {
+          "kind": "heading",
+          "level": 2,
+          "body": "Referrals, workspaces and team"
+        },
+        {
+          "kind": "text",
+          "body": "The `referral:*` and `workspace:*` permissions are about money and people: they only show on the approval screen when the app asks for them, start unchecked and are never granted by default. Existing connections do not get them, and refreshing a token never widens permissions. Every call checks the current role again. What they do is real, also in a test connection."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Tool",
+            "Scope",
+            "Main input",
+            "What it does"
+          ],
+          "rows": [
+            [
+              "`workspace_list`",
+              "`workspace:read`",
+              "none",
+              "Name and role in each workspace, and which one the connection is in"
+            ],
+            [
+              "`team_list`",
+              "`workspace:read` (admin)",
+              "`limit?`, `cursor?`",
+              "Members and pending invitations"
+            ],
+            [
+              "`workspace_create`",
+              "`workspace:manage`",
+              "`name`",
+              "Creates a workspace; the connection stays where it is (connect again to use the new one). Up to 20 an hour"
+            ],
+            [
+              "`workspace_rename`",
+              "`workspace:manage`",
+              "`name`",
+              "Renames the workspace of the connection"
+            ],
+            [
+              "`team_invite`",
+              "`workspace:manage`",
+              "`email`, `name`, `role`",
+              "Sends an invitation"
+            ],
+            [
+              "`team_member_role_update`",
+              "`workspace:manage`",
+              "`member_id`, `role`",
+              "Changes a role; not the owner's, nor your own"
+            ],
+            [
+              "`team_member_remove`",
+              "`workspace:manage`",
+              "`member_id`",
+              "Removes a member; the owner cannot be removed"
+            ],
+            [
+              "`team_invitation_cancel`",
+              "`workspace:manage`",
+              "`invitation_id`",
+              "Cancels a pending invitation"
+            ],
+            [
+              "`referral_summary`",
+              "`referral:read`",
+              "none",
+              "Link (when it exists), balance, amounts still waiting and rules"
+            ],
+            [
+              "`referral_list`",
+              "`referral:read`",
+              "none",
+              "Referred people, commissions and payouts, masked"
+            ],
+            [
+              "`referral_link_create`",
+              "`referral:write`",
+              "`terms_version`",
+              "Creates the link after you accept the terms; the agent never accepts for you"
+            ],
+            [
+              "`referral_payout_code`",
+              "`referral:write`",
+              "`pix_key`",
+              "E-mails you the code; the agent never receives it"
+            ],
+            [
+              "`referral_payout_request`",
+              "`referral:write`",
+              "`pix_key?`, `challenge_id`, `code`",
+              "Requests a payout of the available balance"
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "body": "Tools that change something, except `referral_payout_code`, first return a preview and only run with `confirm: true` and the `confirmation_token`. The referral ones only exist while the referral program is on."
+        },
+        {
           "kind": "text",
           "body": "The simplest call is `company_tax_id` plus `amount`: the customer is optional (omit it for an invoice without tomador; if you send one, `tax_id` is required), the competence date defaults to today, the service code comes from the company or falls back to `100901` (LC 116 item 10.09) and the description from the service code. Use `company_get` for one CNPJ and `billing_usage` before issuing. The A1 certificate can be sent over MCP only if you tick the `nfse:certificates` permission; without it, upload through the dashboard or the API. Tool failures come back as a result with `isError: true` and the message as text, so the agent can read and fix them."
         },
@@ -3520,12 +3674,35 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "Seven tools do something big or irreversible, so they ask for a confirmation in two steps: `import_emit`, `nfse_issue_batch`, `nfse_cancel` (also for `type` `nfe` and `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete` and `credits_purchase`. Called without `confirm: true` they change nothing and answer `{ status: \"preview\", done: false, message, preview }`: what would happen (the note, the amount, the quantity of rows, the companies, whether e-mails go out). The agent shows it to you and only calls again with `confirm: true` after you agree. A single `nfse_issue` stays direct."
+          "body": "Some actions are big or cannot be undone, so they take two calls. **In every environment:** `import_emit`, `nfse_issue_batch`, `nfse_cancel` (also for `type` `nfe` and `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete`, `certificate_replace`, `company_create_batch`, `workspace_settings_update`, `accountant_package_send` and `credits_purchase`. **Only in a live connection** (a test connection runs them directly): `nfse_issue` (NFS-e, NF-e, NFC-e, scheduled and recurring), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review` (`retry` and `discard`), `schedule_update`, `schedule_resume` and `schedule_cancel`; `certificate_upload` when it replaces the certificate of a company; and `nfse_email_resend` to an address other than the one on the note. `schedule_pause`, a first certificate and a resend to the same e-mail are direct. The first call changes nothing and answers `{ status: \"preview\", done: false, message, preview, confirmation_token, confirmation_expires_in_seconds }`: what would happen (company, customer with e-mail and address, amount, service or items, notes, retentions, date, whether an e-mail is sent). An emission preview runs the validations without issuing and without reserving a credit or a number. The agent shows it to you and, after you agree, calls again with **exactly the same arguments** plus `confirm: true` and that `confirmation_token`."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "The token works once, for 10 minutes, and only for the same connection, workspace, environment, tool and arguments. Otherwise nothing runs and you get a new preview.",
+            "The confirmation applies to what the preview showed. If something changed meanwhile (a line of an import, a company default, the competence day), nothing runs and a new preview comes back with the reason.",
+            "Repeating a confirmation that already ran returns the result of the first call, marked `confirmation_replayed: true`.",
+            "In a live connection, an emission sent without `idempotency_key` gets one derived from the token, so one confirmation never issues twice. A key you send still wins.",
+            "If a confirmed call did not answer, repeat it as it was. An `in_progress` or `result_unknown` answer carries no new token: check `nfse_list` or `nfse_get` before asking for another preview. If the call was refused before doing anything, a new preview comes back."
+          ]
         },
         {
           "kind": "callout",
           "tone": "warn",
-          "body": "Breaking change for MCP clients that call these tools directly: without `confirm: true` the call now returns the preview and does nothing. Add `confirm: true` after the person agrees."
+          "body": "Breaking change: confirmation now applies to the preview shown, and live emissions take two calls instead of one. Agents and scripts must read `confirmation_token` from the preview and send it back."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Session and errors"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Each refresh token is exchanged once; keep the new one. Sending the previous one again within 30 seconds (parallel requests of the same client) returns the same new token. Sending it later revokes the whole connection, and you connect again.",
+            "A connection ends after 90 days without use, and at most 180 days after you authorized it.",
+            "An expected refusal (validation, permission, business rule) comes back as readable text. An unexpected failure comes back as a generic message with a correlation id to give to support."
+          ]
         },
         {
           "kind": "text",
@@ -3538,16 +3715,16 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
         },
         {
           "kind": "text",
-          "body": "For every account (test has no fiscal value; live issues for real and reserves one credit per accepted note, and answers `NFE_PRODUCTION_DISABLED` where production is switched off), the tools `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` and `nfse_download_pdf` take `type`: `nfse` (default, nothing changes), `nfe` or `nfce` (sale to the consumer). In `nfse_list`, `type: \"all\"` lists NFS-e, NF-e and NFC-e together. With `type: \"nfce\"` the NFC-e body goes in the `nfe` object of `nfse_issue` (no `natOp`, the consumer CPF is optional); the NFC-e has no correction letter and can only be cancelled within 30 minutes. With `type: \"nfe\"` use `invoice_id` (not the access key). `nfse_issue` with `nfe` needs `company_id`, the `nfe` object (the same body as `POST /v1/invoices`, without `companyId`) and `idempotency_key`; `nfse_cancel` uses only `description` as the justification. `nfse_calculate` with `type: \"nfe\"` or `\"nfce\"` shows the Simples credit (CSOSN 101) and the approximate value of the taxes before issuing, and issuing fills them in on its own. The agent still informs CFOP, NCM and CSOSN of each item."
+          "body": "For every account (test has no fiscal value; live issues for real and reserves one credit per accepted note, and answers `NFE_PRODUCTION_DISABLED` where production is switched off), the tools `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` and `nfse_download_pdf` take `type`: `nfse` (default, nothing changes), `nfe` or `nfce` (sale to the consumer). In `nfse_list`, `type: \"all\"` lists NFS-e, NF-e and NFC-e together. With `type: \"nfce\"` the NFC-e body goes in the `nfe` object of `nfse_issue` (no `natOp`, the consumer CPF is optional); the NFC-e has no correction letter and can only be cancelled within 30 minutes. With `type: \"nfe\"` use `invoice_id` (not the access key). `nfse_issue` with `nfe` needs `company_id`, the `nfe` object (the same body as `POST /v1/invoices`, without `companyId`) and `idempotency_key` (in a live connection it can be left out: it is derived from the confirmation); `nfse_cancel` uses only `description` as the justification. `nfse_calculate` with `type: \"nfe\"` or `\"nfce\"` shows the Simples credit (CSOSN 101) and the approximate value of the taxes before issuing, and issuing fills them in on its own. The agent still informs CFOP, NCM and CSOSN of each item."
         },
         {
           "kind": "list",
           "items": [
             "`nfe_validate` (`nfse:write`): dry-run, returns the problems field by field and never the XML. Takes `type` (`nfe` or `nfce`). Run it before issuing.",
-            "`nfe_repeat` (`nfse:write`): issues a new NF-e or NFC-e copying a previous one (`invoice_id`, `type`, `idempotency_key`, optional `additional_info`). The number, key and date are new; a note that is not a normal sale answers `NFE_REPEAT_NOT_NORMAL`. `nfse_email_resend` also takes `type` to send an NF-e or NFC-e e-mail again.",
+            "`nfe_repeat` (`nfse:write`): issues a new NF-e or NFC-e copying a previous one (`invoice_id`, `type`, `idempotency_key` — optional in a live connection —, optional `additional_info`). The number, key and date are new; a note that is not a normal sale answers `NFE_REPEAT_NOT_NORMAL`. `nfse_email_resend` also takes `type` to send an NF-e or NFC-e e-mail again.",
             "`nfe_settings_get` (`nfse:read`) and `nfe_settings_update` (`nfse:write`): IE, CRT, series and defaults of the company, and what is missing to issue; with `check_sefaz: true` it also asks the SEFAZ whether the IE is enabled (`readiness`).",
             "`nfe_correct` (`nfse:write`): correction letter for an authorized NF-e (on a NFC-e it answers `INVOICE_OPERATION_NOT_SUPPORTED`).",
-            "`nfe_number_gaps` (`nfse:read`) and `nfe_inutilize` (`nfse:write`): skipped numbers and the inutilization of a range, with `model` 55 (NF-e, default) or 65 (NFC-e); it only previews until `confirm: true`. `nfe_settings_update` also sets `nfce_default_series`, the NFC-e series, and `default_csosn` (102, 101, 400 or 500; 101 needs `p_cred_sn`, the credit rate).",
+            "`nfe_number_gaps` (`nfse:read`) and `nfe_inutilize` (`nfse:write`): skipped numbers and the inutilization of a range, with `model` 55 (NF-e, default) or 65 (NFC-e); it previews first and needs the confirmation. `nfe_settings_update` also sets `nfce_default_series`, the NFC-e series, and `default_csosn` (102, 101, 400 or 500; 101 needs `p_cred_sn`, the credit rate).",
             "These show in the tool list for every account; cancelling, correcting and inutilizing need a role with `nfe.documents.manage`, issuing and validating `nfe.documents.issue`."
           ]
         },
@@ -3560,7 +3737,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Agent flow",
           "language": "text",
-          "code": "(OAuth login)\ncnpj_lookup(cnpj)                         → Receita data\ncompany_create(...)                       → company\ncertificate_upload(cnpj, pfx, password)   → certificate OK\ncompany_fiscal_status(cnpj)               → ready to issue\nnfse_issue(...)                           → invoice\ncredits_balance()                         → balance\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / card link\npayment_status(id)                        → paid → keep issuing"
+          "code": "(OAuth login)\ncnpj_lookup(cnpj)                         → Receita data\ncompany_create(...)                       → company\ncertificate_upload(cnpj, pfx, password)   → certificate OK\ncompany_fiscal_status(cnpj)               → ready to issue\nnfse_issue(...)                           → invoice (live: preview, then confirm)\ncredits_balance()                         → balance\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / card link\npayment_status(id)                        → paid → keep issuing"
         },
         {
           "kind": "list",

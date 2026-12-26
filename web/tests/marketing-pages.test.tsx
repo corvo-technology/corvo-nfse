@@ -22,28 +22,37 @@ vi.mock("next-intl/server", () => ({
   },
 }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
-vi.mock("@/components/landing/nav", () => ({ Nav: () => <nav data-testid="nav" /> }));
-vi.mock("@/components/landing/footer", () => ({ Footer: () => <footer data-testid="footer" /> }));
+vi.mock("@/components/site/header", () => ({ SiteHeader: () => <nav data-testid="nav" /> }));
+vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer data-testid="footer" /> }));
 
 import IntegrationsPage, { generateMetadata as integrationsMeta } from "@/app/[locale]/integrations/page";
 import NfePage, { generateMetadata as nfeMeta } from "@/app/[locale]/nf-e/page";
 import NfcePage, { generateMetadata as nfceMeta } from "@/app/[locale]/nfc-e/page";
+import NfsePage, { generateMetadata as nfseMeta } from "@/app/[locale]/nfs-e/page";
 import sitemap from "@/app/sitemap";
+import { buildLlmsTxt } from "@/lib/llms";
+import { REPO_URL, SELF_HOSTING_URL } from "@/lib/repo";
 import { proxy } from "@/proxy";
 import { IntegrationsCatalog, type CatalogGroup } from "@/components/marketing/integrations-catalog";
 
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 afterEach(cleanup);
 
-const NAMES = ["Mercado Pago", "Stripe", "Asaas", "Pagar.me", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify", "Eduzz", "Monetizze"];
+const LIVE_NAMES = ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify"];
+const SOON_NAMES = ["Mercado Pago", "Asaas", "Pagar.me", "Eduzz", "Monetizze"];
 
 describe("integrations page", () => {
-  it("lists the 11 platforms, each with a connect link to sign up", async () => {
+  it("lists the 11 platforms: the 6 live ones link to sign up and to their page, the 5 others say Em breve", async () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("pt")));
-    for (const name of NAMES) expect(html).toContain(`Conectar ${name}`);
-    expect(html).toContain("Integrações · 11 plataformas");
+    for (const name of LIVE_NAMES) expect(html).toContain(`Conectar ${name}`);
+    for (const name of SOON_NAMES) {
+      expect(html).toContain(name);
+      expect(html).not.toContain(`Conectar ${name}`);
+    }
+    expect(html.match(/Em breve<\/p>/g)).toHaveLength(5);
+    for (const id of ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
+    expect(html).toContain("Integrações · 6 no ar, 5 em breve");
     expect(html).toContain('href="/login?mode=signup"');
-    expect(html).toContain("Desligue a nota do próprio Asaas");
     expect(html).toContain("pela sua parte");
     expect(html).toContain('href="/pt/api-docs"');
     expect(html).toContain("mailto:contato@corvo.tech");
@@ -52,7 +61,9 @@ describe("integrations page", () => {
   it("has a single h1, in English too", async () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("en")));
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain("Connect Asaas");
+    expect(html).toContain("Connect Kiwify");
+    expect(html).not.toContain("Connect Asaas");
+    expect(html).toContain("Coming soon");
   });
 
   it("is indexable with canonical and hreflang", async () => {
@@ -159,10 +170,37 @@ describe("NF-e and NFC-e pages", () => {
   });
 });
 
+describe("NFS-e page", () => {
+  it.each([
+    ["pt", "Com a Corvo, você emite a nota de serviço (NFS-e)", "Lucro Presumido e Lucro Real não são atendidos."],
+    ["en", "With Corvo you issue the Brazilian service invoice (NFS-e)", "Lucro Presumido and Lucro Real are not supported."],
+  ])("answers in %s with server-rendered text, a facts table and links", async (locale, lead, regimes) => {
+    const html = renderToStaticMarkup(await NfsePage(params(locale)));
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain(lead);
+    expect(html).toContain(regimes);
+    expect(html).toContain('<th scope="row"');
+    for (const fact of ["POST /v1/invoices", "202", "Idempotency-Key", "nfse.invoice.authorized", "AGPL-3.0"]) expect(html).toContain(fact);
+    for (const path of ["docs", "docs/municipalities", "pricing", "faq", "nf-e", "nfc-e"]) expect(html).toContain(`href="/${locale}/${path}"`);
+    expect(html).toContain(`href="${REPO_URL}"`);
+    expect(html).toContain(`href="${SELF_HOSTING_URL}"`);
+    // NFS-e has no `type` in the request, and the page copies no price.
+    expect(html).not.toContain("&quot;type&quot;:");
+    expect(html).not.toContain("R$");
+  });
+
+  it("has a canonical URL per language and is listed in llms.txt", async () => {
+    for (const locale of ["pt", "en"] as const) {
+      expect((await nfseMeta(params(locale))).alternates?.canonical).toBe(`https://www.corvo.tech/${locale}/nfs-e`);
+      expect(buildLlmsTxt(locale)).toContain(`https://www.corvo.tech/${locale}/nfs-e)`);
+    }
+  });
+});
+
 describe("routing", () => {
-  it("lists the three pages in the sitemap in both languages", () => {
-    const urls = sitemap().map((entry) => entry.url);
-    for (const path of ["integrations", "nf-e", "nfc-e"]) {
+  it("lists the product pages in the sitemap in both languages", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    for (const path of ["integrations", "nfs-e", "nf-e", "nfc-e"]) {
       expect(urls).toContain(`https://www.corvo.tech/pt/${path}`);
       expect(urls).toContain(`https://www.corvo.tech/en/${path}`);
     }
@@ -172,7 +210,7 @@ describe("routing", () => {
     expect(proxy(new NextRequest("https://www.corvo.tech/pt/nope")).headers.get("x-middleware-rewrite")).toContain("__not-found");
   });
 
-  it.each(["/pt/integrations", "/en/integrations", "/pt/nf-e", "/en/nfc-e"])("%s is public: no redirect to login", (path) => {
+  it.each(["/pt/integrations", "/en/integrations", "/pt/nfs-e", "/en/nfs-e", "/pt/nf-e", "/en/nfc-e"])("%s is public: no redirect to login", (path) => {
     const response = proxy(new NextRequest(`https://www.corvo.tech${path}`));
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain("__not-found");

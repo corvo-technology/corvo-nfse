@@ -83,8 +83,21 @@ describe('certificate_upload', () => {
 
   it('says when it replaced the active certificate', async () => {
     const { certificates, call } = setup();
-    certificates.listByCompany.mockResolvedValue([{ id: 'old' }]);
+    certificates.listByCompany.mockResolvedValue([
+      {
+        subject: 'CN=EMPRESA TESTE LTDA:11222333000181',
+        validUntil: new Date('2027-01-10T12:00:00.000Z'),
+      },
+    ]);
+    // In live, replacing only previews until it is confirmed.
     await expect(call()).resolves.toMatchObject({
+      status: 'preview',
+      preview: {
+        current_certificate: { valid_until: '2027-01-10T12:00:00.000Z' },
+      },
+    });
+    expect(certificates.upload).not.toHaveBeenCalled();
+    await expect(call({ confirm: true })).resolves.toMatchObject({
       replaced: true,
       message:
         'Certificado salvo. Ele substituiu o certificado anterior desta empresa.',

@@ -18,11 +18,16 @@ function readyDocument(email: string | null, overrides: object = {}) {
   return NfeDocument.reconstitute(snapshot);
 }
 
-function build(doc: NfeDocument | null) {
+function build(
+  doc: NfeDocument | null,
+  origin = 'https://api.test',
+  files?: { read: jest.Mock },
+) {
   const links = {
     urlsFor: jest.fn().mockResolvedValue({
-      pdf: 'https://api.test/d/tok/pdf',
-      xml: 'https://api.test/d/tok/xml',
+      page: `${origin}/d/tok`,
+      pdf: `${origin}/d/tok/pdf`,
+      xml: `${origin}/d/tok/xml`,
     }),
   };
   const mailer = { send: jest.fn().mockResolvedValue({ id: 'm' }) };
@@ -39,6 +44,7 @@ function build(doc: NfeDocument | null) {
     transitions as never,
     webhooks as never,
     mailer,
+    files as never,
   );
   return { service, links, mailer, transitions, webhooks };
 }
@@ -46,6 +52,93 @@ function build(doc: NfeDocument | null) {
 const run = (service: NfeEmailService) => service.send('d', 't', 'test', false);
 
 describe('NfeEmailService', () => {
+  it('attaches the DANFE and the XML instead of links that only open on this machine', async () => {
+    const files = {
+      read: jest.fn((_id: string, _t: string, _e: string, format: string) =>
+        Promise.resolve({
+          body: Buffer.from(format),
+          fileName: `nfe-1.${format}`,
+        }),
+      ),
+    };
+    const { service, mailer } = build(
+      readyDocument('maria@example.com'),
+      'http://localhost:3000',
+      files,
+    );
+    await run(service);
+    const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
+      html: string;
+      text: string;
+      attachments?: Array<{ filename: string; contentType: string }>;
+    };
+    expect(mail.attachments?.map((a) => [a.filename, a.contentType])).toEqual([
+      ['nfe-1.pdf', 'application/pdf'],
+      ['nfe-1.xml', 'application/xml'],
+    ]);
+    expect(mail.html).not.toContain('localhost');
+    expect(mail.text).toContain('em anexo');
+  });
+
+  it('attaches the DANFCE and the XML of a NFC-e, with its own names', async () => {
+    const files = {
+      read: jest.fn((_id: string, _t: string, _e: string, format: string) =>
+        Promise.resolve({
+          body: Buffer.from(format),
+          fileName: `nfce-31.${format}`,
+        }),
+      ),
+    };
+    const { service, mailer, links } = build(
+      readyDocument('maria@example.com', { model: 65 }),
+      'http://localhost:3000',
+      files,
+    );
+    await run(service);
+    expect(links.urlsFor).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'nfce' }),
+    );
+    const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
+      subject: string;
+      text: string;
+      attachments?: Array<{ filename: string }>;
+    };
+    expect(mail.subject).toContain('NFC-e');
+    expect(mail.attachments?.map((a) => a.filename)).toEqual([
+      'nfce-31.pdf',
+      'nfce-31.xml',
+    ]);
+    expect(mail.text).toContain('em anexo');
+  });
+
+  it('does not send while the files cannot be read, so the job tries again', async () => {
+    const files = {
+      read: jest.fn().mockRejectedValue(new Error('DOCUMENTS_NOT_READY')),
+    };
+    const { service, mailer } = build(
+      readyDocument('maria@example.com'),
+      'http://localhost:3000',
+      files,
+    );
+    await expect(run(service)).rejects.toThrow('DOCUMENTS_NOT_READY');
+    expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  it('keeps the links and reads no file for a public address', async () => {
+    const files = { read: jest.fn() };
+    const { service, mailer } = build(
+      readyDocument('maria@example.com'),
+      'https://api.test',
+      files,
+    );
+    await run(service);
+    expect(files.read).not.toHaveBeenCalled();
+    const mail = (mailer.send.mock.calls as unknown[][])[0][0] as {
+      attachments?: unknown[];
+    };
+    expect(mail.attachments).toBeUndefined();
+  });
+
   it('does nothing for an NF-e that is gone, cancelled, already e-mailed or without an address', async () => {
     const cases = [
       null,

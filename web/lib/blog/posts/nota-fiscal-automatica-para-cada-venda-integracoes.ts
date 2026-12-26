@@ -2,12 +2,12 @@ import type { BlogPost } from "../types";
 
 export const post: BlogPost = {
   slug: "nota-fiscal-automatica-para-cada-venda-integracoes",
-  title: "Nota fiscal automática para cada venda: como conectar Mercado Pago, Stripe, Asaas, Pagar.me e Pix à Corvo",
-  seoTitle: "Nota fiscal automática: Mercado Pago, Stripe, Asaas e Pix",
+  title: "Nota fiscal automática para cada venda: como conectar Stripe e Pix à Corvo",
+  seoTitle: "Nota fiscal automática: Stripe e Pix",
   description:
-    "Conecte Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay ou PushinPay à Corvo e a nota fiscal sai sozinha a cada venda paga. Veja como funciona.",
+    "Conecte Stripe, Woovi, AbacatePay ou PushinPay à Corvo e a nota fiscal sai sozinha a cada venda paga. Mercado Pago, Asaas e Pagar.me em breve.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-11-27",
+  updatedAt: "2026-12-15",
   cluster: "rotina",
   keywords: [
     "nota fiscal automática",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "integração nota fiscal pagamento",
   ],
   answer:
-    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay. O reembolso cancela a nota, se você ligar essa regra.",
+    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Stripe, Woovi, AbacatePay e PushinPay. Mercado Pago, Asaas e Pagar.me chegam em breve. O reembolso cancela a nota, se você ligar essa regra.",
   blocks: [
     {
       kind: "p",
@@ -43,10 +43,10 @@ export const post: BlogPost = {
       kind: "table",
       head: ["Plataforma", "O que paga", "A nota sai quando"],
       rows: [
-        ["Mercado Pago", "Pagamentos", "O pagamento é aprovado"],
+        ["Mercado Pago (em breve)", "Pagamentos", "O pagamento é aprovado"],
         ["Stripe", "Cobranças", "A cobrança é paga"],
-        ["Asaas", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
-        ["Pagar.me", "Pedidos", "O pedido é pago"],
+        ["Asaas (em breve)", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
+        ["Pagar.me (em breve)", "Pedidos", "O pedido é pago"],
         ["Woovi", "Cobranças Pix", "A cobrança é paga"],
         ["AbacatePay", "Pix, cartão e boleto", "O pagamento é concluído"],
         ["PushinPay", "Pix, boleto e Pix recorrente", "A cobrança é paga"],
@@ -56,10 +56,10 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Mercado Pago:** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
+        "**Mercado Pago (em breve):** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
         "**Stripe:** você pode criar uma chave restrita, só de leitura, para a Corvo buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
-        "**Asaas:** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
-        "**Pagar.me:** o reembolso parcial é ignorado.",
+        "**Asaas (em breve):** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
+        "**Pagar.me (em breve):** o reembolso parcial é ignorado.",
         "**Woovi:** se a cobrança não traz CPF ou CNPJ, a Corvo usa os dados de quem pagou o Pix. A devolução parcial é ignorada.",
         "**AbacatePay:** com a chave de API, a Corvo busca o CPF ou CNPJ completo e o nome dos produtos.",
         "**PushinPay:** ela não manda o e-mail do comprador. Por isso, a nota não vai por e-mail ao cliente sozinha.",
@@ -100,7 +100,7 @@ export const post: BlogPost = {
     },
     {
       q: "Quais plataformas de pagamento a Corvo aceita?",
-      a: "Mercado Pago, Stripe, Asaas, Pagar.me, Woovi, AbacatePay e PushinPay, além de Hotmart, Kiwify, Eduzz e Monetizze para infoprodutos.",
+      a: "Stripe, Woovi, AbacatePay e PushinPay, além de Hotmart e Kiwify para infoprodutos. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze chegam em breve.",
     },
     {
       q: "A nota pode sair duas vezes para a mesma venda?",

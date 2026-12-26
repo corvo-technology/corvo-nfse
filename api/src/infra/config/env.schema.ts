@@ -28,6 +28,8 @@ export const envSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
+    /** Days between a deletion request and the data being erased. */
+    ACCOUNT_DELETION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     WORKER_PORT: z.coerce.number().int().positive().default(3002),
     NFSE_MASTER_KEY: z.string().min(32).optional(),
     /** `restricted` sends live invoices to the Sefin Produção Restrita (homologation), never to production. */
@@ -62,16 +64,38 @@ export const envSchema = z
     NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
     NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
     NFE_RESP_TEC_PHONE: z.string().trim().optional(),
-    EMAIL_PROVIDER: z.enum(['resend', 'smtp']).default('resend'),
+    /**
+     * IBPT "De Olho no Imposto" API (approximate taxes, Lei 12.741). Both set = Corvo fetches the rates
+     * of each NCM by itself; either missing = only the local tables are used.
+     */
+    IBPT_API_TOKEN: optionalNonEmptyString(),
+    IBPT_CNPJ: optionalNonEmptyString(),
+    EMAIL_PROVIDER: z.enum(['resend', 'smtp', 'graph']).default('resend'),
     SMTP_URL: optionalNonEmptyString(),
+    /** Microsoft Graph (EMAIL_PROVIDER=graph): app registration with Mail.Send, client credentials. */
+    GRAPH_TENANT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_SECRET: optionalNonEmptyString(),
+    /** Mailbox the messages leave from (user principal name or address). */
+    GRAPH_SENDER: optionalNonEmptyString(),
+    GRAPH_LOGIN_URL: z
+      .string()
+      .url()
+      .default('https://login.microsoftonline.com'),
+    GRAPH_BASE_URL: z.string().url().default('https://graph.microsoft.com'),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
-    /** Sender and reply-to of the weekly summary, a personal note from the founder (news.corvo.tech is the sending domain). */
-    WEEKLY_SUMMARY_FROM: z
-      .string()
-      .min(1)
-      .default('Pedro da Corvo <pedro@news.corvo.tech>'),
+    /** Nome exibido no cabeçalho e no texto dos e-mails internos (self-hosted); ausente, "Corvo". Lido direto de process.env em email-templates.ts. */
+    EMAIL_BRAND_NAME: optionalNonEmptyString(),
+    /**
+     * Segundo SMTP só para os e-mails de NFS-e (smtp:// ou smtps://). Ausente, a NFS-e usa o transporte de EMAIL_PROVIDER.
+     * NFSE_EMAIL_FROM é o header From completo desses e-mails (endereço e nome), ex.: `Fulano Serviços <fulano@example.com>`.
+     */
+    NFSE_SMTP_URL: optionalNonEmptyString(),
+    NFSE_EMAIL_FROM: optionalNonEmptyString(),
+    /** Sender and reply-to of the weekly summary. Without WEEKLY_SUMMARY_FROM it is sent from EMAIL_FROM. */
+    WEEKLY_SUMMARY_FROM: optionalNonEmptyString(),
     WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
@@ -399,6 +423,31 @@ export const envSchema = z
     // A host outside the government used to tell "our network is down" from "the portal is down".
     PORTAL_PROBE_CONTROL_HOST: z.string().trim().min(1).default('1.1.1.1'),
     OPS_ALERT_EMAILS: z.string().optional(),
+    // Business watchdog (worker, hourly): finds stuck payments, notes, webhooks and certificates and e-mails
+    // MONITOR_ALERT_EMAILS (comma-separated; empty = findings are only stored). Off by default.
+    MONITOR_ENABLED: booleanFromEnv.default(false),
+    MONITOR_ALERT_EMAILS: z.string().optional(),
+    // Repeats urgent alerts only; 0 = never repeat.
+    MONITOR_REPEAT_HOURS: z.coerce.number().int().nonnegative().default(0),
+    MONITOR_PIX_PENDING_MINUTES: z.coerce.number().int().positive().default(60),
+    MONITOR_STUCK_INVOICE_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60),
+    MONITOR_QUEUE_STALE_MINUTES: z.coerce.number().int().positive().default(30),
+    MONITOR_REJECTION_RATE_PERCENT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(30),
+    MONITOR_REJECTION_MIN_INVOICES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(5),
+    MONITOR_CERT_EXPIRY_DAYS: z.coerce.number().int().positive().default(15),
     /**
      * Optional backup route to the government: an HTTP CONNECT proxy (`http://user:pass@host:port`) that
      * runs OUTSIDE our host. Used only while the connection monitor says our network cannot reach the
@@ -485,6 +534,8 @@ export const envSchema = z
     SENTRY_RELEASE: z.string().min(1).optional(),
     SENTRY_ERROR_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
     SENTRY_DEBUG: booleanFromEnv.default(false),
+    /** Sentry Cron Monitor slug for the hourly job heartbeat. Empty = no check-in. */
+    SENTRY_CRON_MONITOR_SLUG: z.string().trim().optional(),
     /** Lifecycle e-mails to the workspace owners. The master switch turns all off; each kind has its own. */
     LIFECYCLE_EMAILS_ENABLED: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_FIRST_INVOICE: booleanFromEnv.default(true),
@@ -646,13 +697,40 @@ export const envSchema = z
     OTP_TEMPLATE_NAME: z.string().min(1).default('corvo_code_verify'),
     OTP_TEMPLATE_LANGUAGE: z.string().min(1).default('pt_BR'),
     OTP_META_GRAPH_VERSION: z.string().default('v20.0'),
-    REFERRAL_ANNUAL_SALE_PERCENT: z.coerce.number().min(0).max(100).default(10),
-    REFERRAL_MONTHLY_SALE_PERCENT: z.coerce.number().min(0).max(100).default(5),
-    REFERRAL_MONTHLY_RECURRING_PERCENT: z.coerce
+    // ─── Referral program (cloud only) ───────────────────────
+    /** Accepts new participants, referrals and commissions. Balances already earned stay payable. */
+    REFERRAL_ENABLED: booleanFromEnv.default(false),
+    /** On the first monthly fee of the referred person (on an annual plan, on 1/12 of it). */
+    REFERRAL_FIRST_PAYMENT_PERCENT: z.coerce
       .number()
+      .int()
       .min(0)
       .max(100)
-      .default(3),
+      .default(30),
+    /** On everything else they pay. */
+    REFERRAL_RECURRING_PERCENT: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(30),
+    /** Months, from the referred person's first payment, that still earn commission. */
+    REFERRAL_COMMISSION_MONTHS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .default(12),
+    /** Days between the payment and the commission becoming available. */
+    REFERRAL_HOLD_DAYS: z.coerce.number().int().min(0).max(365).default(30),
+    REFERRAL_MIN_PAYOUT_CENTS: z.coerce.number().int().min(1).default(2000),
+    /** How long a referral link stays in the visitor's browser. */
+    REFERRAL_ATTRIBUTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(30),
   })
   .superRefine((env, ctx) => {
     // NT 009 release 1 is only accepted by the Sefin Produção Restrita until it
@@ -767,6 +845,13 @@ export const envSchema = z
         message: 'SECRETS_ENCRYPTION_KEY is required in non-test environments',
       });
     }
+    if (env.NFSE_SMTP_URL && !parseSmtpUrl(env.NFSE_SMTP_URL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['NFSE_SMTP_URL'],
+        message: 'NFSE_SMTP_URL must be an smtp:// or smtps:// server URL',
+      });
+    }
     if (
       env.EMAIL_PROVIDER === 'smtp' &&
       (!env.SMTP_URL || !parseSmtpUrl(env.SMTP_URL))
@@ -778,6 +863,22 @@ export const envSchema = z
           ? 'SMTP_URL must be an smtp:// or smtps:// server URL'
           : 'SMTP_URL is required when EMAIL_PROVIDER=smtp',
       });
+    }
+    if (env.EMAIL_PROVIDER === 'graph') {
+      for (const key of [
+        'GRAPH_TENANT_ID',
+        'GRAPH_CLIENT_ID',
+        'GRAPH_CLIENT_SECRET',
+        'GRAPH_SENDER',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when EMAIL_PROVIDER=graph`,
+          });
+        }
+      }
     }
     if (env.NODE_ENV === 'production') {
       const requiredKeys = [

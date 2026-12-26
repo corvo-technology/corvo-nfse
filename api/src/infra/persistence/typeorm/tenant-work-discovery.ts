@@ -21,6 +21,7 @@ import { previousMonth } from '@/modules/invoice/application/package/package-mon
 import { brtMonthWindow } from '@/modules/lifecycle-emails/brt-time';
 import { ImportOrmEntity } from '@/modules/import/infra/import.orm-entity';
 import { TenantBillingOrmEntity } from './entities/tenant-billing.orm-entity';
+import { TenantOrmEntity } from './entities/tenant.orm-entity';
 
 export type TenantWork =
   | 'invoice-recovery'
@@ -36,6 +37,7 @@ export type TenantWork =
   | 'billing-reconciliation'
   | 'accountant-package'
   | 'account-audit-retention'
+  | 'workspace-deletion'
   | 'nfe-number-gaps'
   | 'lifecycle-monthly-summary'
   | 'lifecycle-weekly-summary'
@@ -63,7 +65,13 @@ export class TenantWorkDiscovery {
       const now = new Date();
       let query: SelectQueryBuilder<ObjectLiteral>;
       let owner = 'work.tenant_id';
-      if (kind === 'invoice-recovery') {
+      if (kind === 'workspace-deletion') {
+        owner = 'work.id';
+        query = this.database
+          .getRepository(TenantOrmEntity)
+          .createQueryBuilder('work')
+          .where('work.deletion_scheduled_at IS NOT NULL');
+      } else if (kind === 'invoice-recovery') {
         query = this.database
           .getRepository(InvoiceOrmEntity)
           .createQueryBuilder('work')

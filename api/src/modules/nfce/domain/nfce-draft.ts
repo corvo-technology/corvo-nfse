@@ -69,6 +69,8 @@ export function buildNfceDraft(
     finNfe: 1,
     tpImp: 4,
     indPres: input.indPres ?? 1,
+    // The NFC-e keeps its behaviour: no indIntermed/infIntermed.
+    intermediary: null,
     indFinal: 1,
     idDest: 1,
     recipient: recipientOf(input.recipient),

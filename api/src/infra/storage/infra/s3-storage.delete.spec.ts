@@ -95,3 +95,41 @@ describe('S3DocumentStorage.deleteDocumentFiles', () => {
     expect(sent().some((c) => c.__type === 'Delete')).toBe(false);
   });
 });
+
+describe('S3DocumentStorage.deleteWorkspaceFiles', () => {
+  const id = '3f8b7c1e-9a2d-4e5f-8b6a-1c2d3e4f5a6b';
+  const storage = new S3DocumentStorage(
+    { get: () => 'corvo-nfse' } as unknown as ConfigService,
+    { send } as unknown as S3Client,
+  );
+
+  beforeEach(() => send.mockReset());
+
+  it('refuses anything that is not a whole workspace id', async () => {
+    for (const bad of ['', 't1', `${id}/test`])
+      await expect(storage.deleteWorkspaceFiles(bad)).rejects.toThrow();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('lists the documents and the uploaded spreadsheets of that workspace only', async () => {
+    send.mockResolvedValue({});
+    await storage.deleteWorkspaceFiles(id);
+    expect(sent().map((c) => c.args.Prefix)).toEqual([
+      `${id}/`,
+      `imports/${id}/`,
+    ]);
+  });
+
+  it('fails when the storage refuses a file, so the workspace is kept', async () => {
+    send.mockImplementation((command: Sent) =>
+      Promise.resolve(
+        command.__type === 'List'
+          ? { Contents: [{ Key: `${id}/a` }] }
+          : { Errors: [{ Key: `${id}/a` }] },
+      ),
+    );
+    await expect(storage.deleteWorkspaceFiles(id)).rejects.toThrow(
+      'Could not delete 1 stored files',
+    );
+  });
+});

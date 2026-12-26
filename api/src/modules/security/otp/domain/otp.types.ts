@@ -9,6 +9,7 @@ export const OTP_PURPOSES = [
   'consent_confirmation',
   'account_recovery',
   'magic_link_login',
+  'account_deletion',
 ] as const;
 
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
@@ -34,6 +35,8 @@ export interface OtpScopeInput {
 
 export interface IssueOtpInput extends OtpScopeInput {
   requestIp?: string;
+  /** Masked Pix key the code confirms, shown in the message. Set by the server, never by a client. */
+  pixKeyMask?: string;
 }
 
 export interface IssueOtpResult {

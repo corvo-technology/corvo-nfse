@@ -17,4 +17,23 @@ export class IntegrationSavedCustomers extends SavedCustomerPort {
     const saved = await this.directory.find({ tenantId, environment }, taxId);
     return saved ? { name: saved.name, email: saved.email } : null;
   }
+
+  async findByEmail(
+    tenantId: string,
+    environment: 'test' | 'live',
+    email: string,
+  ): Promise<
+    Array<{ name: string; email: string | null; taxId: string | null }>
+  > {
+    const found = await this.directory.findByEmail(
+      { tenantId, environment },
+      email,
+      2,
+    );
+    return found.map((customer) => ({
+      name: customer.name,
+      email: customer.email,
+      taxId: customer.taxId,
+    }));
+  }
 }

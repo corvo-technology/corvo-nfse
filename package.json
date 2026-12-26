@@ -40,7 +40,7 @@
     "deploy:logs": "docker compose --env-file deploy/.env -f deploy/docker-compose.yml logs -f",
     "deploy:ps": "docker compose --env-file deploy/.env -f deploy/docker-compose.yml ps -a",
     "deploy:config": "node scripts/check-deploy-env.mjs && docker compose --env-file deploy/.env -f deploy/docker-compose.yml config --quiet",
-    "local:up": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml up -d --build --wait --wait-timeout 180",
+    "local:up": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml up -d --build --remove-orphans --wait --wait-timeout 180",
     "local:down": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml down",
     "local:logs": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml logs -f",
     "local:config": "docker compose --env-file deploy/.env.local -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml config --quiet",

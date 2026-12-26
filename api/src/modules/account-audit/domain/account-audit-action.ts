@@ -43,6 +43,12 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'integration.connection_paused',
   'integration.connection_disconnected',
   'integration.credentials_changed',
+  'workspace.created',
+  'workspace.renamed',
+  'workspace.deletion_requested',
+  'workspace.deletion_cancelled',
+  'account.deletion_requested',
+  'account.deletion_cancelled',
 ] as const;
 
 export type AccountAuditAction = (typeof ACCOUNT_AUDIT_ACTIONS)[number];

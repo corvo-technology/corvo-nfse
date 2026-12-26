@@ -599,6 +599,25 @@ export class InvoiceService {
     throw new InvoiceNotCancellableError(current.status);
   }
 
+  /**
+   * The file is written shortly after the authorization. When the storage says it is not there, tell the
+   * caller to wait (409) or that it is missing (404) instead of a 500. Any other failure goes on as it is.
+   */
+  private missingDocument(error: unknown, invoice: Invoice): unknown {
+    if ((error as { name?: string } | null)?.name !== 'NoSuchKey') return error;
+    return invoice.documentsReadyAt
+      ? new NotFoundException({
+          code: 'DOCUMENT_NOT_AVAILABLE',
+          message:
+            'The file is not available (arquivo não está disponível). If it persists, contact support.',
+        })
+      : new ConflictException({
+          code: 'DOCUMENTS_NOT_READY',
+          message:
+            'The file is still being prepared (arquivo ainda está sendo preparado). Try again in a few seconds.',
+        });
+  }
+
   async getXml(
     id: string,
     tenantId: string,
@@ -613,11 +632,15 @@ export class InvoiceService {
       });
     }
 
-    return this.documentStorage.getXml(
-      tenantId,
-      id,
-      invoice.storageEnvironment,
-    );
+    try {
+      return await this.documentStorage.getXml(
+        tenantId,
+        id,
+        invoice.storageEnvironment,
+      );
+    } catch (e) {
+      throw this.missingDocument(e, invoice);
+    }
   }
 
   async getPdf(
@@ -634,11 +657,15 @@ export class InvoiceService {
       });
     }
 
-    return this.documentStorage.getPdf(
-      tenantId,
-      id,
-      invoice.storageEnvironment,
-    );
+    try {
+      return await this.documentStorage.getPdf(
+        tenantId,
+        id,
+        invoice.storageEnvironment,
+      );
+    } catch (e) {
+      throw this.missingDocument(e, invoice);
+    }
   }
 
   async getEventsPage(

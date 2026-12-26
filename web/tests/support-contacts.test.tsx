@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SidebarHelp, SupportMenu, SupportPills } from "@/components/support/support-contacts";
+import { SidebarHelp } from "@/components/support/support-contacts";
 import { SupportContactsProvider } from "@/lib/support-contacts-context";
 import { readSupportContacts, type SupportContacts } from "@/lib/support-contacts";
 import pt from "@/messages/pt.json";
@@ -50,36 +50,19 @@ describe("readSupportContacts", () => {
 });
 
 describe("support UI", () => {
-  it("shows both pills opening in a new tab", () => {
-    wrap(all, <SupportPills />);
+  it("lists WhatsApp, group and mailto e-mail, external links opening in a new tab", () => {
+    wrap(all, <SidebarHelp />);
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(2);
-    expect(links[0].getAttribute("href")).toBe("https://chat.whatsapp.com/ABC123");
-    expect(links[1].getAttribute("href")).toBe(all.whatsappUrl);
-    for (const l of links) {
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([all.whatsappUrl, "https://chat.whatsapp.com/ABC123", "mailto:suporte@corvo.tech"]);
+    for (const l of links.slice(0, 2)) {
       expect(l.getAttribute("target")).toBe("_blank");
       expect(l.getAttribute("rel")).toBe("noopener noreferrer");
     }
-    expect(screen.getByText("Grupo no WhatsApp")).toBeTruthy();
   });
 
   it("renders nothing when no variable is set", () => {
-    const none = readSupportContacts({});
-    const { container } = wrap(none, <><SupportPills /><SupportMenu /><SidebarHelp /></>);
+    const { container } = wrap(readSupportContacts({}), <SidebarHelp />);
     expect(container.innerHTML).toBe("");
-  });
-
-  it("does not show a pill for an invalid number", () => {
-    const c = readSupportContacts({ SUPPORT_WHATSAPP_NUMBER: "abc" }, () => {});
-    const { container } = wrap(c, <SupportPills />);
-    expect(container.innerHTML).toBe("");
-  });
-
-  it("menu lists WhatsApp, group and mailto e-mail", () => {
-    wrap(all, <SupportMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /Ajuda/ }));
-    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([all.whatsappUrl, "https://chat.whatsapp.com/ABC123", "mailto:suporte@corvo.tech"]);
   });
 
   it("sidebar entry shows only e-mail when it is the only contact", () => {

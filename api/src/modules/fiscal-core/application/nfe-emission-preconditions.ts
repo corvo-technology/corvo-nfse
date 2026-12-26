@@ -58,7 +58,7 @@ function configurationError(
  * Checked before anything is numbered, in this order: production lock (the one switch,
  * `NFE_PRODUCTION_ENABLED`), complete company, for the model of the document (55 NF-e, 65 NFC-e).
  * In test (homologação) every workspace may issue, with no release and no table to fill in. The only
- * UF limit left is a fact of the code: a NFC-e needs the QR Code addresses of its UF (today SP), and
+ * UF limit left is a fact of the code: a NFC-e needs the QR Code addresses of its UF, and
  * a UF without them answers `UF_NOT_ENABLED`. The NFS-e never goes through here.
  */
 @Injectable()

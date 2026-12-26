@@ -111,4 +111,38 @@ describe('email environment configuration', () => {
       }),
     ).toThrow();
   });
+  it('accepts Microsoft Graph with its four settings and names a missing one', () => {
+    const graph = {
+      NODE_ENV: 'test',
+      EMAIL_PROVIDER: 'graph',
+      GRAPH_TENANT_ID: 'tenant-fixture',
+      GRAPH_CLIENT_ID: 'client-fixture',
+      GRAPH_CLIENT_SECRET: 'secret-fixture',
+      GRAPH_SENDER: 'sender@example.test',
+    };
+    expect(parseEnvConfig(graph).EMAIL_PROVIDER).toBe('graph');
+    expect(() => parseEnvConfig({ ...graph, GRAPH_SENDER: undefined })).toThrow(
+      'GRAPH_SENDER',
+    );
+  });
+
+  it('validates NFSE_SMTP_URL as an smtp:// or smtps:// URL and treats NFSE vars as optional', () => {
+    const base = { NODE_ENV: 'test' };
+    const none = parseEnvConfig(base);
+    expect(none.NFSE_SMTP_URL).toBeUndefined();
+    expect(none.NFSE_EMAIL_FROM).toBeUndefined();
+    const ok = parseEnvConfig({
+      ...base,
+      NFSE_SMTP_URL: 'smtps://user:pass@smtp.example.test:465',
+      NFSE_EMAIL_FROM: 'Fulano Serviços <fulano@example.test>',
+    });
+    expect(ok.NFSE_SMTP_URL).toBe('smtps://user:pass@smtp.example.test:465');
+    expect(ok.NFSE_EMAIL_FROM).toBe('Fulano Serviços <fulano@example.test>');
+    expect(
+      parseEnvConfig({ ...base, NFSE_SMTP_URL: '' }).NFSE_SMTP_URL,
+    ).toBeUndefined();
+    expect(() =>
+      parseEnvConfig({ ...base, NFSE_SMTP_URL: 'https://smtp.example.test' }),
+    ).toThrow('NFSE_SMTP_URL');
+  });
 });
