@@ -203,6 +203,17 @@ export class CompanyServiceTaxProfileOrmEntity {
   })
   catalogVersion!: string | null;
 
+  @Column({
+    name: 'pis_cofins_cst',
+    type: 'varchar',
+    length: 2,
+    nullable: true,
+  })
+  pisCofinsCst!: string | null;
+
+  @Column({ name: 'approximate_tax_rates', type: 'jsonb', nullable: true })
+  approximateTaxRates!: Record<string, string> | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

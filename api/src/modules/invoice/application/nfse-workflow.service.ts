@@ -556,7 +556,11 @@ export class NfseWorkflowService {
       );
       return false;
     }
-    const check = await this.checkPortalNote(invoice, found.xmlAuthorized);
+    const check = await this.checkPortalNote(
+      invoice,
+      found.xmlAuthorized,
+      found.accessKey,
+    );
     if (check.matches) {
       await this.markAuthorized(invoice, found);
       return false;
@@ -673,7 +677,11 @@ export class NfseWorkflowService {
   ): Promise<void> {
     if (!result.xmlAuthorized || !result.accessKey)
       throw new Error('Authorized fiscal result lacks XML/access key');
-    const check = await this.checkPortalNote(invoice, result.xmlAuthorized);
+    const check = await this.checkPortalNote(
+      invoice,
+      result.xmlAuthorized,
+      result.accessKey,
+    );
     if (!check.matches) {
       // The portal proved the number belongs to another note: take the next free one.
       const foreign =
@@ -764,6 +772,7 @@ export class NfseWorkflowService {
   private async checkPortalNote(
     invoice: Invoice,
     xml: string,
+    accessKey: string | undefined,
   ): Promise<PortalNfseCheck> {
     const company = await this.companies.findById(
       invoice.companyId,
@@ -772,7 +781,7 @@ export class NfseWorkflowService {
     );
     const snapshot = invoice.toSnapshot();
     const customer = snapshot.customerSnapshot;
-    return checkPortalNfse(xml, {
+    const check = checkPortalNfse(xml, {
       environment: invoice.environment,
       providerTaxId: company.taxId,
       customerTaxId: customer?.foreign ? null : (customer?.taxId ?? null),
@@ -783,6 +792,14 @@ export class NfseWorkflowService {
       series: snapshot.dpsSeries ?? '',
       number: invoice.dpsNumber ?? 0,
     });
+    // Each NFS-e belongs to one invoice only, in whichever workspace.
+    if (
+      check.matches &&
+      accessKey &&
+      (await this.invoices.isAccessKeyHeldByAnother(accessKey, invoice.id))
+    )
+      return { matches: false, differences: ['dps'], found: null };
+    return check;
   }
 
   /** The text and code shown on an invoice whose DPS the portal has on another note. */
@@ -1109,7 +1126,11 @@ export class NfseWorkflowService {
   ): Promise<void> {
     if (!found.xmlAuthorized || !found.accessKey)
       throw new Error('Authorized fiscal result lacks XML/access key');
-    const check = await this.checkPortalNote(invoice, found.xmlAuthorized);
+    const check = await this.checkPortalNote(
+      invoice,
+      found.xmlAuthorized,
+      found.accessKey,
+    );
     if (check.matches) return this.markAuthorized(invoice, found);
     if (check.differences.includes('unreadable'))
       return this.refusePortalNote(invoice, check);
@@ -1444,7 +1465,7 @@ export class NfseWorkflowService {
               : profile.taxRegime === 'SIMPLES_NACIONAL'
                 ? 3
                 : 1,
-          regApTribSN: 1,
+          regApTribSN: regApTribSNFor(profile) ?? 1,
           regEspTrib: Number(profile.specialTaxRegime ?? 0),
         },
       },

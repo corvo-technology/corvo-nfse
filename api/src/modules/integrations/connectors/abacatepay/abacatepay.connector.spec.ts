@@ -256,6 +256,18 @@ describe('AbacatePayConnector.parse', () => {
   });
 });
 
+describe('AbacatePayConnector setup instructions', () => {
+  it('list every event the connector handles, disputes included', () => {
+    const connector = new AbacatePayConnector(undefined);
+    for (const lang of ['pt', 'en'] as const)
+      for (const kind of ['checkout', 'transparent'])
+        for (const suffix of ['completed', 'refunded', 'disputed'])
+          expect(connector.manifest.webhookInstructions[lang]).toContain(
+            `${kind}.${suffix}`,
+          );
+  });
+});
+
 describe('AbacatePayConnector.normalize', () => {
   const connector = new AbacatePayConnector(undefined);
   const delivery: OperationDelivery = {

@@ -234,11 +234,13 @@ export type OtpConfig = {
 };
 
 export type ReferralsConfig = {
-  establishmentAffiliateCommissions: {
-    annualSalePercent: number;
-    monthlySalePercent: number;
-    monthlyRecurringPercent: number;
-  };
+  enabled: boolean;
+  firstPaymentPercent: number;
+  recurringPercent: number;
+  commissionMonths: number;
+  holdDays: number;
+  minPayoutCents: number;
+  attributionDays: number;
 };
 
 export type MagicLinkConfig = {
@@ -273,6 +275,7 @@ export type AppConfiguration = {
   whatsapp: WhatsAppConfig;
   meta: MetaConfig;
   otp: OtpConfig;
+  accountDeletion: { days: number };
   referrals: ReferralsConfig;
   magicLink: MagicLinkConfig;
 };

@@ -56,6 +56,23 @@ describe('NFCE_PRE_SEND_VALIDATORS', () => {
     ).toEqual(['TAX_ID_INVALID']);
   });
 
+  it('MEI (CRT 4): accepts only CSOSN 102 on a NFC-e (SEFAZ rejection 782)', async () => {
+    const meiSale = (csosn: string) =>
+      runValidators(
+        NFCE_PRE_SEND_VALIDATORS,
+        buildNfceDraft(
+          { ...base, items: [{ ...base.items[0], tax: { csosn } }] },
+          issuerFixture({ crt: 4 }),
+          SETTINGS,
+          'test',
+        ),
+        { environment: 'test' },
+      );
+    expect(await meiSale('102')).toEqual([]);
+    for (const csosn of ['101', '400', '500'])
+      expect(codes(await meiSale(csosn))).toEqual(['CSOSN_INVALID_FOR_MEI']);
+  });
+
   describe('consumer identification limit (Review Focus 5)', () => {
     it('R$ 9.999,99 passes without a CPF', async () => {
       expect(await sale(9999.99)).toEqual([]);

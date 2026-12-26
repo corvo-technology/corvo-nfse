@@ -10,6 +10,7 @@ import { ITenantMembershipRepository } from '../auth/domain/tenant-membership.re
 import { McpServer } from './mcp.server';
 import { TOOL_MEMBER_PERMISSION } from './mcp-client-policy';
 import { McpService } from './mcp.service';
+import { allToolsDeps } from './testing/all-tools-deps';
 
 type Wrapper = (
   handler: (p: unknown, c: AuthContext) => Promise<unknown>,
@@ -44,7 +45,7 @@ function registeredTools() {
   const spy = jest
     .spyOn(McpServer.prototype, 'registerTool')
     .mockImplementation();
-  const deps: unknown[] = Array.from({ length: McpService.length }, () => ({}));
+  const deps = allToolsDeps();
   new (McpService as unknown as new (...args: unknown[]) => McpService)(
     ...deps,
   );

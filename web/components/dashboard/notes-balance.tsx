@@ -15,7 +15,7 @@ export function availableNotes(plan: BillingPlan): number {
  * "How many notes can I issue right now": what is left of the plan plus the avulso balance.
  * The usage bar only exists when there is a plan quota to measure against.
  */
-export function NotesBalance({ plan, onNavigate }: { plan: BillingPlan; onNavigate?: () => void }) {
+export function NotesBalance({ plan, onNavigate, billingLink = true }: { plan: BillingPlan; onNavigate?: () => void; /** False for who cannot open the billing page. */ billingLink?: boolean }) {
   const t = useTranslations("Sidebar");
   const { usage } = plan;
   const total = usage.monthlyAllowance;
@@ -26,10 +26,10 @@ export function NotesBalance({ plan, onNavigate }: { plan: BillingPlan; onNaviga
   const nearLimit = pct >= 80;
 
   return (
-    <div className="flex flex-col gap-3 rounded-[11px] border border-border bg-surface p-3.5">
+    <div className="flex flex-none flex-col gap-2.5 rounded-[11px] border border-border bg-surface p-3.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="eyebrow">{t("notesAvailable")}</span>
-        <span data-testid="notes-available" className={cn("font-mono text-[15px]", available === 0 ? "text-warn" : "text-text")}>{available}</span>
+        <span className="text-[14px] text-text-2">{t("notesAvailable")}</span>
+        <span data-testid="notes-available" className={cn("text-[20px] font-semibold tabular-nums", available === 0 ? "text-warn" : "text-text")}>{available}</span>
       </div>
 
       {total > 0 && (
@@ -40,18 +40,20 @@ export function NotesBalance({ plan, onNavigate }: { plan: BillingPlan; onNaviga
             aria-valuemax={total}
             aria-valuenow={usage.creditsUsed}
             aria-label={t("creditsUsed", { used: usage.creditsUsed, total })}
-            className="h-1 overflow-hidden rounded-full bg-track"
+            className="h-[5px] overflow-hidden rounded-full bg-track"
           >
             <div className={cn("h-full rounded-full transition-[width] duration-500", nearLimit ? "bg-warn" : "bg-accent")} style={{ width: `${pct}%` }} />
           </div>
-          <p className="text-[12px] text-text-3">{t("planLine", { left: planLeft, total })}</p>
+          <p className="text-[12.5px] text-text-3">{t("planLine", { left: planLeft, total })}</p>
         </div>
       )}
-      {usage.avulsoBalance > 0 && <p className="text-[12px] text-text-3">{t("avulsoLine", { count: usage.avulsoBalance })}</p>}
+      {usage.avulsoBalance > 0 && <p className="text-[12.5px] text-text-3">{t("avulsoLine", { count: usage.avulsoBalance })}</p>}
 
-      <Link href="/app/billing" onClick={onNavigate} className="text-[13px] text-accent transition-opacity hover:opacity-80">
-        {available === 0 ? t("buyNotes") : t("manageBilling")}
-      </Link>
+      {billingLink && (
+        <Link href="/app/billing" onClick={onNavigate} className="-mb-1.5 flex min-h-11 items-center text-[14px] font-medium text-accent transition-opacity hover:opacity-80">
+          {t("buyNotes")}
+        </Link>
+      )}
     </div>
   );
 }

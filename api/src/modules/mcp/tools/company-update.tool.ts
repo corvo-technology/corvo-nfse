@@ -22,6 +22,7 @@ import {
 import type { IDpsSequenceRepository } from '@/modules/invoice/domain/dps-sequence';
 import { explainProxyError } from './proxy-tool-errors';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export class CompanyUpdateAddressInput {
   @IsOptional() @IsString() @MaxLength(200) street?: string;
@@ -151,7 +152,7 @@ export function createCompanyUpdateHandler(
       !touchesCertificate &&
       !touchesSeries
     )
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send at least one of trade_name, municipality_code, default_service_code, address, certificate_id, dps_series',
       );
 
@@ -217,7 +218,7 @@ export function createCompanyUpdateHandler(
       } catch (error) {
         const refusal = explainProxyError(error);
         throw company
-          ? new Error(
+          ? new McpToolError(
               `${refusal.message} As outras alterações pedidas já foram salvas.`,
             )
           : refusal;

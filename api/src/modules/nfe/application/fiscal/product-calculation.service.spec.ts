@@ -24,7 +24,11 @@ const settings = (overrides: Partial<NfeSettings> = {}): NfeSettings => ({
 });
 
 function setup(
-  options: { settings?: NfeSettings | null; state?: string | null } = {},
+  options: {
+    settings?: NfeSettings | null;
+    state?: string | null;
+    regime?: string | null;
+  } = {},
 ) {
   const stored = options.settings === undefined ? settings() : options.settings;
   const service = new ProductCalculationService(
@@ -32,6 +36,9 @@ function setup(
       findById: jest.fn().mockResolvedValue({
         addressState: options.state === undefined ? 'SP' : options.state,
       }),
+      currentRegime: jest
+        .fn()
+        .mockResolvedValue({ taxRegime: options.regime ?? null }),
     } as unknown as CompanyService,
     {
       find: jest.fn().mockResolvedValue(stored),
@@ -198,6 +205,90 @@ describe('ProductCalculationService', () => {
       response: {
         details: [expect.objectContaining({ code: 'CSOSN_NOT_SUPPORTED' })],
       },
+    });
+  });
+
+  describe('MEI (CRT 4), as the emission and the SEFAZ (rejection 782)', () => {
+    const run = (
+      type: 'nfe' | 'nfce' | undefined,
+      csosn: string,
+      stored: NfeSettings | null = settings({ crt: 4 }),
+    ) =>
+      new ProductCalculationService(
+        {
+          findById: jest.fn().mockResolvedValue({ addressState: 'SP' }),
+          currentRegime: jest.fn().mockResolvedValue({ taxRegime: 'MEI' }),
+        } as unknown as CompanyService,
+        {
+          find: jest.fn().mockResolvedValue(stored),
+        } as unknown as ICompanyNfeSettingsRepository,
+        new ProductFiscalService(fixtureIbptTable()),
+      ).calculate('t1', 'test', {
+        companyId: 'c1',
+        ...(type ? { type } : {}),
+        items: [item({ tax: { csosn } })] as never,
+      });
+    const refused = (code: string) => ({
+      response: {
+        details: [
+          expect.objectContaining({ field: 'items[0].tax.csosn', code }),
+        ],
+      },
+    });
+
+    it('calculates NF-e 102 and 400 and NFC-e 102', async () => {
+      for (const [type, csosn] of [
+        ['nfe', '102'],
+        ['nfe', '400'],
+        [undefined, '400'],
+        ['nfce', '102'],
+      ] as const)
+        await expect(run(type, csosn)).resolves.toMatchObject({
+          items: [{ icmsSn: { csosn } }],
+        });
+    });
+
+    it('refuses 101 and 500 on a NF-e, and 101, 400 and 500 on a NFC-e', async () => {
+      for (const [type, csosn] of [
+        ['nfe', '101'],
+        ['nfe', '500'],
+        ['nfce', '101'],
+        ['nfce', '400'],
+        ['nfce', '500'],
+      ] as const)
+        await expect(run(type, csosn)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+    });
+
+    it('a MEI company with no CRT stored (or no settings) takes CRT 4 from its regime', async () => {
+      for (const stored of [settings({ crt: null }), null]) {
+        await expect(run('nfce', '500', stored)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+        // Not the missing credit rate: the MEI refusal comes first for CSOSN 101.
+        await expect(run('nfe', '101', stored)).rejects.toMatchObject(
+          refused('CSOSN_INVALID_FOR_MEI'),
+        );
+        await expect(run('nfe', '102', stored)).resolves.toMatchObject({
+          items: [{ icmsSn: { csosn: '102' } }],
+        });
+      }
+    });
+
+    it('a Simples company with no CRT stored still takes CSOSN 101/500', async () => {
+      await expect(
+        setup({
+          settings: settings({ crt: null }),
+          regime: 'Simples Nacional',
+        })([item({ tax: { csosn: '500' } })]),
+      ).resolves.toBeDefined();
+    });
+
+    it('keeps CSOSN 300 as not supported', async () => {
+      await expect(run('nfe', '300')).rejects.toMatchObject(
+        refused('CSOSN_NOT_SUPPORTED'),
+      );
     });
   });
 

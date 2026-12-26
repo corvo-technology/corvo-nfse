@@ -96,7 +96,7 @@ docker compose --env-file deploy/.env.local \
   up -d --build --wait --wait-timeout 180
 ```
 
-With Yarn installed, `yarn local:up` runs the same command. This starts the dashboard, API, worker, PostgreSQL, Redis, LocalStack and the tax calculator. The calculator (RTC) image is built from the official open-source repository on GitHub, pinned to a fixed version (see [deploy/README.md](deploy/README.md)); no extra setting is needed. Database migrations run before the applications start.
+With Yarn installed, `yarn local:up` runs the same command. This starts the dashboard, API, worker, PostgreSQL, Redis, a local S3 (which keeps the documents on disk) and the tax calculator. The calculator (RTC) image is built from the official open-source repository on GitHub, pinned to a fixed version (see [deploy/README.md](deploy/README.md)); no extra setting is needed. Database migrations run before the applications start.
 
 | Open | Address |
 | --- | --- |
@@ -171,7 +171,7 @@ The user signs in, picks the workspace and chooses **test** or **live** on the a
 
 ## Deploy to production
 
-Production uses `deploy/.env` and the main Compose file. It runs with `NODE_ENV=production` and stores documents in an **external S3 bucket**. LocalStack belongs to the local environment.
+Production uses `deploy/.env` and the main Compose file. It runs with `NODE_ENV=production` and stores documents in an **external S3 bucket**. The local S3 belongs to the local environment.
 
 After running the setup, edit `deploy/.env` using [deploy/.env.example](deploy/.env.example):
 
@@ -179,7 +179,7 @@ After running the setup, edit `deploy/.env` using [deploy/.env.example](deploy/.
 | --- | --- |
 | Public HTTPS URLs | `APP_ORIGIN`, `PUBLIC_API_URL` |
 | S3 storage | `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` |
-| Email delivery and login codes | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM` |
+| Email delivery and login codes | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER`, `EMAIL_FROM` |
 | Stripe billing | Only with `DEPLOYMENT_MODE=cloud`: `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET` |
 | Tax calculator | Nothing to fill in; built from the pinned GitHub version (or set a prebuilt `RTC_IMAGE`) |
 

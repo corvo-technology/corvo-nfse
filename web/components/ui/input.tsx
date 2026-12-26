@@ -16,9 +16,13 @@ interface FieldProps {
   /** Shows a required asterisk next to the label. */
   required?: boolean;
   className?: string;
-  /** Receives the props that must be spread on the control. */
+  /**
+   * Receives the props that must be spread on the control. A control that sets its own
+   * `className` after the spread replaces `field`, so it has to include it.
+   */
   children: (control: {
     id: string;
+    className: "field";
     "aria-describedby"?: string;
     "aria-invalid"?: true;
   }) => ReactNode;
@@ -35,7 +39,7 @@ function Field({ label, hint, error, optionalLabel, required, className, childre
         {required && <span aria-hidden className="ml-1 text-danger">*</span>}
         {optionalLabel && <span className="ml-1.5 font-normal text-text-4">({optionalLabel})</span>}
       </label>
-      {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
+      {children({ id, className: "field", "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
         <p id={`${id}-err`} className="text-[12.5px] text-danger">
           {error}

@@ -82,6 +82,36 @@ describe('IbptTable', () => {
     expect(IBPT_FIXTURE_SP.rows).toHaveLength(4);
   });
 
+  describe('onModuleInit', () => {
+    const spyWarn = () =>
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    it('warns when the folder has no table', async () => {
+      const warn = spyWarn();
+      await new IbptTable(
+        mkdtempSync(join(tmpdir(), 'ibpt-empty-')),
+      ).onModuleInit();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('No IBPT table'),
+      );
+      warn.mockRestore();
+    });
+
+    it('warns when the folder does not exist', async () => {
+      const warn = spyWarn();
+      await new IbptTable(join(tmpdir(), 'ibpt-nao-existe')).onModuleInit();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
+    it('stays quiet when there is a table', async () => {
+      const warn = spyWarn();
+      await new IbptTable(writeIbptFixture()).onModuleInit();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+
   it('reads the folder of IBPT_DATA_DIR when none is given', async () => {
     const dir = writeIbptFixture();
     process.env.IBPT_DATA_DIR = dir;

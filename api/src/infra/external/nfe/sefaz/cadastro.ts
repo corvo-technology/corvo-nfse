@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { IE_LENGTH_BY_UF } from '@/modules/company/domain/state-registration';
 import type {
   AuthorityId,
   Uf,
@@ -133,8 +134,17 @@ function findKey(node: unknown, key: string, depth = 0): Tree | undefined {
   return undefined;
 }
 
+/**
+ * Some SEFAZs answer the IE as a number, without its leading zeros (RS: `123456789` for `0123456789`).
+ * They are put back when the UF has a single IE length, so the IE matches the saved one and can go in the XML.
+ */
+function fullLengthIe(ie: string, uf: Uf | undefined): string {
+  const lengths = uf ? IE_LENGTH_BY_UF[uf] : undefined;
+  return ie !== '' && lengths?.length === 1 ? ie.padStart(lengths[0], '0') : ie;
+}
+
 /** Reads `retConsCad`. Never throws: an answer it does not understand is `unavailable`. */
-export function parseRetConsCad(answerXml: string): CadastroAnswer {
+export function parseRetConsCad(answerXml: string, uf?: Uf): CadastroAnswer {
   let ret: Tree | undefined;
   try {
     ret = findKey(parser.parse(answerXml), 'retConsCad');
@@ -155,7 +165,7 @@ export function parseRetConsCad(answerXml: string): CadastroAnswer {
   const registrations: CadastroRegistration[] = [];
   for (const entry of entries) {
     const cad = asTree(entry);
-    const digits = (text(cad?.IE) ?? '').replace(/\D/g, '');
+    const digits = fullLengthIe((text(cad?.IE) ?? '').replace(/\D/g, ''), uf);
     if (!cad || digits === '') continue;
     registrations.push({
       stateRegistration: digits,
@@ -208,7 +218,7 @@ export async function lookupCadastro(
     timeoutMs,
   });
   if (result.kind !== 'ok') return { kind: 'unavailable' };
-  const answer = parseRetConsCad(result.bodyXml);
+  const answer = parseRetConsCad(result.bodyXml, uf);
   const entry: CadastroLogEntry = {
     authority: endpoint.authority,
     service: 'CadConsultaCadastro4',

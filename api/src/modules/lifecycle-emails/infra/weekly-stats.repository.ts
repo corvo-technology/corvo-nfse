@@ -229,6 +229,19 @@ export class WeeklyStatsRepository {
     });
   }
 
+  /** Whether the workspace has any company registered. */
+  hasCompany(tenantId: string): Promise<boolean> {
+    return runWithTenant(tenantId, async () => {
+      const count = await this.db
+        .repository(CompanyOrmEntity)
+        .createQueryBuilder('company')
+        .where('company.tenant_id = :tenantId', { tenantId })
+        .andWhere('company.deleted_at IS NULL')
+        .getCount();
+      return count > 0;
+    });
+  }
+
   /** Display names of the companies, for the per-company table. */
   companyNames(tenantId: string, ids: string[]): Promise<Map<string, string>> {
     return runWithTenant(tenantId, async () => {

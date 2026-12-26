@@ -16,9 +16,13 @@ describe("invoice copy", () => {
   it("copies customer, service and amount, but uses today as competence and drops the reference", () => {
     expect(invoiceToFormValues(invoice, "2026-10-18")).toEqual({
       companyId: "company", externalId: "", customerTaxId: "11.222.333/0001-81", customerName: "Acme", customerEmail: "a@acme.com",
-      city: "São Paulo", state: "SP", nationalAddress: null, serviceDescription: "Consulting", serviceCode: "010601", municipalityCode: "3550308",
+      city: "São Paulo", state: "SP", nationalAddress: null, serviceDescription: "Consulting", serviceCode: "010601", nbsCode: "", municipalityCode: "3550308",
       competenceDate: "2026-10-18", amount: "1.234,50", deduction: "", purchaseOrder: "", notes: "", abroad: "", foreignTaxId: "", noTaxIdReason: "", country: "", postalCode: "", foreignCity: "", region: "", street: "", number: "", district: "", complement: "", foreignTrade: emptyForeignTrade(), sendEmail: true,
     });
+  });
+  it("copies the NBS the note was issued with", () => {
+    const withNbs = { ...invoice, serviceSnapshot: { ...invoice.serviceSnapshot, fiscal: { nbsCode: "122051900" } } } as Invoice;
+    expect(invoiceToFormValues(withNbs, "2026-10-18").nbsCode).toBe("122051900");
   });
   it("keeps every address field of the customer, not only city and state", () => {
     const address = { zip: "01310100", city: "São Paulo", state: "SP", number: "1000", street: "Av. Paulista", cityCode: "3550308", district: "Bela Vista", complement: "Sala 2", country: "BR" };

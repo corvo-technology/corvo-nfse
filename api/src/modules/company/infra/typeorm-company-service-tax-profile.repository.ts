@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type {
+  ApproximateTaxRates,
   CompanyServiceTaxProfile,
   IssTaxation,
   OperationNature,
@@ -42,11 +43,13 @@ interface ServiceTaxProfileRow {
   classification_source: string;
   review_status: string;
   catalog_version: string | null;
+  pis_cofins_cst: string | null;
+  approximate_tax_rates: ApproximateTaxRates | null;
   created_at: Date;
 }
 
-const INSERT_COLUMNS = `tenant_id, company_id, name, service_code, municipal_service_code, nbs_code, cst, class_code, operation_indicator, operation_nature, regime_applicability, incidence_municipality_code, iss_taxation, iss_rate, iss_withholding_default, withholding_policy, withholding_rates, effective_from, effective_until, classification_source, review_status, catalog_version`;
-const INSERT_VALUES = `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[], $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21, $22`;
+const INSERT_COLUMNS = `tenant_id, company_id, name, service_code, municipal_service_code, nbs_code, cst, class_code, operation_indicator, operation_nature, regime_applicability, incidence_municipality_code, iss_taxation, iss_rate, iss_withholding_default, withholding_policy, withholding_rates, effective_from, effective_until, classification_source, review_status, catalog_version, pis_cofins_cst, approximate_tax_rates`;
+const INSERT_VALUES = `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[], $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21, $22, $23, $24::jsonb`;
 
 @Injectable()
 export class TypeOrmCompanyServiceTaxProfileRepository implements IServiceTaxProfileRepository {
@@ -140,6 +143,8 @@ export class TypeOrmCompanyServiceTaxProfileRepository implements IServiceTaxPro
         input.classificationSource,
         input.reviewStatus,
         input.catalogVersion,
+        input.pisCofinsCst ?? null,
+        input.approximateTaxRates ?? null,
       ];
       const table = this.table();
       const rows =
@@ -149,7 +154,7 @@ export class TypeOrmCompanyServiceTaxProfileRepository implements IServiceTaxPro
               params,
             )
           : await this.manager().query<ServiceTaxProfileRow[]>(
-              `UPDATE ${table} SET name = $3, service_code = $4, municipal_service_code = $5, nbs_code = $6, cst = $7, class_code = $8, operation_indicator = $9, operation_nature = $10, regime_applicability = $11::text[], incidence_municipality_code = $12, iss_taxation = $13, iss_rate = $14, iss_withholding_default = $15, withholding_policy = $16, withholding_rates = $17::jsonb, effective_from = $18, effective_until = $19, classification_source = $20, review_status = $21, catalog_version = $22 WHERE id = $23 AND company_id = $2 AND tenant_id = $1 ${this.returning()}`,
+              `UPDATE ${table} SET name = $3, service_code = $4, municipal_service_code = $5, nbs_code = $6, cst = $7, class_code = $8, operation_indicator = $9, operation_nature = $10, regime_applicability = $11::text[], incidence_municipality_code = $12, iss_taxation = $13, iss_rate = $14, iss_withholding_default = $15, withholding_policy = $16, withholding_rates = $17::jsonb, effective_from = $18, effective_until = $19, classification_source = $20, review_status = $21, catalog_version = $22, pis_cofins_cst = $23, approximate_tax_rates = $24::jsonb WHERE id = $25 AND company_id = $2 AND tenant_id = $1 ${this.returning()}`,
               [...params, id],
             );
       const [row] = this.rowsOf(rows);
@@ -229,6 +234,8 @@ export class TypeOrmCompanyServiceTaxProfileRepository implements IServiceTaxPro
       classificationSource: row.classification_source,
       reviewStatus: row.review_status as ProfileReviewStatus,
       catalogVersion: row.catalog_version,
+      pisCofinsCst: row.pis_cofins_cst,
+      approximateTaxRates: row.approximate_tax_rates,
       createdAt: row.created_at,
     };
   }

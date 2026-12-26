@@ -38,6 +38,15 @@ describe("accept invitation page", () => {
     expect(mocks.preview).toHaveBeenCalledWith("tok_abc");
   });
 
+  it.each([
+    [{ workspaceName: "Studio <b>" }, /"Studio <b>" workspace/],
+    [{ workspaceName: "" }, /"My workspace" workspace/],
+  ])("names the workspace, or uses the default label (%o)", async (extra, text) => {
+    mocks.preview.mockResolvedValue({ role: "developer", invitedBy: "Ana", ...extra });
+    renderPage();
+    await screen.findByText(text);
+  });
+
   it("sends a signed-out visitor to sign in and keeps the token for the way back", async () => {
     mocks.status = "anonymous";
     renderPage();

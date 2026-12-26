@@ -243,12 +243,16 @@ export default function configuration(): AppConfiguration {
       otpTemplateLanguage: env.OTP_TEMPLATE_LANGUAGE,
       metaGraphVersion: env.OTP_META_GRAPH_VERSION,
     },
+    accountDeletion: { days: env.ACCOUNT_DELETION_DAYS },
     referrals: {
-      establishmentAffiliateCommissions: {
-        annualSalePercent: env.REFERRAL_ANNUAL_SALE_PERCENT ?? 10,
-        monthlySalePercent: env.REFERRAL_MONTHLY_SALE_PERCENT ?? 5,
-        monthlyRecurringPercent: env.REFERRAL_MONTHLY_RECURRING_PERCENT ?? 3,
-      },
+      // The program does not exist in a self-hosted install.
+      enabled: env.REFERRAL_ENABLED && env.DEPLOYMENT_MODE !== 'self_hosted',
+      firstPaymentPercent: env.REFERRAL_FIRST_PAYMENT_PERCENT,
+      recurringPercent: env.REFERRAL_RECURRING_PERCENT,
+      commissionMonths: env.REFERRAL_COMMISSION_MONTHS,
+      holdDays: env.REFERRAL_HOLD_DAYS,
+      minPayoutCents: env.REFERRAL_MIN_PAYOUT_CENTS,
+      attributionDays: env.REFERRAL_ATTRIBUTION_DAYS,
     },
     magicLink: {
       codeTtlMinutes: env.MAGIC_LINK_CODE_TTL_MINUTES,

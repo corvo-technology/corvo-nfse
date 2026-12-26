@@ -1,4 +1,5 @@
 import type {
+  ApproximateTaxRates,
   IssTaxation,
   OperationNature,
   WithholdingPolicy,
@@ -26,6 +27,8 @@ export interface ServiceTaxClassification {
     incidenceMunicipalityCode: string | null;
   };
   withholding: { policy: WithholdingPolicy; rates: WithholdingRates };
+  pisCofinsCst?: string | null;
+  approximateTaxRates?: ApproximateTaxRates | null;
   catalogVersions: Record<string, string>;
   catalogValidated: boolean;
   justification: string;

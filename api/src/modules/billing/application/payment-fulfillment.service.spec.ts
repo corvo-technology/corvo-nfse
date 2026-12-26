@@ -6,6 +6,7 @@ import type { AccountAuditRecorder } from '@/modules/account-audit/domain/accoun
 import type { PaymentIntent } from '../domain/payment-intent';
 import { PaymentFulfillmentService } from './payment-fulfillment.service';
 
+const PIX = { amountCents: 5990, method: 'pix' as const };
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
 function intent(over: Partial<PaymentIntent> = {}): PaymentIntent {
@@ -38,7 +39,14 @@ function build(
       .mockResolvedValue({ creditsGranted: opts.granted ?? 10 }),
   };
   const billing = {
-    plan: jest.fn(async (slug: string) => ({ id: `id-${slug}`, slug })),
+    plan: jest.fn(async (slug: string) => ({
+      id: `id-${slug}`,
+      slug,
+      name: 'Solo',
+      monthlyCreditAllowance: 100,
+      maxActiveCompanies: 999999,
+      creditUnitPriceCents: 99,
+    })),
     current: jest.fn(async () => ({
       plan: { id: 'id-from', slug: opts.from ?? 'free' },
     })),
@@ -47,13 +55,20 @@ function build(
     locked: jest.fn(async (_t: string, work: () => Promise<unknown>) => work()),
   };
   const audit = opts.audit ?? new FakeAccountAudit();
+  const eventBus = { publishBestEffort: jest.fn() };
   const service = new PaymentFulfillmentService(
     credits as never,
     billing as never,
-    { publishBestEffort: jest.fn() } as never,
+    eventBus as never,
     audit,
   );
-  return { service, credits, billing, audit: audit as FakeAccountAudit };
+  return {
+    service,
+    credits,
+    billing,
+    eventBus,
+    audit: audit as FakeAccountAudit,
+  };
 }
 
 describe('PaymentFulfillmentService audit', () => {
@@ -117,7 +132,7 @@ describe('PaymentFulfillmentService audit', () => {
 
   it('does not record a plan change when the plan stays the same (a renewal)', async () => {
     const f = build({ from: 'solo' });
-    await f.service.activatePlan(TENANT, 'solo', 'monthly');
+    await f.service.activatePlan(TENANT, 'solo', 'monthly', PIX);
     expect(f.audit.events).toHaveLength(0);
   });
 
@@ -127,8 +142,78 @@ describe('PaymentFulfillmentService audit', () => {
     await expect(f.service.apply(intent())).resolves.toBeUndefined();
     expect(f.credits.grantAvulso).toHaveBeenCalled();
     await expect(
-      f.service.activatePlan(TENANT, 'solo', 'monthly'),
+      f.service.activatePlan(TENANT, 'solo', 'monthly', PIX),
     ).resolves.toBeUndefined();
     expect(f.billing.setPlan).toHaveBeenCalled();
+  });
+
+  describe('plan-activated e-mail', () => {
+    const planNotices = (f: ReturnType<typeof build>) =>
+      f.eventBus.publishBestEffort.mock.calls
+        .map(([e]) => (e as { notice: { kind: string } }).notice)
+        .filter((n) => n.kind === 'plan-activated');
+
+    it('is published for a new Pix plan, with what the plan includes', async () => {
+      const f = build({ from: 'free' });
+      await f.service.apply(
+        intent({
+          kind: 'plan',
+          planSlug: 'solo',
+          cycle: 'annual',
+          units: null,
+          amountCents: 50280,
+        }),
+      );
+      expect(planNotices(f)).toEqual([
+        expect.objectContaining({
+          planSlug: 'solo',
+          planName: 'Solo',
+          monthlyAllowance: 100,
+          maxActiveCompanies: null,
+          extraNoteCents: 99,
+          cycle: 'annual',
+          amountCents: 50280,
+          method: 'pix',
+          renewsAt: expect.any(Date),
+        }),
+      ]);
+    });
+
+    it('is published for a new card plan', async () => {
+      const f = build({ from: 'free' });
+      await f.service.apply(
+        intent({
+          kind: 'plan',
+          planSlug: 'solo',
+          cycle: 'annual',
+          units: null,
+          provider: 'stripe',
+          amountCents: 50280,
+        }),
+      );
+      expect(planNotices(f)).toEqual([
+        expect.objectContaining({ method: 'card', amountCents: 50280 }),
+      ]);
+    });
+
+    it('is published on an upgrade to another plan', async () => {
+      const f = build({ from: 'solo' });
+      await f.service.activatePlan(TENANT, 'equipe', 'monthly', PIX);
+      expect(planNotices(f)).toEqual([
+        expect.objectContaining({ planSlug: 'equipe' }),
+      ]);
+    });
+
+    it('is not published on a renewal of the same plan', async () => {
+      const f = build({ from: 'solo' });
+      await f.service.activatePlan(TENANT, 'solo', 'monthly', PIX);
+      expect(planNotices(f)).toHaveLength(0);
+    });
+
+    it('is not published for an avulso purchase', async () => {
+      const f = build();
+      await f.service.apply(intent());
+      expect(planNotices(f)).toHaveLength(0);
+    });
   });
 });

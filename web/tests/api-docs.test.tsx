@@ -28,8 +28,8 @@ describe("/api-docs", () => {
     expect(meta.alternates?.languages).toMatchObject({ pt: "https://www.corvo.tech/pt/api-docs", en: "https://www.corvo.tech/en/api-docs" });
   });
 
-  it("is in the sitemap in both languages and not blocked by robots", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("is in the sitemap in both languages and not blocked by robots", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/pt/api-docs");
     expect(urls).toContain("https://www.corvo.tech/en/api-docs");
     const rules = [robots().rules].flat() as { disallow?: string[] }[];

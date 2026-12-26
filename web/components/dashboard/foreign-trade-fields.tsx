@@ -13,14 +13,17 @@ interface Props {
   onChange: (patch: Partial<ForeignTradeForm>) => void;
   /** Messages from the API, by field name of `ForeignTradeForm`. */
   apiErrors?: Partial<Record<keyof ForeignTradeForm, string>>;
+  /** After a try to issue: the empty required fields say so too. */
+  showRequired?: boolean;
 }
 
 /** "Comércio exterior" section: shown only when the customer is abroad (DPS `serv/comExt` group). Selects start empty. */
-export function ForeignTradeFields({ value, onChange, apiErrors = {} }: Props) {
+export function ForeignTradeFields({ value, onChange, apiErrors = {}, showRequired = false }: Props) {
   const t = useTranslations("Invoices.foreignTrade");
+  const ti = useTranslations("InvoiceIssue");
   const codes = foreignTradeErrors(value);
-  // Empty required fields are listed in the form summary; the rest is shown on the field.
-  const error = (key: keyof ForeignTradeForm) => apiErrors[key] || (codes[key] && codes[key] !== "required" ? t(`errors.${codes[key]}`) : undefined);
+  // An empty required field only complains after a try to issue; a wrong value complains right away.
+  const error = (key: keyof ForeignTradeForm) => apiErrors[key] || (codes[key] && codes[key] !== "required" ? t(`errors.${codes[key]}`) : codes[key] && showRequired ? ti("errors.required") : undefined);
   const text = (key: keyof ForeignTradeForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onChange({ [key]: e.target.value });
   const digits = (key: keyof ForeignTradeForm, max: number) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ [key]: e.target.value.replace(/\D/g, "").slice(0, max) });
   const select = (key: keyof ForeignTradeForm, label: string, options: readonly (readonly [string, string])[], hint?: string) => (

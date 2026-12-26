@@ -32,6 +32,9 @@ function build(mode: 'cloud' | 'self_hosted' = 'cloud') {
     freePlanId: jest.fn().mockResolvedValue('free-plan'),
     selfHostedPlanId: jest.fn().mockResolvedValue('self-hosted-plan'),
     claimWelcomeNotes: jest.fn().mockResolvedValue(true),
+    findByCreationKey: jest.fn(),
+    ownedPlans: jest.fn().mockResolvedValue([]),
+    rename: jest.fn(),
     create: jest.fn(async () => {
       expect(active).toBe(true);
     }),
@@ -145,5 +148,13 @@ describe('PasswordlessWorkspaceService', () => {
     await expect(f.service.ensureWorkspace(user)).rejects.toThrow(
       'write failed',
     );
+  });
+
+  it('does not bring back a deleted first workspace to someone who owns another', async () => {
+    const f = build();
+    f.workspaces.ownedPlans.mockResolvedValue([{ tenantId: 'another' }]);
+    await f.service.ensureWorkspace(user);
+    expect(f.workspaces.create).not.toHaveBeenCalled();
+    expect(f.workspaces.claimWelcomeNotes).not.toHaveBeenCalled();
   });
 });

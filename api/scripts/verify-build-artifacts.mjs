@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- command-line tool */
 /**
  * Verifies that build artifacts are present and valid.
  * Runs after TypeScript compilation and path alias resolution.
@@ -43,6 +44,20 @@ for (const asset of FONT_ASSETS) {
     console.error(`ERROR: Missing build asset: ${asset}`);
     hasErrors = true;
   }
+}
+
+// The IBPT tables (vTotTrib of the NF-e/NFC-e) are committed by hand. Not fatal, so an unrelated fix can
+// still ship, but it must be loud: without them no note carries vTotTrib.
+const ibptDir = join(DIST_DIR, 'modules/nfe/infra/ibpt/data');
+const ibptFiles = existsSync(ibptDir)
+  ? readdirSync(ibptDir).filter((name) =>
+      /^ibpt-[A-Z]{2}\.json\.gz$/.test(name),
+    )
+  : [];
+if (ibptFiles.length === 0) {
+  console.warn(
+    'WARNING: no IBPT table in dist (modules/nfe/infra/ibpt/data): NF-e/NFC-e will go out without vTotTrib. See SELF_HOSTING.md.',
+  );
 }
 
 const distFiles = readdirSync(DIST_DIR);

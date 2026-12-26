@@ -185,6 +185,33 @@ describe('McpController', () => {
       });
     });
 
+    it('counts no invoice for a preview or for a repeated confirmation', async () => {
+      const server = new McpServer();
+      const recordUsage = jest.fn();
+      const controller = new McpController(
+        { getServer: () => server } as unknown as McpService,
+        { recordUsage } as unknown as McpConnectionRepository,
+      );
+      const answers = [{ status: 'preview' }, { confirmation_replayed: true }];
+      server.registerTool(
+        { name: 'nfse_issue', description: 'x', inputSchema: {} },
+        async () => answers.shift(),
+      );
+
+      await controller.post(
+        {
+          body: [call('nfse_issue', 1), call('nfse_issue', 2)],
+          authContext: { tenantId: 'tenant-1', mcpConnectionId: 'conn-1' },
+        } as unknown as Request,
+        { status: jest.fn() } as unknown as Response,
+      );
+
+      expect(recordUsage).toHaveBeenCalledWith('conn-1', 'tenant-1', {
+        toolCalls: 2,
+        invoicesIssued: 0,
+      });
+    });
+
     it('keeps counting one invoice per nfse_issue call', async () => {
       const { recordUsage, post } = setup();
       await post([call('nfse_issue', 1), call('nfse_issue_batch', 2)]);

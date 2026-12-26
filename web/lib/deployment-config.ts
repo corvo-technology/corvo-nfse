@@ -35,18 +35,23 @@ function parse(body: unknown): DeploymentConfig | null {
 
 /** Server-side read of the instance config, cached for about 60 seconds. Never throws. */
 export async function fetchDeploymentConfig(): Promise<DeploymentConfig> {
+  return (await readDeploymentConfig()) ?? CLOUD_DEFAULT_CONFIG;
+}
+
+/** The same read, but `null` when the API does not answer. */
+export async function readDeploymentConfig(): Promise<DeploymentConfig | null> {
   // Same address the dashboard proxy uses to reach the API.
   const configured = process.env.API_BASE_URL || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined);
-  if (!configured) return CLOUD_DEFAULT_CONFIG;
+  if (!configured) return null;
   try {
     const response = await fetch(new URL("/v1/config", configured), {
       headers: { accept: "application/json" },
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(3_000),
     } as RequestInit);
-    if (!response.ok) return CLOUD_DEFAULT_CONFIG;
-    return parse(await response.json()) ?? CLOUD_DEFAULT_CONFIG;
+    if (!response.ok) return null;
+    return parse(await response.json()) ?? null;
   } catch {
-    return CLOUD_DEFAULT_CONFIG;
+    return null;
   }
 }

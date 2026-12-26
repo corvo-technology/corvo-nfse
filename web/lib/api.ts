@@ -28,7 +28,9 @@ export function toPage<T>(body: { data: T[]; pagination?: { limit?: number; hasM
   const pagination = body?.pagination;
   return { items, hasMore: pagination?.hasMore === true && typeof pagination?.nextCursor === "string", nextCursor: typeof pagination?.nextCursor === "string" ? pagination.nextCursor : null };
 }
-export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string }
+export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string;
+  /** Sent with the session: whether the person owns it and, for an owner in the cloud, whether its plan is active. */
+  isOwner?: boolean; planActive?: boolean | null }
 export interface AuthContext { authUserId: string; activeTenantId: string; role: string; permissions: string[]; availableTenants: AvailableTenant[] }
 export interface Profile { name: string; email: string; weeklySummary?: boolean }
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
@@ -68,6 +70,9 @@ export function onUnauthorized(listener: () => void) { unauthorizedListeners.add
 export function setCsrfToken(token: string | null) { csrfToken = token || null; csrfGeneration++; csrfRefresh = null; }
 export function getCsrfToken() { return csrfToken; }
 const publicMutations = new Set(["/auth/magic-link/request", "/auth/magic-link/verify", "/email-preferences/weekly-summary/unsubscribe", "/email-preferences/weekly-summary/resubscribe"]);
+const workspaceListeners = new Set<() => void>();
+/** The session's workspace stopped being available and the API moved it to another one. */
+export function onWorkspaceChanged(listener: () => void) { workspaceListeners.add(listener); return () => { workspaceListeners.delete(listener); }; }
 function invalidateSession() { setCsrfToken(null); for (const listener of unauthorizedListeners) listener(); }
 async function ensureCsrf() {
   if (csrfToken) return;
@@ -98,6 +103,7 @@ async function responseError(response: Response, publicRequest: boolean, generat
   const body = await response.json().catch(() => null);
   if (generation === csrfGeneration) {
     if (response.status === 401 && !publicRequest) invalidateSession();
+    if (response.status === 409 && /^(ERROR_)?WORKSPACE_CHANGED$/.test(String(body?.code))) for (const listener of workspaceListeners) listener();
     if (response.status === 403 && typeof body?.message === "string" && /CSRF token/i.test(body.message)) setCsrfToken(null);
   }
   const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status})`;
@@ -134,6 +140,12 @@ export function query(params: object): string {
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") qs.set(key, String(value));
   return qs.size ? `?${qs}` : "";
 }
+export interface Workspace { id: string; name: string }
+export const workspaces = {
+  /** Creates a workspace and moves the session into it; the same key never creates two. */
+  create: async (name: string, creationKey: string) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name }), headers: { "Idempotency-Key": creationKey } })),
+  rename: async (name: string) => unwrap(await request<Envelope<Workspace>>("/workspaces/current", json({ name }, "PATCH"))),
+};
 export const auth = {
   session: async (signal?: AbortSignal) => {
     const { data } = await request<Envelope<SessionPayload>>("/auth/session", { signal });
@@ -296,11 +308,20 @@ export const invoicePackages = {
   setAccountant: async (companyId: string, accountantEmail: string | null) => unwrap(await request<Envelope<AccountantSettings>>(`/companies/${idPath(companyId)}/accountant-package`, json({ accountantEmail }, "PUT"))),
   sendToAccountant: async (companyId: string, month: string) => unwrap(await request<Envelope<{ status: AccountantSendStatus }>>(`/companies/${idPath(companyId)}/accountant-package/send`, json({ month }))).status,
 };
+/** One document of the list of every type (`GET /invoices?type=all`). */
+export interface InvoiceSummary {
+  id: string; type: "nfse" | "nfe" | "nfce"; companyId: string; status: string; number: number | null; amount: string | null; externalId: string | null; createdAt: string;
+  customerName: string | null; description: string | null; itemCount: number | null; scheduledFor: string | null; portalFlag: string | null; errorCode: string | null; errorMessage: string | null;
+}
 export const invoices = {
+  /** NFS-e, NF-e and NFC-e together, newest first, of the types the member may read. */
+  summaries: async (params: PageParams & { companyId?: string; status?: string; origin?: InvoiceOriginKind } = {}, signal?: AbortSignal): Promise<Page<InvoiceSummary>> => toPage(await request<ListBody<InvoiceSummary>>(`/invoices${query({ type: "all", ...params })}`, { signal })),
   overview: async (period: OverviewPeriod = "7d", signal?: AbortSignal): Promise<InvoiceOverview> => {
     const result = unwrap(await request<Envelope<Omit<InvoiceOverview, "recentInvoices"> & { recentInvoices: (InvoiceWire | OverviewNfeWire)[] }>>(`/invoices/overview${query({ period })}`, { signal }));
     return { ...result, recentInvoices: result.recentInvoices.map((item) => (item.type === "nfe" || item.type === "nfce" ? adaptOverviewNfe(item as OverviewNfeWire) : adaptInvoice(item as InvoiceWire))) };
   },
+  /** Whether the environment has any note at all: NFS-e, NF-e or NFC-e, in any status. */
+  hasAny: async (environment: FiscalEnvironment, signal?: AbortSignal): Promise<boolean> => (await request<ListBody<unknown>>(`/invoices${query({ type: "all", limit: 1 })}`, { signal, headers: { "X-Corvo-Environment": environment } })).data.length > 0,
   /** `environment` overrides the active one for this call only (used to look at both environments). */
   list: async (params: InvoiceQuery = {}, signal?: AbortSignal, environment?: FiscalEnvironment): Promise<Page<Invoice>> => { const page = toPage(await request<ListBody<InvoiceBody>>(`/invoices${query(params)}`, { signal, ...(environment ? { headers: { "X-Corvo-Environment": environment } } : {}) })); return { ...page, items: page.items.map(adaptInvoice) }; },
   get: async (id: string, signal?: AbortSignal) => adaptInvoice(unwrap(await request<Envelope<InvoiceBody>>(`/invoices/${idPath(id)}`, { signal }))),
@@ -401,6 +422,31 @@ export const productFavorites = {
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
 
+/** The roadmap, as the dashboard member sees it (no author, no workspace: the API never sends them). */
+export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export interface RoadmapItem {
+  id: string; status: "idea" | "planned" | "in_progress" | "launched";
+  titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;
+  likes: number; launchedAt: string | null; likedByMe: boolean;
+}
+export interface RoadmapSuggestion { id: string; title: string; status: RoadmapStatus; createdAt: string }
+export const roadmap = {
+  list: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ items: RoadmapItem[]; mySuggestions: RoadmapSuggestion[] }>>("/roadmap", { signal })),
+  like: async (id: string) => unwrap(await request<Envelope<{ likes: number; likedByMe: true }>>(`/roadmap/items/${idPath(id)}/like`, { method: "PUT" })),
+  unlike: async (id: string) => unwrap(await request<Envelope<{ likes: number; likedByMe: false }>>(`/roadmap/items/${idPath(id)}/like`, { method: "DELETE" })),
+  suggest: async (input: { title: string; description: string }) => unwrap(await request<Envelope<RoadmapSuggestion>>("/roadmap/suggestions", json(input))),
+};
+
+/** A marketplace the company sells on (NF-e intermediary): its CNPJ and the store id there. */
+export interface NfeMarketplace { id: string; companyId: string; name: string; cnpj: string; storeId: string; createdAt: string }
+export interface NfeMarketplaceInput { name: string; cnpj: string; storeId: string }
+export const nfeMarketplaces = {
+  list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<NfeMarketplace[]>>(`/companies/${idPath(companyId)}/nfe-marketplaces`, { signal })),
+  /** The same CNPJ updates the saved marketplace. */
+  save: async (companyId: string, input: NfeMarketplaceInput) => unwrap(await request<Envelope<NfeMarketplace>>(`/companies/${idPath(companyId)}/nfe-marketplaces`, json(input))),
+  remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/nfe-marketplaces/${idPath(id)}`, { method: "DELETE" }); },
+};
+
 export const customers = {
   list: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<SavedCustomer>> => toPage(await request<ListBody<SavedCustomer>>(`/customers${query(params)}`, { signal })),
   /** Null when the document was never saved (the API answers 404). */
@@ -436,7 +482,9 @@ export interface IntegrationSale {
   paidAt: string | null; invoiceId: string | null; createdAt: string; updatedAt: string;
 }
 export interface SaleAddress { street?: string; city?: string; state?: string; zip?: string; country?: string; municipalityCode?: string }
-export interface IntegrationSaleDetail extends IntegrationSale { service: { code: string | null; description: string | null }; lastError: string | null; sendEmail: boolean }
+export interface IntegrationSaleDetail extends IntegrationSale { service: { code: string | null; description: string | null }; lastError: string | null; sendEmail: boolean;
+  /** True when the sale belongs to a subscription whose customer Corvo remembers once an invoice goes out. */
+  remembersCustomer?: boolean }
 export interface ResolveSaleInput { customer?: { name?: string; taxId: string; email?: string; address?: SaleAddress }; service?: { code?: string; description?: string }; sendEmail?: boolean }
 export interface IntegrationRuleInput { externalProductId?: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer?: boolean; cancelOnRefund?: boolean }
 export interface IntegrationRule { id: string; externalProductId: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer: boolean; cancelOnRefund: boolean }
@@ -463,13 +511,17 @@ export const integrations = {
   completeCustomer: async (saleId: string, data: { taxId: string; name?: string; email?: string }) => unwrap(await request<Envelope<IntegrationSale>>(`/integrations/operations/${idPath(saleId)}/customer`, json(data, "PATCH"))),
   retry: async (saleId: string) => unwrap(await request<Envelope<{ state: string; lastError?: string }>>(`/integrations/operations/${idPath(saleId)}/retry`, { method: "POST" })),
 };
-export interface Member { id: string; email: string; name: string; role: string; createdAt: string }
+export interface Member { id: string; email: string; name: string; role: string; isOwner?: boolean; hasActiveApiKeys?: boolean; createdAt: string }
 export interface InviteResult { id: string; email: string; name: string; role: string; expiresAt: string; createdAt: string; expired?: boolean }
 export type Invitation = InviteResult
-export interface InvitationPreview { role: string; invitedBy: string }
+export interface InvitationPreview { role: string; invitedBy: string; workspaceName?: string }
+/** What each role may do, as the API enforces it. */
+export type RolePermissions = Record<string, string[]>;
 export const members = {
+  rolePermissions: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ roles?: RolePermissions }>>("/auth/permissions", { signal })).roles ?? null,
   list: async (params: PageParams = {}) => toPage(await request<ListBody<Member>>(`/auth/members${query(params)}`)),
   invite: async (data: { name: string; email: string; role: string }) => unwrap(await request<Envelope<InviteResult>>("/auth/invite", json(data))),
+  changeRole: async (id: string, role: string) => unwrap(await request<Envelope<{ id: string; role: string }>>(`/auth/members/${idPath(id)}`, json({ role }, "PATCH"))),
   remove: async (id: string) => unwrap(await request<Envelope<{ deleted: boolean }>>(`/auth/members/${idPath(id)}`, { method: "DELETE" })),
 };
 export const invitations = {
@@ -485,7 +537,7 @@ export interface McpConsentContext {
   scopes: { name: string; description: string }[];
   /** Extra permissions, offered unchecked. Absent on an older API. */
   optional_scopes?: { name: string; description: string }[];
-  tenants: { id: string; name: string; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
+  tenants: { id: string; name: string; read_only?: boolean; allowed_scopes: string[]; allowed_optional_scopes?: string[] }[];
 }
 export interface McpConsentParams { client_id: string; redirect_uri: string; scope?: string; state: string; code_challenge: string; code_challenge_method: string }
 export interface McpConnection {
@@ -494,7 +546,7 @@ export interface McpConnection {
 }
 export const mcp = {
   consentContext: async (params: McpConsentParams, signal?: AbortSignal) => unwrap(await request<Envelope<McpConsentContext>>(`/mcp/consent${query(params)}`, { signal })),
-  decide: async (params: McpConsentParams, decision: "allow" | "deny", tenantId?: string, environment?: "test" | "live", scopes?: string[]) => unwrap(await request<Envelope<{ redirect_url: string }>>("/mcp/consent", json({ ...params, ...(scopes ? { scope: scopes.join(" ") } : {}), decision, ...(tenantId ? { tenant_id: tenantId } : {}), ...(environment ? { environment } : {}) }))),
+  decide: async (params: McpConsentParams, decision: "allow" | "deny", tenantId?: string, environment?: "test" | "live", scopes?: string[]) => unwrap(await request<Envelope<{ redirect_url: string }>>("/mcp/consent", json({ ...params, ...(scopes ? { scope: scopes.join(" "), requested_scope: params.scope } : {}), decision, ...(tenantId ? { tenant_id: tenantId } : {}), ...(environment ? { environment } : {}) }))),
   connections: async (params: PageParams = {}, signal?: AbortSignal) => toPage(await request<ListBody<McpConnection>>(`/mcp/connections${query(params)}`, { signal })),
   revoke: async (id: string) => unwrap(await request<Envelope<{ revoked: boolean }>>(`/mcp/connections/${idPath(id)}`, { method: "DELETE" })),
 };

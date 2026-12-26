@@ -96,7 +96,7 @@ docker compose --env-file deploy/.env.local \
   up -d --build --wait --wait-timeout 180
 ```
 
-Com o Yarn instalado, `yarn local:up` faz o mesmo. Isso sobe o painel, a API, o worker, o PostgreSQL, o Redis, o LocalStack e a calculadora de tributos. A imagem da calculadora é construída a partir do repositório oficial de código aberto no GitHub, numa versão fixa (veja [deploy/README.md](deploy/README.md)); não precisa configurar nada. As migrações do banco rodam antes de as aplicações iniciarem.
+Com o Yarn instalado, `yarn local:up` faz o mesmo. Isso sobe o painel, a API, o worker, o PostgreSQL, o Redis, um S3 local (que guarda os documentos em disco) e a calculadora de tributos. A imagem da calculadora é construída a partir do repositório oficial de código aberto no GitHub, numa versão fixa (veja [deploy/README.md](deploy/README.md)); não precisa configurar nada. As migrações do banco rodam antes de as aplicações iniciarem.
 
 | Abra | Endereço |
 | --- | --- |
@@ -171,7 +171,7 @@ A pessoa entra, escolhe o workspace e escolhe **teste** ou **produção** na tel
 
 ## Deploy em produção
 
-A produção usa o `deploy/.env` e o arquivo principal do Compose. Roda com `NODE_ENV=production` e guarda os documentos num **bucket S3 externo**. O LocalStack pertence só ao ambiente local.
+A produção usa o `deploy/.env` e o arquivo principal do Compose. Roda com `NODE_ENV=production` e guarda os documentos num **bucket S3 externo**. O S3 local pertence só ao ambiente local.
 
 Depois de rodar o setup, edite o `deploy/.env` com base no [deploy/.env.example](deploy/.env.example):
 
@@ -179,7 +179,7 @@ Depois de rodar o setup, edite o `deploy/.env` com base no [deploy/.env.example]
 | --- | --- |
 | URLs públicas em HTTPS | `APP_ORIGIN`, `PUBLIC_API_URL` |
 | Armazenamento S3 | `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` |
-| Envio de e-mail e códigos de login | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM` |
+| Envio de e-mail e códigos de login | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER`, `EMAIL_FROM` |
 | Cobrança com Stripe | Só com `DEPLOYMENT_MODE=cloud`: `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET` |
 | Calculadora de tributos | Nada a preencher; construída da versão fixa no GitHub (ou informe uma `RTC_IMAGE` pronta) |
 

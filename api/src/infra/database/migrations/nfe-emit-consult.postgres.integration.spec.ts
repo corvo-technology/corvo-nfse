@@ -77,8 +77,9 @@ describePostgres('NF-e emit/consult migrations', () => {
 
   it('down then up again: both changes undo and redo without leftovers', async () => {
     // Newer migrations (inutilization idempotency, send_email, NFC-e) sit on top of the two of this PR:
-    // undo until both are gone, so a new migration never breaks the count.
-    for (let undone = 0; undone < 30; undone += 1) {
+    // undo until both are gone, so a new migration never breaks the count. The cap only stops a
+    // runaway loop: it is far above the number of migrations newer than these two.
+    for (let undone = 0; undone < 200; undone += 1) {
       if (
         !(await columns('credit_transactions')).includes(
           'reserved_nfe_document_id',

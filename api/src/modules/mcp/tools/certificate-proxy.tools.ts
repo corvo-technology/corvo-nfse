@@ -19,8 +19,13 @@ import type {
 import { CertificateNotFoundError } from '@/modules/certificate/domain/errors';
 import { decodePfx, toSafeError } from './certificate-upload.tool';
 import { safeHolderName } from './company-certificate-view';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 /** Public view of an office certificate: the holder's name only, never the CPF/CNPJ or the subject. */
 function toPublicProxyCertificate(view: ProxyCertificateView) {
@@ -113,7 +118,7 @@ export const CERTIFICATE_REPLACE_TOOL = {
         type: 'string',
         description: 'Password of the new certificate file.',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
     required: ['certificate_id', 'pfx_base64', 'password'],
   },
@@ -147,7 +152,7 @@ export function createCertificateReplaceHandler(
     if (errors.length > 0) {
       // Names only the fields: a value (password, file) must never be echoed.
       const fields = errors.map((error) => error.property).join(', ');
-      throw new Error(
+      throw new McpToolError(
         `Invalid input: ${fields}. Required: certificate_id (UUID), pfx_base64, password.`,
       );
     }
@@ -209,7 +214,7 @@ export function createCertificateReplaceHandler(
 /** A certificate that is not in this workspace and environment gets a message that says where to look. */
 function replaceError(error: unknown): Error {
   if (error instanceof CertificateNotFoundError)
-    return new Error(
+    return new McpToolError(
       'Certificado de procurador não encontrado neste workspace/ambiente. Veja certificate_list.',
     );
   return toSafeError(error);

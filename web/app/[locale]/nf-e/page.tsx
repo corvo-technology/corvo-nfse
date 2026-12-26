@@ -112,7 +112,7 @@ export default async function NfePage({ params }: Props) {
         </div>
         <div className="flex flex-col items-start gap-5">
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <CtaLink href={`/${locale}#pricing`} variant="primary">{t("credit.plans")}</CtaLink>
+            <CtaLink href={`/${locale}/pricing`} variant="primary">{t("credit.plans")}</CtaLink>
             <CtaLink href={`/${locale}/nfc-e`} variant="secondary">{t("credit.other")}</CtaLink>
           </div>
           <StatusNote note={note} detail={t("hero.release")} />

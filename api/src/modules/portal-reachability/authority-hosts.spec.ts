@@ -8,6 +8,18 @@ import { authorityHosts } from './authority-hosts';
 const rows = [...ENDPOINTS, ...ENDPOINTS_65, ...ENDPOINTS_SVC];
 
 describe('authorityHosts', () => {
+  it('keeps the RJ NF-e and NFC-e health probes on their distinct SVRS hosts', () => {
+    const found = authorityHosts(rows, [
+      { uf: 'RJ', model: 55, tpAmb: 2 },
+      { uf: 'RJ', model: 65, tpAmb: 2 },
+    ]);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        { authority: 'nfe-svrs-2', host: 'nfe-homologacao.svrs.rs.gov.br' },
+        { authority: 'nfce-svrs-2', host: 'nfce-homologacao.svrs.rs.gov.br' },
+      ]),
+    );
+  });
   it('gives one distinct host per model for SP in homologação', () => {
     const found = authorityHosts(rows, [
       { uf: 'SP', model: 55, tpAmb: 2 },
@@ -51,9 +63,9 @@ describe('authorityHosts', () => {
     expect(authorityHosts(rows, [])).toEqual([]);
   });
 
-  it('skips a combination with no status row (NFC-e of a UF not wired yet)', () => {
-    expect(authorityHosts(rows, [{ uf: 'RJ', model: 65, tpAmb: 2 }])).toEqual(
-      [],
-    );
+  it('skips a model with no status row in the configured table', () => {
+    expect(
+      authorityHosts(ENDPOINTS, [{ uf: 'RJ', model: 65, tpAmb: 2 }]),
+    ).toEqual([]);
   });
 });

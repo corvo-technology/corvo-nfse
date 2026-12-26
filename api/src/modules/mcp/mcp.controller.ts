@@ -184,8 +184,25 @@ function invoicesIssuedBy(
   result: McpResponse | null,
 ): number {
   // A schedule (SCHEDULE / RECURRING) issues nothing yet: it is not counted as an invoice.
+  if (issuedNothing(result)) return 0;
   if (tool === 'nfse_issue') return isScheduleResult(result) ? 0 : 1;
   return tool === 'nfse_issue_batch' ? newlyIssuedInBatch(result) : 0;
+}
+
+/** A preview, or the answer of a confirmation that had already run. */
+function issuedNothing(result: McpResponse | null): boolean {
+  const content = (
+    result?.result as { content?: Array<{ text?: string }> } | undefined
+  )?.content;
+  try {
+    const parsed = JSON.parse(content?.[0]?.text ?? '{}') as {
+      status?: string;
+      confirmation_replayed?: boolean;
+    };
+    return parsed.status === 'preview' || parsed.confirmation_replayed === true;
+  } catch {
+    return false;
+  }
 }
 
 /** nfse_issue answers with a schedule (not an invoice) for SCHEDULE and RECURRING. */

@@ -74,6 +74,14 @@ export function nfeInvalidState(
 }
 
 /**
+ * A NF-e or NFC-e is cancelled only while `authorized`: the rule of `NfeCancelService`, also asked by
+ * the MCP preview so a note that cannot be cancelled is refused before the confirmation.
+ */
+export function assertNfeCancellable(status: string): void {
+  if (status !== 'authorized') throw nfeInvalidState(status, 'cancelled');
+}
+
+/**
  * 422: an off-line NFC-e rejected by the SEFAZ is already with the consumer, so only the description,
  * barcode, NCM, CEST, unit and the additional information may change (`details.fields` lists the rest).
  */

@@ -56,6 +56,10 @@ export class NfeDocumentOrmEntity {
   @Column({ name: 'ind_pres', type: 'smallint', default: 1 })
   indPres!: number;
 
+  /** `{ indIntermed, cnpj, idCadIntTran }`; null on a presential sale. */
+  @Column({ type: 'jsonb', nullable: true })
+  intermediary!: Record<string, unknown> | null;
+
   @Column({ name: 'fin_nfe', type: 'smallint', default: 1 })
   finNfe!: number;
 

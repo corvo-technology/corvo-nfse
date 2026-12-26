@@ -167,6 +167,66 @@ function drawStub(doc: Doc, view: DanfeView, y: number): number {
 }
 
 /** The identification block: issuer, DANFE title and barcode. Returns the y below it. */
+/**
+ * The nome fantasia in one line, from 15 pt down to 10 pt so a long one still fits, and the razão
+ * social below it in 8 pt, in up to two lines. Answers where the address starts.
+ */
+function drawTradeName(
+  doc: Doc,
+  tradeName: string,
+  legalName: string,
+  x: number,
+  top: number,
+  width: number,
+): number {
+  doc.fillColor(INK).font('bold').fontSize(15);
+  const fit = Math.max(
+    10,
+    Math.min(15, (15 * width) / doc.widthOfString(tradeName)),
+  );
+  doc.fontSize(fit);
+  doc.text(tradeName, x, top, {
+    width,
+    align: 'center',
+    lineBreak: false,
+    ellipsis: true,
+  });
+  const legalTop = top + doc.currentLineHeight() + 1;
+  doc.font('regular').fontSize(8);
+  // The real height of two lines (line gap included), so a name that needs two is not cut at one.
+  const twoLines = doc.heightOfString('A\nA', { width }) + 1;
+  const legalHeight = Math.min(
+    doc.heightOfString(legalName, { width, align: 'center' }),
+    twoLines,
+  );
+  doc.text(legalName, x, legalTop, {
+    width,
+    align: 'center',
+    height: twoLines,
+    ellipsis: true,
+  });
+  return legalTop + legalHeight + 3;
+}
+
+/** Only the razão social, in up to two lines of 10 pt and the address where it was, as before but centered. */
+function drawLegalName(
+  doc: Doc,
+  legalName: string,
+  x: number,
+  top: number,
+  width: number,
+  addressTop: number,
+): number {
+  doc.fillColor(INK).font('bold').fontSize(10);
+  doc.text(legalName, x, top + 2, {
+    width,
+    align: 'center',
+    height: cm(1.1),
+    ellipsis: true,
+  });
+  return addressTop;
+}
+
 function drawHeader(doc: Doc, view: DanfeView, y: number): number {
   const h = 3.3;
   const emitW = 8.3;
@@ -178,20 +238,30 @@ function drawHeader(doc: Doc, view: DanfeView, y: number): number {
   doc.text('IDENTIFICAÇÃO DO EMITENTE', cm(LEFT) + cm(PAD), cm(y) + 2.2, {
     lineBreak: false,
   });
-  doc.fillColor(INK).font('bold').fontSize(10);
-  const nameBottom = doc.y;
-  doc.text(view.emitter.name, cm(LEFT) + cm(PAD), nameBottom + 5, {
-    width: cm(emitW) - 2 * cm(PAD),
-    height: cm(1.1),
+  // Name and address centered in the box; the nome fantasia, when there is one, in large type with the
+  // razão social (which identifies the issuer and must stay whole) right below it, in up to two lines.
+  const boxX = cm(LEFT) + cm(PAD);
+  const boxW = cm(emitW) - 2 * cm(PAD);
+  const nameTop = doc.y + 4;
+  const { tradeName } = view.emitter;
+  const addressTop =
+    tradeName && tradeName !== view.emitter.name
+      ? drawTradeName(doc, tradeName, view.emitter.name, boxX, nameTop, boxW)
+      : drawLegalName(
+          doc,
+          view.emitter.name,
+          boxX,
+          nameTop,
+          boxW,
+          cm(y) + cm(1.55),
+        );
+  doc.font('regular').fontSize(7.5);
+  doc.text(view.emitter.addressLines.join('\n'), boxX, addressTop, {
+    width: boxW,
+    align: 'center',
+    height: cm(y + h) - addressTop - cm(PAD),
     ellipsis: true,
   });
-  doc.font('regular').fontSize(7.5);
-  doc.text(
-    view.emitter.addressLines.join('\n'),
-    cm(LEFT) + cm(PAD),
-    cm(y) + cm(1.55),
-    { width: cm(emitW) - 2 * cm(PAD), height: cm(1.6), ellipsis: true },
-  );
 
   const titleX = LEFT + emitW;
   doc.rect(cm(titleX), cm(y), cm(titleW), cm(h)).stroke(LINE);

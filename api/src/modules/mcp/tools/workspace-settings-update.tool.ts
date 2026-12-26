@@ -5,10 +5,15 @@ import type {
   WorkspaceSettingsService,
   WorkspaceSettingsView,
 } from '@/modules/certificate/application/workspace-settings.service';
-import { CONFIRM_NOTE, CONFIRM_PROPERTY, previewResult } from './confirmation';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
 import { seriesAsText } from './company-update.tool';
 import { explainProxyError } from './proxy-tool-errors';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const WORKSPACE_SETTINGS_UPDATE_TOOL = {
   name: 'workspace_settings_update',
@@ -27,7 +32,7 @@ export const WORKSPACE_SETTINGS_UPDATE_TOOL = {
         description:
           'DPS series new companies start with, a number from 1 to 99999. null goes back to the default (2 in office mode, 1 otherwise).',
       },
-      confirm: CONFIRM_PROPERTY,
+      ...CONFIRMATION_PROPERTIES,
     },
   },
 } as const;
@@ -68,7 +73,7 @@ export function createWorkspaceSettingsUpdateHandler(
       params.proxy_mode === undefined &&
       params.default_dps_series === undefined
     )
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send at least one of proxy_mode, default_dps_series',
       );
 

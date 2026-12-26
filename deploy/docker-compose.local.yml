@@ -4,38 +4,47 @@ name: corvo-nfse-local
 services:
   api:
     depends_on:
-      localstack:
+      s3:
         condition: service_healthy
       rtc-calculator:
         condition: service_healthy
 
   worker:
     depends_on:
-      localstack:
+      s3:
         condition: service_healthy
       rtc-calculator:
         condition: service_healthy
 
-  localstack:
-    image: localstack/localstack:4
+  # S3 that keeps the files on disk (the XML and PDF of each note) in the `s3data` volume, so they survive
+  # a restart of the container, of Docker or of the machine. VersityGW serves a folder as S3: each bucket
+  # is a directory under /data/gw. It answers on the same address and port LocalStack did
+  # (s3.localhost.localstack.cloud:4566), so the API settings in deploy/.env.local stay the same.
+  # The bucket is created as a directory by `mkdir` below, not through S3 CreateBucket: a name that S3
+  # does not accept (STORAGE_S3_BUCKET) is only refused later, by the SDK, when the API uses it.
+  s3:
+    image: versity/versitygw:v1.11.0
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - mkdir -p /data/gw/${STORAGE_S3_BUCKET:-corvo-nfse} && exec versitygw --port :4566 --health /health posix /data/gw
     environment:
-      SERVICES: s3
-      AWS_DEFAULT_REGION: us-east-1
+      ROOT_ACCESS_KEY_ID: ${STORAGE_S3_ACCESS_KEY_ID:?set STORAGE_S3_ACCESS_KEY_ID in deploy/.env.local}
+      ROOT_SECRET_ACCESS_KEY: ${STORAGE_S3_SECRET_ACCESS_KEY:?set STORAGE_S3_SECRET_ACCESS_KEY in deploy/.env.local}
+      VGW_REGION: ${STORAGE_S3_REGION:-us-east-1}
     ports:
       - '127.0.0.1:4566:4566'
     volumes:
-      - localstackdata:/var/lib/localstack
-      - ./scripts/init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+      - s3data:/data
     networks:
       default:
         aliases: [s3.localhost.localstack.cloud]
     healthcheck:
-      test: ['CMD', 'awslocal', 's3api', 'head-bucket', '--bucket', 'corvo-nfse']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4566/health']
       interval: 5s
-      timeout: 10s
+      timeout: 5s
       retries: 30
-      start_period: 20s
+      start_period: 5s
     restart: unless-stopped
 
 volumes:
-  localstackdata:
+  s3data:

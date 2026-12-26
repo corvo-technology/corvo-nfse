@@ -20,24 +20,25 @@
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
-    "@opentelemetry/exporter-logs-otlp-http": "^0.301.2",
-    "@opentelemetry/resources": "^2.12.0",
-    "@opentelemetry/sdk-logs": "^3.1.1",
-    "@posthog/nextjs-config": "^1.12.2",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.1",
+    "@opentelemetry/sdk-logs": "^3.1.2",
+    "@posthog/nextjs-config": "^1.14.0",
     "clsx": "^2.1.1",
-    "cross-spawn": "^7.0.6",
-    "lucide-react": "^1.77.0",
+    "cross-spawn": "^8.0.0",
+    "lucide-react": "^1.91.0",
     "motion": "^14.14.0",
-    "next": "16.4.6",
-    "next-intl": "^4.15.3",
-    "posthog-js": "^1.453.2",
+    "next": "16.5.1",
+    "next-intl": "^4.16.2",
+    "posthog-js": "^1.455.4",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "^3.7.1"
+    "semver": "^7.8.6",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "10",
     "@testing-library/jest-dom": "^7.0.1",
@@ -47,14 +48,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "jsdom": "30",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "31",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   },
   "resolutions": {
-    "vitest/vite": "7.3.7",
-    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.9"
+    "vitest/vite": "7.3.8",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10"
   }
 }

@@ -17,9 +17,16 @@ export class SmtpEmailProvider implements EmailProvider {
   >;
   private readonly from: string;
 
-  constructor(config: ConfigService) {
-    const settings = parseSmtpUrl(config.get<string>('SMTP_URL', ''));
-    if (!settings) throw new Error('A valid SMTP_URL is required for SMTP');
+  /** `overrides` builds a second transport (e.g. NFSE_SMTP_URL) beside the default one. */
+  constructor(
+    config: ConfigService,
+    overrides: { url?: string; from?: string; label?: string } = {},
+  ) {
+    const label = overrides.label ?? 'SMTP_URL';
+    const settings = parseSmtpUrl(
+      overrides.url ?? config.get<string>('SMTP_URL', ''),
+    );
+    if (!settings) throw new Error(`A valid ${label} is required for SMTP`);
 
     const options: SMTPTransport.Options = {
       ...settings,
@@ -31,7 +38,9 @@ export class SmtpEmailProvider implements EmailProvider {
       disableUrlAccess: true,
     };
     this.transport = createTransport(options);
-    this.from = config.get<string>('EMAIL_FROM', 'Corvo <noreply@corvo.tech>');
+    this.from =
+      overrides.from ??
+      config.get<string>('EMAIL_FROM', 'Corvo <noreply@corvo.tech>');
   }
 
   async send(input: SendEmailInput): Promise<SendEmailOutput> {

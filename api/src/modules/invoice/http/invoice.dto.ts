@@ -629,7 +629,7 @@ export class ListInvoicesQuery extends CursorQuery {
     enum: INVOICE_LIST_TYPES,
     default: 'nfse',
     description:
-      '`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status` and `externalId` only).',
+      '`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status`, `externalId` and `origin` = `integration`, `schedule` or `import` only).',
   })
   @IsOptional()
   @IsIn(INVOICE_LIST_TYPES)

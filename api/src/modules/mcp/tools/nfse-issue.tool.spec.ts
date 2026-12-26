@@ -10,7 +10,10 @@ describe('MCP invoice fiscal defaults', () => {
       kind: 'invoice',
       invoice: { id: 'invoice-1', status: 'queued' },
     });
-    const handler = createNfseIssueHandler({ emit });
+    const handler = createNfseIssueHandler(
+      { emit, preview: jest.fn() },
+      { findById: jest.fn() },
+    );
     const context = {
       tenantId: 'tenant-1',
       executionEnvironment: 'test',
@@ -65,7 +68,10 @@ describe('nfse_issue simple inputs', () => {
       kind: 'invoice',
       invoice: { id: 'invoice-1', accessKey: null, status: 'queued' },
     });
-    const handler = createNfseIssueHandler({ emit });
+    const handler = createNfseIssueHandler(
+      { emit, preview: jest.fn() },
+      { findById: jest.fn() },
+    );
     return { emit, handler };
   };
   const dtoOf = (emit: jest.Mock): Record<string, unknown> =>
@@ -433,7 +439,13 @@ describe('nfse_issue scheduling', () => {
     const emit = jest
       .fn()
       .mockResolvedValue({ kind: 'schedule', schedule: scheduleOf() });
-    return { emit, handler: createNfseIssueHandler({ emit }) };
+    return {
+      emit,
+      handler: createNfseIssueHandler(
+        { emit, preview: jest.fn() },
+        { findById: jest.fn() },
+      ),
+    };
   };
   const base = {
     company_tax_id: '11.222.333/0001-81',

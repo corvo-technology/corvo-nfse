@@ -49,6 +49,13 @@ export class LastTenantAdminError extends Error {
   }
 }
 
+export class WorkspaceOwnerProtectedError extends Error {
+  constructor() {
+    super('The workspace owner cannot be removed or demoted');
+    this.name = 'WorkspaceOwnerProtectedError';
+  }
+}
+
 export class DuplicatePendingInvitationError extends Error {
   constructor() {
     super('A pending invitation already exists for this tenant and email');

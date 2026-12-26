@@ -30,6 +30,8 @@ export function invoiceToFormValues(invoice: Invoice, today: string) {
     nationalAddress: foreign ? null : nationalAddressOf(customer?.address),
     serviceDescription: invoice.serviceSnapshot.description ?? "",
     serviceCode: invoice.serviceSnapshot.code ?? "",
+    // The NBS the note was issued with, when it was sent with it (otherwise it came from the company profile).
+    nbsCode: invoice.serviceSnapshot.fiscal?.nbsCode ?? "",
     municipalityCode: invoice.serviceSnapshot.municipalityCode ?? "",
     competenceDate: today,
     amount: maskCurrency(String(Math.round(invoice.amount * 100))),

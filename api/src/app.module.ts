@@ -21,6 +21,7 @@ import { BillingModule } from '@/modules/billing/billing.module';
 import { CompanyModule } from '@/modules/company/company.module';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
+import { NfeMarketplacesModule } from '@/modules/nfe-marketplaces/nfe-marketplaces.module';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { InvoiceScheduleModule } from '@/modules/invoice-schedule/invoice-schedule.module';
@@ -35,6 +36,7 @@ import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmar
 import { PublicConfigModule } from '@/modules/public-config/public-config.module';
 import { McpModule } from '@/modules/mcp/mcp.module';
 import { PlatformAdminModule } from '@/modules/platform-admin/platform-admin.module';
+import { RoadmapModule } from '@/modules/roadmap/roadmap.module';
 import { AccountAuditModule } from '@/modules/account-audit/account-audit.module';
 import { StorageModule } from '@/infra/storage/storage.module';
 import { FiscalCoreModule } from '@/modules/fiscal-core/fiscal-core.module';
@@ -45,6 +47,8 @@ import { NfseExternalModule } from '@/infra/external/nfse/nfse-external.module';
 import { DomainExceptionFilter } from '@/shared/http/domain-exception.filter';
 import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emails.module';
 import { SentryModule } from '@/infra/observability/sentry.module';
+import { ReferralsModule } from '@/modules/referrals/referrals.module';
+import { AccountDeletionModule } from '@/modules/account-deletion/account-deletion.module';
 
 @Module({
   imports: [
@@ -69,6 +73,7 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     CompanyModule,
     MeiLimitModule,
     ServiceFavoritesModule,
+    NfeMarketplacesModule,
     CertificateModule,
     InvoiceModule,
     InvoiceScheduleModule,
@@ -82,12 +87,15 @@ import { SentryModule } from '@/infra/observability/sentry.module';
     HotmartConnectorModule,
     McpModule,
     PlatformAdminModule,
+    RoadmapModule,
     PublicConfigModule,
     StorageModule.forRoot(),
     FiscalCoreModule,
     NfeModule,
     NfceModule,
     NfseExternalModule,
+    ReferralsModule,
+    AccountDeletionModule,
   ],
   controllers: [PlanController],
   providers: [

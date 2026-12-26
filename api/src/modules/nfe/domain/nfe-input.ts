@@ -66,11 +66,26 @@ export interface NfePaymentInput {
   card?: Partial<NfceCard>;
 }
 
+/** The platform of a marketplace sale (`infIntermed`). */
+export interface NfeIntermediaryInput {
+  /** CNPJ of the platform (punctuation accepted). */
+  cnpj: string;
+  /** `idCadIntTran`: the seller's name or id on the platform, 2 to 60 characters. */
+  id: string;
+}
+
 export interface NfeInput {
   companyId: string;
   natOp?: string;
   finNfe?: number;
   tpImp?: number;
+  /**
+   * `indPres`: 1 in person (the default), 2 internet, 3 phone, 4 delivery, 5 in person outside the
+   * store, 9 other non-presential. Left out with an `intermediary`, it is 2 (internet).
+   */
+  indPres?: number;
+  /** A sale on a third-party platform (marketplace): `indIntermed` 1 and `infIntermed`. */
+  intermediary?: NfeIntermediaryInput | null;
   recipient: NfeRecipientInput;
   items: NfeItemInput[];
   payments: NfePaymentInput[];

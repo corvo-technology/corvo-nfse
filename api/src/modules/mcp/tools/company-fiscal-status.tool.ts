@@ -10,6 +10,7 @@ import type { IDpsSequenceRepository } from '@/modules/invoice/domain/dps-sequen
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { certificateFields, safeHolderName } from './company-certificate-view';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const COMPANY_FISCAL_STATUS_TOOL = {
   name: 'company_fiscal_status',
@@ -47,7 +48,7 @@ export function createCompanyFiscalStatusHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     if (!params.company_id && !params.tax_id)
-      throw new Error('Invalid input: company_id or tax_id is required');
+      throw new McpToolError('Invalid input: company_id or tax_id is required');
 
     const tenantId = ctx.activeTenantId;
     const environment = executionEnvironment(ctx);

@@ -21,6 +21,10 @@ export function ideGroup(ctx: BuildContext): XmlNode {
     finNFe: draft.finNfe,
     indFinal: draft.indFinal,
     indPres: draft.indPres,
+    // Right after indPres in the layout; only on a non-presential sale (NT 2020.006).
+    ...(draft.intermediary
+      ? { indIntermed: draft.intermediary.indIntermed }
+      : {}),
     procEmi: 0,
     verProc: ctx.verProc,
     ...(ctx.contingency

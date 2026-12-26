@@ -75,6 +75,17 @@ function isMalformedDpsId(error: unknown): boolean {
   );
 }
 
+/**
+ * The emission is sent as a replay of the signed DPS, so a repeated number is refused here: it keeps
+ * our own code, which makes the invoice take the next free number.
+ */
+function replayedRejectionCode(error: Error): string {
+  return error instanceof ReceitaRejectionError &&
+    rejectionCode(error.codigo) === 'DPS_NUMBER_ALREADY_USED'
+    ? 'DPS_NUMBER_ALREADY_USED'
+    : 'FISCAL_REJECTED';
+}
+
 @Injectable()
 export class OpenNfseProvider
   implements FiscalProvider, MunicipalityAgreementPort
@@ -531,7 +542,7 @@ export class OpenNfseProvider
         return {
           success: false,
           requiresReconciliation: false,
-          errorCode: 'FISCAL_REJECTED',
+          errorCode: replayedRejectionCode(replayed.error),
           errorMessage: explainRejection(replayed.error.message),
           refusal: sefinRefusalFacts(replayed.error),
         };

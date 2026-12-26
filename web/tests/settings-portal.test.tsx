@@ -13,12 +13,16 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   canManage: true,
+  canSeePayments: true,
 }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   billing: { plan: mocks.plan, portal: mocks.portal, cancelPix: mocks.cancelPix },
 }));
-vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => permission === "billing.manage" && mocks.canManage }) }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => (permission === "billing.manage" && mocks.canManage) || (permission === "billing.payments.view" && mocks.canSeePayments) }) }));
+vi.mock("@/lib/deletion", () => ({
+  deletion: { status: async () => ({ days: 30, workspace: { id: "w", confirmName: "Acme", isOwner: true, scheduledAt: null, scope: null }, account: { scheduledAt: null, ownedWorkspaces: [] } }) },
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ error: mocks.toastError, success: mocks.toastSuccess }) }));
 
 const assign = vi.fn();
@@ -29,6 +33,7 @@ const portalButton = () => screen.queryByRole("button", { name: "Open Stripe por
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.canManage = true;
+  mocks.canSeePayments = true;
   Object.defineProperty(window, "location", { configurable: true, value: { assign } });
 });
 afterEach(cleanup);
@@ -95,6 +100,14 @@ describe("Settings payments: Pix", () => {
 });
 
 describe("Settings payments: nothing to configure, permissions, errors", () => {
+  it("shows no payments at all to who may not see them", () => {
+    mocks.canSeePayments = false;
+    mocks.plan.mockResolvedValue(account({ status: "active", stripePortalAvailable: true }));
+    renderPage();
+    expect(screen.queryByRole("link", { name: "Open Billing" })).toBeNull();
+    expect(screen.queryByTestId("card-settings")).toBeNull();
+  });
+
   it("with no card and no Pix contract the card disappears: one line points to Billing, no 'you have not paid' filler", async () => {
     mocks.plan.mockResolvedValue(account());
     renderPage();
@@ -129,10 +142,9 @@ describe("Settings payments: nothing to configure, permissions, errors", () => {
     await screen.findByText("Could not load your payments.");
   });
 
-  it("the delete-workspace section stays as it was", async () => {
+  it("offers to delete the workspace to its owner", async () => {
     mocks.plan.mockResolvedValue(account());
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Delete workspace" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByRole("button", { name: "Delete workspace" })).toBeTruthy();
   });
 });

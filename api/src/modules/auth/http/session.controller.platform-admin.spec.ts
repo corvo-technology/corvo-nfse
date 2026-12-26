@@ -1,3 +1,4 @@
+import type { WorkspaceService } from '../application/workspace.service';
 import type { AuthContextService } from '../application/auth-context.service';
 import type { AuthUserService } from '../application/auth-user.service';
 import type { CookiePolicyService } from '../application/cookie-policy.service';
@@ -43,6 +44,9 @@ function build(isAdmin: boolean, nfeProduction = false, proxyModeOn = false) {
     policy as unknown as PlatformAdminPolicy,
     nfe as unknown as NfeEmissionPreconditions,
     proxyMode as unknown as ProxyModePolicy,
+    {
+      describeForSelector: jest.fn().mockResolvedValue([]),
+    } as unknown as WorkspaceService,
   );
   return { controller, policy };
 }

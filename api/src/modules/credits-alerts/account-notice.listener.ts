@@ -26,6 +26,7 @@ import {
   invoiceRejectedByTakerEmail,
   nfceContingencyDeadlineEmail,
   creditsAddedEmail,
+  planActivatedEmail,
   creditsExhaustedEmail,
   memberInvitedEmail,
   memberJoinedEmail,
@@ -171,6 +172,20 @@ export class AccountNoticeListener {
         });
         to = await this.recipients.emailsFor(tenantId);
         break;
+      case 'plan-activated':
+        message = planActivatedEmail({
+          planName: notice.planName,
+          monthlyAllowance: notice.monthlyAllowance,
+          maxActiveCompanies: notice.maxActiveCompanies,
+          extraNoteCents: notice.extraNoteCents,
+          cycle: notice.cycle,
+          amountCents: notice.amountCents,
+          renewsAt: notice.renewsAt,
+          method: notice.method,
+          billingUrl: this.page('billing'),
+        });
+        to = await this.recipients.emailsFor(tenantId);
+        break;
       case 'invoice-rejected': {
         // One warning per hour: a big import must not fill the inbox.
         const first = await this.locks.acquire(`notice:rejected:${tenantId}`, {
@@ -268,6 +283,7 @@ export class AccountNoticeListener {
           name: notice.name,
           role: notice.role,
           inviterName: notice.inviterName,
+          workspaceName: notice.workspaceName,
           acceptUrl: `${this.site('accept-invite')}#token=${encodeURIComponent(notice.token)}`,
         });
         to = [notice.email];

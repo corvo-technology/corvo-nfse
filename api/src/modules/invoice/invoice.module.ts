@@ -1,3 +1,4 @@
+import { WorkspaceDeletionReader } from '@/modules/account-deletion/infra/workspace-deletion.reader';
 import { MeiLimitModule } from '@/modules/mei-limit/mei-limit.module';
 import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { SPLIT_QUEUE_NAMES } from '@/infra/redis/queue-routing';
@@ -182,6 +183,7 @@ const ACCOUNTANT_PACKAGE = {
     InvoiceEmitHandler,
     InvoiceCancelHandler,
     CalculateTaxesHandler,
+    WorkspaceDeletionReader,
     {
       provide: SCHEDULE_MAX_DAYS,
       useFactory: (config: ConfigService) =>

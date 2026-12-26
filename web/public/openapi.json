@@ -12,7 +12,7 @@
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
     "title": "Corvo API",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -1702,6 +1702,265 @@
         ],
         "x-required-permissions": [
           "nfse.invoices.view"
+        ]
+      }
+    },
+    "/companies/{companyId}/nfe-marketplaces": {
+      "get": {
+        "description": "The marketplaces (TikTok Shop, Mercado Livre...) the company sells on, saved to fill the NF-e `intermediary`: the platform CNPJ and the store id there (`idCadIntTran`). Permission: `nfe.documents.view`.\n\nPermission: `nfe.documents.view`.",
+        "operationId": "nfeMarketplaces_list",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/NfeMarketplace"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List the marketplaces of a company (NF-e intermediary)",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.view"
+        ]
+      },
+      "post": {
+        "description": "Saves a marketplace for the company: `name`, `cnpj` (punctuation accepted, alphanumeric CNPJ too) and `storeId` (2 to 60 characters). The same CNPJ updates the saved one. Up to 30 per company. An invalid CNPJ answers `422 MARKETPLACE_CNPJ_INVALID`; above the limit, `409 MARKETPLACES_LIMIT`. Permission: `nfe.documents.issue`.\n\nPermission: `nfe.documents.issue`.",
+        "operationId": "nfeMarketplaces_save",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveNfeMarketplace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NfeMarketplace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Save a marketplace for the company; the same CNPJ updates it",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.issue"
+        ]
+      }
+    },
+    "/companies/{companyId}/nfe-marketplaces/{marketplaceId}": {
+      "delete": {
+        "description": "Removes a saved marketplace. Issued NF-e keep their intermediary. Permission: `nfe.documents.issue`.\n\nPermission: `nfe.documents.issue`.",
+        "operationId": "nfeMarketplaces_delete",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "marketplaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Deleted"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Remove a marketplace of the company",
+        "tags": [
+          "NF-e"
+        ],
+        "x-required-permissions": [
+          "nfe.documents.issue"
         ]
       }
     },
@@ -4111,7 +4370,7 @@
     },
     "/customers": {
       "get": {
-        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
+        "description": "Customers saved from accepted invoices, most recently used first. `search` matches part of the name or of the e-mail, or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "customers_search",
         "parameters": [
           {
@@ -4135,7 +4394,7 @@
             }
           },
           {
-            "description": "Part of the name, or the first digits of the CPF/CNPJ (punctuation is ignored).",
+            "description": "Part of the name or of the e-mail, or the first digits of the CPF/CNPJ (punctuation is ignored).",
             "in": "query",
             "name": "search",
             "required": false,
@@ -6990,7 +7249,7 @@
             }
           },
           {
-            "description": "`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status` and `externalId` only).",
+            "description": "`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status`, `externalId` and `origin` = `integration`, `schedule` or `import` only).",
             "in": "query",
             "name": "type",
             "required": false,
@@ -11740,6 +11999,27 @@
         ],
         "type": "object"
       },
+      "ApproximateTaxRates": {
+        "properties": {
+          "federal": {
+            "maxLength": 10,
+            "type": "string"
+          },
+          "municipal": {
+            "maxLength": 10,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 10,
+            "type": "string"
+          }
+        },
+        "required": [
+          "federal",
+          "municipal"
+        ],
+        "type": "object"
+      },
       "BillingPlan": {
         "properties": {
           "plan": {
@@ -11859,6 +12139,7 @@
           "usage": {
             "properties": {
               "active_companies": {
+                "description": "Live (production) companies that were not deleted; test companies are not counted.",
                 "type": "integer"
               },
               "avulso_balance": {
@@ -11884,6 +12165,7 @@
                 "type": "integer"
               },
               "max_active_companies": {
+                "description": "Live companies the plan allows (999999 means no limit); informative, it blocks no emission.",
                 "type": "integer"
               },
               "monthly_allowance": {
@@ -13216,6 +13498,21 @@
       },
       "CreateServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApproximateTaxRates"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`."
+          },
           "catalogVersion": {
             "maxLength": 40,
             "nullable": true,
@@ -13297,6 +13594,12 @@
               "MIXED",
               "PARTNER_SALON"
             ],
+            "type": "string"
+          },
+          "pisCofinsCst": {
+            "description": "PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.",
+            "maxLength": 2,
+            "nullable": true,
             "type": "string"
           },
           "regimeApplicability": {
@@ -14695,6 +14998,10 @@
             "example": "woovi",
             "type": "string"
           },
+          "remembersCustomer": {
+            "description": "True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.",
+            "type": "boolean"
+          },
           "sendEmail": {
             "description": "Whether the invoice would be e-mailed to the customer.",
             "type": "boolean"
@@ -14739,7 +15046,8 @@
           "updatedAt",
           "service",
           "lastError",
-          "sendEmail"
+          "sendEmail",
+          "remembersCustomer"
         ],
         "type": "object"
       },
@@ -16083,11 +16391,30 @@
             "format": "date-time",
             "type": "string"
           },
+          "customerName": {
+            "description": "Who the note is for; null on a sale to an unidentified consumer.",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "description": "The service (NFS-e) or the first item (NF-e, NFC-e).",
+            "nullable": true,
+            "type": "string"
+          },
           "environment": {
             "enum": [
               "test",
               "live"
             ],
+            "type": "string"
+          },
+          "errorCode": {
+            "description": "Only on `rejected`, `denied` and `failed`.",
+            "nullable": true,
+            "type": "string"
+          },
+          "errorMessage": {
+            "nullable": true,
             "type": "string"
           },
           "externalId": {
@@ -16103,10 +16430,25 @@
             "nullable": true,
             "type": "string"
           },
+          "itemCount": {
+            "description": "NF-e and NFC-e only.",
+            "nullable": true,
+            "type": "integer"
+          },
           "number": {
             "description": "NFS-e number or NF-e number.",
             "nullable": true,
             "type": "integer"
+          },
+          "portalFlag": {
+            "description": "NFS-e only: what the national portal says of the note.",
+            "nullable": true,
+            "type": "string"
+          },
+          "scheduledFor": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
           },
           "status": {
             "description": "The state, in the vocabulary of the type (NFS-e or NF-e statuses).",
@@ -16132,7 +16474,14 @@
           "amount",
           "externalId",
           "issuedAt",
-          "createdAt"
+          "createdAt",
+          "customerName",
+          "description",
+          "itemCount",
+          "scheduledFor",
+          "portalFlag",
+          "errorCode",
+          "errorMessage"
         ],
         "type": "object"
       },
@@ -17051,6 +17400,29 @@
         ],
         "type": "object"
       },
+      "NfeIntermediary": {
+        "properties": {
+          "cnpj": {
+            "description": "CNPJ of the platform (marketplace) where the sale was made.",
+            "example": "00.000.000/0001-91",
+            "maxLength": 18,
+            "minLength": 14,
+            "type": "string"
+          },
+          "id": {
+            "description": "`idCadIntTran`: the name or id of the seller registered on the platform.",
+            "example": "minhaloja",
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cnpj",
+          "id"
+        ],
+        "type": "object"
+      },
       "NfeInutilization": {
         "properties": {
           "companyId": {
@@ -17367,6 +17739,43 @@
         },
         "type": "object"
       },
+      "NfeMarketplace": {
+        "properties": {
+          "cnpj": {
+            "description": "CNPJ of the platform, 14 characters without punctuation.",
+            "type": "string"
+          },
+          "companyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "How you call it, e.g. \"TikTok Shop\".",
+            "type": "string"
+          },
+          "storeId": {
+            "description": "Your store id on the platform (NF-e `idCadIntTran`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "name",
+          "cnpj",
+          "storeId",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "NfeNumberGap": {
         "properties": {
           "companyId": {
@@ -17589,6 +17998,33 @@
               1
             ],
             "type": "number"
+          },
+          "indPres": {
+            "description": "Buyer presence (`indPres`): 1 in person, 2 internet, 3 phone, 4 delivery, 5 in person outside the store, 9 other non-presential. Defaults to 2 with an `intermediary`, else 1. A non-presential sale (2, 3, 4, 9) carries `indIntermed`: 1 with an `intermediary`, else 0 (own site or channel). `indPres` 0 (NF-e that is not a sale, such as an adjustment) is not supported.",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              9
+            ],
+            "type": "number"
+          },
+          "intermediary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NfeIntermediary"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Sale made on a third-party platform (marketplace such as TikTok Shop): `indIntermed` 1 and `infIntermed` with the CNPJ of the platform and the id of the seller there. Not with `indPres` 5 (rule B25c-20)."
           },
           "items": {
             "items": {
@@ -18669,6 +19105,7 @@
       "QuotaStatus": {
         "properties": {
           "activeCompanies": {
+            "description": "Companies of the workspace in the live (production) environment that were not deleted. Test (homologação) companies are not counted, whatever their status. It is informative: it does not block an emission.",
             "type": "integer"
           },
           "avulsoBalance": {
@@ -18694,6 +19131,7 @@
             "type": "integer"
           },
           "maxActiveCompanies": {
+            "description": "Live companies the plan allows (999999 means no limit). The plan of a workspace with only avulso credits is the free one (1). It is informative: no emission is refused for exceeding it.",
             "type": "integer"
           },
           "monthlyAllowance": {
@@ -19061,6 +19499,36 @@
         ],
         "type": "object"
       },
+      "SaveNfeMarketplace": {
+        "properties": {
+          "cnpj": {
+            "description": "CNPJ of the platform; punctuation is accepted.",
+            "example": "11.222.333/0001-81",
+            "maxLength": 18,
+            "minLength": 14,
+            "type": "string"
+          },
+          "name": {
+            "example": "TikTok Shop",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "storeId": {
+            "description": "Your store id on the platform (idCadIntTran).",
+            "example": "minha-loja",
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cnpj",
+          "storeId"
+        ],
+        "type": "object"
+      },
       "Schedule": {
         "properties": {
           "anchor_on": {
@@ -19416,6 +19884,25 @@
       },
       "ServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "nullable": true,
+            "properties": {
+              "federal": {
+                "type": "string"
+              },
+              "municipal": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "federal",
+              "municipal"
+            ],
+            "type": "object"
+          },
           "catalogVersion": {
             "nullable": true,
             "type": "string"
@@ -19501,6 +19988,10 @@
             ],
             "type": "string"
           },
+          "pisCofinsCst": {
+            "nullable": true,
+            "type": "string"
+          },
           "regimeApplicability": {
             "items": {
               "enum": [
@@ -19566,6 +20057,8 @@
           "classificationSource",
           "reviewStatus",
           "catalogVersion",
+          "pisCofinsCst",
+          "approximateTaxRates",
           "createdAt"
         ],
         "type": "object"
@@ -20006,6 +20499,21 @@
       },
       "UpdateServiceTaxProfile": {
         "properties": {
+          "approximateTaxRates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApproximateTaxRates"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`."
+          },
           "catalogVersion": {
             "maxLength": 40,
             "nullable": true,
@@ -20088,6 +20596,12 @@
             ],
             "type": "string"
           },
+          "pisCofinsCst": {
+            "description": "PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.",
+            "maxLength": 2,
+            "nullable": true,
+            "type": "string"
+          },
           "regimeApplicability": {
             "items": {
               "enum": [
@@ -20155,9 +20669,10 @@
             "type": "boolean"
           },
           "simplesApuracao": {
-            "description": "How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). Only SN (1) is supported; omit it for MEI. ISS_MUNICIPAL and REGULAR (above a sublimit) are refused.",
+            "description": "How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). SN (1): everything in the DAS. ISS_MUNICIPAL (2): above the ISS sublimit, the ISS follows the municipal rate, so the service tax profile needs issRate. REGULAR (3) is refused. Omit it for MEI.",
             "enum": [
               "SN",
+              "ISS_MUNICIPAL",
               null
             ],
             "example": "SN",
