@@ -25,6 +25,7 @@ describe('BrasilApiSimplesRegistry', () => {
       optanteSimples: true,
       optanteMei: false,
       municipalityCode: '3550308',
+      openingDate: null,
     });
     expect((fetchFn.mock.calls as unknown[][])[0]?.[0]).toBe(
       'https://brasilapi.com.br/api/cnpj/v1/11222333000181',
@@ -41,6 +42,7 @@ describe('BrasilApiSimplesRegistry', () => {
       optanteSimples: null,
       optanteMei: null,
       municipalityCode: '0100108',
+      openingDate: null,
     });
   });
 
@@ -180,6 +182,7 @@ describe('BrasilApiSimplesRegistry', () => {
         optanteSimples: true,
         optanteMei: false,
         municipalityCode: '3170206',
+        openingDate: '2017-02-16',
       });
       await expect(registry.lookupProfile('27125453000109')).resolves.toEqual({
         status: 'found',
@@ -196,6 +199,7 @@ describe('BrasilApiSimplesRegistry', () => {
             state: 'MG',
           },
           municipalityCode: '3170206',
+          openingDate: '2017-02-16',
           simples: true,
           mei: false,
           active: true,
@@ -287,6 +291,7 @@ describe('BrasilApiSimplesRegistry', () => {
             state: 'SP',
           },
           municipalityCode: '3550308',
+          openingDate: null,
           simples: true,
           mei: false,
           active: true,

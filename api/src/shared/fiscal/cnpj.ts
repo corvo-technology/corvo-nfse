@@ -3,6 +3,17 @@ export function normalizeCnpj(value: string): string {
   return value.replace(/[.\s/-]/g, '').toUpperCase();
 }
 
+/** CNPJ (numeric or alphanumeric) as XX.XXX.XXX/XXXX-DD; anything that is not a CNPJ comes back as it was. */
+export function formatCnpj(value: string): string {
+  const cnpj = normalizeCnpj(value);
+  return /^[0-9A-Z]{12}\d{2}$/.test(cnpj)
+    ? cnpj.replace(
+        /^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})(\d{2})$/,
+        '$1.$2.$3/$4-$5',
+      )
+    : value;
+}
+
 const FIRST_WEIGHTS = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 const SECOND_WEIGHTS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 

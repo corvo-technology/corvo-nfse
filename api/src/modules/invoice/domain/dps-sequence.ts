@@ -5,6 +5,9 @@ export interface DpsSequenceProps {
   updatedAt: Date;
 }
 
+/** What happened to a series change: done, already that series, or refused because a DPS number was used. */
+export type DpsSeriesChange = 'changed' | 'unchanged' | 'locked';
+
 export interface IDpsSequenceRepository {
   reserveNext(
     companyId: string,
@@ -43,6 +46,18 @@ export interface IDpsSequenceRepository {
     tenantId: string,
     environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
   ): Promise<void>;
+
+  /**
+   * Switches the company to `series` only while no invoice of the company in this environment
+   * holds a DPS number (a series never goes back once used). On success the numbering restarts
+   * from its starting value and is flagged as not yet checked. One atomic conditional UPDATE.
+   */
+  changeSeriesIfUnused(
+    companyId: string,
+    tenantId: string,
+    environment: import('@/shared/domain/execution-environment').ExecutionEnvironment,
+    series: string,
+  ): Promise<DpsSeriesChange>;
 }
 
 export const DPS_SEQUENCE_REPOSITORY = 'DPS_SEQUENCE_REPOSITORY';

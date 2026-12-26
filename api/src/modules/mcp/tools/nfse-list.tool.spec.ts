@@ -64,4 +64,21 @@ describe('nfse_list tool', () => {
       'Invalid input: origin',
     );
   });
+
+  it('passes external_id to the list (exact) and documents it', async () => {
+    const list = jest
+      .fn()
+      .mockResolvedValue({ data: [], pagination: { nextCursor: null } });
+    const ctx = { tenantId: 't', activeTenantId: 't' } as never;
+    await createNfseListHandler({ list } as never)(
+      { external_id: 'PED-1' },
+      ctx,
+    );
+    expect(list).toHaveBeenCalledWith(
+      't',
+      expect.objectContaining({ externalId: 'PED-1' }),
+      expect.anything(),
+    );
+    expect(NFSE_LIST_TOOL.inputSchema.properties.external_id).toBeDefined();
+  });
 });

@@ -1,5 +1,12 @@
 const GMAIL_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
 
+import { createHash } from 'node:crypto';
+
+/** What stays of an e-mail key once its workspace or account is deleted. */
+export function hashedEmailKey(emailKey: string): string {
+  return `sha256:${createHash('sha256').update(emailKey).digest('hex')}`;
+}
+
 /**
  * Identity key for "same person" checks: lower-cased, `+tag` removed, and for
  * Gmail also dots removed and googlemail.com folded into gmail.com.

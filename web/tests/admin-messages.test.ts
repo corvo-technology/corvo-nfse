@@ -27,7 +27,10 @@ describe("Admin messages", () => {
       ...["title", "amount", "reason", "confirm", "submit", "success", "successReplayed", "notify", "cancel"].map((k) => `grant.${k}`),
       ...["title", "staleInvoices", "expiringCertificates", "failingWebhooks", "failedPayments", "emptySection"].map((k) => `attention.${k}`),
       "audit.title", ...["when", "actor", "action", "target", "reason", "result"].map((k) => `audit.columns.${k}`),
-      "audit.actions.credit_grant", "audit.actions.user_viewed", "audit.success", "audit.failure",
+      ...["title", "queueTitle", "queueEmpty", "approve", "decline", "listTitle", "create", "filterLabel", "filterAll", "deleteBlocked", "form.save", "form.titlePt"].map((k) => `roadmap.${k}`),
+      ...["pending", "idea", "planned", "in_progress", "launched", "declined"].map((k) => `roadmap.status.${k}`),
+      ...["title", "status", "likes", "workspaces", "paying", "actions"].map((k) => `roadmap.columns.${k}`),
+      "audit.actions.credit_grant", "audit.actions.user_viewed", "audit.actions.roadmap.create", "audit.actions.roadmap.update", "audit.actions.roadmap.delete", "audit.success", "audit.failure",
     ];
     for (const [name, list] of [["pt", ptLeaves], ["en", enLeaves]] as const) {
       const keys = new Set(list.map(([key]) => key));

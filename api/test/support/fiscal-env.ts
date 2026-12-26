@@ -21,6 +21,7 @@ process.env.STORAGE_S3_ACCESS_KEY_ID = 'test';
 process.env.STORAGE_S3_SECRET_ACCESS_KEY = 'test';
 process.env.STORAGE_S3_BUCKET = process.env.DB_SCHEMA.replaceAll('_', '-');
 process.env.NFSE_MASTER_KEY = randomBytes(32).toString('base64');
+process.env.PUBLIC_API_URL = 'https://api.corvo.test';
 process.env.SENTRY_ENABLED = 'false';
 process.env.LOG_LEVEL = 'silent';
 process.env.DB_POOL_MIN = '0';

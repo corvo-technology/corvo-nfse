@@ -17,6 +17,7 @@ export type FiscalIssueCode =
   | 'schedule_horizon_exceeded'
   | 'invalid_date'
   | 'incomplete_address'
+  | 'incomplete_classification'
   | 'invalid_type'
   | 'invalid_option'
   | 'invalid_uuid'

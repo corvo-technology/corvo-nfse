@@ -15,15 +15,24 @@ import { IServiceTaxProfileRepository } from './domain/service-tax-profile.repos
 import { ICompanyCertificateReader } from './domain/i-company-certificate-reader';
 import { CompanyCertificateReader } from './infra/company-certificate-reader';
 import { CompanyDomainService } from './domain/company-domain.service';
+import { CompanyBatchService } from './application/company-batch.service';
 import { CompanyService } from './application/company.service';
 import { CompanyFiscalProfileService } from './application/company-fiscal-profile.service';
 import { CompanyServiceTaxProfileService } from './application/company-service-tax-profile.service';
 import { CompanyController } from './http/company.controller';
+import { CompanyNfeSettingsController } from './http/company-nfe-settings.controller';
+import { ICadastroLookup } from './domain/cadastro-lookup';
+import { SefazCadastroLookup } from './infra/sefaz-cadastro-lookup';
+import { CompanyNfeSettingsOrmEntity } from './infra/company-nfe-settings.orm-entity';
+import { TypeOrmCompanyNfeSettingsRepository } from './infra/typeorm-company-nfe-settings.repository';
+import { ICompanyNfeSettingsRepository } from './domain/company-nfe-settings.repository';
+import { CompanyNfeSettingsService } from './application/company-nfe-settings.service';
 import { CnpjController } from './http/cnpj.controller';
 import { MunicipalityAgreementService } from './application/municipality-agreement.service';
 import { MunicipalityAgreementPort } from './domain/municipality-agreement';
 import { OpenNfseProvider } from '@/infra/external/nfse/open-nfse.provider';
 import { CertificateModule } from '@/modules/certificate/certificate.module';
+import { AuthModule } from '@/modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -32,10 +41,16 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
       CompanyOrmEntity,
       CompanyFiscalProfileOrmEntity,
       CompanyServiceTaxProfileOrmEntity,
+      CompanyNfeSettingsOrmEntity,
     ]),
     forwardRef(() => CertificateModule),
+    AuthModule,
   ],
-  controllers: [CompanyController, CnpjController],
+  controllers: [
+    CompanyController,
+    CompanyNfeSettingsController,
+    CnpjController,
+  ],
   providers: [
     {
       provide: ICompanyRepository,
@@ -50,6 +65,11 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
       useClass: TypeOrmCompanyServiceTaxProfileRepository,
     },
     {
+      provide: ICompanyNfeSettingsRepository,
+      useClass: TypeOrmCompanyNfeSettingsRepository,
+    },
+    { provide: ICadastroLookup, useClass: SefazCadastroLookup },
+    {
       provide: SimplesRegistryPort,
       // The adapter takes plain options (not injectables): build it here.
       useFactory: () => new BrasilApiSimplesRegistry(),
@@ -61,16 +81,21 @@ import { CertificateModule } from '@/modules/certificate/certificate.module';
     { provide: MunicipalityAgreementPort, useExisting: OpenNfseProvider },
     MunicipalityAgreementService,
     CompanyService,
+    CompanyBatchService,
     CompanyDomainService,
     CompanyFiscalProfileService,
     CompanyServiceTaxProfileService,
+    CompanyNfeSettingsService,
   ],
   exports: [
+    CompanyBatchService,
     MunicipalityAgreementService,
     CompanyService,
     CompanyDomainService,
     CompanyFiscalProfileService,
     CompanyServiceTaxProfileService,
+    CompanyNfeSettingsService,
+    ICompanyNfeSettingsRepository,
     ICompanyRepository,
     IFiscalProfileRepository,
     IServiceTaxProfileRepository,

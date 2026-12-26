@@ -11,10 +11,17 @@ export type SystemPurpose =
   | 'oauth-bootstrap'
   | 'workspace-bootstrap'
   | 'invitation-accept'
+  | 'signup-policy'
   | 'billing-eligibility'
   | 'verified-provider-event'
   | 'integration-inbound'
-  | 'platform-admin';
+  | 'platform-admin'
+  | 'data_retention'
+  | 'download-link'
+  | 'referrals'
+  | 'account-deletion'
+  | 'certificate-holder-backfill'
+  | 'access-key-ownership';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;

@@ -7,18 +7,25 @@ import type { Company } from '@/modules/company/domain/company';
 import { CompanyNotFoundError } from '@/modules/company/domain/errors';
 import type { ICompanyCertificateReader } from '@/modules/company/domain/i-company-certificate-reader';
 import { CompanyListInput } from '../dto/tool-input.dto';
+import { certificateFields } from './company-certificate-view';
 import { invalidInput } from './tool-input-errors';
 
 export const COMPANY_LIST_TOOL = {
   name: 'company_list',
   description:
-    'List the companies (issuers) of the workspace in the connected environment. Use it to find the company_id or the CNPJ to pass to nfse_issue, and to check whether a company is ready to issue (setup_gaps empty). Pass tax_id to look one up by CNPJ.',
+    'List the companies (issuers) of the workspace in the connected environment. Use it to find the company_id or the CNPJ to pass to nfse_issue, and to check whether a company is ready to issue (setup_gaps empty). Pass tax_id to look one up by CNPJ. Each company shows the certificate it issues with (certificate.source own or proxy, the holder name and validity) and, for an office (procurator) certificate, proxy_status: ok, problem (the government refused the procuration) or unknown (not tried yet). Pass proxy_status to list only the companies in that state, for example problem.',
   inputSchema: {
     type: 'object',
     properties: {
       tax_id: {
         type: 'string',
         description: 'Find a single company by CNPJ (punctuation optional).',
+      },
+      proxy_status: {
+        type: 'string',
+        enum: ['unknown', 'ok', 'problem'],
+        description:
+          'Only companies with this procuration status (office mode).',
       },
       limit: { type: 'number', default: 50, minimum: 1, maximum: 100 },
       cursor: {
@@ -41,6 +48,15 @@ export interface CompanyListItem {
   simple_national: boolean;
   setup_gaps: string[];
   ready_to_issue: boolean;
+  dps_series: string;
+  certificate: {
+    id: string;
+    source: 'own' | 'proxy';
+    holder_name: string;
+    valid_until: string;
+  } | null;
+  proxy_status: 'unknown' | 'ok' | 'problem' | null;
+  proxy_error?: string | null;
 }
 
 export function createCompanyListHandler(
@@ -54,15 +70,13 @@ export function createCompanyListHandler(
     const environment = executionEnvironment(ctx);
     const ids = companies.map((company) => company.id);
     const [certificates, regimes] = await Promise.all([
-      certReader.activeCertificateCounts(ids, environment, ctx.tenantId),
+      certReader.activeCertificateSummaries(ids, environment, ctx.tenantId),
       companyService.currentRegimesByCompanyIds(ids, ctx.tenantId),
     ]);
     return companies.map((company) => {
       const c = company.toSnapshot();
       const regime = regimes.get(company.id);
-      const gaps = company.getSetupGapsWithCert(
-        certificates.get(company.id) ?? false,
-      );
+      const gaps = company.getSetupGapsWithCert(certificates.has(company.id));
       return {
         id: c.id,
         legal_name: c.legalName,
@@ -75,6 +89,8 @@ export function createCompanyListHandler(
         simple_national: regime?.simpleNational ?? false,
         setup_gaps: gaps,
         ready_to_issue: gaps.length === 0 && c.status !== 'blocked',
+        dps_series: c.dpsSeries,
+        ...certificateFields(c, certificates.get(company.id)),
       };
     });
   }
@@ -98,7 +114,13 @@ export function createCompanyListHandler(
           ctx.tenantId,
           environment,
         );
-        return { companies: await describe([company], ctx), next_cursor: null };
+        const described = await describe([company], ctx);
+        return {
+          companies: params.proxy_status
+            ? described.filter((c) => c.proxy_status === params.proxy_status)
+            : described,
+          next_cursor: null,
+        };
       } catch (error) {
         if (error instanceof CompanyNotFoundError) {
           return { companies: [], next_cursor: null };
@@ -109,7 +131,11 @@ export function createCompanyListHandler(
 
     const page = await companyService.listPage(
       ctx.tenantId,
-      { limit: params.limit ?? 50, cursor: params.cursor },
+      {
+        limit: params.limit ?? 50,
+        cursor: params.cursor,
+        ...(params.proxy_status ? { proxyStatus: params.proxy_status } : {}),
+      },
       environment,
     );
     return {

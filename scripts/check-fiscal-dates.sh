@@ -2,6 +2,8 @@
 # Abre issues de lembrete 30 e 7 dias antes de cada data de docs/fiscal/fiscal-dates.json.
 # Uso: scripts/check-fiscal-dates.sh [--dry-run] [--today AAAA-MM-DD]
 # Precisa de: bash, gh (autenticado), jq.
+# O script usa recursos do bash; se rodar com `sh script.sh`, reexecuta em bash.
+if [ -z "${CHECK_FISCAL_DATES_BASH:-}" ]; then CHECK_FISCAL_DATES_BASH=1 exec bash "$0" "$@"; fi
 set -euo pipefail
 
 dry_run=false

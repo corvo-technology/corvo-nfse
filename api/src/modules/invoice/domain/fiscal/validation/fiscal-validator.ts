@@ -1,3 +1,4 @@
+import { paysMunicipalIss } from '@/modules/company/domain/fiscal-profile';
 import { Decimal } from '@/shared/types/money';
 import type { FiscalContext, FiscalWarning } from '../fiscal-context';
 import { moneyString } from '../money';
@@ -72,6 +73,51 @@ const hasSefinToleranceWarning = (
 const isBlank = (value: string | null): boolean =>
   value === null || value === '';
 
+const CLASSIFICATION_FIELD_LABELS: Record<string, string> = {
+  'classification.cst': 'o CST',
+  'classification.classCode': 'o código de classificação (cClassTrib)',
+  'classification.operationIndicator': 'o indicador de operação (cIndOp)',
+};
+
+/** True for the Portuguese sentences of `fiscalValidationMessage` (the English fallback is not). */
+export const isFiscalValidationMessagePt = (message: string): boolean =>
+  /^(Perfil de serviço incompleto|O código do serviço da nota|A data de competência da nota|Algum valor da nota)/.test(
+    message,
+  );
+
+/**
+ * What the owner reads in the dashboard and in the API error when the validator blocks a note, in
+ * plain Portuguese. Known issues get a specific sentence; with none of them the generic English
+ * text stays (the web maps the error code to its own wording).
+ */
+export function fiscalValidationMessage(
+  issues: readonly FiscalIssueLike[],
+): string {
+  const sentences: string[] = [];
+  const missing = issues
+    .map((issue) => CLASSIFICATION_FIELD_LABELS[issue.field])
+    .filter((label): label is string => label !== undefined);
+  if (missing.length > 0) {
+    const names = missing.join(' e ');
+    sentences.push(
+      `Perfil de serviço incompleto: ${missing.length === 1 ? 'falta' : 'faltam'} ${names}. Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.`,
+    );
+  }
+  if (issues.some((issue) => issue.field === 'service.code'))
+    sentences.push(
+      'O código do serviço da nota não confere com o do perfil de serviço escolhido.',
+    );
+  if (issues.some((issue) => issue.code === 'INVALID_COMPETENCE_DATE'))
+    sentences.push('A data de competência da nota é inválida.');
+  if (issues.some((issue) => issue.code === 'INVALID_DECIMAL_AMOUNT'))
+    sentences.push(
+      'Algum valor da nota está inválido (use no máximo 2 casas decimais).',
+    );
+  return sentences.length > 0
+    ? sentences.join(' ')
+    : `The fiscal context failed validation with ${issues.length} issue(s)`;
+}
+
 export function validateFiscalContext(
   context: FiscalContext,
 ): FiscalContextValidation {
@@ -130,7 +176,12 @@ export function validateFiscalContext(
     }
     const hasAnyCode =
       !isBlank(classification.classCode) || !isBlank(classification.cst);
-    if (hasAnyCode || classification.catalogValidated) {
+    // The NBS alone is valid while IBS/CBS are not required: CST, cClassTrib and cIndOp
+    // only exist inside the IBSCBS group, which is then not sent.
+    const ibsCbsRequired =
+      applicability?.cbs.status === 'REQUIRED' ||
+      applicability?.ibs.status === 'REQUIRED';
+    if (hasAnyCode || (classification.catalogValidated && ibsCbsRequired)) {
       if (isBlank(classification.classCode)) {
         errors.push({
           field: 'classification.classCode',
@@ -248,7 +299,11 @@ export function validateFiscalContext(
     const isMei = companyProfile.taxRegime === 'MEI';
     const isSimples = companyProfile.taxRegime === 'SIMPLES_NACIONAL';
     if (isMei || isSimples) {
-      if (legacyTaxes !== undefined && legacyTaxes.iss !== null) {
+      if (
+        legacyTaxes !== undefined &&
+        legacyTaxes.iss !== null &&
+        !paysMunicipalIss(companyProfile)
+      ) {
         errors.push({
           field: 'legacyTaxes.iss',
           code: 'TAX_CALCULATION_UNSUPPORTED',

@@ -1,23 +1,20 @@
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { SITE_URL, pageUrl, type SeoLocale } from "@/lib/seo";
-import { REPO_URL } from "@/lib/repo";
+import { nfeStatusFromEnv, type NfeStatus } from "@/lib/nfe-availability";
 
 /**
- * The landing FAQ, in one place for the three ways it is read: the visible section, the schema.org
+ * The home FAQ, in one place for the three ways it is read: the visible section, the schema.org
  * FAQPage and llms.txt. They all take the texts from the same message files, so the structured data
  * always says what the page says (Google requires that).
  */
 export const FAQ_ITEMS = [
-  { id: "coverage", path: "/docs/municipalities" },
-  { id: "issues", path: "/docs" },
-  // The visible link goes to the pricing section of the landing; machines get the landing itself.
-  { id: "companies", path: "", anchor: "#pricing" },
-  { id: "payments", path: "/docs/payment-integrations" },
-  // The SDK answer also covers the MCP server for AI agents, so it carries a second link.
-  { id: "sdks", path: "/docs/sdks", extra: { path: "/docs/mcp" } },
-  // The code lives on GitHub, so this answer links outside the site.
-  { id: "opensource", path: "", external: REPO_URL },
+  // The three types of invoice: the answer links to the NF-e page and, as a second link, to the NFC-e page.
+  { id: "types", path: "/nf-e", extra: { path: "/nfc-e" } },
+  { id: "company", path: "/docs" },
+  { id: "city", path: "/docs/municipalities" },
+  { id: "code", path: "/docs/payment-integrations" },
+  { id: "cancel", path: "/pricing" },
 ] as const;
 
 export type FaqId = (typeof FAQ_ITEMS)[number]["id"];
@@ -35,23 +32,24 @@ export interface FaqEntry {
   extra?: { label: string; url: string };
 }
 
-export function landingFaq(locale: SeoLocale): FaqEntry[] {
+/** `nfe`: only "test" adds the sentence saying NF-e and NFC-e are not in production to the types answer. */
+export function landingFaq(locale: SeoLocale, nfe: NfeStatus = nfeStatusFromEnv()): FaqEntry[] {
   const copy = MESSAGES[locale].LandingFaq.items;
   return FAQ_ITEMS.map((item) => {
-    const text = copy[item.id] as { q: string; a: string; link: string; link2?: string };
+    const text = copy[item.id] as { q: string; a: string; aTest?: string; link: string; link2?: string };
     return {
       id: item.id,
       question: text.q,
-      answer: text.a,
+      answer: nfe === "test" && text.aTest ? `${text.a} ${text.aTest}` : text.a,
       linkLabel: text.link,
-      url: "external" in item ? item.external : pageUrl(locale, item.path),
+      url: pageUrl(locale, item.path),
       ...("extra" in item && text.link2 ? { extra: { label: text.link2, url: pageUrl(locale, item.extra.path) } } : {}),
     };
   });
 }
 
 /** schema.org FAQPage for the landing of the given language. */
-export function faqPageJsonLd(locale: SeoLocale): Record<string, unknown> {
+export function faqPageJsonLd(locale: SeoLocale, nfe?: NfeStatus): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -60,7 +58,7 @@ export function faqPageJsonLd(locale: SeoLocale): Record<string, unknown> {
     inLanguage: locale === "pt" ? "pt-BR" : "en",
     isPartOf: { "@id": `${SITE_URL}/#website` },
     publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntity: landingFaq(locale).map((entry) => ({
+    mainEntity: landingFaq(locale, nfe).map((entry) => ({
       "@type": "Question",
       name: entry.question,
       acceptedAnswer: { "@type": "Answer", text: entry.answer, url: entry.url },

@@ -16,6 +16,7 @@ import type {
   ScheduleRetryEmailJobData,
   SchedulePausedEmailJobData,
   NoticeEmailJobData,
+  WeeklySummaryJobRef,
 } from '@/infra/queues/email-job.types';
 
 export type EnqueueOtpInput = {
@@ -23,6 +24,10 @@ export type EnqueueOtpInput = {
   code: string;
   expiresInMinutes: number;
   productKey: string;
+  /** Set when the code confirms a Pix key rather than a sign-in. */
+  pixKeyMask?: string;
+  /** Set when the code confirms deleting a workspace or an account. */
+  deletion?: boolean;
 };
 
 export type EnqueueWelcomeInput = {
@@ -46,6 +51,13 @@ export type EnqueueScheduleRetryInput = {
   /** Plain-text summary: "Acme Ltda (R$ 150,00); Beta ME (R$ 90,00)". */
   schedules: string;
   reason: string;
+  /**
+   * Set when the cause is the certificate: the button leads to that company's page, or to the
+   * list of companies when `null` (several companies).
+   */
+  certificateCompanyId?: string | null;
+  /** Button text for the certificate link, when it is not about sending a certificate. */
+  certificateLabel?: string;
 };
 
 export type EnqueueSchedulePausedInput = {
@@ -53,6 +65,10 @@ export type EnqueueSchedulePausedInput = {
   companyName: string;
   amount: string;
   reason: string;
+  /** Set when the cause is the certificate: the button leads to that company's page. */
+  certificateCompanyId?: string | null;
+  /** Button text for the certificate link, when it is not about sending a certificate. */
+  certificateLabel?: string;
 };
 
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
@@ -63,6 +79,8 @@ function appPage(appUrl: string, path: string): string {
 }
 const billingUrl = (appUrl: string) => appPage(appUrl, 'billing');
 const schedulesUrl = (appUrl: string) => appPage(appUrl, 'schedules');
+const certificateUrl = (appUrl: string, companyId: string | null) =>
+  appPage(appUrl, companyId ? `companies/${companyId}` : 'companies');
 
 @Injectable()
 export class EmailService {
@@ -82,6 +100,8 @@ export class EmailService {
       email: otpEmail({
         code: input.code,
         expiresInMinutes: input.expiresInMinutes,
+        pixKeyMask: input.pixKeyMask,
+        deletion: input.deletion,
       }),
       kind: 'otp',
       code: input.code,
@@ -162,6 +182,11 @@ export class EmailService {
         reason: input.reason,
         billingUrl: billingUrl(appUrl),
         schedulesUrl: schedulesUrl(appUrl),
+        certificateUrl:
+          input.certificateCompanyId === undefined
+            ? undefined
+            : certificateUrl(appUrl, input.certificateCompanyId),
+        certificateLabel: input.certificateLabel,
       }),
       kind: 'schedule-retry',
     };
@@ -192,6 +217,11 @@ export class EmailService {
         amount: input.amount,
         reason: input.reason,
         schedulesUrl: schedulesUrl(appUrl),
+        certificateUrl:
+          input.certificateCompanyId === undefined
+            ? undefined
+            : certificateUrl(appUrl, input.certificateCompanyId),
+        certificateLabel: input.certificateLabel,
       }),
       kind: 'schedule-paused',
     };
@@ -209,9 +239,19 @@ export class EmailService {
   }
 
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */
-  async enqueueNotice(to: string, email: RenderedEmail): Promise<void> {
+  async enqueueNotice(
+    to: string,
+    email: RenderedEmail,
+    weeklySummary?: WeeklySummaryJobRef,
+  ): Promise<void> {
     const emailId = `notice_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    const data: NoticeEmailJobData = {
+      emailId,
+      to,
+      email,
+      kind: 'notice',
+      ...(weeklySummary ? { weeklySummary } : {}),
+    };
     await this.queue.add('email', 'notice', data, {
       attempts: 3,
       backoffMs: 5_000,

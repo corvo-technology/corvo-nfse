@@ -2,13 +2,15 @@
 import { SDKS } from "../../sdks";
 import type { DocsTree } from "../types";
 import { importsPage } from "../imports-page";
+import { officePage } from "../office-page";
 import { companyToolsBlocks, creditsPreviewBlock, invoiceToolsBlocks } from "../reference-extras";
 import { municipalitiesPage } from "../municipalities-page";
+import { nfePages } from "../nfe-pages";
 
 const ptWithRetiredCredits: DocsTree = {
   chrome: {
     homeLabel: "Introdução",
-    groups: { gettingStarted: "Começando", reference: "Referência", guides: "Guias" },
+    groups: { gettingStarted: "Começando", reference: "Referência", guides: "Guias", nfe: "NF-e (produtos)" },
     copy: {
       copy: "Copiar",
       copied: "Copiado",
@@ -29,8 +31,8 @@ const ptWithRetiredCredits: DocsTree = {
         body: "A API da Corvo permite cadastrar empresas (MEI e Simples Nacional), enviar certificados A1, calcular tributos antes de emitir, emitir notas fiscais de serviço (NFS-e) e acompanhar o ciclo de vida completo por webhooks. Agentes de IA como Claude Code, Cursor e Codex fazem o mesmo pelo servidor MCP (veja Agentes de IA).",
       },
       { kind: "heading", level: 2, body: "Quickstart" },
-      { kind: "text", body: "Do cadastro à primeira nota, no ambiente de teste. Em teste não é preciso certificado; em produção são necessários uma chave `corvo_live_` e um certificado A1." },
-      { kind: "list", items: ["Crie a conta grátis em https://www.corvo.tech/login?mode=signup (sem cartão de crédito).", "No painel, gere uma chave de teste. Ela começa com `corvo_test_`; notas emitidas com ela não têm valor fiscal.", "Cadastre a empresa emissora com `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` e `municipalityCode` são obrigatórios).", "Emita a nota com `POST /v1/invoices`. A resposta é `202` com status `queued`: a emissão é assíncrona.", "Acompanhe com `GET /v1/invoices/:id` ou receba o webhook `nfse.invoice.authorized` / `nfse.invoice.rejected`.", "Vá para produção: crie uma chave `corvo_live_` e envie o certificado A1 da empresa pelo painel ou pela API (`POST /v1/companies/:companyId/certificates`)."] },
+      { kind: "text", body: "Do cadastro à primeira nota, no ambiente de teste. O ambiente de teste não é simulado: ele emite de verdade na Produção Restrita da Sefin (sem valor fiscal), então a empresa precisa de certificado A1 ativo também em teste. Produção exige uma chave `corvo_live_`, a empresa e o certificado cadastrados em `live`, e créditos." },
+      { kind: "list", items: ["Crie a conta grátis em https://www.corvo.tech/login?mode=signup (sem cartão de crédito).", "No painel, gere uma chave de teste. Ela começa com `corvo_test_`; notas emitidas com ela não têm valor fiscal.", "Cadastre a empresa emissora com `POST /v1/companies` (`legalName`, `taxId`, `taxRegime` e `municipalityCode` são obrigatórios) e envie o certificado A1 dela (`POST /v1/companies/:companyId/certificates`): sem certificado ativo a API recusa antes de enfileirar, em teste também.", "Emita a nota com `POST /v1/invoices`. A resposta é `202` com status `queued`: a emissão é assíncrona.", "Acompanhe com `GET /v1/invoices/:id` ou receba o webhook `nfse.invoice.authorized` / `nfse.invoice.rejected`.", "Vá para produção: crie uma chave `corvo_live_` e, no ambiente `live`, cadastre a empresa e envie o certificado A1 de novo (empresas e certificados são separados por ambiente), pelo painel ou pela API."] },
       { kind: "code", label: "bash", language: "bash", code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_sua_chave'\n\n# 3. Cadastrar a empresa\ncurl -X POST \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"legalName\":\"Empresa Exemplo Ltda\",\"taxId\":\"11222333000181\",\"taxRegime\":\"MEI\",\"municipalityCode\":\"3550308\"}'\n\n# 4. Emitir a nota (202, status queued)\ncurl -X POST \"$BASE_URL/invoices\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: pedido_123_emissao' \\\n  -d '{\"companyTaxId\":\"11222333000181\",\"amount\":100,\"service\":{\"description\":\"Consultoria\"}}'\n\n# 5. Acompanhar\ncurl \"$BASE_URL/invoices/<id>\" -H \"X-API-Key: $CORVO_API_KEY" },
       {
         kind: "text",
@@ -127,8 +129,8 @@ const ptWithRetiredCredits: DocsTree = {
         items: [
           "Obtenha uma chave `test` com escopo adequado — cadastro de empresa/certificado exige `full_access`; uma chave `invoices_read_write` pode emitir com cadastro prévio.",
           "`POST /v1/companies` — cadastre a empresa com CNPJ, regime e município fiscal (`municipalityCode`); configure `defaultServiceCode` para simplificar as notas.",
-          "Em `live`, envie o certificado válido correspondente ao CNPJ (`POST /v1/companies/:companyId/certificates`). A inscrição municipal é opcional: informe só se o município a registrou no cadastro nacional.",
-          "`POST /v1/invoices` — use `companyTaxId` (CNPJ da empresa) e solicite a emissão com `Idempotency-Key` estável por operação de negócio e guarde `data.id` (ambiente `live` exige prontidão da empresa).",
+          "Envie o certificado A1 válido correspondente ao CNPJ (`POST /v1/companies/:companyId/certificates`), em teste e em `live`: os dois ambientes assinam com ele. A inscrição municipal é opcional: informe só se o município a registrou no cadastro nacional.",
+          "`POST /v1/invoices` — use `companyTaxId` (CNPJ da empresa) e solicite a emissão com `Idempotency-Key` estável por operação de negócio e guarde `data.id` (a empresa precisa estar pronta e ter certificado ativo, em teste e em `live`).",
           "Acompanhe o ciclo por `GET /v1/invoices/:id` e webhooks assinados — a emissão é assíncrona.",
           "Aguarde os documentos ficarem prontos para gerar a URL e solicitar o email; confira o estado do email separadamente.",
         ],
@@ -202,8 +204,8 @@ const ptWithRetiredCredits: DocsTree = {
           kind: "list",
           items: [
             "Empresas, certificados e notas são acessados no ambiente persistido da chave: `test` ou `live`.",
-            "Em `live`, a emissão verifica a empresa, bloqueio e certificado ativo; também se aplicam créditos e limites de emissão.",
-            "Em `test`, a emissão exige empresa existente, mas dispensa as verificações de prontidão e certificado do fluxo `live`.",
+            "A emissão verifica a empresa, bloqueio e certificado ativo, em `test` e em `live`. Créditos são usados só em `live`.",
+            "`test` não é simulado: emite na Produção Restrita da Sefin (sem valor fiscal), assinado com o certificado A1 da empresa, e não usa créditos.",
             "Entregas de webhook usam o filtro explícito `?environment=test|live`; sem ele, podem retornar ambos os ambientes da conta, independentemente do ambiente da chave.",
           ],
         },
@@ -213,6 +215,11 @@ const ptWithRetiredCredits: DocsTree = {
           body: "Créditos, plano e configurações de webhook pertencem à conta. Uma chave `test` com `full_access` pode gerenciar webhooks e consultar créditos e cobrança. Troca de plano, checkout e portal de cobrança existem só no painel.",
         },
         { kind: "callout", tone: "accent", body: "O servidor resolve a conta pela autenticação; recursos de outra conta retornam `404`." },
+        { kind: "heading", level: 2, body: "Workspaces" },
+        {
+          kind: "text",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
+        },
         { kind: "heading", level: 2, body: "Escopos" },
         {
           kind: "table",
@@ -304,10 +311,10 @@ const ptWithRetiredCredits: DocsTree = {
             ["`ERROR_INVALID_CURSOR`", "Cursor adulterado ou de outra coleção, tenant ou filtro (400)."],
             ["`ERROR_RATE_LIMIT_EXCEEDED`", "Limite de requisições excedido (429)."],
             ["`ERROR_INSUFFICIENT_CREDITS` / `ERROR_QUOTA_EXCEEDED`", "Créditos ou cota insuficientes para emitir."],
-            ["`ERROR_COMPANY_NOT_READY` / `ERROR_COMPANY_BLOCKED`", "Empresa sem certificado em `live`, ou bloqueada."],
+            ["`ERROR_COMPANY_NOT_READY` / `ERROR_COMPANY_BLOCKED`", "Empresa com cadastro incompleto (por exemplo sem `municipalityCode`), em teste e em `live`, ou bloqueada. Sem certificado ativo a resposta é `ERROR_CERTIFICATE_NOT_FOUND` (404)."],
             ["`ERROR_IDEMPOTENCY_CONFLICT`", "Mesma `Idempotency-Key` com payload diferente (409)."],
             ["`ERROR_TAX_REGIME_NOT_SUPPORTED`", "Só empresas MEI e Simples Nacional são atendidas (422)."],
-            ["`ERROR_VALIDATION` com `details[].code` `ERROR_DEDUCTION_NOT_ALLOWED_FOR_REGIME` ou `ERROR_SIMPLES_SUBLIMIT_NOT_SUPPORTED`", "Dedução da base do ISS que o MEI ou o Simples não pode declarar, ou Simples acima do sublimite (`regApTribSN` 2 ou 3), que ainda não é suportado (422)."],
+            ["`ERROR_VALIDATION` com `details[].code` `ERROR_DEDUCTION_NOT_ALLOWED_FOR_REGIME` ou `ERROR_SIMPLES_SUBLIMIT_NOT_SUPPORTED`", "Dedução da base do ISS que o MEI ou o Simples não pode declarar, ou Simples com tributos federais fora do DAS (`regApTribSN` 3), que ainda não é suportado (422)."],
             ["`ERROR_GONE`", "Operação encerrada, como a compra avulsa de créditos (410)."],
           ],
         },
@@ -743,7 +750,7 @@ console.log(res.status); // 204`,
               { name: "companyId", type: "string UUID", required: false, description: "Condicional: informe este campo ou `companyTaxId`; se ambos existirem, `companyId` prevalece." },
               { name: "companyTaxId", type: "string", required: false, description: "CNPJ da empresa já cadastrada na conta/ambiente; pontuação opcional." },
               { name: "externalId", type: "string", required: false, description: "Referência do sistema integrador; não substitui a chave de idempotência." },
-              { name: "customer", type: "objeto", required: false, description: "Opcional: omita ou envie `{}` para uma nota sem tomador (o tomador não vai na DPS). Quando enviado com qualquer dado, `taxId` é obrigatório (CPF ou CNPJ válido, normalizado); `name` é opcional, `email` (opcional; obrigatório quando o envio de email está habilitado; sem validação de formato neste DTO) e `address` (opcional: `street`, `city`, `state`, `zip`, `country`; se preencher cidade ou UF, preencha ambas)." },
+              { name: "customer", type: "objeto", required: false, description: "Opcional: omita ou envie `{}` para uma nota sem tomador (o tomador não vai na DPS). Quando enviado com qualquer dado, `taxId` é obrigatório (CPF ou CNPJ válido, normalizado); `name` é obrigatório, exceto quando esse CPF/CNPJ já foi salvo de uma nota anterior (aí vale o nome salvo); senão a resposta é `422` com `customer.name` `required`, porque um CPF/CNPJ nunca sai como `Consumidor`. `email` é opcional (obrigatório quando o envio de email está habilitado; sem validação de formato neste DTO). `address` é opcional (`street`, `number`, `complement`, `district`, `zip`, `cityCode` (IBGE, 7 dígitos), `city`, `state`, `country`; se preencher cidade ou UF, preencha ambas). Sem endereço no pedido, vale o endereço salvo desse CPF/CNPJ (de uma NF-e aceita ou definido por `PATCH /v1/customers/:taxId`). Com rua, número, bairro, CEP e `cityCode` preenchidos, o endereço vai na DPS; quando o tomador retém o ISS, eles são obrigatórios (`422` com os campos; sem eles a Sefin recusa com E0237)." },
               { name: "service", type: "objeto", required: true, description: "`code` é opcional: sem ele vale o `defaultServiceCode` da empresa e, se ela não tiver, `100901` (LC 116 item 10.09, representação de qualquer natureza); quando informado, exatamente 6 dígitos. `municipalityCode` herda o município da empresa; quando informado, exatamente 7 dígitos e define o local da prestação. `description` é opcional: se vazia, usa-se o nome do código de serviço. Vazio, `null` ou valor inválido dos demais campos não aciona o padrão." },
               { name: "amount", type: "number", required: true, description: "Valor em reais, positivo, até 9999999999.99 e no máximo 2 casas decimais." },
               { name: "competenceDate", type: "string ISO 8601", required: true, description: "Data de competência válida. Sem `options.type`, não pode ser futura (`422` `ERROR_FUTURE_DATE`). Com `SCHEDULE` ou `RECURRING`, é a data da primeira execução, de amanhã em diante (veja Notas agendadas e recorrentes)." },
@@ -935,7 +942,7 @@ for (const item of data.results) {
 }`,
           },
           notes: [
-            { kind: "callout", tone: "accent", body: "**Tudo ou nada para as válidas, nunca para o lote.** Todo item `accepted` é salvo em um único commit, junto com a reserva de crédito e a mensagem de fila. Um item inválido (validação, empresa não encontrada ou não pronta, certificado ausente em `live`, limite do plano) volta `rejected` e é descartado sem afetar os outros. Se algo inesperado falhar ao salvar, nada é salvo e você pode repetir o mesmo lote com segurança." },
+            { kind: "callout", tone: "accent", body: "**Tudo ou nada para as válidas, nunca para o lote.** Todo item `accepted` é salvo em um único commit, junto com a reserva de crédito e a mensagem de fila. Um item inválido (validação, empresa não encontrada ou não pronta, certificado ausente, limite do plano) volta `rejected` e é descartado sem afetar os outros. Se algo inesperado falhar ao salvar, nada é salvo e você pode repetir o mesmo lote com segurança." },
             { kind: "callout", tone: "accent", body: "**Lendo o resultado.** `results` traz uma entrada por item, na ordem enviada: use `index` para ligar cada resultado à linha da planilha ou ao seu registro. Corrija só as linhas `rejected` e envie de novo; as `accepted` já estão salvas. Envie sempre um `idempotencyKey` por item (por exemplo `arquivo-linha-7`): depois de um timeout, repetir o lote inteiro devolve as já salvas como `replayed: true` e tenta só as que faltam. Uma chave repetida dentro do mesmo lote é rejeitada com `ERROR_DUPLICATE_IDEMPOTENCY_KEY_IN_BATCH`." },
             { kind: "callout", tone: "warn", body: "Em `live`, cada item aceito reserva um crédito, como em `POST /v1/invoices`. Quando o limite mensal ou diário é atingido no meio do lote, os itens que couberem são salvos e os demais voltam `rejected` com `ERROR_MONTHLY_LIMIT_EXCEEDED`, `ERROR_DAILY_LIMIT_EXCEEDED` ou `ERROR_PLAN_BLOCKED`. A rota aceita até 10 lotes por minuto por tenant (`429` com `Retry-After`). Para agentes de IA, a ferramenta MCP `nfse_issue_batch` tem o mesmo contrato." },
           ],
@@ -1129,6 +1136,16 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
           ["POST", "`/v1/schedules/:id/cancel`", "Cancelar (definitivo)", "200"],
         ] },
         { kind: "text", body: "A agenda tem `id`, `kind` (`once` ou `recurring`), `frequency`, `status` (`active`, `paused`, `completed`, `cancelled`), `pause_reason` (`customer` ou `failures`), `company_id`, `anchor_on`, `next_run_on`, `ends_on`, `attempts` (falhas seguidas, de 0 a 3), `last_run_on`, `invoice` (o corpo emitido a cada execução) e `created_at`. Permissões: `nfse.invoices.view` para ler e `nfse.invoices.issue` para criar e alterar. Uma chave de teste vê só agendas de teste, e uma de produção só as de produção." },
+        { kind: "heading", level: 3, body: "Agendar uma NF-e" },
+        { kind: "text", body: "A NF-e (`type: \"nfe\"`) também pode ser agendada e repetida: envie `options.type` `SCHEDULE` ou `RECURRING` (e `options.recurrence`) junto com o corpo da NF-e, e `competenceDate` como o dia da primeira emissão (de amanhã em diante). A NF-e inteira é conferida na hora, igual ao `POST /v1/invoices/validate` (empresa pronta, destinatário com endereço completo, itens, pagamentos, XSD). Por isso uma nota com erro nunca vira agenda. A resposta é `202` com a agenda, que traz `type: \"nfe\"`." },
+        { kind: "table", head: ["Situação", "Resultado"], rows: [
+          ["A cada execução (09h, dias úteis)", "Emite a NF-e como foi salva, com uma Idempotency-Key feita da agenda e do dia: uma nova tentativa ou um reinício nunca emite a mesma nota duas vezes. O crédito é usado na execução."],
+          ["Itens e preço", "Ficam como foram salvos: a Corvo não controla estoque. Para mudar, use `PATCH /v1/schedules/:id` com `invoice` (cada campo enviado troca o campo guardado por inteiro, então mande a lista `items` completa)."],
+          ["A SEFAZ está fora do ar na execução", "Nada falha: a NF-e fica na fila como sempre e a Corvo envia quando a SEFAZ voltar."],
+          ["A NF-e é recusada na execução (dados inválidos, empresa incompleta, `NFE_PRODUCTION_DISABLED`, sem créditos)", "A tentativa falha, é repetida no próximo dia útil e, depois de 3 tentativas seguidas que falharam, a agenda pausa e o workspace recebe um e-mail. Retome depois de resolver a causa."],
+          ["`type: \"nfce\"` com `SCHEDULE` ou `RECURRING`", "`422` com `INVOICE_OPERATION_NOT_SUPPORTED`: a NFC-e é venda no balcão e se emite na hora."],
+        ] },
+        { kind: "text", body: "`GET /v1/schedules` e `GET /v1/schedules/:id` respondem `type` (`nfse` ou `nfe`), e `GET /v1/schedules?type=nfe` filtra. As permissões seguem o tipo: `nfe.documents.view` e `nfe.documents.issue` para a agenda de NF-e. No MCP, `nfse_issue` com `type: \"nfe\"` aceita `emission_type`, `competence_date` e `recurrence_frequency`, e as ferramentas `schedule_*` funcionam nos dois tipos (`schedule_update` recebe os campos da NF-e em `nfe`)." },
         { kind: "heading", level: 2, body: "Cliente no exterior" },
         { kind: "text", body: "Para um cliente de fora do Brasil, envie `customer.foreign` no lugar do CPF ou CNPJ. A nota sai com o tomador identificado pelo NIF (a identificação fiscal no país dele) e com o endereço no exterior." },
         { kind: "table", head: ["Campo", "Regra"], rows: [
@@ -1164,8 +1181,60 @@ console.log(data.status, data.netReceivableAmount); // "ready" "50.00"`,
       }
     }
   }'` },
-        { kind: "callout", tone: "warn", body: "Informar um cliente no exterior **não declara exportação de serviço**: a nota segue com a mesma tributação. A exportação (com o país do resultado e os dados de comércio exterior) ainda não é suportada. Confirme o enquadramento com o seu contador." },
-        { kind: "callout", tone: "accent", body: "Vale para nota avulsa, lote, agendas e a ferramenta `nfse_issue` do MCP (campo `customer.foreign`, em snake_case). Na planilha, use as colunas opcionais de cliente no exterior (veja Importar planilha). Ele não entra nos clientes salvos." },
+        { kind: "heading", level: 3, body: "Comércio exterior (`service.foreignTrade`)" },
+        { kind: "text", body: "Todo cliente no exterior exige o grupo de comércio exterior da DPS (`serv/comExt`). Sem ele a Sefin recusa a nota com a regra **E0330**, então a Corvo responde `422` em português antes de enfileirar, sem gastar crédito, listando o que falta. Envie `service.foreignTrade` junto de `customer.foreign`. Não há valor padrão: cada escolha é do emitente e, na dúvida, vale confirmar com o seu contador. O código `0` (\"desconhecido\") é recusado pela Sefin (E0333, E0341, E0343 e E0345), por isso a Corvo não o aceita." },
+        { kind: "table", head: ["Campo", "Regra"], rows: [
+          ["`serviceMode`", "Modo de prestação (`mdPrestacao`): `1` Transfronteiriço; `2` Consumo no Brasil; `3` Movimento Temporário de Pessoas Físicas; `4` Consumo no Exterior; `5` Consumo concomitante no território nacional e exterior (só no leiaute da NT 009)."],
+          ["`relationship`", "Vínculo entre prestador e tomador (`vincPrest`): `0` Sem vínculo com o Tomador/Prestador; `1` Controlada; `2` Controladora; `3` Coligada; `4` Matriz; `5` Filial ou sucursal; `6` Outro vínculo."],
+          ["`currency`", "Moeda (`tpMoeda`): código numérico de 3 posições da tabela do Banco Central. `220` USD, `978` EUR, `540` GBP."],
+          ["`amountInCurrency`", "Valor do serviço na moeda (`vServMoeda`; `vFatura` na NT 009). Número maior que zero, com até 2 casas."],
+          ["`supportMechanismProvider`", "Mecanismo de apoio do prestador (`mecAFComexP`), `01` a `08`: `01` Nenhum; `02` ACC; `03` ACE; `04` BNDES-Exim Pós-Embarque; `05` BNDES-Exim Pré-Embarque; `06` FGE; `07` PROEX Equalização; `08` PROEX Financiamento."],
+          ["`supportMechanismTaker`", "Mecanismo de apoio do tomador (`mecAFComexT`), `01` a `26`: `01` Nenhum; `02` Adm. Pública e Repr. Internacional; `03` Aluguéis e Arrend. Mercantil de máquinas, equip., embarc. e aeronaves; `04` Arrendamento Mercantil de aeronave para empresa de transporte aéreo público; `05` Comissão a agentes externos na exportação; `06` Despesas de armazenagem, mov. e transporte de carga no exterior; `07` Eventos FIFA (subsidiária); `08` Eventos FIFA; `09` Fretes, arrendamentos de embarcações ou aeronaves e outros; `10` Material Aeronáutico; `11` Promoção de Bens no Exterior; `12` Promoção de Dest. Turísticos Brasileiros; `13` Promoção do Brasil no Exterior; `14` Promoção Serviços no Exterior; `15` RECINE; `16` RECOPA; `17` Registro e Manutenção de marcas, patentes e cultivares; `18` REICOMP; `19` REIDI; `20` REPENEC; `21` REPES; `22` RETAERO; `23` RETID; `24` Royalties, Assistência Técnica, Científica e Assemelhados; `25` Serviços de avaliação da conformidade vinculados aos Acordos da OMC; `26` ZPE."],
+          ["`temporaryGoodsMovement`", "Movimentação temporária de bens (`movTempBens`): `1` Não; `2` Vinculada - Declaração Única de Importação; `3` Vinculada - Declaração Única de Exportação."],
+          ["`importDeclarationNumber`", "Opcional, até 15 caracteres (`nDI` no leiaute v1.01; `nDUIMP` na NT 009). Obrigatório se `temporaryGoodsMovement` for `2`; proibido se for `1`."],
+          ["`exportRegistrationNumber`", "Opcional, até 14 caracteres (`nRE` no leiaute v1.01; `nDUE` na NT 009). Obrigatório se `temporaryGoodsMovement` for `3`; proibido se for `1`."],
+          ["`invoiceNumber`, `exchangeContractNumber`", "Opcionais, de 1 a 20 números (`nFatura` e `nContCambio`). Só existem no leiaute da NT 009."],
+          ["`sendToMdic`", "Opcional: `\"0\"` não enviar ao MDIC (padrão) ou `\"1\"` enviar."],
+          ["`resultCountry`", "Opcional: país onde o resultado do serviço ocorreu (ISO 3166-1, por exemplo `US`). Só nos cenários de exportação em que a Sefin exige (regra E0590); fora deles a Sefin rejeita com E0591. Na dúvida, não envie."],
+        ] },
+        { kind: "code", label: "Nota para cliente no exterior, com comércio exterior", language: "bash", code: `curl -X POST "$BASE_URL/invoices" \\
+  -H "X-API-Key: $CORVO_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -H 'Idempotency-Key: pedido_123_emissao' \\
+  -d '{
+    "companyTaxId": "11222333000181",
+    "service": {
+      "description": "Software development",
+      "foreignTrade": {
+        "serviceMode": "1",
+        "relationship": "0",
+        "currency": "220",
+        "amountInCurrency": 1000.00,
+        "supportMechanismProvider": "01",
+        "supportMechanismTaker": "01",
+        "temporaryGoodsMovement": "1"
+      }
+    },
+    "amount": 5000,
+    "competenceDate": "2026-11-10",
+    "customer": {
+      "name": "Acme Inc.",
+      "foreign": {
+        "taxId": "12-3456789",
+        "country": "US",
+        "postalCode": "94105",
+        "city": "San Francisco",
+        "region": "CA",
+        "street": "1 Market St",
+        "number": "100",
+        "district": "SoMa"
+      }
+    }
+  }'` },
+        { kind: "text", body: "Sem o bloco, a resposta é `422` com o campo `service.foreignTrade` e a mensagem: \"Tomador no exterior exige as informações de comércio exterior (regra E0330 da Sefin). Informe service.foreignTrade com: service.foreignTrade.serviceMode, service.foreignTrade.relationship, service.foreignTrade.currency, service.foreignTrade.amountInCurrency, service.foreignTrade.supportMechanismProvider, service.foreignTrade.supportMechanismTaker, service.foreignTrade.temporaryGoodsMovement.\" Um código fora da lista, uma moeda que não tenha 3 posições ou o número da DI/RE em desacordo com `temporaryGoodsMovement` também voltam como `422`, campo a campo." },
+        { kind: "text", body: "Dois leiautes: a NT 009 usa `nFatura` (`invoiceNumber`), `nContCambio` (`exchangeContractNumber`), `nDUIMP` e `nDUE` no lugar de `nDI` e `nRE` do leiaute v1.01. Os mesmos campos `importDeclarationNumber` e `exportRegistrationNumber` servem aos dois." },
+        { kind: "callout", tone: "warn", body: "A Corvo **não define sozinha a exportação de serviço** (`tribISSQN` 3): informar o cliente no exterior e o comércio exterior não muda a tributação da nota. Confirme o enquadramento com o seu contador. O bloco vale também em `POST /v1/invoices/calculate`, no lote, nas agendas e nas ferramentas MCP `nfse_issue`, `nfse_issue_batch` e `nfse_calculate` (campo `foreign_trade`, em snake_case)." },
+        { kind: "callout", tone: "accent", body: "Vale para nota avulsa, lote, agendas e a ferramenta `nfse_issue` do MCP (campo `customer.foreign`, em snake_case). Na planilha, use as colunas opcionais de cliente no exterior (veja Importar planilha). Uma nota aceita guarda o cliente no exterior nos clientes salvos (veja Clientes salvos)." },
         { kind: "heading", level: 2, body: "Substituir uma nota" },
         { kind: "text", body: "`POST /v1/invoices/:id/substitute` emite uma nota nova que substitui uma nota **autorizada**. A Receita cancela a original no mesmo ato em que autoriza a substituta, então não fica intervalo sem nota válida. A resposta é `202` com a substituta em `queued`, com `substitutesInvoiceId` apontando para a original." },
         { kind: "table", head: ["Campo", "Regra"], rows: [
@@ -1239,13 +1308,14 @@ console.log(res.status, data.status, data.substitutesInvoiceId); // 202 "queued"
         },
         { kind: "callout", tone: "warn", body: "O prazo para substituir e algumas regras (por exemplo, nota sem tomador identificado) são definidos por cada município. A Corvo não conhece esse prazo de antemão: se a Receita recusar, o código do erro vem na nota substituta. Envie `Idempotency-Key` para repetir a chamada sem emitir duas substitutas. No MCP, a ferramenta é `nfse_substitute`." },
         { kind: "heading", level: 2, body: "Clientes salvos" },
-        { kind: "text", body: "Depois que uma nota com tomador é aceita, a Corvo guarda o CPF ou CNPJ, o nome e o e-mail desse cliente. Na nota seguinte para o mesmo documento, basta enviar `customer.taxId`: o `name` vem do cadastro. O que você envia na requisição sempre vale, e a nota já emitida nunca muda." },
+        { kind: "text", body: "Depois que uma nota com tomador é aceita, a Corvo guarda o CPF ou CNPJ, o nome e o e-mail desse cliente (uma NF-e aceita guarda também o endereço, o `indIeDest` e a inscrição estadual, para preencher a próxima NF-e). Na nota seguinte para o mesmo documento, basta enviar `customer.taxId`: o `name` vem do cadastro. O que você envia na requisição sempre vale, e a nota já emitida nunca muda." },
         { kind: "table", head: ["Regra", "Detalhe"], rows: [
           ["Escopo", "Um cadastro por documento em cada workspace e ambiente. `test` e `live` não se misturam."],
-          ["Preenchimento", "Só o `name`, e só quando a requisição não traz nome. O e-mail salvo não é usado para enviar a nota."],
-          ["Sem cadastro", "A nota segue como antes: sem `name`, o tomador sai como `Consumidor`. Envie o nome na primeira nota."],
+          ["Preenchimento", "O `name`, quando a requisição não traz nome, e o endereço, quando a requisição não traz nenhum endereço. O e-mail salvo não é usado para enviar a nota."],
+          ["Sem cadastro", "CPF/CNPJ sem `customer.name` e sem cliente salvo é recusado com `422` (`customer.name` `required`): nunca sai como `Consumidor`. Envie o nome na primeira nota."],
           ["Atualização", "O nome salvo acompanha a nota mais recente; um e-mail já salvo é mantido quando a nota não traz e-mail."],
           ["Onde vale", "Nota avulsa, lote, planilha, agendas e recorrências, e as ferramentas do MCP."],
+          ["Cliente no exterior", "Uma nota aceita com `customer.foreign` também salva o cliente, com o NIF (ou o motivo de não ter), o país e o endereço no exterior. Ele vem com `taxId: null` e um objeto `foreign`, e é consultado pelo `id` (`GET/PATCH/DELETE /v1/customers/:id`). O mesmo cliente é reconhecido por país + NIF; sem NIF, por país + nome (maiúsculas e espaços nas pontas são ignorados). O cliente salvo não preenche `customer.foreign` sozinho: envie na nota ou copie dos dados salvos."],
           ["Idempotência", "O hash da requisição é calculado antes do preenchimento, então repetir a mesma chamada continua devolvendo a mesma nota."],
         ] },
         {
@@ -1276,12 +1346,23 @@ console.log(data.map((customer) => customer.name));`,
             json: `{
   "data": [
     {
+      "id": "0192aaaa-0000-7000-8000-000000000001",
       "taxId": "11222333000181",
       "name": "Acme Ltda",
       "email": "financeiro@acme.com.br",
       "lastUsedAt": "2026-11-10T12:00:00.000Z",
       "createdAt": "2026-11-01T12:00:00.000Z",
       "updatedAt": "2026-11-10T12:00:00.000Z"
+    },
+    {
+      "id": "0192aaaa-0000-7000-8000-000000000002",
+      "taxId": null,
+      "foreign": { "taxId": "123456789", "country": "US", "postalCode": "10001", "city": "New York", "region": "NY", "street": "Main St", "number": "1", "district": "Midtown" },
+      "name": "Globex Inc",
+      "email": null,
+      "lastUsedAt": "2026-11-09T12:00:00.000Z",
+      "createdAt": "2026-11-09T12:00:00.000Z",
+      "updatedAt": "2026-11-09T12:00:00.000Z"
     }
   ],
   "pagination": { "limit": 50, "hasMore": false, "nextCursor": null }
@@ -1324,11 +1405,14 @@ console.log(res.status, data?.name); // 200 "Acme Ltda"`,
           path: "/v1/customers/:taxId",
           scopes: ["full_access", "invoices_issue", "invoices_read_write"],
           success: "200 OK",
-          summary: "Corrige o `name` ou o `email` de um cliente salvo. Envie só o que muda; `email: null` apaga o e-mail. A correção vale para as próximas notas.",
+          summary: "Corrige o `name`, o `email`, o endereço da NF-e, o `indIeDest` ou a inscrição estadual de um cliente salvo. Envie só o que muda; `null` apaga o campo. A correção vale para as próximas notas.",
           params: {
             rows: [
               { name: "name", type: "string", required: false, description: "Novo nome, até 300 caracteres." },
               { name: "email", type: "string | null", required: false, description: "Novo e-mail, ou `null` para apagar." },
+              { name: "address", type: "object | null", required: false, description: "Endereço do destinatário da NF-e: `street`, `number`, `complement?`, `district`, `zip` (8 dígitos), `cityCode` (IBGE, 7 dígitos), `city`, `state`. `null` apaga." },
+              { name: "indIeDest", type: "1 | 2 | 9 | null", required: false, description: "1 contribuinte, 2 isento, 9 não contribuinte." },
+              { name: "stateRegistration", type: "string | null", required: false, description: "Inscrição estadual (IE) do cliente." },
             ],
           },
           examples: {
@@ -1461,8 +1545,8 @@ console.log(res.status); // 200`,
               { name: "companyId", type: "string UUID", required: false, description: "UUID da empresa." },
               { name: "status", type: "string", required: false, description: "Um dos status fiscais: `queued`, `processing`, `authorized`, `rejected`, `retry_pending`, `reconciliation_required`, `manual_review`, `failed`, `cancelling`, `cancelled`." },
               { name: "from, to", type: "string ISO", required: false, description: "Datas ISO; filtro inclusivo pela competência, não por `createdAt`." },
-              { name: "externalId", type: "string", required: false, description: "Correspondência exata." },
-              { name: "customerTaxId", type: "string", required: false, description: "Só as notas emitidas para este cliente, por CPF (11 dígitos) ou CNPJ (14 dígitos), somente dígitos." },
+              { name: "externalId", type: "string", required: false, description: "Correspondência exata com a sua referência, para todo `type` (NFS-e, NF-e e NFC-e). Não é único: mais de uma nota pode ter o mesmo." },
+              { name: "customerTaxId", type: "string", required: false, description: "Só as notas emitidas para este cliente, por CPF (11 dígitos) ou CNPJ (14 caracteres, com letras permitidas nos 12 primeiros), sem pontuação." },
               { name: "limit", type: "integer", required: false, description: "Inteiro entre 1 e 1000; padrão `50`." },
               { name: "cursor", type: "string", required: false, description: "`nextCursor` da página anterior, mantendo os mesmos filtros." },
             ],
@@ -1496,6 +1580,37 @@ console.log(body.data, body.pagination.nextCursor); // { data: Invoice[], pagina
           },
           notes: [
             { kind: "callout", tone: "warn", body: "Ordenação por `createdAt DESC` com desempate por ID. Continue com `pagination.nextCursor` até `hasMore: false`; inserções mais novas não aparecem na continuação e não há `total`." },
+          ],
+        },
+        {
+          kind: "endpoint",
+          method: "GET",
+          path: "/v1/invoices/external/:externalId",
+          scopes: ["full_access", "invoices_view", "invoices_read_write"],
+          success: "200 OK",
+          summary: "Acha uma nota pela sua própria referência (o `externalId` enviado na emissão). Mesma resposta de `GET /v1/invoices/:id`, procurando em NFS-e, NF-e e NFC-e; o `type` no corpo diz qual é.",
+          examples: {
+            curl: `curl "$BASE_URL/invoices/external/pedido_123" \\
+  -H "X-API-Key: $CORVO_API_KEY"`,
+            node: `const res = await fetch(\`\${BASE_URL}/invoices/external/\${encodeURIComponent("pedido_123")}\`, {
+  headers: { "X-API-Key": process.env.CORVO_API_KEY },
+});
+const body = await res.json();
+console.log(body.data.id, body.data.type); // { data: Invoice }`,
+          },
+          response: {
+            label: "200 OK",
+            json: `{
+  "data": {
+    "id": "6c4d2e81-0a3b-4c5d-9e7f-1a2b3c4d5e6f",
+    "type": "nfse",
+    "externalId": "pedido_123",
+    "status": "authorized"
+  }
+}`,
+          },
+          notes: [
+            { kind: "callout", tone: "warn", body: "Nenhuma nota com esse `externalId` responde `404 ERROR_INVOICE_NOT_FOUND`. O `externalId` não é único: quando mais de uma nota o tem, a resposta é `409 ERROR_EXTERNAL_ID_AMBIGUOUS` com `details`, uma lista com uma entrada por nota (`id`, `type`, `status`, `createdAt`); leia a que você quer com `GET /v1/invoices/:id`. Codifique o valor na URL; até 100 caracteres; sem parâmetros de consulta." },
           ],
         },
         {
@@ -1712,7 +1827,7 @@ console.log(body.data); // { data: { emailId, status } }`,
 }`,
           },
           notes: [
-            { kind: "callout", tone: "accent", body: "Corpo opcional: `email` troca o destinatário. Header opcional `Idempotency-Key`: 1–64 caracteres, somente letras, números, `_` e `-`; a deduplicação verifica a existência do job dessa nota/chave na fila. Em repetição, o status pode refletir o último estado do email. `202` não confirma entrega." },
+            { kind: "callout", tone: "accent", body: "A mesma rota reenvia uma NF-e ou NFC-e (o XML e o DANFE ou DANFCE). Corpo opcional: `email` troca o destinatário. Header opcional `Idempotency-Key`: 1–64 caracteres, somente letras, números, `_` e `-`; a deduplicação verifica a existência do job dessa nota/chave na fila. Em repetição, o status pode refletir o último estado do email. `202` não confirma entrega." },
             { kind: "callout", tone: "warn", body: "A nota precisa estar autorizada e com documentos prontos. Erros: `404` nota ausente; `409` documentos não prontos; `422` cliente sem email ou chave de idempotência inválida." },
           ],
         },
@@ -2753,7 +2868,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           items: [
             "Obter uma chave `test` com escopo adequado — cadastro de empresa/certificado exige `full_access`; uma chave `invoices_read_write` pode emitir com cadastro prévio.",
             "Cadastrar ou consultar a empresa no ambiente correspondente (`POST /v1/companies`, `GET /v1/companies/:id`).",
-            "Verificar a prontidão da empresa: `status` deve ser `ready` e `setupGaps` vazio — o município fiscal (`municipality_code`) é obrigatório em todos os ambientes; em `live`, também é necessário o certificado ativo (`certificate`).",
+            "Verificar a prontidão da empresa: `status` deve ser `ready` e `setupGaps` vazio — o município fiscal (`municipality_code`) é obrigatório em todos os ambientes; o certificado ativo (`certificate`) também é necessário em teste e em `live`.",
             "Enviar o certificado A1 (.p12) com `POST /v1/companies/:companyId/certificates` — o CNPJ deve corresponder ao da empresa.",
             "Emitir a primeira nota no ambiente `test` com `POST /v1/invoices`, usando `Idempotency-Key` estável, e guardar `id`.",
             "Acompanhar o status por `GET /v1/invoices/:id` ou webhooks assinados — a emissão é assíncrona.",
@@ -2764,12 +2879,14 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "callout",
           tone: "accent",
-          body: "Para ir a `live`, a empresa precisa de certificado ativo correspondente ao CNPJ e créditos/cota disponíveis — consulte `GET /v1/billing/usage` (`canEmit`, `reason`) antes da primeira emissão de produção.",
+          body: "Para ir a `live`, a empresa e o certificado ativo correspondente ao CNPJ precisam estar cadastrados em `live`, com créditos/cota disponíveis — consulte `GET /v1/billing/usage` (`canEmit`, `reason`) antes da primeira emissão de produção.",
         },
       ],
     },
     imports: importsPage("pt"),
     municipalities: municipalitiesPage("pt"),
+    office: officePage("pt"),
+    ...nfePages("pt"),
     "payment-integrations": {
       title: "Integrações de pagamento",
       description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify ou Mercado Pago e emita a NFS-e automaticamente a cada pagamento confirmado.",
@@ -2787,6 +2904,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A Corvo confere a autenticação do aviso, guarda o evento e responde na hora. O processamento acontece em segundo plano.",
             "Se o pagamento está confirmado e existe uma regra de serviço, a nota é emitida. A competência é a data da confirmação (fuso de São Paulo).",
             "O mesmo pagamento nunca gera duas notas, mesmo que a plataforma reenvie o aviso.",
+            "Quando o aviso não traz o CPF/CNPJ (como as parcelas do Pix Automático na Woovi), a venda espera os dados uma única vez: ao emitir, a Corvo lembra o cliente daquela assinatura e as próximas cobranças saem sozinhas. Se o e-mail de uma cobrança for diferente do e-mail lembrado, a venda para em `customer_memory_mismatch`. Sem lembrança, a Corvo ainda procura no cadastro de clientes um único cliente com o mesmo e-mail; havendo zero ou mais de um, a venda continua esperando os dados.",
           ],
         },
         { kind: "heading", level: 2, body: "Por plataforma" },
@@ -2794,9 +2912,10 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
         {
           kind: "list",
           items: [
-            "Não há credencial para informar. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
+            "Não há credencial obrigatória. A Corvo gera um token de autenticação, exibido ao criar a conexão. Copie e guarde esse token. O ambiente `test` usa o sandbox da Woovi e `live` usa a conta de produção.",
             "Na Woovi, crie um webhook com o `webhookUrl` da conexão e o evento de cobrança paga (`OPENPIX:CHARGE_COMPLETED`). Em Cabeçalhos HTTP, adicione o cabeçalho `Authorization` com o `webhookToken` no campo Valor.",
             "O tomador da nota é o cliente da cobrança, nunca quem pagou o Pix.",
+            "Credencial opcional: `appId`, o AppID da Woovi (área de aplicações, API/Plugins). A parcela do Pix Automático chega sem o pagador; com o `appId`, a Corvo consulta na API da Woovi (`GET /api/v1/transaction/{endToEndId}`, só leitura) quem pagou aquele Pix e usa o CPF/CNPJ dele, e a venda sai sem pedir dados. Sem o `appId`, ou se a consulta falhar, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura para as próximas parcelas.",
             "Cada cobrança vira uma nota, identificada pelo `correlationID`. A descrição do serviço na nota é o `comment` da cobrança; sem ele, vale o padrão da empresa.",
             "Reembolso: marque também `PIX_TRANSACTION_REFUND_SENT_CONFIRMED` no webhook. A Corvo liga o reembolso à venda pelo `endToEndId` do Pix. Reembolso parcial é ignorado.",
           ],
@@ -2890,7 +3009,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "O que fazer"],
           rows: [
-            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda e tente emitir novamente pelo painel."],
+            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura, a Corvo lembra o cliente para as próximas cobranças."],
+            ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
             ["`no_rule` / `ambiguous_rule`", "Crie ou ajuste as regras e tente novamente pelo painel."],
             ["`invoice_rejected`", "A validação fiscal recusou o pedido. A mensagem explica o campo; corrija e tente novamente pelo painel."],
             ["`quota_exceeded`", "Sem créditos ou limite do plano. Depois de resolver, tente novamente pelo painel."],
@@ -3084,7 +3204,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse:read`",
               "Consultar, listar e baixar o PDF de notas",
-              "admin, developer, billing"
+              "admin, developer, billing, viewer"
             ],
             [
               "`nfse:write`",
@@ -3100,6 +3220,26 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`billing:purchase` (opcional, desmarcado por padrão)",
               "Gerar cobranças de créditos (Pix ou cartão). O pagamento é sempre feito por você.",
               "admin, billing"
+            ],
+            [
+              "`referral:read` (opcional, só se o app pedir)",
+              "Ver o programa de indicação: link, saldo, indicados, comissões e saques",
+              "todos"
+            ],
+            [
+              "`referral:write` (opcional, só se o app pedir)",
+              "Criar o link de indicação e pedir saques por Pix",
+              "admin, developer, billing"
+            ],
+            [
+              "`workspace:read` (opcional, só se o app pedir)",
+              "Ver os workspaces e a equipe deste workspace",
+              "todos (a equipe só para admin)"
+            ],
+            [
+              "`workspace:manage` (opcional, só se o app pedir)",
+              "Criar workspaces, renomear este e administrar a equipe",
+              "admin"
             ]
           ]
         },
@@ -3128,7 +3268,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse_issue`",
               "`nfse:write`",
-              "`company_tax_id` (CNPJ) ou `company_id`, `amount` (ou `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?}` ou `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` para cliente no exterior (`tax_id` obrigatório quando o tomador é do Brasil), `description?`, `discount?`, `deduction?` (dedução da base do ISS declarada pelo emitente), `purchase_order?` (nº do pedido, até 60 caracteres), `notes?` (texto livre impresso na nota), `competence_date?` (padrão: hoje), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, obrigatório com `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
+              "`company_tax_id` (CNPJ) ou `company_id`, `amount` (ou `services [{description, quantity, unit_price}]`), `customer? {tax_id, name?, email?, address? {street, number, complement?, district, city, city_code (IBGE, 7 dígitos), state, zip}}` (com ISS retido o endereço completo é obrigatório) ou `customer {name, foreign {tax_id | no_tax_id_reason, country, postal_code, city, region, street, number, district}}` para cliente no exterior (`tax_id` obrigatório quando o tomador é do Brasil), que também exige `foreign_trade {service_mode, relationship, currency, amount_in_currency, support_mechanism_provider, support_mechanism_taker, temporary_goods_movement, import_declaration_number?, export_registration_number?, invoice_number?, exchange_contract_number?, send_to_mdic?, result_country?}` (sem ele `422`, E0330 da Sefin; vale também em `nfse_issue_batch` e `nfse_calculate`), `description?`, `discount?`, `deduction?` (dedução da base do ISS declarada pelo emitente), `purchase_order?` (nº do pedido, até 60 caracteres), `notes?` (texto livre impresso na nota), `competence_date?` (padrão: hoje), `emission_type?` (`IMMEDIATE`/`SCHEDULE`/`RECURRING`), `recurrence_frequency?` (`WEEKLY`/`BIWEEKLY`/`MONTHLY`, obrigatório com `RECURRING`), `recurrence_ends_on?`, `send_email?`, `service_code?`, `external_id?`, `idempotency_key?`",
               "`{ invoice_id, access_key, status }`; com `SCHEDULE` ou `RECURRING`, `{ schedule_id, kind, frequency, status, next_run_on, ends_on }`"
             ],
             [
@@ -3153,25 +3293,25 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`schedule_update`",
               "`nfse:write`",
               "`schedule_id` e o que muda: `amount?`, `description?`, `purchase_order?`, `notes?` (texto vazio remove), `customer?`, `send_email?`, `ends_on?` (ou `null`), `frequency?`, `first_date?`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com o antes e o depois dos campos e a próxima execução"
             ],
             [
               "`schedule_pause`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; direto, sem confirmação"
             ],
             [
               "`schedule_resume`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, primeiro uma prévia com cliente, valor, frequência e próxima execução"
             ],
             [
               "`schedule_cancel`",
               "`nfse:write`",
               "`schedule_id`",
-              "a agenda"
+              "a agenda; em live, pede confirmação"
             ],
             [
               "`import_create`",
@@ -3253,7 +3393,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             ],
             ["`invoices_overview`", "`nfse:read`", "`period?` (`7d` padrão ou `30d`)", "`{ period, from, to, counts { authorized, rejected, processing }, dailyActivity, recentInvoices }`"],
             ["`credits_balance`", "`nfse:read`", "`include_history?`, `limit?` (1 a 100), `cursor?`", "`{ balance, plan_remaining, avulso_balance, hard_limit }` e, se pedido, `history` e `next_cursor`"],
-            ["`nfse_get`", "`nfse:read`", "`invoice_id` (UUID interno)", "`{ invoice, events }` com a linha do tempo de status"],
+            ["`nfse_get`", "`nfse:read`", "`invoice_id` (UUID interno) ou `external_id` (sua referência, qualquer tipo)", "`{ invoice, events }` com a linha do tempo de status; com um `external_id` que mais de uma nota tem: `{ ambiguous: true, matches }`"],
             ["`company_fiscal_status`", "`nfse:read`", "`company_id` ou `tax_id`", "`{ company, fiscal_profile, service_tax_profiles, certificates (só status e validade), dps_sequence }`"],
             ["`cnpj_lookup`", "`nfse:read`", "`cnpj`", "`{ profile }` do cadastro público: nomes, endereço, `municipalityCode`, `simples`, `mei`, `active`"],
             [
@@ -3272,19 +3412,19 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`customer_list`",
               "`nfse:read`",
               "`search?` (parte do nome ou começo do documento), `limit?` (1 a 100, padrão 20), `offset?`",
-              "`{ customers: [{ tax_id, name, email, last_used_at }], total, limit, offset }`"
+              "`{ customers: [{ customer_id, tax_id, foreign?, name, email, last_used_at }], total, limit, offset }` (`tax_id` vem `null` e `foreign` preenchido para cliente no exterior)"
             ],
             [
               "`customer_update`",
               "`nfse:write`",
-              "`tax_id` e o que muda: `name?`, `email?` (`null` apaga)",
-              "`{ tax_id, name, email, last_used_at }`"
+              "`tax_id` (ou `customer_id`, para cliente no exterior) e o que muda: `name?`, `email?`, `address?` (`street`, `number`, `complement?`, `district`, `zip`, `city_code`, `city`, `state`), `ind_ie_dest?`, `state_registration?` (`null` apaga cada um)",
+              "`{ customer_id, tax_id, foreign?, name, email, address, ind_ie_dest, state_registration, last_used_at }`"
             ],
             [
               "`customer_delete`",
               "`nfse:write`",
-              "`tax_id`",
-              "`{ tax_id, deleted: true }`"
+              "`tax_id` (ou `customer_id`, para cliente no exterior)",
+              "`{ tax_id, deleted: true }` (`{ customer_id, deleted: true }` para cliente no exterior)"
             ],
             [
               "`nfse_query`",
@@ -3295,7 +3435,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`nfse_list`",
               "`nfse:read`",
-              "`status?`, `limit?`, `cursor?`",
+              "`status?`, `external_id?` (exata), `limit?`, `cursor?`",
               "`{ invoices, next_cursor }`"
             ],
             [
@@ -3308,13 +3448,13 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`nfse_email_resend`",
               "`nfse:write`",
               "`invoice_id`, `email?` (outro destinatário)",
-              "`{ invoice_id, email_id, status }` (só nota autorizada)"
+              "`{ invoice_id, email_id, status }` (só nota autorizada); em live, um endereço diferente do que está na nota pede confirmação antes"
             ],
             [
               "`nfse_review`",
               "`nfse:write`",
               "`invoice_id`, `action` (`retry` ou `discard`)",
-              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado)"
+              "`{ invoice_id, action, outcome, status, invoice }`. Só para notas em `manual_review`. `retry` consulta o portal de novo com o mesmo DPS e nunca emite uma segunda nota; `discard` só rejeita se o portal confirmar que nunca foi registrada (o número é pulado); em live, `retry` e `discard` pedem confirmação antes"
             ],
             [
               "`company_update`",
@@ -3326,19 +3466,43 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`accountant_package_send`",
               "`nfse:write`",
               "`company_id` ou `tax_id`, `month?` (`YYYY-MM`, padrão mês anterior), `confirm`",
-              "Sem `confirm: true` só uma prévia `{ month, recipient, note_count }`; com ele, envia e devolve `{ sent, status }`"
+              "Primeiro uma prévia `{ month, recipient, note_count, confirmation_token }`; com `confirm: true` e o token, envia e devolve `{ sent, status }`"
+            ],
+            [
+              "`nfe_marketplace_list`",
+              "`nfse:read`",
+              "`company_id`",
+              "`{ id, name, cnpj, store_id, created_at }[]` (use `cnpj` e `store_id` em `intermediary {cnpj, id}`)"
+            ],
+            [
+              "`roadmap_list`",
+              "`nfse:read`",
+              "—",
+              "`{ items: [{ id, status, title, description, title_en?, description_en?, likes, liked_by_me, launched_at }], my_suggestions }`. Só existe na Corvo Cloud"
+            ],
+            [
+              "`roadmap_suggest`",
+              "`nfse:write`",
+              "`title` (3–80), `description` (10–1000)",
+              "`{ id, title, status: \"pending\", created_at }`; fica em análise até o time da Corvo aprovar. Só existe na Corvo Cloud"
+            ],
+            [
+              "`roadmap_like`",
+              "`nfse:write`",
+              "`item_id`, `liked?` (padrão `true`; `false` descurte)",
+              "`{ likes, liked_by_me }`. Só existe na Corvo Cloud"
             ],
             [
               "`service_favorite_list`",
               "`nfse:read`",
-              "`company_id`",
+              "`company_id`, `kind?` (`service` ou `product`)",
               "`{ favorites }`"
             ],
             [
               "`service_favorite_create`",
               "`nfse:write`",
-              "`company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?`",
-              "O favorito salvo (até 50 por empresa)"
+              "`company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?`; com `kind: \"product\"`: `description`, `ncm`, `unit_price`, `code?`, `gtin?`, `cest?`, `cfop?`, `unit?`, `csosn?`, `origin?`",
+              "O favorito salvo (até 50 serviços e 500 produtos por empresa; a mesma descrição de produto atualiza)"
             ],
             [
               "`service_favorite_delete`",
@@ -3346,6 +3510,29 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`company_id`, `favorite_id`",
               "`{ favorite_id, deleted: true }`"
             ],
+            [
+              "`service_profile_list`",
+              "`nfse:read`",
+              "`company_id`, `date?`",
+              "`{ profiles }` vigentes na data, com `cst`, `class_code` e `operation_indicator`"
+            ],
+            [
+              "`service_profile_create`",
+              "`nfse:write`",
+              "`company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?`, campos de ISS e retenções",
+              "O perfil salvo; `cst`, `class_code` e `operation_indicator` vão juntos ou todos vazios, senão 422 dizendo o campo que falta"
+            ],
+            [
+              "`service_profile_update`",
+              "`nfse:write`",
+              "`company_id`, `profile_id` e os campos que mudam",
+              "O perfil salvo (mesma regra dos três códigos)"
+            ],
+            ["`mei_limit_get`", "`nfse:read`", "`company_id` ou `tax_id`, `year?`", "O teto anual do MEI (R$ 81.000): `limit`, `revenue { total, corvo, portal, manual }`, `remaining`, `percentUsed`, `status`; `{ applicable: false }` para empresa que não é MEI"],
+            ["`mei_limit_set_manual_revenue`", "`nfse:write`", "`company_id` ou `tax_id`, `year`, `amount` (reais faturados fora da Corvo)", "Troca o valor informado do ano (0 limpa) e devolve o teto atualizado"],
+            ["`company_numbering_check`", "`nfse:read`", "`company_id` ou `tax_id`", "Pergunta ao governo se os próximos números de DPS já foram usados; só leitura, não muda nada"],
+            ["`webhook_deliveries_list`", "`nfse:read`", "`invoice_id?`, `event_type?`, `status?`, `hours?` (padrão 24, até 30 dias), `limit?`, `cursor?`", "`{ deliveries, next_cursor }`"],
+            ["`webhook_delivery_retry`", "`nfse:write`", "`delivery_id`", "`{ delivery_id, retried: true }`; entrega com mais de 30 dias responde `WEBHOOK_DELIVERY_CONTENT_ERASED`"],
             [
               "`nfse_download_pdf`",
               "`nfse:read`",
@@ -3368,7 +3555,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
               "`certificate_upload`",
               "`nfse:certificates`",
               "`tax_id` (CNPJ da empresa), `pfx_base64` (arquivo .pfx/.p12 em base64, até 50 KB), `password`",
-              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida"
+              "Só dados públicos: CNPJ, titular, validade e se substituiu outro certificado. A senha nunca é devolvida; em live, substituir o certificado que a empresa já tem pede confirmação antes"
             ],
             [
               "`credits_purchase`",
@@ -3385,8 +3572,171 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           ]
         },
         {
+          "kind": "heading",
+          "level": 2,
+          "body": "Indicação, workspaces e equipe"
+        },
+        {
+          "kind": "text",
+          "body": "As permissões `referral:*` e `workspace:*` envolvem dinheiro e pessoas: só aparecem na tela de aprovação quando o aplicativo pede, vêm desmarcadas e nunca são concedidas por padrão. Conexões existentes não as ganham, e renovar o token não amplia permissões. Cada chamada confere de novo o papel atual. O que elas fazem vale de verdade, também em conexão de teste."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Ferramenta",
+            "Escopo",
+            "Entrada principal",
+            "O que faz"
+          ],
+          "rows": [
+            [
+              "`workspace_list`",
+              "`workspace:read`",
+              "nenhuma",
+              "Nome e papel em cada workspace, e qual é o da conexão"
+            ],
+            [
+              "`team_list`",
+              "`workspace:read` (admin)",
+              "`limit?`, `cursor?`",
+              "Membros e convites pendentes"
+            ],
+            [
+              "`workspace_create`",
+              "`workspace:manage`",
+              "`name`",
+              "Cria um workspace; a conexão continua no atual (conecte de novo para usar o novo). Até 20 por hora"
+            ],
+            [
+              "`workspace_rename`",
+              "`workspace:manage`",
+              "`name`",
+              "Renomeia o workspace da conexão"
+            ],
+            [
+              "`team_invite`",
+              "`workspace:manage`",
+              "`email`, `name`, `role`",
+              "Envia um convite"
+            ],
+            [
+              "`team_member_role_update`",
+              "`workspace:manage`",
+              "`member_id`, `role`",
+              "Muda o papel; o dono e você mesmo não mudam"
+            ],
+            [
+              "`team_member_remove`",
+              "`workspace:manage`",
+              "`member_id`",
+              "Remove um membro; o dono não pode ser removido"
+            ],
+            [
+              "`team_invitation_cancel`",
+              "`workspace:manage`",
+              "`invitation_id`",
+              "Cancela um convite pendente"
+            ],
+            [
+              "`referral_summary`",
+              "`referral:read`",
+              "nenhuma",
+              "Link (se já existe), saldo, valores a liberar e regras"
+            ],
+            [
+              "`referral_list`",
+              "`referral:read`",
+              "nenhuma",
+              "Indicados, comissões e saques, com dados mascarados"
+            ],
+            [
+              "`referral_link_create`",
+              "`referral:write`",
+              "`terms_version`",
+              "Cria o link depois que você aceita os termos; o agente nunca aceita por você"
+            ],
+            [
+              "`referral_payout_code`",
+              "`referral:write`",
+              "`pix_key`",
+              "Envia o código ao seu e-mail; o agente não o recebe"
+            ],
+            [
+              "`referral_payout_request`",
+              "`referral:write`",
+              "`pix_key?`, `challenge_id`, `code`",
+              "Pede o saque do saldo disponível"
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "body": "As ferramentas que mudam algo, menos `referral_payout_code`, devolvem primeiro uma prévia e só executam com `confirm: true` e o `confirmation_token`. As de indicação só existem com o programa de indicação ligado."
+        },
+        {
           "kind": "text",
           "body": "A chamada mais simples é `company_tax_id` mais `amount`: o tomador é opcional (omita para uma nota sem tomador; se enviar, `tax_id` é obrigatório), a data de competência é hoje por padrão, o código de serviço vem da empresa ou, sem ele, `100901` (LC 116 item 10.09), e a descrição vem do nome do código de serviço. Use `company_get` para consultar um CNPJ específico e `billing_usage` antes de emitir. O certificado A1 só pode ser enviado pelo MCP se você marcar a permissão `nfse:certificates`; sem ela, envie pelo painel ou pela API. Falhas das ferramentas voltam como resultado com `isError: true` e a mensagem em texto, para o agente ler e corrigir."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Prévia e confirmação nas ações grandes"
+        },
+        {
+          "kind": "text",
+          "body": "Algumas ações são grandes ou sem volta, então levam duas chamadas. **Em qualquer ambiente:** `import_emit`, `nfse_issue_batch`, `nfse_cancel` (também com `type` `nfe` e `nfce`), `nfse_substitute`, `nfe_inutilize`, `customer_delete`, `certificate_replace`, `company_create_batch`, `workspace_settings_update`, `accountant_package_send` e `credits_purchase`. **Só na conexão live** (a de teste executa direto): `nfse_issue` (NFS-e, NF-e, NFC-e, agendada e recorrente), `nfse_repeat`, `nfe_repeat`, `nfe_correct`, `nfse_review` (`retry` e `discard`), `schedule_update`, `schedule_resume` e `schedule_cancel`; `certificate_upload` quando substitui o certificado de uma empresa; e `nfse_email_resend` para um endereço diferente do que está na nota. `schedule_pause`, o primeiro certificado e o reenvio ao mesmo e-mail são diretos. A primeira chamada não muda nada e responde `{ status: \"preview\", done: false, message, preview, confirmation_token, confirmation_expires_in_seconds }`: o que aconteceria (empresa, tomador com e-mail e endereço, valor, serviço ou itens, observações, retenções, data, envio de e-mail). A prévia de emissão roda as validações sem emitir e sem reservar crédito nem número. O agente mostra para você e, depois que você concordar, chama de novo com **exatamente os mesmos argumentos** mais `confirm: true` e esse `confirmation_token`."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "O token vale uma vez, por 10 minutos, e só para a mesma conexão, workspace, ambiente, ferramenta e argumentos. Fora disso nada é executado e volta uma prévia nova.",
+            "A confirmação vale para o conteúdo da prévia. Se algo mudou nesse meio tempo (uma linha da importação, um padrão da empresa, o dia da competência), nada é executado e volta uma prévia nova com o motivo.",
+            "Repetir uma confirmação já executada devolve o resultado da primeira, marcado com `confirmation_replayed: true`.",
+            "Na conexão live, uma emissão sem `idempotency_key` ganha uma chave derivada do token, então uma confirmação nunca emite duas vezes. A chave que você enviar continua valendo.",
+            "Se uma chamada confirmada não respondeu, repita-a como estava. A resposta `in_progress` ou `result_unknown` não traz token novo: consulte `nfse_list` ou `nfse_get` antes de pedir outra prévia. Se a chamada foi recusada antes de fazer qualquer coisa, volta uma prévia nova."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "warn",
+          "body": "Mudança que quebra o fluxo atual: a confirmação agora vale para a prévia mostrada, e emissões live levam duas chamadas em vez de uma. Agentes e scripts precisam ler o `confirmation_token` da prévia e devolvê-lo."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "Sessão e erros"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Cada refresh token é trocado uma vez; guarde o novo. Reenviar o anterior em até 30 segundos (chamadas paralelas do mesmo cliente) devolve o mesmo token novo. Reenviar depois disso revoga a conexão inteira, e você conecta de novo.",
+            "A conexão acaba após 90 dias sem uso e, no máximo, 180 dias depois da autorização.",
+            "Uma recusa esperada (validação, permissão, regra de negócio) volta como texto legível. Uma falha inesperada volta como mensagem genérica com um id de correlação para informar ao suporte."
+          ]
+        },
+        {
+          "kind": "text",
+          "body": "Toda ferramenta também manda as anotações do MCP em `tools/list` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): as de leitura vêm marcadas como só leitura, e as que emitem, cancelam, apagam, enviam ou pagam vêm marcadas como destrutivas, para o cliente poder perguntar a você antes de rodar."
+        },
+        {
+          "kind": "heading",
+          "level": 2,
+          "body": "NF-e (produtos)"
+        },
+        {
+          "kind": "text",
+          "body": "Para todas as contas (teste não tem valor fiscal; produção emite de verdade e reserva um crédito por nota aceita, e responde `NFE_PRODUCTION_DISABLED` onde a produção está desligada), as ferramentas `nfse_issue`, `nfse_list`, `nfse_get`, `nfse_cancel`, `nfse_review`, `nfse_get_download_url` e `nfse_download_pdf` aceitam `type`: `nfse` (padrão, nada muda), `nfe` ou `nfce` (venda ao consumidor). Em `nfse_list`, `type: \"all\"` lista NFS-e, NF-e e NFC-e juntas. Com `type: \"nfce\"` o corpo da NFC-e vai no objeto `nfe` de `nfse_issue` (sem `natOp`, com o CPF do consumidor opcional), e a NFC-e não tem carta de correção e só se cancela em até 30 minutos. Com `type: \"nfe\"` use `invoice_id` (não a chave de acesso). `nfse_issue` com `nfe` exige `company_id`, o objeto `nfe` (o mesmo corpo de `POST /v1/invoices`, sem `companyId`) e `idempotency_key` (na conexão live pode ficar de fora: é derivada da confirmação); `nfse_cancel` usa só `description` como justificativa. `nfse_calculate` com `type: \"nfe\"` ou `\"nfce\"` mostra o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos antes de emitir, e a emissão preenche tudo sozinha. O agente continua informando CFOP, NCM e CSOSN de cada item."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "`nfe_validate` (`nfse:write`): teste a seco, devolve os problemas campo a campo e nunca o XML. Aceita `type` (`nfe` ou `nfce`). Rode antes de emitir.",
+            "`nfe_repeat` (`nfse:write`): emite uma NF-e ou NFC-e nova copiando uma anterior (`invoice_id`, `type`, `idempotency_key` — opcional na conexão live —, `additional_info` opcional). Número, chave e data são novos; nota que não é venda normal responde `NFE_REPEAT_NOT_NORMAL`. O `nfse_email_resend` também aceita `type` para reenviar o e-mail de uma NF-e ou NFC-e.",
+            "`nfe_settings_get` (`nfse:read`) e `nfe_settings_update` (`nfse:write`): IE, CRT, série e padrões da empresa, e o que falta para emitir; com `check_sefaz: true` também pergunta à SEFAZ se a IE está habilitada (`readiness`).",
+            "`nfe_correct` (`nfse:write`): carta de correção de uma NF-e autorizada (numa NFC-e responde `INVOICE_OPERATION_NOT_SUPPORTED`).",
+            "`nfe_number_gaps` (`nfse:read`) e `nfe_inutilize` (`nfse:write`): números pulados e a inutilização de uma faixa, com `model` 55 (NF-e, padrão) ou 65 (NFC-e); mostra a prévia primeiro e pede a confirmação. `nfe_settings_update` também grava `nfce_default_series`, a série da NFC-e, e `default_csosn` (102, 101, 400 ou 500; o 101 precisa de `p_cred_sn`, a taxa do crédito).",
+            "Essas aparecem na lista de ferramentas de toda conta; cancelar, corrigir e inutilizar exigem papel com `nfe.documents.manage`, e emitir e validar, `nfe.documents.issue`."
+          ]
         },
         {
           "kind": "heading",
@@ -3397,7 +3747,7 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
           "kind": "code",
           "label": "Roteiro do agente",
           "language": "text",
-          "code": "(login OAuth)\ncnpj_lookup(cnpj)                         → dados da Receita\ncompany_create(...)                       → empresa\ncertificate_upload(cnpj, pfx, senha)      → certificado OK\ncompany_fiscal_status(cnpj)               → pronto para emitir\nnfse_issue(...)                           → nota\ncredits_balance()                         → saldo\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / link de cartão\npayment_status(id)                        → pago → segue emitindo"
+          "code": "(login OAuth)\ncnpj_lookup(cnpj)                         → dados da Receita\ncompany_create(...)                       → empresa\ncertificate_upload(cnpj, pfx, senha)      → certificado OK\ncompany_fiscal_status(cnpj)               → pronto para emitir\nnfse_issue(...)                           → nota (live: prévia, depois confirmar)\ncredits_balance()                         → saldo\ncredits_purchase(units, \"pix\"|\"card\")     → QR Code / link de cartão\npayment_status(id)                        → pago → segue emitindo"
         },
         {
           "kind": "list",

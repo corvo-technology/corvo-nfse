@@ -4,7 +4,7 @@ describe('Plan', () => {
   describe('create', () => {
     it('creates a plan with valid input', () => {
       const input = {
-        slug: 'developer' as PlanSlug,
+        slug: 'solo' as PlanSlug,
         name: 'Starter',
         description: 'For small businesses',
         monthlyCreditAllowance: 200,
@@ -22,7 +22,7 @@ describe('Plan', () => {
 
       const plan = Plan.create(input);
 
-      expect(plan.slug).toBe('developer');
+      expect(plan.slug).toBe('solo');
       expect(plan.name).toBe('Starter');
       expect(plan.monthlyCreditAllowance).toBe(200);
       expect(plan.maxActiveCompanies).toBe(3);
@@ -80,7 +80,7 @@ describe('Plan', () => {
 
     it('throws when monthlyCreditAllowance is negative', () => {
       const input = {
-        slug: 'developer' as PlanSlug,
+        slug: 'solo' as PlanSlug,
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: -1,
@@ -101,7 +101,7 @@ describe('Plan', () => {
 
     it('throws when maxActiveCompanies is negative', () => {
       const input = {
-        slug: 'developer' as PlanSlug,
+        slug: 'solo' as PlanSlug,
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -122,7 +122,7 @@ describe('Plan', () => {
 
     it('throws when creditUnitPriceCents is negative', () => {
       const input = {
-        slug: 'developer' as PlanSlug,
+        slug: 'solo' as PlanSlug,
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -167,7 +167,7 @@ describe('Plan', () => {
 
     it('throws when throughputRps is not positive', () => {
       const input = {
-        slug: 'developer' as PlanSlug,
+        slug: 'solo' as PlanSlug,
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -209,7 +209,7 @@ describe('Plan', () => {
       });
 
       const developerPlan = Plan.create({
-        slug: 'developer',
+        slug: 'solo',
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -233,7 +233,7 @@ describe('Plan', () => {
   describe('isUnlimitedCompanies', () => {
     it('returns true when maxActiveCompanies is high (unlimited marker)', () => {
       const unlimitedPlan = Plan.create({
-        slug: 'volume',
+        slug: 'equipe',
         name: 'Volume',
         description: '',
         monthlyCreditAllowance: 10000,
@@ -250,7 +250,7 @@ describe('Plan', () => {
       });
 
       const limitedPlan = Plan.create({
-        slug: 'developer',
+        slug: 'solo',
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -291,7 +291,7 @@ describe('Plan', () => {
       });
 
       const paidPlan = Plan.create({
-        slug: 'developer',
+        slug: 'solo',
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -315,7 +315,7 @@ describe('Plan', () => {
   describe('toPublicView', () => {
     it('returns public view without internal fields', () => {
       const plan = Plan.create({
-        slug: 'developer',
+        slug: 'solo',
         name: 'Starter',
         description: 'For small businesses',
         monthlyCreditAllowance: 200,
@@ -333,7 +333,7 @@ describe('Plan', () => {
 
       const view = plan.toPublicView();
 
-      expect(view.slug).toBe('developer');
+      expect(view.slug).toBe('solo');
       expect(view.name).toBe('Starter');
       expect(view.description).toBe('For small businesses');
       expect(view.monthlyAllowance).toBe(200);
@@ -347,7 +347,7 @@ describe('Plan', () => {
 
     it('returns a copy, not the original props', () => {
       const plan = Plan.create({
-        slug: 'developer',
+        slug: 'solo',
         name: 'Starter',
         description: '',
         monthlyCreditAllowance: 200,
@@ -405,7 +405,7 @@ describe('Plan', () => {
   describe('toSnapshot', () => {
     it('returns all props', () => {
       const plan = Plan.create({
-        slug: 'growth',
+        slug: 'escala',
         name: 'Growth',
         description: 'For medium businesses',
         monthlyCreditAllowance: 750,
@@ -424,7 +424,7 @@ describe('Plan', () => {
       const snapshot = plan.toSnapshot();
 
       expect(snapshot.id).toBe(plan.id);
-      expect(snapshot.slug).toBe('growth');
+      expect(snapshot.slug).toBe('escala');
       expect(snapshot.name).toBe('Growth');
       expect(snapshot.monthlyCreditAllowance).toBe(750);
       expect(snapshot.maxActiveCompanies).toBe(50);

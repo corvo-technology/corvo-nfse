@@ -15,6 +15,7 @@ import { UnprocessableEntityException } from '@nestjs/common';
 import type { IntegrationConnection } from '../domain/integration-connection';
 import { IIntegrationConnectionRepository } from '../domain/integration-connection.repository';
 import { IIntegrationRuleRepository } from '../domain/integration-rule.repository';
+import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 
@@ -30,6 +31,26 @@ class MemoryConnections extends IIntegrationConnectionRepository {
   update(c: IntegrationConnection) {
     this.rows.set(c.id, c);
     return Promise.resolve(c);
+  }
+  updateIf(
+    id: string,
+    tenantId: string,
+    expected: string[],
+    changes: Partial<IntegrationConnection>,
+    expectedCredentialsEnc?: string,
+  ) {
+    const c = this.rows.get(id);
+    if (
+      !c ||
+      c.tenantId !== tenantId ||
+      !expected.includes(c.state) ||
+      (expectedCredentialsEnc !== undefined &&
+        c.credentialsEnc !== expectedCredentialsEnc)
+    )
+      return Promise.resolve(null);
+    const next = { ...c, ...changes };
+    this.rows.set(id, next);
+    return Promise.resolve(next);
   }
   findById(id: string, tenantId: string) {
     const c = this.rows.get(id);
@@ -82,6 +103,7 @@ function setup(usedConnector: Connector = connector) {
   const registry = new ConnectorRegistry();
   registry.register(usedConnector);
   const repo = new MemoryConnections();
+  const audit = new FakeAccountAudit();
   const rules = new FakeRules();
   const cipher = {
     encrypt: (s: string) => Buffer.from(s).toString('base64'),
@@ -96,8 +118,10 @@ function setup(usedConnector: Connector = connector) {
     rules,
     new CredentialsService(cipher),
     company,
+    audit,
   );
   return {
+    audit,
     service,
     repo,
     rules,
@@ -355,6 +379,81 @@ describe('ConnectionService', () => {
     expect((await service.activate(TENANT, c.id)).state).toBe('active');
     expect((await service.pause(TENANT, c.id)).state).toBe('paused');
     expect((await service.disconnect(TENANT, c.id)).state).toBe('disconnected');
+  });
+
+  it('a validation that finishes after a disconnect does not bring the connection back', async () => {
+    let finish: (value: { externalAccountId: string }) => void = () => {};
+    const slow: Connector = {
+      ...connector,
+      validateConnection: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    };
+    const { service, repo } = setup(slow);
+    const c = await service.create(TENANT, input);
+    const validating = service.validate(TENANT, c.id);
+    // let validate() read the row and start the provider call
+    await new Promise((resolve) => setImmediate(resolve));
+    await service.disconnect(TENANT, c.id);
+    finish({ externalAccountId: 'acc-late' });
+    await expect(validating).rejects.toMatchObject({
+      response: { code: 'CONNECTION_STATE_CHANGED' },
+    });
+    const row = repo.rows.get(c.id)!;
+    expect(row.state).toBe('disconnected');
+    expect(row.externalAccountId).toBeNull();
+  });
+
+  it('new credentials typed while the connection is disconnected are not saved', async () => {
+    let finish: (value: { externalAccountId: string }) => void = () => {};
+    const slow: Connector = {
+      ...connector,
+      validateConnection: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    };
+    const { service, repo } = setup(slow);
+    const c = await service.create(TENANT, input);
+    const sealedBefore = c.credentialsEnc;
+    const updating = service.updateCredentials(TENANT, c.id, { appId: 'new' });
+    await new Promise((resolve) => setImmediate(resolve));
+    await service.disconnect(TENANT, c.id);
+    finish({ externalAccountId: 'acc-late' });
+    await expect(updating).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.rows.get(c.id)!.state).toBe('disconnected');
+    expect(repo.rows.get(c.id)!.credentialsEnc).not.toBe(sealedBefore);
+  });
+
+  it('disconnect() wipes the stored credentials', async () => {
+    const { service, repo } = setup();
+    const c = await service.create(TENANT, input);
+    await service.disconnect(TENANT, c.id);
+    const cipher = {
+      decrypt: (s: string) => Buffer.from(s, 'base64').toString(),
+    };
+    expect(cipher.decrypt(repo.rows.get(c.id)!.credentialsEnc)).not.toContain(
+      'abc',
+    );
+  });
+
+  it('records activate, pause, disconnect and credential changes in the audit trail, without secrets', async () => {
+    const { service, rules, audit } = setup();
+    rules.count = 1;
+    const c = await service.create(TENANT, input);
+    await service.validate(TENANT, c.id);
+    await service.updateCredentials(TENANT, c.id, { appId: 'rotated-secret' });
+    await service.activate(TENANT, c.id);
+    await service.pause(TENANT, c.id);
+    await service.disconnect(TENANT, c.id);
+    expect(audit.events.map((e) => e.action)).toEqual([
+      'integration.credentials_changed',
+      'integration.connection_activated',
+      'integration.connection_paused',
+      'integration.connection_disconnected',
+    ]);
+    expect(JSON.stringify(audit.events)).not.toContain('rotated-secret');
   });
 
   it('another tenant gets not found for a connection it does not own', async () => {

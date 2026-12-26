@@ -7,12 +7,15 @@ import { TypeOrmWorkspaceRepository } from './infra/typeorm-workspace.repository
 import { HttpApiRateLimitGuard } from '@/shared/http/rate-limit.guard';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { WorkspaceDeletionGuard } from './workspace-deletion.guard';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigModule } from '@/infra/config/config.module';
 import { ActiveTenantService } from './application/active-tenant.service';
 import { ApiKeyService } from './application/api-key.service';
 import { AuthContextService } from './application/auth-context.service';
 import { AuthController } from './http/auth.controller';
+import { EmailPreferencesController } from './http/email-preferences.controller';
+import { EmailPreferencesService } from './application/email-preferences.service';
 import { AuthUserService } from './application/auth-user.service';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { TypeOrmTenantRepository } from './infra/typeorm-tenant.repository';
@@ -47,6 +50,7 @@ import { AUTH_IDENTITY_REPOSITORY } from './domain/auth-identity.repository';
 import { TypeOrmAuthIdentityRepository } from './infra/typeorm-auth-identity.repository';
 import { MagicLinkService } from './application/magic-link.service';
 import { AuthIdentityService } from './application/auth-identity.service';
+import { SignupPolicyService } from './application/signup-policy.service';
 import { MagicLinkController } from './http/magic-link.controller';
 import { OAuthController } from './http/oauth.controller';
 import { OtpModule } from '@/modules/security/otp/otp.module';
@@ -54,7 +58,11 @@ import { EmailModule } from '@/modules/email/email.module';
 import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
+import { WorkspaceService } from './application/workspace.service';
+import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
+import { ProxyModePolicy } from './application/proxy-mode.policy';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
 
 @Module({
   imports: [
@@ -70,13 +78,16 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     OtpModule,
     EmailModule,
     AuthOauthModule,
+    ReferralAttributionModule,
   ],
   controllers: [
     AuthController,
+    EmailPreferencesController,
     SessionController,
     MagicLinkController,
     OAuthController,
     ApiKeyController,
+    WorkspaceController,
   ],
   providers: [
     ActiveTenantService,
@@ -85,6 +96,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     AuthContextCacheService,
     AuthContextInvalidationListener,
     AuthUserService,
+    EmailPreferencesService,
     TypeOrmTenantRepository,
     CookieAuthGuard,
     CookiePolicyService,
@@ -99,6 +111,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    ProxyModePolicy,
     TenantContextGuard,
     TypeormApiKeyRepository,
     {
@@ -115,9 +128,11 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     // NEW: identity & magic-link providers
     MagicLinkService,
     PasswordlessWorkspaceService,
+    WorkspaceService,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,
+    SignupPolicyService,
     TypeOrmAuthIdentityRepository,
     {
       provide: AUTH_IDENTITY_REPOSITORY,
@@ -149,6 +164,8 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
       provide: APP_GUARD,
       useClass: TurnstileProofGuard,
     },
+    // After CSRF and permissions: only a request that would otherwise run is refused here.
+    { provide: APP_GUARD, useClass: WorkspaceDeletionGuard },
   ],
   exports: [
     CookiePolicyService,
@@ -157,6 +174,7 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     ApiKeyService,
     AuthContextService,
     AuthUserService,
+    EmailPreferencesService,
     AuthIdentityService,
     AUTH_IDENTITY_REPOSITORY,
     CookieSessionService,
@@ -167,9 +185,11 @@ import { PlatformAdminPolicy } from './application/platform-admin.policy';
     RoutePermissionService,
     SensitiveAuthAuditService,
     PlatformAdminPolicy,
+    ProxyModePolicy,
     TenantSettingsService,
     TenantContextGuard,
     TypeOrmTenantRepository,
+    WorkspaceService,
   ],
 })
 export class AuthModule {}

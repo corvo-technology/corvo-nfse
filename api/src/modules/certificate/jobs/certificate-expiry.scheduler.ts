@@ -2,9 +2,12 @@ import { TenantWorkDiscovery } from '@/infra/persistence/typeorm/tenant-work-dis
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { observeScheduledTask } from '@/shared/observability/scheduled-task-telemetry';
-import { ICertificateRepository } from '../domain/certificate.repository';
+import {
+  ICertificateRepository,
+  type ExpiringCertificateGroup,
+} from '../domain/certificate.repository';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
-import { accountNotice } from '@/shared/events/account-notice.events';
+import { publishCertificateNotice } from '../application/certificate-expiry-notice';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 
 /**
@@ -30,59 +33,44 @@ export class CertificateExpiryScheduler {
   private async expire(): Promise<void> {
     await this.discovery.visit('certificate-expiry', async (tenantId) => {
       // 1) Batch: mark all expired active certificates as 'expired'
-      const expiredCompanyIds =
-        await this.certRepo.expireExpiredCertificates(tenantId);
+      const expired = await this.certRepo.expireAndListAffected(tenantId);
 
       await this.warnExpiring(tenantId);
-      if (expiredCompanyIds.length === 0) return;
-      await this.announceExpired(tenantId, expiredCompanyIds);
+      if (expired.length === 0) return;
+      this.announceExpired(tenantId, expired);
 
       // 2) Batch: recompute setup status for affected companies
-      await this.companyRepo.batchRecomputeStatus(expiredCompanyIds, tenantId);
+      const companyIds = expired.flatMap((cert) => cert.allCompanyIds);
+      await this.companyRepo.batchRecomputeStatus(companyIds, tenantId);
 
       this.logger.log(
-        `Marked ${expiredCompanyIds.length} company(ies) as pending_setup after certificate expiry`,
+        `Marked ${companyIds.length} company(ies) as pending_setup after certificate expiry`,
       );
     });
   }
 
-  /** 30 and 7 days before: the listener sends each stage of a company once. */
+  /** 30 and 7 days before: one notice per certificate, which the listener sends once per stage. */
   private async warnExpiring(tenantId: string): Promise<void> {
     const soon = await this.certRepo.findExpiringSoon(tenantId, 30);
     const week = Date.now() + 7 * 86_400_000;
     for (const cert of soon)
-      this.eventBus.publishBestEffort(
-        accountNotice(tenantId, {
-          kind: 'certificate-expiring',
-          companyId: cert.companyId,
-          companyName: cert.companyName,
-          stage: cert.validUntil.getTime() <= week ? 7 : 30,
-          validUntil: cert.validUntil,
-        }),
-      );
+      this.publish(tenantId, cert, cert.validUntil.getTime() <= week ? 7 : 30);
   }
 
-  private async announceExpired(
+  /** Once expired: one notice per certificate, naming the live companies that use it. */
+  private announceExpired(
     tenantId: string,
-    companyIds: string[],
-  ): Promise<void> {
-    for (const companyId of companyIds) {
-      // Live only: findByIdAndTenantId returns nothing for a test company.
-      const company = await this.companyRepo.findByIdAndTenantId(
-        companyId,
-        tenantId,
-        'live',
-      );
-      if (!company) continue;
-      this.eventBus.publishBestEffort(
-        accountNotice(tenantId, {
-          kind: 'certificate-expiring',
-          companyId,
-          companyName: company.tradeName ?? company.legalName,
-          stage: 0,
-          validUntil: new Date(),
-        }),
-      );
-    }
+    expired: ExpiringCertificateGroup[],
+  ): void {
+    for (const cert of expired)
+      if (cert.companies.length > 0) this.publish(tenantId, cert, 0);
+  }
+
+  private publish(
+    tenantId: string,
+    cert: ExpiringCertificateGroup,
+    stage: 30 | 7 | 0,
+  ): void {
+    publishCertificateNotice(this.eventBus, tenantId, cert, stage);
   }
 }

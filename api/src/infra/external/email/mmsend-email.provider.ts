@@ -1,37 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
-import { formatFromHeader } from './email-templates';
-
-export type SendEmailInput = {
-  to: string[];
-  subject: string;
-  html: string;
-  text?: string;
-  attachments?: Array<{
-    filename: string;
-    content: Buffer | string;
-    contentType: string;
-  }>;
-  idempotencyKey?: string;
-  /** Sender name shown to the reader (the issuing company); the address stays Corvo's. */
-  fromName?: string;
-  /** Where the reader's reply goes. */
-  replyTo?: string;
-};
-
-export type SendEmailOutput = {
-  id: string;
-};
-
-/** The provider refused the message itself (bad address, invalid content): sending it again cannot work. */
-export class PermanentEmailError extends Error {}
+import {
+  emailFrom,
+  PermanentEmailError,
+  type EmailProvider,
+  type SendEmailInput,
+  type SendEmailOutput,
+} from './email-provider';
 
 @Injectable()
-export class MillionSendEmailProvider {
+export class MillionSendEmailProvider implements EmailProvider {
   private readonly client: Resend | null;
   private readonly from: string;
-  private readonly fromAddress: string;
 
   constructor(private readonly config: ConfigService) {
     const apiKey = this.config.get<string>('RESEND_API_KEY', '');
@@ -49,7 +30,6 @@ export class MillionSendEmailProvider {
     }
     this.client = apiKey ? new Resend(apiKey, { baseUrl }) : null;
     this.from = from;
-    this.fromAddress = /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from.trim();
   }
 
   async send(input: SendEmailInput): Promise<SendEmailOutput> {
@@ -59,10 +39,11 @@ export class MillionSendEmailProvider {
 
     const result = await this.client.emails.send(
       {
-        from: input.fromName
-          ? formatFromHeader(input.fromName, this.fromAddress)
-          : this.from,
+        from: emailFrom(input, this.from),
         ...(input.replyTo ? { replyTo: input.replyTo } : {}),
+        ...(input.headers && Object.keys(input.headers).length > 0
+          ? { headers: input.headers }
+          : {}),
         to: input.to,
         subject: input.subject,
         html: input.html,

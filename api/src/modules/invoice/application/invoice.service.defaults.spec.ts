@@ -5,7 +5,8 @@ import { CompanyNotFoundError } from '@/modules/company/domain/errors';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import { InvoiceDomainService } from '../domain/invoice-domain.service';
-import { InvoiceService } from './invoice.service';
+import { HttpException } from '@nestjs/common';
+import { InvoiceService, TEST_QUEUE_PENDING_LIMIT } from './invoice.service';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
 
 describe('Invoice fiscal defaults and idempotency', () => {
@@ -19,7 +20,7 @@ describe('Invoice fiscal defaults and idempotency', () => {
   };
   let company: Company;
   let companies: { findByTaxId: jest.Mock; findById: jest.Mock };
-  let repository: { findByIdempotencyKey: jest.Mock };
+  let repository: { findByIdempotencyKey: jest.Mock; countQueued: jest.Mock };
   let lifecycle: { submit: jest.Mock };
   let queues: { add: jest.Mock };
   let service: InvoiceService;
@@ -39,7 +40,10 @@ describe('Invoice fiscal defaults and idempotency', () => {
       findByTaxId: jest.fn().mockResolvedValue(company),
       findById: jest.fn().mockResolvedValue(company),
     };
-    repository = { findByIdempotencyKey: jest.fn().mockResolvedValue(null) };
+    repository = {
+      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+      countQueued: jest.fn().mockResolvedValue(0),
+    };
     lifecycle = { submit: jest.fn() };
     queues = { add: jest.fn() };
     service = new InvoiceService(
@@ -55,6 +59,7 @@ describe('Invoice fiscal defaults and idempotency', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       new FakeAccountAudit(),
+      {} as never,
     );
   });
 
@@ -179,5 +184,27 @@ describe('Invoice fiscal defaults and idempotency', () => {
     await expect(
       service.emit({ ...dto, amount: 999 }, 'tenant-1', auth, 'race-key-2'),
     ).rejects.toBeInstanceOf(IdempotencyConflictError);
+  });
+
+  it('refuses a new test invoice with 429 while the tenant already has too many waiting', async () => {
+    repository.countQueued.mockResolvedValue(TEST_QUEUE_PENDING_LIMIT);
+    const error = await service
+      .emit(dto, 'tenant-1', auth, 'busy-key')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
+    expect((error as HttpException).getResponse()).toMatchObject({
+      code: 'TEST_QUEUE_BUSY',
+    });
+    expect(lifecycle.submit).not.toHaveBeenCalled();
+  });
+
+  it('does not apply the test queue limit to live invoices', async () => {
+    repository.countQueued.mockResolvedValue(TEST_QUEUE_PENDING_LIMIT * 10);
+    const live = { executionEnvironment: 'live' } as AuthContext;
+    await expect(
+      service.emit(dto, 'tenant-1', live, 'live-key'),
+    ).rejects.not.toMatchObject({ response: { code: 'TEST_QUEUE_BUSY' } });
+    expect(repository.countQueued).not.toHaveBeenCalled();
   });
 });

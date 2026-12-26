@@ -46,7 +46,7 @@ export const post: BlogPost = {
           "Emitindo notas de verdade pela Corvo",
           "Sim. O A1 do CNPJ da empresa é necessário para assinar as notas.",
         ],
-        ["Testando na Corvo", "Não. O ambiente de teste não usa certificado e as notas não têm valor fiscal."],
+        ["Testando na Corvo", "Sim. O teste emite de verdade na Produção Restrita da Sefin, então usa o A1, mas as notas não têm valor fiscal."],
       ],
     },
     {
@@ -90,7 +90,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Meu certificado venceu. E agora?" },
     {
       kind: "p",
-      text: "Compre ou renove o certificado A1 com a autoridade certificadora e envie o novo arquivo pelo painel. Enquanto o certificado estiver vencido, a empresa não consegue emitir notas reais. O ambiente de teste continua funcionando.",
+      text: "Compre ou renove o certificado A1 com a autoridade certificadora e envie o novo arquivo pelo painel. Enquanto o certificado estiver vencido, a empresa não consegue emitir notas, nem de teste.",
     },
   ],
   faq: [
@@ -104,7 +104,7 @@ export const post: BlogPost = {
     },
     {
       q: "Preciso do certificado para testar a Corvo?",
-      a: "Não. O ambiente de teste não usa certificado, é grátis e as notas não têm valor fiscal. Você só precisa do A1 para emitir notas de verdade.",
+      a: "Sim. O ambiente de teste não é simulado: ele emite na Produção Restrita da Sefin e assina com o A1 da empresa. As notas de teste são grátis e não têm valor fiscal. Sem o A1 ativo, a Corvo recusa a nota antes de enfileirar.",
     },
     {
       q: "Posso mandar o certificado por e-mail ou WhatsApp?",

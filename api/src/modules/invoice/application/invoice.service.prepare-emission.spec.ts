@@ -23,7 +23,7 @@ describe('InvoiceService.prepareEmission', () => {
     ensureReady: jest.Mock;
   };
   let certificates: { getActive: jest.Mock };
-  let repository: { findByIdempotencyKey: jest.Mock };
+  let repository: { findByIdempotencyKey: jest.Mock; countQueued: jest.Mock };
   let lifecycle: { submit: jest.Mock };
   let providers: { isSimulated: jest.Mock };
   let service: InvoiceService;
@@ -45,7 +45,10 @@ describe('InvoiceService.prepareEmission', () => {
       ensureReady: jest.fn().mockResolvedValue(undefined),
     };
     certificates = { getActive: jest.fn().mockResolvedValue({}) };
-    repository = { findByIdempotencyKey: jest.fn().mockResolvedValue(null) };
+    repository = {
+      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+      countQueued: jest.fn().mockResolvedValue(0),
+    };
     lifecycle = { submit: jest.fn() };
     providers = { isSimulated: jest.fn().mockReturnValue(false) };
     service = new InvoiceService(
@@ -61,6 +64,7 @@ describe('InvoiceService.prepareEmission', () => {
       {} as never,
       providers as never,
       new FakeAccountAudit(),
+      {} as never,
     );
   });
 

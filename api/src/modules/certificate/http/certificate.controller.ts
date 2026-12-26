@@ -133,9 +133,11 @@ export class CertificateController {
     return {
       id: m.id,
       companyId: m.companyId,
+      purpose: m.purpose,
       serialNumber: m.serialNumber,
       issuer: m.issuer,
-      subject: m.subject,
+      // An office certificate's subject carries the holder's CPF or CNPJ: show only the name.
+      subject: m.purpose === 'proxy' ? m.holder.name : m.subject,
       fingerprint: m.fingerprint,
       validFrom: m.validFrom,
       validUntil: m.validUntil,

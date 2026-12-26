@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (original) => ({
 }));
 
 const companies = [{ id: "c1", name: "Acme Ltda" }, { id: "c2", name: "Beta ME" }];
-const saved: InvoiceSchedule = { id: "s1", kind: "recurring", frequency: "MONTHLY", status: "active", pauseReason: null, companyId: "c1", anchorOn: "2026-11-09", nextRunOn: "2026-11-09", endsOn: null, attempts: 0, lastRunOn: null, invoice: { amount: 150 }, createdAt: "2026-11-06T15:00:00.000Z" };
+const saved: InvoiceSchedule = { id: "s1", type: "nfse", kind: "recurring", frequency: "MONTHLY", status: "active", pauseReason: null, companyId: "c1", anchorOn: "2026-11-09", nextRunOn: "2026-11-09", endsOn: null, attempts: 0, lastRunOn: null, invoice: { amount: 150 }, createdAt: "2026-11-06T15:00:00.000Z" };
 const existing = (over: Partial<InvoiceSchedule> = {}): InvoiceSchedule => ({ ...saved, endsOn: "2027-06-30", invoice: { amount: 150, service: { description: "Consultoria" }, customer: { name: "Ana", taxId: "52998224725", email: "ana@example.com" }, options: { email: { send: true } } }, ...over });
 
 const onClose = vi.fn();
@@ -82,6 +82,16 @@ describe("ScheduleForm: create", () => {
       customer: { name: "Ana", taxId: "52998224725" },
       options: { type: "SCHEDULE" },
     });
+    cleanup(); mocks.create.mockClear();
+    renderForm();
+    fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c2" } });
+    type(/Date of the first run/, "2026-11-10");
+    type(/^Amount/, "99.9");
+    type(/Customer name/, "Ana");
+    type(/Customer tax ID/, "12.abc.345/01de-35");
+    submit(/Create schedule/);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0].customer).toEqual({ name: "Ana", taxId: "12ABC34501DE35" });
     cleanup(); mocks.create.mockClear();
     renderForm();
     fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "c1" } });

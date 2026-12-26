@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseEnv } from 'node:util';
+import { parseSmtpUrl } from '../api/src/infra/external/email/smtp-url.cjs';
 
 const config = parseEnv(await readFile(new URL('../deploy/.env', import.meta.url), 'utf8'));
 const errors = [];
@@ -11,8 +12,21 @@ const required = [
   'APP_ORIGIN', 'PUBLIC_API_URL',
   'STORAGE_S3_BUCKET', 'STORAGE_S3_ENDPOINT', 'STORAGE_S3_REGION',
   'STORAGE_S3_ACCESS_KEY_ID', 'STORAGE_S3_SECRET_ACCESS_KEY',
-  'RESEND_API_KEY',
+  'PROXY_SHARED_SECRET',
 ];
+const emailProvider = config.EMAIL_PROVIDER ?? 'resend';
+if (emailProvider === 'smtp') {
+  const smtpUrl = config.SMTP_URL ?? '';
+  if (!parseSmtpUrl(smtpUrl) || /[<>]|example\.com|_placeholder/.test(smtpUrl)) {
+    errors.push('Set SMTP_URL to an smtp:// or smtps:// server URL.');
+  }
+} else if (emailProvider === 'resend') {
+  required.push('RESEND_API_KEY');
+} else if (emailProvider === 'graph') {
+  required.push('GRAPH_TENANT_ID', 'GRAPH_CLIENT_ID', 'GRAPH_CLIENT_SECRET', 'GRAPH_SENDER');
+} else {
+  errors.push('EMAIL_PROVIDER must be resend, smtp or graph.');
+}
 // Stripe is only needed where billing is on (cloud, the default).
 if (config.DEPLOYMENT_MODE !== 'self_hosted') required.push('STRIPE_SECRET_KEY', 'STRIPE_PLATFORM_WEBHOOK_SECRET');
 if (proxy) required.push('WEB_DOMAIN', 'API_DOMAIN');
@@ -45,6 +59,15 @@ if (Buffer.from(config.SECRETS_ENCRYPTION_KEY ?? '', 'base64').length !== 32) {
 }
 for (const key of ['POSTGRES_PASSWORD', 'POSTGRES_RUNTIME_PASSWORD']) {
   if (!/^[A-Za-z0-9_-]+$/.test(config[key] ?? '')) errors.push(`${key} must use URL-safe characters (setup generates hexadecimal).`);
+}
+// Stale or malformed settings that would otherwise be ignored silently.
+if ('NFE_ENABLED' in config) errors.push('Remove NFE_ENABLED: it no longer exists (use NFE_PRODUCTION_ENABLED).');
+for (const key of ['NFE_PRODUCTION_ENABLED', 'DATA_RETENTION_ENABLED']) {
+  if (config[key] && !/^(true|false|1|0|yes|no|y|n)$/i.test(config[key].trim())) errors.push(`${key} must be true or false.`);
+}
+const respTec = ['NFE_RESP_TEC_CNPJ', 'NFE_RESP_TEC_CONTACT', 'NFE_RESP_TEC_EMAIL', 'NFE_RESP_TEC_PHONE'];
+if (respTec.some((key) => config[key]) && !respTec.every((key) => config[key])) {
+  errors.push('Set all four NFE_RESP_TEC_* values or none.');
 }
 if (config.TURNSTILE_DEVELOPMENT_BYPASS_ENABLED !== 'false') errors.push('Set TURNSTILE_DEVELOPMENT_BYPASS_ENABLED=false in production.');
 if (errors.length) {

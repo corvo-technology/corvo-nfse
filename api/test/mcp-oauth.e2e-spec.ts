@@ -200,7 +200,7 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     expect(connection!.revokedAt).toBeNull();
   });
 
-  it('rotates refresh tokens and invalidates the old one', async () => {
+  it('rotates refresh tokens; reusing an old one later revokes the connection', async () => {
     const { code, verifier } = await authorizeAndConsent();
 
     const first = await request(app.getHttpServer())
@@ -224,18 +224,77 @@ describe('MCP OAuth authorization-code + PKCE flow (e2e)', () => {
     expect(newRefresh).not.toBe(oldRefresh);
     expect(refreshed.body.access_token).toBeTruthy();
 
-    // Old refresh token is now dead.
-    const reuse = await request(app.getHttpServer())
-      .post('/v1/mcp/token')
-      .send({ grant_type: 'refresh_token', refresh_token: oldRefresh })
-      .expect(400);
-    expect(reuse.body.error).toBe('invalid_grant');
+    const refresh = (token: string) =>
+      request(app.getHttpServer())
+        .post('/v1/mcp/token')
+        .send({ grant_type: 'refresh_token', refresh_token: token });
 
-    // New refresh token still works.
+    // Right away (the client racing itself): the very same successor, never a second one.
+    const raced = await refresh(oldRefresh).expect(200);
+    expect(raced.body.refresh_token).toBe(newRefresh);
+
+    // Past the grace window the old token is a copy: the whole connection goes.
+    await dataSource.query(
+      `UPDATE "${process.env.DB_SCHEMA ?? 'corvo'}".auth_rotated_refresh_tokens
+          SET rotated_at = now() - interval '1 minute' WHERE token_hash = $1`,
+      [sha256Hex(oldRefresh)],
+    );
+    const reuse = await refresh(oldRefresh).expect(400);
+    expect(reuse.body.error).toBe('invalid_grant');
+    await refresh(newRefresh).expect(400);
     await request(app.getHttpServer())
-      .post('/v1/mcp/token')
-      .send({ grant_type: 'refresh_token', refresh_token: newRefresh })
+      .post('/v1/mcp')
+      .set('Authorization', `Bearer ${String(refreshed.body.access_token)}`)
+      .send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+      .expect(401);
+  });
+
+  it('forgets refresh tokens exchanged over a week ago, and revokes with a just exchanged one', async () => {
+    const { code, verifier } = await authorizeAndConsent();
+    const token = (body: Record<string, string>) =>
+      request(app.getHttpServer()).post('/v1/mcp/token').send(body);
+    const refresh = async (value: string) =>
+      (
+        await token({
+          grant_type: 'refresh_token',
+          refresh_token: value,
+        }).expect(200)
+      ).body.refresh_token as string;
+    const table = `"${process.env.DB_SCHEMA ?? 'corvo'}".auth_rotated_refresh_tokens`;
+    const remembered = async (value: string): Promise<boolean> =>
+      (
+        await dataSource.query<unknown[]>(
+          `SELECT 1 FROM ${table} WHERE token_hash = $1`,
+          [sha256Hex(value)],
+        )
+      ).length === 1;
+
+    const first = (
+      await token({
+        grant_type: 'authorization_code',
+        code,
+        code_verifier: verifier,
+        redirect_uri: MCP_REDIRECT_URI,
+        client_id: 'corvo-mcp',
+      }).expect(200)
+    ).body.refresh_token as string;
+    const second = await refresh(first);
+    await dataSource.query(
+      `UPDATE ${table} SET rotated_at = now() - interval '8 days' WHERE token_hash = $1`,
+      [sha256Hex(first)],
+    );
+    const third = await refresh(second);
+
+    expect(await remembered(first)).toBe(false);
+    expect(await remembered(second)).toBe(true);
+
+    await request(app.getHttpServer())
+      .post('/v1/mcp/revoke')
+      .send({ token: second })
       .expect(200);
+    await token({ grant_type: 'refresh_token', refresh_token: third }).expect(
+      400,
+    );
   });
 
   it('rejects a wrong PKCE code_verifier with invalid_grant', async () => {

@@ -17,7 +17,7 @@ describe(ApiKeyService.name, () => {
   const repository = {
     findByKeyPrefix: jest.fn(),
     findByTenantId: jest.fn(),
-    findById: jest.fn(),
+    listPage: jest.fn(),
     findByIdAndTenantId: jest.fn(),
     save: jest.fn(),
     remove: jest.fn(),
@@ -122,7 +122,11 @@ describe(ApiKeyService.name, () => {
     const developer = {
       activeTenantId: 'tenant-id',
       role: 'developer',
-      permissions: ['api_keys.manage', 'nfse.invoices.issue'],
+      permissions: [
+        'api_keys.manage',
+        'nfse.invoices.issue',
+        'nfe.documents.issue',
+      ],
     } as any;
 
     it('rejects a full_access key from a developer (would add certificate management)', async () => {

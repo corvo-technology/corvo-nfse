@@ -32,6 +32,7 @@ export type BlockReason =
   | 'no_rule'
   | 'ambiguous_rule'
   | 'customer_tax_id_missing'
+  | 'customer_memory_mismatch'
   | 'refund_after_invoice'
   | 'cancel_requested'
   | 'cancel_failed'

@@ -11,10 +11,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { auditEvents } from "@/lib/api";
 import type { AuditActorFilter, AuditEvent } from "@/lib/audit";
+import { Select } from "@/components/ui/select";
 
 const PERIOD_DAYS = { d7: 7, d30: 30, y1: 365 } as const;
 type Period = keyof typeof PERIOD_DAYS;
-const WHO: AuditActorFilter[] = ["all", "user", "agent", "api_key", "system"];
+const WHO: AuditActorFilter[] = ["all", "user", "agent", "api_key", "schedule", "system"];
 const PAGE_SIZE = 50;
 
 export default function AuditPage() {
@@ -33,9 +34,17 @@ export default function AuditPage() {
     const abort = new AbortController();
     controller.current = abort;
     const from = new Date(Date.now() - PERIOD_DAYS[period] * 86_400_000).toISOString();
+    // A request that was cancelled (a newer one replaced it) resolves to null instead of failing,
+    // so only the request still in charge can show the error.
     return auditEvents
       .list({ ...(who !== "all" ? { actorType: who } : {}), from, limit: PAGE_SIZE, ...(after ? { cursor: after } : {}) }, abort.signal)
-      .then((page) => (abort.signal.aborted ? null : page));
+      .then(
+        (page) => (abort.signal.aborted ? null : page),
+        (error: unknown) => {
+          if (abort.signal.aborted) return null;
+          throw error;
+        },
+      );
   }, [who, period]);
 
   useEffect(() => {
@@ -44,10 +53,10 @@ export default function AuditPage() {
         if (!page) return;
         setEvents(page.items);
         setCursor(page.hasMore ? page.nextCursor : null);
+        setFailed(false);
         setLoading(false);
       })
       .catch(() => {
-        if (controller.current?.signal.aborted) return;
         setEvents([]);
         setCursor(null);
         setFailed(true);
@@ -70,7 +79,7 @@ export default function AuditPage() {
         setEvents((previous) => [...previous, ...page.items]);
         setCursor(page.hasMore ? page.nextCursor : null);
       })
-      .catch(() => { if (!controller.current?.signal.aborted) setFailed(true); })
+      .catch(() => setFailed(true))
       .finally(() => setLoadingMore(false));
   };
 
@@ -81,15 +90,15 @@ export default function AuditPage() {
       <div className="dash-in flex flex-wrap gap-4">
         <label className="flex flex-col gap-1.5 text-[12.5px] text-text-3">
           {t("filters.who")}
-          <select className="field" value={who} onChange={(event) => changeWho(event.target.value as AuditActorFilter)}>
+          <Select value={who} onChange={(event) => changeWho(event.target.value as AuditActorFilter)}>
             {WHO.map((value) => <option key={value} value={value}>{t(`filters.${value}`)}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="flex flex-col gap-1.5 text-[12.5px] text-text-3">
           {t("filters.period")}
-          <select className="field" value={period} onChange={(event) => changePeriod(event.target.value as Period)}>
+          <Select value={period} onChange={(event) => changePeriod(event.target.value as Period)}>
             {(Object.keys(PERIOD_DAYS) as Period[]).map((value) => <option key={value} value={value}>{t(`filters.${value}`)}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 

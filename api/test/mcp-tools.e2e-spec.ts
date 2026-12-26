@@ -85,6 +85,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     const tools = res.body.result.tools as Array<{
       name: string;
       inputSchema: Record<string, unknown>;
+      annotations?: Record<string, unknown>;
     }>;
     const names = tools.map((t) => t.name);
     expect(names).toEqual(
@@ -100,9 +101,16 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         'nfse_email_resend',
         'company_update',
         'accountant_package_send',
+        'nfe_marketplace_list',
+        'roadmap_list',
+        'roadmap_suggest',
+        'roadmap_like',
         'service_favorite_list',
         'service_favorite_create',
         'service_favorite_delete',
+        'service_profile_list',
+        'service_profile_create',
+        'service_profile_update',
         'invoices_overview',
         'credits_balance',
         'nfse_get',
@@ -113,7 +121,20 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     );
     for (const tool of tools) {
       expect(tool.inputSchema).toMatchObject({ type: 'object' });
+      expect(tool.annotations).toEqual({
+        title: expect.any(String),
+        readOnlyHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+        idempotentHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+      });
     }
+    const byName = new Map(tools.map((t) => [t.name, t.annotations]));
+    expect(byName.get('nfse_list')).toMatchObject({ readOnlyHint: true });
+    expect(byName.get('nfse_cancel')).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true,
+    });
   });
 
   it('rejects a request with an invalid/unknown token with 401', async () => {
@@ -386,7 +407,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
        ON CONFLICT (id) DO NOTHING`,
       [companyId, tenantId, 'Empresa Lote E2E', taxId],
     );
-    const call = () =>
+    const call = (confirmation: Record<string, unknown> = {}) =>
       mcpPost(fullToken.accessToken, {
         jsonrpc: '2.0',
         id: 60,
@@ -413,6 +434,7 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
                 idempotency_key: 'e2e-batch-row-3',
               },
             ],
+            ...confirmation,
           },
         },
       }).expect(200);
@@ -431,7 +453,26 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
     const payload = (res: { body: any }) =>
       JSON.parse(res.body.result.content[0].text) as Payload;
 
-    const first = payload(await call());
+    // Without confirm: only a preview, nothing is saved.
+    const preview = async () =>
+      JSON.parse(
+        (await call()).body.result.content[0].text as string,
+      ) as Record<string, unknown>;
+    const confirmed = (token: unknown) =>
+      call({ confirm: true, confirmation_token: token });
+    const shown = await preview();
+    expect(shown).toMatchObject({
+      status: 'preview',
+      done: false,
+      preview: { invoices_to_issue: 2, total_amount: 30 },
+    });
+    expect(
+      await dataSource
+        .getRepository(InvoiceOrmEntity)
+        .count({ where: { tenantId, companyId } }),
+    ).toBe(0);
+
+    const first = payload(await confirmed(shown.confirmation_token));
     expect(first).toMatchObject({ total: 3, accepted: 2, rejected: 1 });
     expect(first.results.map((r) => [r.index, r.status])).toEqual([
       [0, 'accepted'],
@@ -444,7 +485,16 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
       .count({ where: { tenantId, companyId } });
     expect(saved).toBe(2);
 
-    const retry = payload(await call());
+    // The same confirmation again only repeats the answer.
+    expect(payload(await confirmed(shown.confirmation_token))).toMatchObject({
+      confirmation_replayed: true,
+      results: first.results,
+    });
+
+    // A new confirmation of the same items is held by their idempotency keys.
+    const retry = payload(
+      await confirmed((await preview()).confirmation_token),
+    );
     expect(retry.results[0]).toMatchObject({
       status: 'accepted',
       replayed: true,

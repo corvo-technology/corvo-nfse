@@ -2,6 +2,15 @@ import type { ExecutionEnvironment } from '@/shared/domain/execution-environment
 import { randomUUID } from 'crypto';
 import { normalizeTaxID } from '@/shared/tax-id';
 
+/** Nome sem quebra de linha nem caractere de controle (vira cabeçalho de e-mail e texto de nota). */
+function cleanName(value: string): string {
+  return Array.from(value)
+    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? ' ' : c))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // ─── Value types ────────────────────────────────────────────────────────────
 
 export type CompanyEnvironment = ExecutionEnvironment;
@@ -33,6 +42,16 @@ export interface CompanyProps {
   simplesRate?: string;
   /** Simples Nacional only: effective ISS rate (%) of the bracket, used to withhold ISS. */
   simplesIssRate?: string;
+  /** Date the CNPJ opened (YYYY-MM-DD). The MEI limit of that year is proportional to the months open. */
+  openingDate?: string;
+  /** The certificate this company issues with; null when it has none. */
+  certificateId: string | null;
+  /** Series the company's DPS numbers are issued in. Only changes through the sequence repository. */
+  dpsSeries: string;
+  /** Whether the certificate's proxy (procuração) was last seen working. Always 'unknown' for own certificates. */
+  proxyStatus: ProxyStatus;
+  proxyCheckedAt: Date | null;
+  proxyLastError: string | null;
   fiscalSchemaVersion: string;
   environment: CompanyEnvironment;
   status: CompanyStatus;
@@ -54,7 +73,11 @@ export interface CompanyRegimeInput {
   specialRegime?: string;
 }
 
+export type ProxyStatus = 'unknown' | 'ok' | 'problem';
+
 export type CreateCompanyInput = {
+  /** Series of the DPS numbering; defaults to '1'. */
+  dpsSeries?: string;
   legalName: string;
   taxId: string;
   taxRegime: TaxRegime;
@@ -67,6 +90,8 @@ export type CreateCompanyInput = {
   specialRegime?: string;
   simplesRate?: string;
   simplesIssRate?: string;
+  /** YYYY-MM-DD. */
+  openingDate?: string;
   address?: {
     street?: string;
     number?: string;
@@ -93,6 +118,8 @@ export type UpdateCompanyInput = {
   simplesRate?: string;
   /** Null removes it. */
   simplesIssRate?: string | null;
+  /** YYYY-MM-DD; null removes it. */
+  openingDate?: string | null;
   address?: {
     street?: string;
     number?: string;
@@ -123,8 +150,9 @@ export class Company {
     return new Company({
       id: randomUUID(),
       tenantId,
-      legalName: input.legalName.trim(),
-      tradeName: input.tradeName?.trim(),
+      legalName: cleanName(input.legalName),
+      tradeName:
+        input.tradeName == null ? undefined : cleanName(input.tradeName),
       taxId: normalizedTaxId,
       municipalReg: input.municipalReg?.trim(),
       sendMunicipalReg: input.sendMunicipalReg ?? false,
@@ -139,6 +167,12 @@ export class Company {
       addressZip: input.address?.zip?.trim(),
       simplesRate: input.simplesRate?.trim(),
       simplesIssRate: input.simplesIssRate?.trim(),
+      openingDate: input.openingDate?.trim() || undefined,
+      certificateId: null,
+      dpsSeries: input.dpsSeries?.trim() || '1',
+      proxyStatus: 'unknown',
+      proxyCheckedAt: null,
+      proxyLastError: null,
       fiscalSchemaVersion: 'v2_02',
       environment: input.environment ?? 'test',
       status: 'pending_setup',
@@ -228,6 +262,30 @@ export class Company {
     return this.props.simplesIssRate;
   }
 
+  get openingDate(): string | undefined {
+    return this.props.openingDate;
+  }
+
+  get certificateId(): string | null {
+    return this.props.certificateId;
+  }
+
+  get dpsSeries(): string {
+    return this.props.dpsSeries;
+  }
+
+  get proxyStatus(): ProxyStatus {
+    return this.props.proxyStatus;
+  }
+
+  get proxyCheckedAt(): Date | null {
+    return this.props.proxyCheckedAt;
+  }
+
+  get proxyLastError(): string | null {
+    return this.props.proxyLastError;
+  }
+
   get fiscalSchemaVersion(): string {
     return this.props.fiscalSchemaVersion;
   }
@@ -275,6 +333,18 @@ export class Company {
     return this.getSetupGaps();
   }
 
+  /** Points the company to the certificate it issues with, or to none. */
+  pointToCertificate(certificateId: string | null): void {
+    if (certificateId !== this.props.certificateId) {
+      // A new certificate has not been tried yet, so the old verdict about the proxy is void.
+      this.props.proxyStatus = 'unknown';
+      this.props.proxyCheckedAt = null;
+      this.props.proxyLastError = null;
+    }
+    this.props.certificateId = certificateId;
+    this.props.updatedAt = new Date();
+  }
+
   recomputeStatus(hasActiveCertificate: boolean): void {
     if (this.props.status === 'blocked') return;
     const gaps = this.getSetupGaps();
@@ -315,9 +385,10 @@ export class Company {
 
   update(input: UpdateCompanyInput): void {
     if (input.legalName !== undefined)
-      this.props.legalName = input.legalName.trim();
+      this.props.legalName = cleanName(input.legalName);
     if (input.tradeName !== undefined)
-      this.props.tradeName = input.tradeName?.trim();
+      this.props.tradeName =
+        input.tradeName == null ? undefined : cleanName(input.tradeName);
     if (input.taxId !== undefined) {
       const normalized = normalizeTaxID(input.taxId);
       if (!normalized) {
@@ -351,6 +422,8 @@ export class Company {
       this.props.simplesRate = input.simplesRate.trim();
     if (input.simplesIssRate !== undefined)
       this.props.simplesIssRate = input.simplesIssRate?.trim();
+    if (input.openingDate !== undefined)
+      this.props.openingDate = input.openingDate?.trim() || undefined;
     if (input.address !== undefined) {
       if (input.address === null) {
         // Clear all address fields

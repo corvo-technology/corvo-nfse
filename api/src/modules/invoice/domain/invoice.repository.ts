@@ -38,7 +38,22 @@ export interface SaveInvoiceOptions {
   preserveCancellationRequest?: boolean;
 }
 
+/** What a recovery sweep needs to queue work: the environment picks the live or the test queue. */
+export interface InvoiceWorkRef {
+  id: string;
+  tenantId: string;
+  companyId: string;
+  environment: ExecutionEnvironment;
+  /** Only for manual review rows: when the invoice last entered manual review (null: unknown). */
+  reviewSince?: Date | null;
+}
+
 export interface IInvoiceRepository {
+  /** Invoices of the tenant still waiting in the queue (status `queued`) in this environment. */
+  countQueued(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<number>;
   /** True when the company already has a note registered at the government in this environment. */
   hasIssuedNote(
     companyId: string,
@@ -47,6 +62,14 @@ export interface IInvoiceRepository {
   ): Promise<boolean>;
   /** True when a substitute NFS-e (one with an access key) replaces this invoice. */
   hasSubstitute(originalId: string, tenantId: string): Promise<boolean>;
+  /**
+   * Whether another invoice, of any workspace, already holds this NFS-e. Workspaces may share a
+   * CNPJ, and a note that belongs to one of them is never accepted by another.
+   */
+  isAccessKeyHeldByAnother(
+    accessKey: string,
+    invoiceId: string,
+  ): Promise<boolean>;
   findByAccessKeyAndTenantId(
     accessKey: string,
     tenantId: string,
@@ -83,13 +106,17 @@ export interface IInvoiceRepository {
     tenantId: string,
     olderThan: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>>;
-  /** Invoices parked in manual review that are not older than `since`, in no fixed order. */
+  ): Promise<InvoiceWorkRef[]>;
+  /**
+   * Invoices parked in manual review, in no fixed order, each with the time it entered review.
+   * `recent` (default): created at or after `since`; `old`: created before it.
+   */
   findManualReview(
     tenantId: string,
     since: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>>;
+    age?: 'recent' | 'old',
+  ): Promise<InvoiceWorkRef[]>;
   save(
     invoice: Invoice,
     tenantId: string,
@@ -106,6 +133,8 @@ export interface IInvoiceRepository {
   ): Promise<void>;
   /** Persists only the DPS identity; never overwrites status or other fields. */
   saveDpsInfo(invoice: Invoice): Promise<void>;
+  /** Persists only the ids of the certificates that signed the invoice and its cancellation. */
+  saveSigningTrace(invoice: Invoice): Promise<void>;
   /**
    * First-write-wins: records the intent only on a `processing` invoice that has
    * none yet. Returns true when this call actually wrote it.
@@ -151,7 +180,17 @@ export interface IInvoiceRepository {
     tenantId: string,
     olderThan: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>>;
+    /** Invoices authorized before this are given up on (the sweep stops retrying them). */
+    notOlderThan?: Date,
+  ): Promise<
+    Array<{
+      id: string;
+      tenantId: string;
+      companyId: string;
+      /** Decides the doc-prep queue (live or test twin). */
+      environment: ExecutionEnvironment;
+    }>
+  >;
 }
 
 export interface IInvoiceEventRepository {

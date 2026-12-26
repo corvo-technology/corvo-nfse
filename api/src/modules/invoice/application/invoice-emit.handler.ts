@@ -1,3 +1,5 @@
+import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
+import { queueFor } from '@/infra/redis/queue-routing';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { BullmqQueueService } from '@/infra/redis/bullmq-queue.service';
 import type { OutboxHandler } from '@/modules/invoice/domain/outbox-handler';
@@ -26,15 +28,14 @@ export class InvoiceEmitHandler implements OutboxHandler, OnModuleInit {
       tenantId: string;
     };
     await this.queue.add(
-      'nfse-emission',
+      queueFor('nfse-emission', message.environment),
       'process',
       { invoiceId, companyId, tenantId },
       {
         idempotencyKey: `emission-${invoiceId}`,
         attempts: 5,
         backoffMs: 5000,
-        removeOnComplete: false,
-        removeOnFail: 1000,
+        ...QUEUE_RETENTION['nfse-emission'],
       },
     );
   }

@@ -3,6 +3,9 @@
 export type PlanSlug = "solo" | "equipe" | "empresa" | "escala";
 export type BillingCycle = "monthly" | "annual";
 
+/** The cycles in the order the site shows them: yearly comes first and opens selected. */
+export const PLAN_CYCLES = ["annual", "monthly"] as const satisfies readonly BillingCycle[];
+
 export interface PlanTier {
   slug: PlanSlug;
   /** Notes included every month. */
@@ -19,6 +22,12 @@ export const PLANS: PlanTier[] = [
   { slug: "empresa", credits: 600, monthlyCents: 23990, annualMonthlyCents: 16790 },
   { slug: "escala", credits: 1200, monthlyCents: 39990, annualMonthlyCents: 27990 },
 ];
+
+/** What paying the year at once saves over twelve monthly payments. */
+export const yearlySavingsCents = (plan: PlanTier): number => (plan.monthlyCents - plan.annualMonthlyCents) * 12;
+
+/** Price of each included note, rounded to the cent. */
+export const perNoteCents = (plan: PlanTier, cycle: BillingCycle): number => Math.round(perMonthCents(plan, cycle) / plan.credits);
 
 /** One-off notes: R$ 0,99 each, at least 3 per purchase. */
 export const AVULSO_UNIT_CENTS = 99;

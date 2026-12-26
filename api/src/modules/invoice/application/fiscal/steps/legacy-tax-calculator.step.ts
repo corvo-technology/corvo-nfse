@@ -6,7 +6,12 @@ import {
   type FiscalError,
 } from '@/modules/invoice/domain/fiscal/fiscal-error';
 import type { Decimal } from '@/modules/invoice/domain/fiscal/money';
-import { moneyString, toDecimal } from '@/modules/invoice/domain/fiscal/money';
+import {
+  moneyString,
+  percentOf,
+  rateString,
+  toDecimal,
+} from '@/modules/invoice/domain/fiscal/money';
 import type {
   LegacyTaxResult,
   WithholdingAmount,
@@ -108,6 +113,9 @@ export class LegacyTaxCalculatorStep implements FiscalStep {
     const issWithheld = applicability.issWithheld.status === 'REQUIRED';
     let iss: TaxAmount | null = null;
     let issWithheldAmount: Decimal | null = null;
+    // Simples Nacional: the ISS is paid in the DAS, so there is no `iss`. When the tomador
+    // withholds it, the retained amount is the base times the effective ISS rate of the bracket.
+    let simplesRetained: TaxAmount | null = null;
     if (applicability.iss.status === 'REQUIRED') {
       const rate = classification.iss.rate;
       if (rate === null) {
@@ -134,6 +142,24 @@ export class LegacyTaxCalculatorStep implements FiscalStep {
       }
     }
 
+    const simplesIssRate = context.companyProfile?.simplesIssRate;
+    if (
+      issWithheld &&
+      iss === null &&
+      context.companyProfile?.taxRegime === 'SIMPLES_NACIONAL' &&
+      simplesIssRate !== null &&
+      simplesIssRate !== undefined
+    ) {
+      const base = gross.minus(discount).minus(deduction);
+      const rate = toDecimal(simplesIssRate);
+      simplesRetained = {
+        base: moneyString(base),
+        rate: rateString(rate),
+        amount: moneyString(percentOf(base, rate)),
+      };
+      issWithheldAmount = toDecimal(simplesRetained.amount);
+    }
+
     const federal =
       applicability.federalWithholding.status === 'REQUIRED'
         ? resolveWithholdings({
@@ -142,14 +168,15 @@ export class LegacyTaxCalculatorStep implements FiscalStep {
           })
         : [];
 
+    const retainedIss = iss ?? simplesRetained;
     const withholdings: WithholdingAmount[] =
-      iss !== null && issWithheldAmount !== null
+      retainedIss !== null && issWithheldAmount !== null
         ? [
             {
               tax: 'ISS',
-              base: iss.base,
-              rate: iss.rate ?? '0',
-              amount: iss.amount,
+              base: retainedIss.base,
+              rate: retainedIss.rate ?? '0',
+              amount: retainedIss.amount,
             },
             ...federal,
           ]
@@ -177,7 +204,7 @@ export class LegacyTaxCalculatorStep implements FiscalStep {
       iss,
       issWithheld: issWithheldAmount !== null,
       issResponsible:
-        iss === null
+        retainedIss === null
           ? null
           : issWithheldAmount !== null
             ? 'CUSTOMER'

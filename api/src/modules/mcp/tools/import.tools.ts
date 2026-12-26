@@ -5,6 +5,8 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { ImportEmitService } from '@/modules/import/application/import-emit.service';
 import type { ImportIntakeService } from '@/modules/import/application/import-intake.service';
 import type { ImportReviewService } from '@/modules/import/application/import-review.service';
+import type { CompanyService } from '@/modules/company/application/company.service';
+import { LIMIT_CODES } from '@/modules/import/domain/import';
 import {
   toImportResponse,
   toRowResponse,
@@ -12,12 +14,21 @@ import {
 } from '@/modules/import/http/import.response';
 import {
   ImportCreateInput,
+  ImportEmitInput,
   ImportFixRowInput,
   ImportIdInput,
   ImportListInput,
   ImportRowsInput,
 } from '../dto/tool-input.dto';
+import {
+  CONFIRM_NOTE,
+  CONFIRMATION_PROPERTIES,
+  previewResult,
+} from './confirmation';
+import { contentDigest } from './confirmation-store';
+import { compact } from './emission-preview';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 /** A spreadsheet sent through the assistant is text inside a message: bigger files go through the API upload. */
 export const MCP_IMPORT_MAX_BYTES = 1024 * 1024;
@@ -120,10 +131,12 @@ export const IMPORT_FIX_ROW_TOOL = {
 export const IMPORT_EMIT_TOOL = {
   name: 'import_emit',
   description:
-    'Issue every valid row of the import, in chunks. Safe to call twice. If credits ran out, rows are left awaiting_credits: top up, then call import_emit again and only those rows are sent. Follow progress with import_get.',
+    'Issue every valid row of the import, in chunks. Safe to call twice. If credits ran out, rows are left awaiting_credits: top up, then call import_emit again and only those rows are sent. Follow progress with import_get. Issuing many notes cannot be undone.' +
+    CONFIRM_NOTE +
+    ' The preview shows the rows to issue, the total amount, the companies and whether e-mails go out (they do not through this tool).',
   inputSchema: {
     type: 'object',
-    properties: IMPORT_ID,
+    properties: { ...IMPORT_ID, ...CONFIRMATION_PROPERTIES },
     required: ['import_id'],
   },
 } as const;
@@ -153,7 +166,7 @@ export function createImportCreateHandler(intake: ImportIntakeService) {
   return async (raw: unknown, ctx: AuthContext) => {
     const p = await parse(ImportCreateInput, raw);
     if ((p.content === undefined) === (p.content_base64 === undefined))
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send exactly one of content or content_base64',
       );
     const bytes =
@@ -161,7 +174,7 @@ export function createImportCreateHandler(intake: ImportIntakeService) {
         ? Buffer.from(p.content, 'utf8')
         : Buffer.from(p.content_base64!, 'base64');
     if (bytes.length > MCP_IMPORT_MAX_BYTES)
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: the spreadsheet is over 1 MB. Use the API upload (POST /v1/imports) for bigger files',
       );
     return toStartResponse(
@@ -232,9 +245,137 @@ export function createImportFixRowHandler(review: ImportReviewService) {
   };
 }
 
-export function createImportEmitHandler(emitter: ImportEmitService) {
+type ImportPreviewCompanies = Pick<CompanyService, 'findById' | 'findByTaxId'>;
+
+const PREVIEW_PAGE = 200;
+const PREVIEW_MAX_PAGES = 10;
+
+type Row = Awaited<
+  ReturnType<ImportReviewService['listRows']>
+>['items'][number];
+
+/** The rows `import_emit` would send: valid, already waiting, or turned away by the plan limit. */
+async function rowsToIssue(
+  review: Pick<ImportReviewService, 'listRows'>,
+  ctx: AuthContext,
+  importId: string,
+): Promise<Row[]> {
+  const found: Row[] = [];
+  for (const status of ['valid', 'queued', 'rejected'] as const) {
+    let cursor: string | undefined;
+    for (let page = 0; page < PREVIEW_MAX_PAGES; page += 1) {
+      const rows = await review.listRows(
+        ctx.tenantId,
+        executionEnvironment(ctx),
+        importId,
+        { status, cursor, limit: PREVIEW_PAGE },
+      );
+      found.push(
+        ...rows.items.filter(
+          (row) =>
+            status !== 'rejected' || LIMIT_CODES.includes(row.errorCode ?? ''),
+        ),
+      );
+      if (!rows.nextCursor) break;
+      cursor = rows.nextCursor;
+    }
+  }
+  return found.sort((a, b) => a.line - b.line);
+}
+
+/**
+ * The companies of those rows, with the defaults a note takes from each when the row says
+ * nothing: a change there changes what is issued.
+ */
+async function companiesOf(
+  companies: ImportPreviewCompanies,
+  ctx: AuthContext,
+  rows: Row[],
+  defaultCompanyId: string | null,
+) {
+  const counts = new Map<string, { byId: boolean; rows: number }>();
+  for (const row of rows) {
+    const data = row.data as { companyId?: string; companyTaxId?: string };
+    const id =
+      data.companyId ?? (data.companyTaxId ? undefined : defaultCompanyId);
+    const company = id ?? data.companyTaxId ?? 'unknown';
+    const entry = counts.get(company) ?? { byId: !!id, rows: 0 };
+    entry.rows += 1;
+    counts.set(company, entry);
+  }
+  return Promise.all(
+    [...counts].map(async ([company, { byId, rows: count }]) => {
+      const found = await (
+        byId
+          ? companies.findById(
+              company,
+              ctx.activeTenantId,
+              executionEnvironment(ctx),
+            )
+          : companies.findByTaxId(
+              company,
+              ctx.activeTenantId,
+              executionEnvironment(ctx),
+            )
+      )
+        // A company that is gone shows up when its rows are sent.
+        .then((result) => result.toSnapshot())
+        .catch(() => undefined);
+      return compact({
+        company,
+        rows: count,
+        legal_name: found?.legalName,
+        default_service_code: found?.defaultServiceCode,
+        municipality_code: found?.municipalityCode,
+        simples_rate: found?.simplesRate,
+        simples_iss_rate: found?.simplesIssRate,
+        send_municipal_registration: found?.sendMunicipalReg,
+      });
+    }),
+  );
+}
+
+export function createImportEmitHandler(
+  emitter: ImportEmitService,
+  review: Pick<ImportReviewService, 'get' | 'listRows'>,
+  companies: ImportPreviewCompanies,
+) {
   return async (raw: unknown, ctx: AuthContext) => {
-    const p = await parse(ImportIdInput, raw);
+    const p = await parse(ImportEmitInput, raw);
+    if (p.confirm !== true) {
+      const view = await review.get(
+        ctx.tenantId,
+        executionEnvironment(ctx),
+        p.import_id,
+      );
+      const { counters } = view;
+      const rows = await rowsToIssue(review, ctx, view.id);
+      return previewResult({
+        action: 'import_emit',
+        import_id: view.id,
+        file_name: view.fileName,
+        status: view.status,
+        rows_to_issue: counters.valid + counters.awaitingCredits,
+        total_amount: counters.validAmount + counters.awaitingAmount,
+        currency: 'BRL',
+        rows_with_problems: counters.invalid,
+        companies: await companiesOf(companies, ctx, rows, view.companyId),
+        competence_dates: [
+          ...new Set(
+            rows.flatMap((row) => {
+              const date = (row.data as { competenceDate?: unknown })
+                .competenceDate;
+              return typeof date === 'string' ? [date.slice(0, 10)] : [];
+            }),
+          ),
+        ].sort(),
+        // Changes with any change in any line.
+        rows_digest: contentDigest(
+          rows.map((row) => ({ line: row.line, data: row.data })),
+        ),
+        emails_will_be_sent: false,
+      });
+    }
     return toImportResponse(
       await emitter.emit(ctx.tenantId, executionEnvironment(ctx), p.import_id),
     );

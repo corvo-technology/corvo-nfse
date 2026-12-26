@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   ServiceUnavailableException,
@@ -13,6 +14,7 @@ import type {
   WooviCustomer,
 } from '@/infra/external/woovi/woovi.client';
 import type { BillingCycle, PlanSlug } from '@/modules/plans/domain/plan';
+import { CheckoutFailureRecorder } from '../infra/checkout-failure.recorder';
 import { WOOVI_CONFIG } from '../http/woovi-webhook.controller';
 import { BillingService } from './billing.service';
 import { StripePaymentsService } from './stripe-payments.service';
@@ -42,10 +44,24 @@ export class CheckoutRouterService {
     private readonly billing: BillingService,
     @Inject(WOOVI_CONFIG) private readonly wooviConfig: WooviConfig,
     private readonly audit: AccountAuditRecorder,
+    private readonly failures: CheckoutFailureRecorder,
   ) {}
 
   async start(tenantId: string, request: CheckoutRequest, key: string) {
-    const result = await this.route(tenantId, request, key);
+    const result = await this.route(tenantId, request, key).catch(
+      async (error: unknown) => {
+        // 4xx is the customer's request being refused (bad input, plan already active): not a failure.
+        // Anything else (provider down, bug, Pix switched off) is left for the business watchdog.
+        if (!(error instanceof HttpException) || error.getStatus() >= 500)
+          await this.failures.record({
+            tenantId,
+            provider: request.method === 'pix' ? 'woovi' : 'stripe',
+            kind: request.kind,
+            reason: failureReason(error),
+          });
+        throw error;
+      },
+    );
     // After the provider answered; never carries the code, the link or any secret.
     await this.audit.record({
       tenantId,
@@ -124,4 +140,17 @@ export class CheckoutRouterService {
     );
     return { method: 'card' as const, url: session.url };
   }
+}
+
+/** A code or class name only: provider messages can carry customer data. */
+function failureReason(error: unknown): string {
+  if (error instanceof HttpException) {
+    const body = error.getResponse();
+    const code =
+      typeof body === 'object' && body !== null && 'code' in body
+        ? (body as { code?: unknown }).code
+        : undefined;
+    return typeof code === 'string' ? code : error.constructor.name;
+  }
+  return error instanceof Error ? error.constructor.name : 'unknown';
 }

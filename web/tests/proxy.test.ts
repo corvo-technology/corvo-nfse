@@ -207,6 +207,22 @@ it("forwards the profile name update with PATCH only", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("forwards the e-mail preference routes with the exact methods", async () => {
+  fetchMock.mockReset(); fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "Content-Type": "application/json" };
+  const patch = await PATCH(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences", { method: "PATCH", headers, body: '{"weeklySummary":false}' }), context("email-preferences"));
+  expect(patch.status).toBe(200);
+  const unsubscribe = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences/weekly-summary/unsubscribe", { method: "POST", headers, body: '{"token":"t.s"}' }), context("email-preferences/weekly-summary/unsubscribe"));
+  expect(unsubscribe.status).toBe(200);
+  const resubscribe = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences/weekly-summary/resubscribe", { method: "POST", headers, body: '{"token":"t.s"}' }), context("email-preferences/weekly-summary/resubscribe"));
+  expect(resubscribe.status).toBe(200);
+  expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(["http://localhost:3000/v1/email-preferences", "http://localhost:3000/v1/email-preferences/weekly-summary/unsubscribe", "http://localhost:3000/v1/email-preferences/weekly-summary/resubscribe"]);
+  fetchMock.mockClear();
+  const wrong = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/email-preferences", { method: "POST", headers, body: "{}" }), context("email-preferences"));
+  expect(wrong.status).toBe(404);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it("forwards GET audit-events and refuses POST", async () => {
   fetchMock.mockReset(); fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
   const ok = await GET(new NextRequest("http://localhost:4000/api/proxy/v1/audit-events?actor_type=agent&limit=50"), context("audit-events"));
@@ -215,6 +231,57 @@ it("forwards GET audit-events and refuses POST", async () => {
   const refused = await POST(new NextRequest("http://localhost:4000/api/proxy/v1/audit-events", { method: "POST", headers: { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin" } }), context("audit-events"));
   expect(refused.status).toBe(404);
 });
+
+it("forwards the NF-e routes of /invoices with the exact methods, and the Idempotency-Key", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "Content-Type": "application/json", "Idempotency-Key": "key-1" };
+  const call = (handler: typeof POST, method: string, route: string) =>
+    handler(new NextRequest(`http://localhost:4000/api/proxy/v1/${route}`, { method, headers, body: method === "GET" ? undefined : "{}" }), context(route));
+  const allowed: [typeof POST, string, string][] = [
+    [POST, "POST", "invoices/validate"], [POST, "POST", "invoices"], [GET, "GET", "invoices"], [GET, "GET", "invoices/id"], [PUT, "PUT", "invoices/id"],
+    [POST, "POST", "invoices/id/sync"], [POST, "POST", "invoices/id/discard"], [POST, "POST", "invoices/id/corrections"], [POST, "POST", "invoices/id/cancel"],
+    [GET, "GET", "invoices/id/events"], [GET, "GET", "invoices/id/xml"], [GET, "GET", "invoices/id/pdf"], [POST, "POST", "invoices/id/download-url"],
+    [GET, "GET", "invoices/inutilizations"], [POST, "POST", "invoices/inutilizations"], [GET, "GET", "invoices/number-gaps"],
+    [GET, "GET", "companies/id/nfe-settings"], [PUT, "PUT", "companies/id/nfe-settings"],
+  ];
+  for (const [handler, method, route] of allowed) expect([route, method, (await call(handler, method, route)).status]).toEqual([route, method, 200]);
+  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("idempotency-key")).toBe("key-1");
+  fetchMock.mockClear();
+  const refused: [typeof POST, string, string][] = [
+    [DELETE, "DELETE", "invoices/id"], [DELETE, "DELETE", "invoices/id/discard"], [GET, "GET", "invoices/id/corrections"], [PUT, "PUT", "invoices/id/sync"],
+    [PATCH, "PATCH", "invoices/number-gaps"], [POST, "POST", "invoices/number-gaps"], [DELETE, "DELETE", "companies/id/nfe-settings"], [POST, "POST", "companies/id/nfe-settings"],
+    [PUT, "PUT", "nfe"], [POST, "POST", "nfe/validate"],
+  ];
+  for (const [handler, method, route] of refused) expect([route, method, (await call(handler, method, route)).status]).toEqual([route, method, 404]);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("no longer forwards the removed per-workspace NF-e release", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "Content-Type": "application/json" };
+  const route = "platform/tenants/t1/nfe-access";
+  const put = await PUT(new NextRequest(`http://localhost:4000/api/proxy/v1/${route}`, { method: "PUT", headers, body: "{}" }), context(route));
+  expect(put.status).toBe(404);
+});
+
+it("forwards the SVC list with GET and leaving it with POST, nothing else", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "Content-Type": "application/json" };
+  const list = "platform/contingency";
+  const get = await GET(new NextRequest(`http://localhost:4000/api/proxy/v1/${list}`, { method: "GET", headers }), context(list));
+  expect(get.status).toBe(200);
+  const put = await PUT(new NextRequest(`http://localhost:4000/api/proxy/v1/${list}`, { method: "PUT", headers, body: "{}" }), context(list));
+  expect(put.status).toBe(404);
+  const exit = "platform/contingency/SP/2/exit";
+  const post = await POST(new NextRequest(`http://localhost:4000/api/proxy/v1/${exit}`, { method: "POST", headers, body: "{}" }), context(exit));
+  expect(post.status).toBe(200);
+  const wrongEnv = "platform/contingency/SP/3/exit";
+  const refused = await POST(new NextRequest(`http://localhost:4000/api/proxy/v1/${wrongEnv}`, { method: "POST", headers, body: "{}" }), context(wrongEnv));
+  expect(refused.status).toBe(404);
+  const getExit = await GET(new NextRequest(`http://localhost:4000/api/proxy/v1/${exit}`, { method: "GET", headers }), context(exit));
+  expect(getExit.status).toBe(404);
+});
+
 it("answers an unlisted route with a code the dashboard can show, and lets the manual-review routes through", async () => {
   fetchMock.mockResolvedValue(new Response("{}", { status: 202 }));
   const headers = { origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "content-type": "application/json" };
@@ -225,4 +292,13 @@ it("answers an unlisted route with a code the dashboard can show, and lets the m
   expect(blocked.status).toBe(404);
   expect(await blocked.json()).toEqual({ statusCode: 404, message: "Route unavailable", code: "proxy_route_unavailable" });
   expect(fetchMock).not.toHaveBeenCalled();
+});
+it("gives the company batch more time than the other routes", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "x-csrf-token": "csrf", "Content-Type": "application/json" };
+  await POST(new NextRequest("http://localhost:4000/api/proxy/v1/companies/batch", { method: "POST", headers, body: "{}" }), context("companies/batch"));
+  await POST(new NextRequest("http://localhost:4000/api/proxy/v1/companies", { method: "POST", headers, body: "{}" }), context("companies"));
+  expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([120_000, 30_000]);
+  timeout.mockRestore();
 });

@@ -43,7 +43,11 @@ import {
 
 export class AddressInput {
   @IsOptional() @IsString() street?: string;
+  @IsOptional() @IsString() @MaxLength(60) number?: string;
+  @IsOptional() @IsString() @MaxLength(156) complement?: string | null;
+  @IsOptional() @IsString() @MaxLength(60) district?: string;
   @IsOptional() @IsString() city?: string;
+  @IsOptional() @IsString() @Matches(/^\d{7}$/) city_code?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() zip?: string;
 }
@@ -61,6 +65,23 @@ export class ForeignCustomerInput {
   @IsString() number!: string;
   @IsString() district!: string;
   @IsOptional() @IsString() complement?: string;
+}
+
+/** Foreign trade data of the service (DPS serv/comExt), snake_case. Required with a customer abroad. */
+export class ForeignTradeInput {
+  @IsOptional() service_mode?: string;
+  @IsOptional() relationship?: string;
+  @IsOptional() currency?: string;
+  @IsOptional() amount_in_currency?: number;
+  @IsOptional() support_mechanism_provider?: string;
+  @IsOptional() support_mechanism_taker?: string;
+  @IsOptional() temporary_goods_movement?: string;
+  @IsOptional() import_declaration_number?: string;
+  @IsOptional() export_registration_number?: string;
+  @IsOptional() invoice_number?: string;
+  @IsOptional() exchange_contract_number?: string;
+  @IsOptional() send_to_mdic?: string;
+  @IsOptional() result_country?: string;
 }
 
 export class CustomerInput {
@@ -84,6 +105,9 @@ export class ServiceInput {
 }
 
 export class NfseIssueInput {
+  /** Set by the confirmation gate; only read in the live environment. */
+  @IsOptional() @IsBoolean() confirm?: boolean;
+
   /** The issuing company: send its id or its CNPJ. */
   @ValidateIf((o: NfseIssueInput) => !o.company_tax_id)
   @IsUUID()
@@ -126,6 +150,12 @@ export class NfseIssueInput {
   /** Free text printed on the invoice as complementary information (DPS xInfComp). */
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
 
+  /** Foreign trade data (DPS serv/comExt); required when customer.foreign is sent (E0330). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ForeignTradeInput)
+  foreign_trade?: ForeignTradeInput;
+
   /** YYYY-MM-DD. Defaults to today (America/Sao_Paulo). */
   @IsOptional() @IsDateString() competence_date?: string;
 
@@ -152,6 +182,8 @@ export class NfseIssueInput {
 
 export class CompanyListInput {
   @IsOptional() @IsString() tax_id?: string;
+  @IsOptional() @IsIn(['unknown', 'ok', 'problem']) proxy_status?:
+    'unknown' | 'ok' | 'problem';
   @IsOptional() @IsNumber() @Min(1) @Max(100) limit?: number;
   @IsOptional() @IsString() cursor?: string;
 }
@@ -185,6 +217,7 @@ export class CompanyCreateInput {
   @ValidateNested()
   @Type(() => CompanyCreateAddressInput)
   address?: CompanyCreateAddressInput;
+  @IsOptional() @IsUUID() certificate_id?: string;
 }
 
 export class NfseQueryInput {
@@ -192,6 +225,7 @@ export class NfseQueryInput {
 }
 
 export class NfseListInput {
+  @IsOptional() @IsString() @MaxLength(255) external_id?: string;
   @IsOptional() @IsString() status?: string;
   @IsOptional() @IsString() origin?: string;
   @IsOptional() @IsNumber() @Min(1) @Max(1000) limit?: number;
@@ -216,12 +250,14 @@ export class WebhookDeliveryRetryInput {
 }
 
 export class NfseDownloadPdfInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsOptional() @IsBoolean() inline?: boolean;
 }
 
 export class NfseGetDownloadUrlInput {
-  @IsString() access_key!: string;
+  @IsOptional() @IsUUID() invoice_id?: string;
+  @IsOptional() @IsString() access_key?: string;
   @IsIn(['pdf', 'xml']) format!: 'pdf' | 'xml';
 }
 
@@ -232,6 +268,7 @@ export class NfseCancelInput {
   @IsString()
   @MaxLength(CANCELLATION_DESCRIPTION_MAX)
   description?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export class NfseIssueBatchInput {
@@ -243,6 +280,7 @@ export class NfseIssueBatchInput {
   @ArrayNotEmpty()
   @ArrayMaxSize(50)
   invoices!: unknown[];
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }
 
 export class ScheduleListInput {
@@ -264,6 +302,8 @@ export class ScheduleRunsInput extends ScheduleIdInput {
 }
 
 export class ScheduleUpdateInput extends ScheduleIdInput {
+  /** NF-e schedules only: NF-e fields to change (each one replaces the stored field as a whole). */
+  @IsOptional() @IsObject() nfe?: Record<string, unknown>;
   @IsOptional() @IsNumber() @Min(0.01) amount?: number;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsNumber() @Min(0) discount?: number;
@@ -305,6 +345,10 @@ export class ImportIdInput {
   @IsUUID() import_id!: string;
 }
 
+export class ImportEmitInput extends ImportIdInput {
+  @IsOptional() @IsBoolean() confirm?: boolean;
+}
+
 export class ImportRowsInput extends ImportIdInput {
   @IsOptional()
   @IsIn(['valid', 'invalid', 'queued', 'accepted', 'rejected'])
@@ -328,8 +372,28 @@ export class CustomerListInput {
   @IsOptional() @IsNumber() @Min(0) offset?: number;
 }
 
+/** A saved customer: by CPF/CNPJ, or by `customer_id` for a customer abroad (it has no CPF/CNPJ). */
 export class CustomerDeleteInput {
-  @IsString() @IsNotEmpty() tax_id!: string;
+  @ValidateIf((o: CustomerDeleteInput) => !o.customer_id)
+  @IsString()
+  @IsNotEmpty()
+  tax_id?: string;
+  @IsOptional() @IsUUID() customer_id?: string;
+}
+
+export class CustomerDeleteConfirmInput extends CustomerDeleteInput {
+  @IsOptional() @IsBoolean() confirm?: boolean;
+}
+
+export class CustomerAddressInput {
+  @IsString() @IsNotEmpty() @MaxLength(60) street!: string;
+  @IsString() @IsNotEmpty() @MaxLength(60) number!: string;
+  @IsOptional() @IsString() @MaxLength(60) complement?: string | null;
+  @IsString() @IsNotEmpty() @MaxLength(60) district!: string;
+  @Matches(/^\d{8}$/) zip!: string;
+  @Matches(/^\d{7}$/) city_code!: string;
+  @IsString() @IsNotEmpty() @MaxLength(60) city!: string;
+  @Matches(/^[A-Z]{2}$/) state!: string;
 }
 
 export class CustomerUpdateInput extends CustomerDeleteInput {
@@ -338,6 +402,20 @@ export class CustomerUpdateInput extends CustomerDeleteInput {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsEmail()
   email?: string | null;
+  /** NF-e recipient address; null removes it. */
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @ValidateNested()
+  @Type(() => CustomerAddressInput)
+  address?: CustomerAddressInput | null;
+  /** 1 contributor, 2 exempt, 9 non-contributor; null removes it. */
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsIn([1, 2, 9])
+  ind_ie_dest?: 1 | 2 | 9 | null;
+  /** State registration (IE); null removes it. */
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString()
+  @MaxLength(20)
+  state_registration?: string | null;
 }
 
 export class NfseSubstituteInput {
@@ -349,4 +427,5 @@ export class NfseSubstituteInput {
   @IsOptional() @IsString() service_description?: string;
   @IsOptional() @IsString() @MaxLength(60) purchase_order?: string;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
+  @IsOptional() @IsBoolean() confirm?: boolean;
 }

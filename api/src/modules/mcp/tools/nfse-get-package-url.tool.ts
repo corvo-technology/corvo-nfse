@@ -5,6 +5,8 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { InvoicePackageService } from '@/modules/invoice/application/package/invoice-package.service';
 import type { PackageLinkService } from '@/modules/invoice/application/package/package-link.service';
+import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export class NfseGetPackageUrlInput {
   @IsString() tax_id!: string;
@@ -52,9 +54,7 @@ export function createNfseGetPackageUrlHandler(
     );
     const errors = await validate(params);
     if (errors.length > 0) {
-      throw new Error(
-        `Invalid input: ${errors.map((error) => error.property).join(', ')}`,
-      );
+      throw invalidInput(errors);
     }
     const environment = executionEnvironment(ctx);
     const company = await companies.findByTaxId(
@@ -70,9 +70,11 @@ export function createNfseGetPackageUrlHandler(
     };
     const summary = await packages.summary(scope);
     if (summary.count === 0)
-      throw new Error(`No authorized or cancelled notes in ${params.month}`);
+      throw new McpToolError(
+        `No authorized or cancelled notes in ${params.month}`,
+      );
     if (summary.count > summary.limit)
-      throw new Error(
+      throw new McpToolError(
         `This month has ${summary.count} notes; the package holds at most ${summary.limit}`,
       );
     const { token, expiresAt } = links.create(scope);

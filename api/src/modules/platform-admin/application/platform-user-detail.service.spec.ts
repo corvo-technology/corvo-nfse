@@ -14,7 +14,7 @@ const detail = { user: { id: userId } } as PlatformUserDetail;
 function setup() {
   const calls: string[] = [];
   const repo = {
-    find: jest.fn(async () => {
+    find: jest.fn(async (): Promise<PlatformUserDetail | null> => {
       calls.push('find');
       return detail;
     }),

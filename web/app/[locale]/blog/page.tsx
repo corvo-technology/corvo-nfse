@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CtaBand } from "@/components/blog/cta-band";
 import { PostRow } from "@/components/blog/post-row";
-import { Footer } from "@/components/landing/footer";
-import { Nav } from "@/components/landing/nav";
+import { SiteFooter } from "@/components/site/footer";
+import { SiteHeader } from "@/components/site/header";
 import { JsonLd } from "@/components/seo/json-ld";
 import { BLOG_LOCALE, POSTS } from "@/lib/blog/registry";
 import { BLOG_DESCRIPTION, BLOG_PATH, BLOG_TITLE, feedUrl, indexStructuredData } from "@/lib/blog/seo";
@@ -64,7 +64,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
   return (
     <div className="min-h-screen bg-bg font-sans text-text">
       <JsonLd data={indexStructuredData()} />
-      <Nav />
+      <SiteHeader />
       <main id="content" className="mx-auto w-full max-w-[1120px] px-6 pb-24 pt-14 sm:px-10 sm:pt-20">
         <header className="max-w-[820px]">
           <h1 className="text-[clamp(34px,5.6vw,56px)] font-semibold leading-[1.05] tracking-[-0.03em] text-balance">
@@ -112,7 +112,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
 
         <CtaBand />
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

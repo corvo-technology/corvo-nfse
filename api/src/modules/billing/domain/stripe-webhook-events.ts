@@ -7,6 +7,8 @@ export const SUPPORTED_STRIPE_EVENTS: ReadonlySet<string> = new Set([
   'invoice.paid',
   'invoice.payment_failed',
   'invoice.created',
+  'charge.refunded',
+  'charge.dispute.created',
 ]);
 
 export function isSupportedStripeEvent(type: string): boolean {

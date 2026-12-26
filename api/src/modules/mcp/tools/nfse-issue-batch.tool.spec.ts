@@ -1,3 +1,4 @@
+import { Invoice } from '@/modules/invoice/domain/invoice';
 import 'reflect-metadata';
 import {
   createNfseIssueBatchHandler,
@@ -19,7 +20,12 @@ const row = (extra: Record<string, unknown> = {}) => ({
 
 describe('nfse_issue_batch', () => {
   let emitBatch: jest.Mock;
-  let handler: ReturnType<typeof createNfseIssueBatchHandler>;
+  type Executed = Extract<
+    Awaited<ReturnType<ReturnType<typeof createNfseIssueBatchHandler>>>,
+    { results: unknown }
+  >;
+  let preview: ReturnType<typeof createNfseIssueBatchHandler>;
+  let handler: (params: unknown, ctx: AuthContext) => Promise<Executed>;
 
   beforeEach(() => {
     emitBatch = jest.fn(async (items: unknown[]) => ({
@@ -36,9 +42,109 @@ describe('nfse_issue_batch', () => {
         },
       })),
     }));
-    handler = createNfseIssueBatchHandler({
+    const resolveItem = jest.fn(
+      async (dto: {
+        companyTaxId?: string;
+        amount: number;
+        competenceDate: string;
+        options?: { email?: { send: boolean } };
+      }) => ({
+        ok: true,
+        replay: false,
+        invoice: Invoice.create(
+          {
+            companyId: dto.companyTaxId as string,
+            service: {
+              description: 'x',
+              code: '010101',
+              municipalityCode: '3550308',
+            },
+            amount: dto.amount,
+            competenceDate: new Date(dto.competenceDate),
+            email: { send: dto.options?.email?.send ?? false },
+          } as never,
+          'tenant-1',
+        ),
+      }),
+    );
+    preview = createNfseIssueBatchHandler({
       emitBatch,
+      resolveItem,
     } as unknown as InvoiceBatchService);
+    handler = async (params, ctx) =>
+      (await preview(
+        { ...(params as object), confirm: true },
+        ctx,
+      )) as Executed;
+  });
+
+  it('without confirm only previews the count, the total and the companies', async () => {
+    const result = await preview(
+      {
+        invoices: [
+          row({ send_email: true }),
+          row({ amount: 50.5 }),
+          row({ company_tax_id: '99888777000166' }),
+          { amount: 'x' },
+        ],
+      },
+      context,
+    );
+    expect(emitBatch).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: {
+        invoices_to_issue: 3,
+        total_amount: 250.5,
+        emails_to_send: 1,
+        companies: [
+          { company: '11222333000181', count: 2 },
+          { company: '99888777000166', count: 1 },
+        ],
+        would_be_rejected: [{ index: 3, status: 'rejected' }],
+      },
+    });
+  });
+
+  it('sends the full customer address of each row to the intake', async () => {
+    await handler(
+      {
+        invoices: [
+          row({
+            customer: {
+              name: 'Cliente',
+              tax_id: '52998224725',
+              address: {
+                street: 'Rua A',
+                number: '100',
+                complement: 'Sala 2',
+                district: 'Centro',
+                city: 'São Paulo',
+                city_code: '3550308',
+                state: 'SP',
+                zip: '01001000',
+              },
+            },
+          }),
+        ],
+      },
+      context,
+    );
+    const items = (emitBatch.mock.calls as unknown[][])[0][0] as {
+      customer?: { address?: unknown };
+    }[];
+    expect(items[0].customer?.address).toEqual({
+      street: 'Rua A',
+      number: '100',
+      complement: 'Sala 2',
+      district: 'Centro',
+      city: 'São Paulo',
+      cityCode: '3550308',
+      state: 'SP',
+      zip: '01001000',
+    });
   });
 
   it('is described for spreadsheets, with the 50 limit and idempotency guidance', () => {

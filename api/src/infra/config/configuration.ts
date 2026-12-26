@@ -99,9 +99,11 @@ export default function configuration(): AppConfiguration {
       defaultAttempts: env.QUEUE_DEFAULT_ATTEMPTS,
       defaultBackoffMs: env.QUEUE_DEFAULT_BACKOFF_MS,
       nfseEmissionConcurrency: env.NFSE_EMISSION_CONCURRENCY,
+      testQueueConcurrency: env.TEST_QUEUE_CONCURRENCY,
     },
     fiscalPortal: {
       breakerThreshold: env.NFSE_PORTAL_BREAKER_THRESHOLD,
+      breakerMinTenants: env.NFSE_PORTAL_BREAKER_MIN_TENANTS,
       breakerCooldownMs: env.NFSE_PORTAL_BREAKER_COOLDOWN_MS,
       uncertainMaxHours: env.NFSE_UNCERTAIN_MAX_HOURS,
     },
@@ -159,6 +161,7 @@ export default function configuration(): AppConfiguration {
       creditsForecast: env.LIFECYCLE_EMAIL_CREDITS_FORECAST,
       pendingPayment: env.LIFECYCLE_EMAIL_PENDING_PAYMENT,
       rejectionHelp: env.LIFECYCLE_EMAIL_REJECTION_HELP,
+      weeklySummary: env.LIFECYCLE_EMAIL_WEEKLY_SUMMARY,
     },
     payments: {
       allowedProviders: env.PAYMENT_ALLOWED_PROVIDERS.split(',')
@@ -227,6 +230,8 @@ export default function configuration(): AppConfiguration {
       ttlSeconds: env.OTP_TTL_SECONDS,
       proofTtlSeconds: env.OTP_PROOF_TTL_SECONDS,
       maxAttempts: env.OTP_MAX_ATTEMPTS,
+      maxFailuresPerTarget: env.OTP_MAX_FAILURES_PER_TARGET,
+      failureWindowSeconds: env.OTP_FAILURE_WINDOW_SECONDS,
       resendCooldownSeconds: env.OTP_RESEND_COOLDOWN_SECONDS,
       issueWindowSeconds: env.OTP_ISSUE_WINDOW_SECONDS,
       maxIssuesPerChannelWindow: env.OTP_MAX_ISSUES_PER_CHANNEL_WINDOW,
@@ -238,12 +243,16 @@ export default function configuration(): AppConfiguration {
       otpTemplateLanguage: env.OTP_TEMPLATE_LANGUAGE,
       metaGraphVersion: env.OTP_META_GRAPH_VERSION,
     },
+    accountDeletion: { days: env.ACCOUNT_DELETION_DAYS },
     referrals: {
-      establishmentAffiliateCommissions: {
-        annualSalePercent: env.REFERRAL_ANNUAL_SALE_PERCENT ?? 10,
-        monthlySalePercent: env.REFERRAL_MONTHLY_SALE_PERCENT ?? 5,
-        monthlyRecurringPercent: env.REFERRAL_MONTHLY_RECURRING_PERCENT ?? 3,
-      },
+      // The program does not exist in a self-hosted install.
+      enabled: env.REFERRAL_ENABLED && env.DEPLOYMENT_MODE !== 'self_hosted',
+      firstPaymentPercent: env.REFERRAL_FIRST_PAYMENT_PERCENT,
+      recurringPercent: env.REFERRAL_RECURRING_PERCENT,
+      commissionMonths: env.REFERRAL_COMMISSION_MONTHS,
+      holdDays: env.REFERRAL_HOLD_DAYS,
+      minPayoutCents: env.REFERRAL_MIN_PAYOUT_CENTS,
+      attributionDays: env.REFERRAL_ATTRIBUTION_DAYS,
     },
     magicLink: {
       codeTtlMinutes: env.MAGIC_LINK_CODE_TTL_MINUTES,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
+import { queueFor, testTwinOf } from '@/infra/redis/queue-routing';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { InvoiceBatchService } from '@/modules/invoice/application/invoice-batch.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
@@ -14,6 +15,7 @@ import { importAuthContext } from './system-auth-context';
 
 export { LIMIT_CODES };
 export const IMPORT_EMIT_QUEUE = 'import-emit';
+export const IMPORT_EMIT_TEST_QUEUE = testTwinOf(IMPORT_EMIT_QUEUE);
 export const IMPORT_EMIT_ATTEMPTS = 3;
 /** Same size the batch accepts in one call. */
 const CHUNK = 50;
@@ -24,6 +26,9 @@ export class ImportEmitService {
     private readonly review: ImportReviewService,
     private readonly batch: InvoiceBatchService,
     @InjectQueue(IMPORT_EMIT_QUEUE) private readonly queue: Queue<ImportRef>,
+    // Test (homologação) imports run in their own queue so they never hold up a live one.
+    @InjectQueue(IMPORT_EMIT_TEST_QUEUE)
+    private readonly testQueue: Queue<ImportRef>,
     private readonly audit: AccountAuditRecorder,
   ) {}
 
@@ -81,7 +86,11 @@ export class ImportEmitService {
     environment: ExecutionEnvironment,
     importId: string,
   ) {
-    return this.queue.add(
+    const queue =
+      queueFor(IMPORT_EMIT_QUEUE, environment) === IMPORT_EMIT_TEST_QUEUE
+        ? this.testQueue
+        : this.queue;
+    return queue.add(
       'emit',
       { tenantId, environment, importId },
       {
@@ -92,6 +101,23 @@ export class ImportEmitService {
         removeOnFail: true,
       },
     );
+  }
+
+  /**
+   * Recovery for an import left `emitting` (called by the periodic check): enqueues the job again
+   * when rows are still waiting (a no-op while a job for this import is alive), then reads the import,
+   * which closes it once every invoice is final.
+   */
+  async recover(ref: ImportRef): Promise<void> {
+    const waiting = await this.repo.listRows(
+      ref.tenantId,
+      ref.environment,
+      ref.importId,
+      { status: 'queued', limit: 1 },
+    );
+    if (waiting.items.length > 0)
+      await this.enqueue(ref.tenantId, ref.environment, ref.importId);
+    await this.review.get(ref.tenantId, ref.environment, ref.importId);
   }
 
   /** The job gave up: turn what is still queued into a retryable rejection so the import can settle. */

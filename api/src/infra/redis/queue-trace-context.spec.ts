@@ -1,5 +1,4 @@
 import {
-  _context,
   propagation,
   ROOT_CONTEXT,
   SpanKind,
