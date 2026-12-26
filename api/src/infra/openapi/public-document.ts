@@ -15,7 +15,7 @@ import { API_ERROR_CODES, COMPONENT_SCHEMAS } from './public-schemas';
 export type OpenApiDocument = OpenAPIObject;
 
 /** Version of the public contract (bump together with docs/openapi/CHANGELOG.md). */
-export const PUBLIC_API_VERSION = '0.6.0';
+export const PUBLIC_API_VERSION = '0.7.0';
 export const PRODUCTION_SERVER = 'https://api.corvo.tech/v1';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -74,6 +74,11 @@ Send your key in the \`x-api-key\` header. Keys are created in the dashboard and
 
 A key only sees the data of its own environment. Every route needs a permission (for example \`nfse.invoices.issue\`) that the key must carry; without it the answer is 403.
 
+## Workspaces
+A workspace keeps its own companies, notes, customers and webhooks. With a \`full_access\` key you can create workspaces that use your plan (\`POST /workspaces\`) and act in one of them by sending its id in the \`Corvo-Workspace\` header of any other route; without the header the workspace of the key is used. The key's environment still decides test or live. Asking in one workspace for something of another answers 404. Every answer carries \`Corvo-Workspace\` with the workspace used.
+
+The webhooks of your own workspace also receive the events of the workspaces that use your plan; the top-level \`workspaceId\` of each event says which one.
+
 ## Responses
 Successful answers are wrapped: \`{ "data": ... }\`. Lists are \`{ "data": [...], "pagination": { "limit", "hasMore", "nextCursor" } }\`: pass \`nextCursor\` as \`cursor\` to get the next page. Errors are \`{ "statusCode", "code", "message", "details"?, "requestId" }\`. Fields are \`camelCase\`, except in billing, schedules and imports, which use \`snake_case\`.
 
@@ -84,7 +89,7 @@ Successful answers are wrapped: \`{ "data": ... }\`. Lists are \`{ "data": [...]
 Send an \`Idempotency-Key\` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 \`ERROR_IDEMPOTENCY_CONFLICT\`.
 
 ## Rate limits
-Every answer carries \`X-RateLimit-Limit\`, \`X-RateLimit-Remaining\` and \`X-RateLimit-Reset\` (epoch seconds). When exceeded the API answers 429 with \`Retry-After\` (seconds).`;
+A key has 300 requests per minute in each workspace and 1200 in all of them together. Every answer carries \`X-RateLimit-Limit\`, \`X-RateLimit-Remaining\` and \`X-RateLimit-Reset\` (epoch seconds). When exceeded the API answers 429 with \`Retry-After\` (seconds).`;
 
 function collectRefs(node: unknown, into: Set<string>) {
   if (Array.isArray(node)) {
@@ -214,6 +219,14 @@ function sharedComponents(): Json {
     headers,
     responses,
     parameters: {
+      CorvoWorkspace: {
+        name: 'Corvo-Workspace',
+        in: 'header',
+        required: false,
+        description:
+          'Id of a workspace that uses your plan (see Workspaces): the request is about it. Needs a `full_access` key (403 `ERROR_WORKSPACE_KEY_NOT_ALLOWED`). Any other value than your own workspace or one of those answers 404 `ERROR_WORKSPACE_NOT_FOUND`. Absent: the workspace of the key.',
+        schema: { type: 'string', format: 'uuid' },
+      },
       IdempotencyKey: {
         name: 'Idempotency-Key',
         in: 'header',
@@ -338,10 +351,16 @@ function normalizeParameters(
     if (param.description === undefined) delete param.description;
     params.push({ ...param, schema });
   }
+  params.push(...((contract.headers ?? []) as Json[]));
   if (contract.idempotent)
     params.push({ $ref: '#/components/parameters/IdempotencyKey' });
   if (params.length > 0) operation.parameters = params;
   else delete operation.parameters;
+}
+
+/** Every API-key operation but the workspace routes, which name it in the path. */
+function takesWorkspace(path: string, noAuth: boolean): boolean {
+  return !noAuth && !/^\/workspaces(\/|$)/.test(path);
 }
 
 function paramSubject(name: string, path: string): string {
@@ -356,6 +375,7 @@ function paramSubject(name: string, path: string): string {
     companies: 'company',
     schedules: 'schedule',
     imports: 'import',
+    workspaces: 'workspace',
     webhooks: path.includes('deliveries') ? 'delivery' : 'webhook',
     integrations: path.includes('/operations/') ? 'operation' : 'connection',
   };
@@ -446,7 +466,7 @@ function buildResponses(
   const statuses = new Set<string>(
     noAuth ? ['429', '500'] : ['401', '403', '429', '500'],
   );
-  if (hasPathParams) statuses.add('404');
+  if (hasPathParams || takesWorkspace(path, noAuth)) statuses.add('404');
   if (hasInput) statuses.add('400');
   for (const status of contract.errors ?? []) statuses.add(String(status));
   for (const status of Object.keys(previous))
@@ -509,6 +529,11 @@ export function toPublicDocument(
       delete operation[PUBLIC_OPERATION_EXTENSION];
       delete operation[NO_AUTH_OPERATION_EXTENSION];
       normalizeParameters(operation, contract, path);
+      if (takesWorkspace(path, noAuth))
+        operation.parameters = [
+          ...(operation.parameters ?? []),
+          { $ref: '#/components/parameters/CorvoWorkspace' },
+        ];
       buildResponses(operation, contract, path, method, noAuth);
       for (const property of contract.dropBodyProps ?? []) {
         const target = (

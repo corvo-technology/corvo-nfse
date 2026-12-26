@@ -210,6 +210,16 @@ export class TypeOrmTestInvoiceRetention implements ITestInvoiceRetention {
     await run(
       `DELETE FROM ${schema}.webhook_deliveries WHERE tenant_id = $1 AND (invoice_id = ANY($2::uuid[]) OR document_id = ANY($2::uuid[]))`,
     );
+    // A payer's copies of these events belong to another workspace: only the system may see them.
+    await manager.query(
+      "SELECT set_config('app.system_context', 'on', true)",
+    );
+    await run(
+      `DELETE FROM ${schema}.webhook_deliveries WHERE workspace_id = $1 AND (invoice_id = ANY($2::uuid[]) OR document_id = ANY($2::uuid[]))`,
+    );
+    await manager.query(
+      "SELECT set_config('app.system_context', 'off', true)",
+    );
     // The invoice; events, history, items, snapshots and reconciliations follow by cascade.
     await run(
       `DELETE FROM ${table} WHERE tenant_id = $1 AND environment = 'test' AND id = ANY($2::uuid[])`,

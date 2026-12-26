@@ -22,3 +22,17 @@ export function PublicApiEndpoint() {
     ApiExtension(NO_AUTH_OPERATION_EXTENSION, true),
   );
 }
+
+/**
+ * A route about the workspaces that use the key's plan: only a `full_access` key, and never with
+ * the `Corvo-Workspace` header (the workspace is in the path).
+ */
+export const API_KEY_WORKSPACE_ROUTE = 'apiKeyWorkspaceRoute';
+export const ApiKeyWorkspaceRoute = () =>
+  applyDecorators(
+    ApiKeyEndpoint(),
+    SetMetadata(API_KEY_WORKSPACE_ROUTE, true),
+  );
+
+/** Header of an API-key request naming the workspace it is about. */
+export const WORKSPACE_HEADER = 'Corvo-Workspace';

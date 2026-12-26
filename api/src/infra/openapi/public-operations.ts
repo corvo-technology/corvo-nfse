@@ -28,6 +28,8 @@ export interface PublicOperation {
   dropBodyProps?: string[];
   /** The route accepts a request without a body. */
   bodyOptional?: boolean;
+  /** Header parameters of this operation alone. */
+  headers?: Schema[];
   /** The operation honors the `Idempotency-Key` header. */
   idempotent?: boolean;
   /** Query parameters the DTO does not declare. */
@@ -110,6 +112,18 @@ const DELIVERY_PARAMS: Schema[] = [
     schema: { type: 'string', enum: ['live', 'test'] },
   },
 ];
+
+/**
+ * Operations added in 0.7.0: the workspaces that use the key's plan. Used by the route table of
+ * docs/openapi/README.md.
+ */
+export const ADDED_IN_0_7_0: ReadonlySet<string> = new Set([
+  'GET /workspaces',
+  'POST /workspaces',
+  'GET /workspaces/usage',
+  'GET /workspaces/{id}',
+  'PATCH /workspaces/{id}',
+]);
 
 /**
  * Operations added in 0.6.0: the marketplaces of a company (NF-e intermediary). Used by the route
@@ -234,6 +248,8 @@ export const TAGS: Record<string, string> = {
   Customers: 'Customers saved from accepted invoices, and CNPJ lookup.',
   'Service favorites':
     'Services (to fill the NFS-e) and products (to fill the NF-e and NFC-e items) a company uses often, saved to reuse.',
+  Workspaces:
+    'Workspaces that use your plan, one per company or client of your system. Each keeps its own companies, notes, customers and webhooks. These routes need a `full_access` key and do not take the `Corvo-Workspace` header.',
   Schedules: 'Scheduled and recurring invoices.',
   Imports: 'Bulk issuing from a CSV or Excel spreadsheet.',
   Webhooks:
@@ -1155,6 +1171,60 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
       contentType: 'text/csv',
       description: 'The rows that need attention, with the reason.',
     },
+  },
+
+  // --- Workspaces ----------------------------------------------------------
+  'POST /workspaces': {
+    id: 'workspaces_create',
+    tag: 'Workspaces',
+    description:
+      'Creates a workspace that uses the plan of the key. Needs a `full_access` key and an active paid plan, with a test key too. No API key is created: keep using yours, with the `Corvo-Workspace` header. Answers 201 with the new workspace; the same `externalId` (or `Idempotency-Key`) again answers 200 with the existing one, unchanged. Up to 60 creations per minute per key.',
+    ok: {
+      201: data(ref('Workspace')),
+      200: data(ref('Workspace')),
+    },
+    errors: [400, 403, 409],
+    dropBodyProps: ['billing'],
+    headers: [
+      {
+        name: 'Idempotency-Key',
+        in: 'header',
+        required: false,
+        description:
+          'Optional. The same value again answers with the workspace it already created.',
+        schema: { type: 'string', minLength: 1, maxLength: 255 },
+      },
+    ],
+  },
+  'GET /workspaces': {
+    id: 'workspaces_list',
+    tag: 'Workspaces',
+    description:
+      'The workspaces that use the plan of the key, newest first. The workspace of the plan itself is not listed.',
+    ok: { 200: page(ref('Workspace')) },
+    errors: [403],
+  },
+  'GET /workspaces/usage': {
+    id: 'workspaces_usage',
+    tag: 'Workspaces',
+    description:
+      'Notes used in the billing period: the totals of the plan and one row per workspace. With the key of a workspace that uses another one, only its own numbers.',
+    ok: { 200: data(ref('WorkspaceUsageReport')) },
+  },
+  'GET /workspaces/{id}': {
+    id: 'workspaces_get',
+    tag: 'Workspaces',
+    description:
+      'One workspace that uses the plan of the key. The key of such a workspace finds only its own.',
+    ok: { 200: data(ref('Workspace')) },
+  },
+  'PATCH /workspaces/{id}': {
+    id: 'workspaces_update',
+    tag: 'Workspaces',
+    description:
+      'Changes the name, the monthly limit or the `externalId`. An absent field is unchanged; `monthlyLimit: null` removes the limit.',
+    ok: { 200: data(ref('Workspace')) },
+    errors: [403, 409],
   },
 
   // --- Webhooks ------------------------------------------------------------

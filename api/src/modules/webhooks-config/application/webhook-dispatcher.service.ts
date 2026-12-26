@@ -41,6 +41,7 @@ export class WebhookDispatcherService {
 
       await this.outboxService.attemptDelivery(delivery, event, webhook.secret);
     }
+    await this.outboxService.publishToPayer(event);
   }
 
   async test(
@@ -60,6 +61,7 @@ export class WebhookDispatcherService {
       type: 'webhook.test',
       environment: 'test',
       createdAt: new Date().toISOString(),
+      workspaceId: tenantId,
       data: { message: 'This is a test webhook event' },
     };
 

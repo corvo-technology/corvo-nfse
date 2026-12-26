@@ -8,7 +8,10 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
-import { ownedWorkspaceSql } from '../domain/workspace-owner';
+import {
+  ownedWorkspaceSql,
+  workspaceOwnerId,
+} from '../domain/workspace-owner';
 import { hashedEmailKey } from '../domain/email-key';
 import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
@@ -85,6 +88,24 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
     return this.db.repository(TenantOrmEntity).findOne({
       select: { id: true, name: true },
       where: { ownerUserId, creationKey },
+    });
+  }
+
+  async ownerOf(tenantId: string): Promise<string> {
+    const tenant = await this.db.repository(TenantOrmEntity).findOneOrFail({
+      select: { id: true, ownerUserId: true },
+      where: { id: tenantId },
+    });
+    return workspaceOwnerId(tenant);
+  }
+
+  async findShared(
+    payerId: string,
+    externalId: string,
+  ): Promise<{ id: string } | null> {
+    return this.db.repository(TenantOrmEntity).findOne({
+      select: { id: true },
+      where: { billingTenantId: payerId, externalId },
     });
   }
 
@@ -165,6 +186,7 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       creationKey: workspace.creationKey ?? null,
       billingTenantId: workspace.billingTenantId ?? null,
       monthlyNoteLimit: workspace.monthlyNoteLimit ?? null,
+      externalId: workspace.externalId ?? null,
     });
     await this.db.repository(TenantBillingOrmEntity).insert({
       tenantId: workspace.tenantId,

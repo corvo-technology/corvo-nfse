@@ -302,6 +302,8 @@ export const envSchema = z
       .min(1)
       .default('corvo-checkpoint'),
     RATE_LIMIT_AUTHENTICATED: z.coerce.number().int().positive().default(300),
+    /** All the workspaces one API key acts in, together. */
+    RATE_LIMIT_API_KEY_TOTAL: z.coerce.number().int().positive().default(1200),
     RATE_LIMIT_PUBLIC: z.coerce.number().int().positive().default(120),
     RATE_LIMIT_TENANT: z.coerce.number().int().positive().default(600),
     MAX_CONCURRENT_REQUESTS: z.coerce.number().int().min(0).default(200),

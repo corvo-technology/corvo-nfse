@@ -6,13 +6,13 @@
       "name": "Corvo",
       "url": "https://corvo.tech"
     },
-    "description": "The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.\n\n## Authentication\nSend your key in the `x-api-key` header. Keys are created in the dashboard and come in two environments:\n\n- `corvo_test_...` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value, but the company still needs an active A1 certificate.\n- `corvo_live_...` works on the **live** environment: invoices are real and each one uses a credit.\n\nA key only sees the data of its own environment. Every route needs a permission (for example `nfse.invoices.issue`) that the key must carry; without it the answer is 403.\n\n## Responses\nSuccessful answers are wrapped: `{ \"data\": ... }`. Lists are `{ \"data\": [...], \"pagination\": { \"limit\", \"hasMore\", \"nextCursor\" } }`: pass `nextCursor` as `cursor` to get the next page. Errors are `{ \"statusCode\", \"code\", \"message\", \"details\"?, \"requestId\" }`. Fields are `camelCase`, except in billing, schedules and imports, which use `snake_case`.\n\n## Issuing is asynchronous\n`POST /invoices` answers 202 with the invoice queued. Follow it with `GET /invoices/{id}` or the invoice webhooks until `status` is final (`authorized`, `rejected`, `failed`, `cancelled`).\n\n## Idempotency\nSend an `Idempotency-Key` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`.\n\n## Rate limits\nEvery answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds). When exceeded the API answers 429 with `Retry-After` (seconds).",
+    "description": "The Corvo API issues Brazilian NFS-e (nota fiscal de servico eletronica) through the national system.\n\n## Authentication\nSend your key in the `x-api-key` header. Keys are created in the dashboard and come in two environments:\n\n- `corvo_test_...` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value, but the company still needs an active A1 certificate.\n- `corvo_live_...` works on the **live** environment: invoices are real and each one uses a credit.\n\nA key only sees the data of its own environment. Every route needs a permission (for example `nfse.invoices.issue`) that the key must carry; without it the answer is 403.\n\n## Workspaces\nA workspace keeps its own companies, notes, customers and webhooks. With a `full_access` key you can create workspaces that use your plan (`POST /workspaces`) and act in one of them by sending its id in the `Corvo-Workspace` header of any other route; without the header the workspace of the key is used. The key's environment still decides test or live. Asking in one workspace for something of another answers 404. Every answer carries `Corvo-Workspace` with the workspace used.\n\nThe webhooks of your own workspace also receive the events of the workspaces that use your plan; the top-level `workspaceId` of each event says which one.\n\n## Responses\nSuccessful answers are wrapped: `{ \"data\": ... }`. Lists are `{ \"data\": [...], \"pagination\": { \"limit\", \"hasMore\", \"nextCursor\" } }`: pass `nextCursor` as `cursor` to get the next page. Errors are `{ \"statusCode\", \"code\", \"message\", \"details\"?, \"requestId\" }`. Fields are `camelCase`, except in billing, schedules and imports, which use `snake_case`.\n\n## Issuing is asynchronous\n`POST /invoices` answers 202 with the invoice queued. Follow it with `GET /invoices/{id}` or the invoice webhooks until `status` is final (`authorized`, `rejected`, `failed`, `cancelled`).\n\n## Idempotency\nSend an `Idempotency-Key` header on the routes that accept it. Repeating a request with the same key and body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`.\n\n## Rate limits\nA key has 300 requests per minute in each workspace and 1200 in all of them together. Every answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds). When exceeded the API answers 429 with `Retry-After` (seconds).",
     "license": {
       "name": "AGPL-3.0-only",
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
     "title": "Corvo API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "servers": [
     {
@@ -60,6 +60,10 @@
       "name": "Service favorites"
     },
     {
+      "description": "Workspaces that use your plan, one per company or client of your system. Each keeps its own companies, notes, customers and webhooks. These routes need a `full_access` key and do not take the `Corvo-Workspace` header.",
+      "name": "Workspaces"
+    },
+    {
       "description": "Scheduled and recurring invoices.",
       "name": "Schedules"
     },
@@ -97,6 +101,11 @@
       "get": {
         "description": "Fields are `snake_case`. Answers 404 `NO_PLAN_ASSIGNED` when the workspace has no plan.\n\nPermission: `billing.view`.",
         "operationId": "billing_getPlan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -136,6 +145,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -161,6 +173,11 @@
       "get": {
         "description": "Whether the workspace can issue now (`canEmit`) and, if not, why (`reason`).\n\nPermission: `billing.view`.",
         "operationId": "billing_getUsage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -199,6 +216,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "429": {
             "$ref": "#/components/responses/Error429"
@@ -245,6 +265,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -296,6 +319,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -319,6 +345,11 @@
       "post": {
         "description": "Office mode: uploads the A1 certificate of the accountant (e-CPF or e-CNPJ) as a multipart form: `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. It is not tied to one company: point companies to it with `PATCH /companies/{id}` or `POST /companies/batch`. The file and password are never returned. Errors, all 422 unless noted: `ERROR_PROXY_MODE_UNAVAILABLE` (the installation does not offer it), `ERROR_PROXY_MODE_DISABLED` (turn it on in `PATCH /settings`), `ERROR_CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10 calls per minute. Needs `nfse.certificates.manage`.\n\nPermission: `nfse.certificates.manage`.",
         "operationId": "certificates_uploadOffice",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -387,6 +418,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "409": {
             "$ref": "#/components/responses/Error409"
           },
@@ -431,6 +465,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -498,6 +535,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -614,6 +654,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -719,6 +762,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -770,6 +816,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -793,6 +842,11 @@
       "post": {
         "description": "Creates a company in the environment of the API key (`corvo_test_` or `corvo_live_`). The CNPJ cannot be changed later. The answer may carry `warnings` when the public CNPJ registry disagrees with what you sent.\n\nPermission: `nfse.companies.manage`.",
         "operationId": "companies_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -845,6 +899,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "409": {
             "$ref": "#/components/responses/Error409"
           },
@@ -886,6 +943,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -963,6 +1023,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -1055,6 +1118,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -1147,6 +1213,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1249,6 +1318,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1336,6 +1408,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -1460,6 +1535,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1542,6 +1620,9 @@
             "name": "include",
             "required": false,
             "schema": {}
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1637,6 +1718,9 @@
               "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1719,6 +1803,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1799,6 +1886,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -1899,6 +1989,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -1990,6 +2083,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2074,6 +2170,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -2177,6 +2276,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2257,6 +2359,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2335,6 +2440,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2412,6 +2520,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -2510,6 +2621,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2587,6 +2701,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -2682,6 +2799,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2764,6 +2884,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -2859,6 +2982,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -2939,6 +3065,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -3044,6 +3173,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3133,6 +3265,9 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3215,6 +3350,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -3319,6 +3457,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3399,6 +3540,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -3504,6 +3648,9 @@
               "example": "2027-01-01",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3587,6 +3734,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -3692,6 +3842,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3783,6 +3936,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -3888,6 +4044,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -3957,6 +4116,11 @@
       "post": {
         "description": "Registers up to 100 companies from their CNPJ in one call. An office feature: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), with or without `certificateId`. The CNPJ lookups run a few at a time, so 100 rows fit in the time the call may take. The public data (name, address, municipality) comes from the CNPJ registry, like `GET /cnpj/{cnpj}`. `regime` and `aliquota` are optional per row: without `regime` it is taken from the registry (MEI or Simples Nacional); a Simples Nacional row needs `aliquota`. The DPS series is the workspace default (`GET /settings`).\n\nEach row is handled on its own and answered as `created`, `exists` (the workspace already had it) or `error` with a `code`; a bad row never stops the others. When the plan limit of companies is reached, that row and the next ones answer `QUOTA_EXCEEDED` and are not tried.\n\n`certificateId` points every company of the call to one office certificate: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), a certificate of this workspace and environment (`ERROR_CERTIFICATE_NOT_IN_TENANT`) that is valid (`ERROR_CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates (`nfse.certificates.view`). A refused certificate refuses the whole call before any company is created, with 422. More than 100 rows answers 422 `ERROR_BATCH_TOO_LARGE`. 5 calls per minute.\n\nPermission: `nfse.companies.manage`.",
         "operationId": "companies_createBatch",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4009,6 +4173,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "422": {
             "$ref": "#/components/responses/Error422"
           },
@@ -4037,6 +4204,11 @@
       "get": {
         "description": "The notes available now: plan notes left plus loose notes bought separately. Notes the plan no longer pays for (a lapsed plan) are not counted.\n\nPermission: `credits.view`.",
         "operationId": "credits_getBalance",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4075,6 +4247,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "429": {
             "$ref": "#/components/responses/Error429"
@@ -4121,6 +4296,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4172,6 +4350,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -4217,6 +4398,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4268,6 +4452,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -4303,6 +4490,9 @@
               "minimum": 3,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4346,6 +4536,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "429": {
             "$ref": "#/components/responses/Error429"
@@ -4402,6 +4595,9 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4453,6 +4649,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -4488,6 +4687,9 @@
               "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4566,6 +4768,9 @@
               "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4644,6 +4849,9 @@
               "pattern": "^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -4726,6 +4934,11 @@
       "get": {
         "description": "Whether the national NFS-e portal is answering for the environment of the key. While `available` is false, invoices wait in the queue and are sent once the portal answers again.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "fiscalPortal_status",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4764,6 +4977,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "429": {
             "$ref": "#/components/responses/Error429"
@@ -4844,6 +5060,9 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -4891,6 +5110,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -4914,6 +5136,11 @@
       "post": {
         "description": "Accepts a .csv or .xlsx file (up to 2,000 rows and 10 MB). Reading is asynchronous: follow the import by id until it is `ready`.\n\nPermission: `nfse.invoices.issue`.",
         "operationId": "imports_start",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -4981,6 +5208,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "413": {
             "$ref": "#/components/responses/Error413"
           },
@@ -5022,6 +5252,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5087,6 +5320,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5166,6 +5402,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -5264,6 +5503,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5378,6 +5620,9 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5476,6 +5721,9 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -5561,6 +5809,11 @@
       "get": {
         "description": "The CSV template with every column the import understands.\n\nPermission: `nfse.invoices.view`.",
         "operationId": "imports_downloadTemplate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5598,6 +5851,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -5623,6 +5879,11 @@
       "get": {
         "description": "The connections of the workspace. A key only sees connections of its own environment.\n\nPermission: `integrations.view`.",
         "operationId": "integrationConnections_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5665,6 +5926,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -5688,6 +5952,11 @@
       "post": {
         "description": "Connects a payment platform to a company. The answer carries the `webhookUrl` to paste in the platform and, once, the generated `secrets`. A test API key cannot create or see live connections.\n\nPermission: `integrations.manage`.",
         "operationId": "integrationConnections_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5740,6 +6009,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "422": {
             "$ref": "#/components/responses/Error422"
           },
@@ -5778,6 +6050,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5857,6 +6132,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -5939,6 +6217,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -6031,6 +6312,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6122,6 +6406,9 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6216,6 +6503,9 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6301,6 +6591,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6383,6 +6676,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6463,6 +6759,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -6558,6 +6857,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6645,6 +6947,9 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6692,6 +6997,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -6727,6 +7035,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -6806,6 +7117,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -6898,6 +7212,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -6993,6 +7310,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -7088,6 +7408,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -7160,6 +7483,11 @@
       "get": {
         "description": "The payment platforms Corvo can connect to, with the credentials each one needs and the webhook setup instructions.\n\nPermission: `integrations.view`.",
         "operationId": "integrations_listProviders",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7201,6 +7529,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "429": {
             "$ref": "#/components/responses/Error429"
@@ -7347,6 +7678,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -7468,6 +7802,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -7618,6 +7955,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "409": {
             "$ref": "#/components/responses/Error409"
           },
@@ -7660,6 +8000,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -7745,6 +8088,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -7872,6 +8218,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -8017,6 +8366,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -8112,6 +8464,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -8197,6 +8552,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -8296,6 +8654,9 @@
           },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -8409,6 +8770,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -8531,6 +8895,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -8619,6 +8986,9 @@
           },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -8714,6 +9084,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -8799,6 +9172,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -8870,6 +9246,11 @@
       "post": {
         "description": "Accepts 1 to 50 invoices, for one company or several. Each item has the same fields as POST /invoices plus an optional `idempotencyKey`. Items are validated one by one: an invalid item is returned as `rejected` (with `error.code` and `error.message`) and is NOT saved, while the valid ones are saved together in a single transaction. The response has one result per item, in the order sent (`index`). Send an `idempotencyKey` per item: repeating the batch returns the invoices already saved (`replayed: true`) and only retries the rejected ones. The `Idempotency-Key` header does not apply here. In `live`, each accepted item reserves one credit; items beyond the plan limit are rejected with the limit error. Like POST /invoices, issuance is asynchronous: follow each invoice by id or webhook.\n\nPermission: `nfse.invoices.issue`.",
         "operationId": "invoices_createBatch",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8929,6 +9310,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -8966,6 +9350,11 @@
       "post": {
         "description": "Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a credit, a DPS number or a document. Future competence dates are limited (15 days by default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with `Retry-After`) means the tax calculator is unavailable.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
         "operationId": "invoices_calculate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9114,6 +9503,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -9253,6 +9645,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -9304,6 +9699,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "422": {
             "$ref": "#/components/responses/Error422"
           },
@@ -9333,6 +9731,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -9438,6 +9839,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "409": {
             "$ref": "#/components/responses/Error409"
           },
@@ -9492,6 +9896,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -9539,6 +9946,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "422": {
             "$ref": "#/components/responses/Error422"
           },
@@ -9580,6 +9990,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -9624,6 +10037,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -9649,6 +10065,11 @@
       "post": {
         "description": "retry sends the invoice again with the same DPS: the portal is asked for that DPS first, so it never issues a second NFS-e. discard rejects the invoice (refunding its credit) only after the portal confirms the DPS was never registered; if the NFS-e exists the invoice becomes authorized. Invoices not in manual_review are skipped. Follow the result through the invoice webhooks.\n\nPermission: `nfse.invoices.issue`.",
         "operationId": "invoices_review",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9701,6 +10122,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -9735,6 +10159,9 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -9802,6 +10229,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "422": {
             "$ref": "#/components/responses/Error422"
@@ -10068,6 +10498,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10119,6 +10552,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -10155,6 +10591,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10233,6 +10672,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "requestBody": {
@@ -10329,6 +10771,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10409,6 +10854,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10489,6 +10937,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10601,6 +11052,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10681,6 +11135,11 @@
       "get": {
         "description": "The workspace settings of the office mode: whether it is on, the default DPS series for new companies and whether this installation offers it. Needs `nfse.companies.view`.\n\nPermission: `nfse.companies.view`.",
         "operationId": "settings_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -10720,6 +11179,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -10743,6 +11205,11 @@
       "patch": {
         "description": "Turns the office mode on or off and sets the default DPS series of new companies; omitted fields stay. Turning it on answers 422 `ERROR_PROXY_MODE_UNAVAILABLE` when the installation does not offer it. Turning it off answers 409 `ERROR_PROXY_MODE_IN_USE` while companies still issue with an office certificate. `defaultDpsSeries` `null` goes back to the default of the mode (2 in the office mode, 1 otherwise). Needs `settings.manage`.\n\nPermission: `settings.manage`.",
         "operationId": "settings_update",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10795,6 +11262,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "409": {
             "$ref": "#/components/responses/Error409"
           },
@@ -10846,6 +11316,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -10897,6 +11370,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -10920,6 +11396,11 @@
       "post": {
         "description": "Registers an endpoint for the invoice events listed in `events`. The signing `secret` is returned only here. A key created with a test API key only receives test events.\n\nPermission: `webhooks.manage`.",
         "operationId": "webhooks_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10972,6 +11453,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -11007,6 +11491,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -11086,6 +11573,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -11246,6 +11736,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -11297,6 +11790,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -11332,6 +11828,9 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -11426,6 +11925,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
           }
         ],
         "responses": {
@@ -11470,6 +11972,9 @@
           "403": {
             "$ref": "#/components/responses/Error403"
           },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
           "429": {
             "$ref": "#/components/responses/Error429"
           },
@@ -11488,6 +11993,459 @@
         ],
         "x-required-permissions": [
           "webhooks.view"
+        ]
+      }
+    },
+    "/workspaces": {
+      "get": {
+        "description": "The workspaces that use the plan of the key, newest first. The workspace of the plan itself is not listed.",
+        "operationId": "workspaces_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the workspace with this reference",
+            "in": "query",
+            "name": "externalId",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Workspace"
+                      },
+                      "type": "array"
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/CursorPagination"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "pagination"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List the workspaces that use your plan",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "post": {
+        "description": "Creates a workspace that uses the plan of the key. Needs a `full_access` key and an active paid plan, with a test key too. No API key is created: keep using yours, with the `Corvo-Workspace` header. Answers 201 with the new workspace; the same `externalId` (or `Idempotency-Key`) again answers 200 with the existing one, unchanged. Up to 60 creations per minute per key.",
+        "operationId": "workspaces_create",
+        "parameters": [
+          {
+            "description": "Optional. The same value again answers with the workspace it already created.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Create a workspace that uses your plan",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/workspaces/{id}": {
+      "get": {
+        "description": "One workspace that uses the plan of the key. The key of such a workspace finds only its own.",
+        "operationId": "workspaces_get",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the workspace.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      },
+      "patch": {
+        "description": "Changes the name, the monthly limit or the `externalId`. An absent field is unchanged; `monthlyLimit: null` removes the limit.",
+        "operationId": "workspaces_update",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the workspace.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Change a workspace",
+        "tags": [
+          "Workspaces"
+        ]
+      }
+    },
+    "/workspaces/usage": {
+      "get": {
+        "description": "Notes used in the billing period: the totals of the plan and one row per workspace. With the key of a workspace that uses another one, only its own numbers.\n\nPermission: `billing.view`.",
+        "operationId": "workspaces_usage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceUsageReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Notes used by your plan and by each workspace",
+        "tags": [
+          "Workspaces"
+        ],
+        "x-required-permissions": [
+          "billing.view"
         ]
       }
     }
@@ -11528,6 +12486,16 @@
       }
     },
     "parameters": {
+      "CorvoWorkspace": {
+        "description": "Id of a workspace that uses your plan (see Workspaces): the request is about it. Needs a `full_access` key (403 `ERROR_WORKSPACE_KEY_NOT_ALLOWED`). Any other value than your own workspace or one of those answers 404 `ERROR_WORKSPACE_NOT_FOUND`. Absent: the workspace of the key.",
+        "in": "header",
+        "name": "Corvo-Workspace",
+        "required": false,
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
       "IdempotencyKey": {
         "description": "Makes the request safe to repeat: the same key with the same body returns the first result; the same key with another body answers 409 `ERROR_IDEMPOTENCY_CONFLICT`. Use a unique value per intended operation (a UUID works).",
         "in": "header",
@@ -11861,7 +12829,16 @@
               "ERROR_CERTIFICATE_DETACH_NOT_ALLOWED",
               "ERROR_DPS_SERIES_LOCKED",
               "ERROR_DPS_SERIES_INVALID",
-              "ERROR_BATCH_TOO_LARGE"
+              "ERROR_BATCH_TOO_LARGE",
+              "ERROR_WORKSPACE_NOT_FOUND",
+              "ERROR_WORKSPACE_KEY_NOT_ALLOWED",
+              "ERROR_WORKSPACE_HEADER_NOT_ALLOWED",
+              "ERROR_WORKSPACE_PLAN_REQUIRED",
+              "ERROR_WORKSPACE_PLAN_SHARED",
+              "ERROR_WORKSPACE_EXTERNAL_ID_TAKEN",
+              "ERROR_WORKSPACE_PENDING_DELETION",
+              "ERROR_WORKSPACE_SHARING_UNAVAILABLE",
+              "ERROR_ACCOUNT_DELETION_PENDING"
             ]
           },
           "details": {
@@ -13709,6 +14686,32 @@
         "required": [
           "url",
           "events"
+        ],
+        "type": "object"
+      },
+      "CreateWorkspace": {
+        "properties": {
+          "externalId": {
+            "description": "Your own reference for the workspace (printable characters), unique among the workspaces of your plan",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "monthlyLimit": {
+            "description": "Notes per billing period; absent or null = no limit",
+            "maximum": 999999,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -20659,6 +21662,29 @@
         },
         "type": "object"
       },
+      "UpdateWorkspace": {
+        "properties": {
+          "externalId": {
+            "description": "Your own reference for the workspace (printable characters), unique among the workspaces of your plan",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "monthlyLimit": {
+            "description": "Notes per billing period; absent = unchanged, null removes the limit",
+            "maximum": 999999,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpsertFiscalProfile": {
         "properties": {
           "confirm": {
@@ -20816,8 +21842,7 @@
             "type": "string"
           },
           "payload": {
-            "additionalProperties": true,
-            "type": "object"
+            "$ref": "#/components/schemas/WebhookEvent"
           },
           "responseBody": {
             "type": "string"
@@ -20849,6 +21874,11 @@
           "webhookConfigId": {
             "format": "uuid",
             "type": "string"
+          },
+          "workspaceId": {
+            "description": "Only on a delivery to your webhooks for an event of a workspace that uses your plan: that workspace.",
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -20861,6 +21891,45 @@
           "status",
           "retryCount",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "WebhookEvent": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "environment": {
+            "enum": [
+              "test",
+              "live"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "description": "One of `WebhookEventType`, or `webhook.test`.",
+            "type": "string"
+          },
+          "workspaceId": {
+            "description": "The workspace where the event happened. Always sent; absent only on events stored before contract 0.7.0.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "environment",
+          "createdAt",
+          "data"
         ],
         "type": "object"
       },
@@ -21066,6 +22135,131 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "Workspace": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "externalId": {
+            "description": "Your own reference.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "Send it in the `Corvo-Workspace` header.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "monthlyLimit": {
+            "description": "Notes per billing period; null = no limit.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remaining": {
+            "description": "Notes left under `monthlyLimit`; null without a limit.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "used": {
+            "description": "Notes used in the current billing period.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "externalId",
+          "monthlyLimit",
+          "used",
+          "remaining",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "WorkspaceUsageReport": {
+        "properties": {
+          "included": {
+            "description": "Notes of the plan in the period; null with the key of a workspace that uses another one.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "periodEnd": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "remaining": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "used": {
+            "description": "Notes used in the period, all rows together.",
+            "type": "integer"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceUsageRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "included",
+          "used",
+          "remaining",
+          "workspaces"
+        ],
+        "type": "object"
+      },
+      "WorkspaceUsageRow": {
+        "properties": {
+          "externalId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPrincipal": {
+            "description": "True for the workspace of the plan itself.",
+            "type": "boolean"
+          },
+          "monthlyLimit": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remaining": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "externalId",
+          "monthlyLimit",
+          "used",
+          "remaining",
+          "isPrincipal"
+        ],
         "type": "object"
       }
     },

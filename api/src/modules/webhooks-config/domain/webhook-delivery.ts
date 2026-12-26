@@ -7,6 +7,8 @@ export interface WebhookDelivery {
   id: string;
   tenantId: string;
   webhookConfigId: string;
+  /** Set on a payer's copy of an event of a workspace that uses its plan. */
+  workspaceId?: string;
   /** The invoice the event is about; absent for events like `webhook.test`. */
   invoiceId?: string;
   /** The NF-e (or other fiscal document that is not an NFS-e invoice) the event is about. */

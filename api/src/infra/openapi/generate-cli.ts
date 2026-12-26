@@ -10,6 +10,7 @@ import {
   ADDED_IN_0_4_0,
   ADDED_IN_0_5_0,
   ADDED_IN_0_6_0,
+  ADDED_IN_0_7_0,
 } from './public-operations';
 
 /**
@@ -58,9 +59,11 @@ function routeTable(document: OpenApiDocument): string {
         summary: string;
       };
       const key = `${method.toUpperCase()} ${path}`;
-      const since = ADDED_IN_0_6_0.has(key)
-        ? '0.6.0'
-        : ADDED_IN_0_5_0.has(key)
+      const since = ADDED_IN_0_7_0.has(key)
+        ? '0.7.0'
+        : ADDED_IN_0_6_0.has(key)
+          ? '0.6.0'
+          : ADDED_IN_0_5_0.has(key)
           ? '0.5.0'
           : ADDED_IN_0_4_0.has(key)
             ? '0.4.0'
