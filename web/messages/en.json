@@ -2903,6 +2903,8 @@
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
+    "mcp_invalid_client": "The app requesting access was not recognized.",
+    "mcp_invalid_redirect_uri": "The app's return address is not allowed.",
     "customer_already_exists": "Another saved customer already has this country and name. Add the tax id (NIF) or change the name.",
     "member_already_exists": "This person is already a member of the workspace.",
     "member_not_found": "Member not found.",
@@ -4972,6 +4974,32 @@
     "readOnly": "Only members who issue NF-e can change the marketplaces.",
     "store": "Store: {storeId}"
   },
+  "AdminMcpAuthorize": {
+    "loading": "Loading…",
+    "wants": "{name} wants to access the Corvo administration",
+    "returnTo": "After you decide, you go back to {host}.",
+    "scopesTitle": "Permissions",
+    "scopes": {
+      "read": "Read the platform",
+      "readHint": "Numbers, health, pending items, users and history, with personal data masked.",
+      "roadmap": "Change the roadmap",
+      "roadmapHint": "Create and edit items, always with a preview and a confirmation."
+    },
+    "sendCode": "Send code",
+    "resend": "Send another code",
+    "code": "Confirmation code",
+    "codeHint": "We sent a code to {target}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "allowed": "Connected. You can go back to your agent.",
+    "denied": "Access denied.",
+    "errors": {
+      "invalid": "This authorization request is invalid. Start again from the app.",
+      "code": "Invalid or expired code. Ask for another one.",
+      "wait": "Too many attempts. Wait a little.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "Admin": {
     "title": "Admin",
     "navLabel": "Admin sections",
@@ -4979,6 +5007,7 @@
       "overview": "Overview",
       "users": "Users",
       "attention": "Needs attention",
+      "mcp": "MCP",
       "audit": "History",
       "health": "Health",
       "roadmap": "Roadmap",
@@ -5207,6 +5236,11 @@
         "result": "Result"
       },
       "actions": {
+        "mcp": {
+          "tool_call": "Called a tool over MCP",
+          "consent_approved": "Authorized an app on MCP",
+          "connection_revoked": "Revoked an MCP connection"
+        },
         "credit_grant": "Gave extra invoices",
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
@@ -5370,6 +5404,29 @@
       "retry": "Try again",
       "reloadFailed": "It could not be refreshed. What you see may be out of date.",
       "paidThisMonthNone": "No payouts paid"
+    },
+    "mcp": {
+      "title": "Admin MCP connections",
+      "columns": {
+        "app": "App",
+        "scopes": "Scopes",
+        "created": "Connected",
+        "expires": "Expires",
+        "used": "Last used",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "empty": "No connections yet.",
+      "off": "The admin MCP is switched off on this installation.",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke connection",
+      "revokeBody": "{name} loses access on its next call.",
+      "revokeConfirm": "Revoke access",
+      "revokeFailed": "Could not revoke. Try again."
     }
   },
   "IntegrationsPage": {

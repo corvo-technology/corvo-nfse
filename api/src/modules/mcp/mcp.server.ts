@@ -124,8 +124,16 @@ export type ToolVisibility = (ctx: AuthContext) => Promise<boolean>;
 export class McpServer {
   private readonly instructions?: string;
 
-  constructor(options: { instructions?: string } = {}) {
+  private readonly serverInfo: { name: string; version: string };
+
+  constructor(
+    options: {
+      instructions?: string;
+      serverInfo?: { name: string; version: string };
+    } = {},
+  ) {
     this.instructions = options.instructions;
+    this.serverInfo = options.serverInfo ?? MCP_SERVER_INFO;
   }
 
   private readonly tools = new Map<
@@ -221,7 +229,7 @@ export class McpServer {
               request.params?.protocolVersion,
             ),
             capabilities: { tools: {} },
-            serverInfo: { ...MCP_SERVER_INFO },
+            serverInfo: { ...this.serverInfo },
             ...(this.instructions ? { instructions: this.instructions } : {}),
           },
         };

@@ -13,5 +13,6 @@ import { PlatformOverviewReadRepository } from './infra/read/platform-overview.r
     PlatformBusinessReadRepository,
     PricingService,
   ],
+  exports: [PlatformOverviewReadRepository, PlatformBusinessReadRepository],
 })
 export class PlatformOverviewModule {}

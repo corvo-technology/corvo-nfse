@@ -22,8 +22,8 @@ describe("AdminNav", () => {
   it("shows the seven sections as links", () => {
     setup("/app/admin");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/roadmap", "/app/admin/referrals", "/app/admin/audit"]);
-    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.roadmap, en.Admin.nav.referrals, en.Admin.nav.audit]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/roadmap", "/app/admin/referrals", "/app/admin/mcp", "/app/admin/audit"]);
+    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.roadmap, en.Admin.nav.referrals, en.Admin.nav.mcp, en.Admin.nav.audit]);
   });
 
   it.each([
@@ -34,6 +34,7 @@ describe("AdminNav", () => {
     ["/app/admin/saude", en.Admin.nav.health],
     ["/app/admin/roadmap", en.Admin.nav.roadmap],
     ["/app/admin/referrals", en.Admin.nav.referrals],
+    ["/app/admin/mcp", en.Admin.nav.mcp],
     ["/app/admin/audit", en.Admin.nav.audit],
   ])("marks the active tab for %s", (path, label) => {
     setup(path);

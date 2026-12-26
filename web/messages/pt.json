@@ -2903,6 +2903,8 @@
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
+    "mcp_invalid_client": "O aplicativo que pediu acesso não foi reconhecido.",
+    "mcp_invalid_redirect_uri": "O endereço de retorno do aplicativo não é permitido.",
     "customer_already_exists": "Já existe outro cliente salvo com esse país e esse nome. Informe o NIF ou mude o nome.",
     "member_already_exists": "Esta pessoa já faz parte do espaço de trabalho.",
     "member_not_found": "Membro não encontrado.",
@@ -4972,6 +4974,32 @@
     "readOnly": "Só quem emite NF-e pode alterar os marketplaces.",
     "store": "Loja: {storeId}"
   },
+  "AdminMcpAuthorize": {
+    "loading": "Carregando…",
+    "wants": "{name} quer acessar a administração da Corvo",
+    "returnTo": "Depois de decidir, você volta para {host}.",
+    "scopesTitle": "Permissões",
+    "scopes": {
+      "read": "Consultar a plataforma",
+      "readHint": "Números, saúde, pendências, usuários e histórico, com dados pessoais mascarados.",
+      "roadmap": "Alterar o roadmap",
+      "roadmapHint": "Criar e editar itens, sempre com prévia e confirmação."
+    },
+    "sendCode": "Enviar código",
+    "resend": "Enviar outro código",
+    "code": "Código de confirmação",
+    "codeHint": "Enviamos um código para {target}.",
+    "allow": "Permitir",
+    "deny": "Negar",
+    "allowed": "Conectado. Você já pode voltar ao seu agente.",
+    "denied": "Acesso negado.",
+    "errors": {
+      "invalid": "Este pedido de autorização é inválido. Comece de novo pelo aplicativo.",
+      "code": "Código inválido ou expirado. Peça outro.",
+      "wait": "Muitas tentativas. Aguarde um pouco.",
+      "generic": "Algo deu errado. Tente de novo."
+    }
+  },
   "Admin": {
     "title": "Admin",
     "navLabel": "Seções do admin",
@@ -4979,6 +5007,7 @@
       "overview": "Visão geral",
       "users": "Usuários",
       "attention": "Precisa de atenção",
+      "mcp": "MCP",
       "audit": "Histórico",
       "health": "Saúde",
       "roadmap": "Roadmap",
@@ -5207,6 +5236,11 @@
         "result": "Resultado"
       },
       "actions": {
+        "mcp": {
+          "tool_call": "Chamou uma ferramenta pelo MCP",
+          "consent_approved": "Autorizou um app no MCP",
+          "connection_revoked": "Revogou uma conexão MCP"
+        },
         "credit_grant": "Deu notas avulsas",
         "user_viewed": "Abriu um usuário",
         "nfe_access_changed": "Mudou a liberação da NF-e",
@@ -5370,6 +5404,29 @@
       "retry": "Tentar de novo",
       "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado.",
       "paidThisMonthNone": "Nenhum saque pago"
+    },
+    "mcp": {
+      "title": "Conexões do MCP administrativo",
+      "columns": {
+        "app": "Aplicativo",
+        "scopes": "Escopos",
+        "created": "Conectado em",
+        "expires": "Expira em",
+        "used": "Último uso",
+        "status": "Situação"
+      },
+      "status": {
+        "active": "Ativa",
+        "expired": "Expirada",
+        "revoked": "Revogada"
+      },
+      "empty": "Nenhuma conexão ainda.",
+      "off": "O MCP administrativo está desligado nesta instalação.",
+      "revoke": "Revogar",
+      "revokeTitle": "Revogar conexão",
+      "revokeBody": "{name} perde o acesso na próxima chamada.",
+      "revokeConfirm": "Revogar acesso",
+      "revokeFailed": "Não foi possível revogar. Tente de novo."
     }
   },
   "IntegrationsPage": {

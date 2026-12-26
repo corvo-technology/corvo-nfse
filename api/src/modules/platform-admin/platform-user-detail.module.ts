@@ -8,5 +8,6 @@ import { PlatformAdminCoreModule } from './platform-admin-core.module';
   imports: [PlatformAdminCoreModule],
   controllers: [PlatformUserDetailController],
   providers: [PlatformUserDetailReadRepository, PlatformUserDetailService],
+  exports: [PlatformUserDetailService],
 })
 export class PlatformUserDetailModule {}

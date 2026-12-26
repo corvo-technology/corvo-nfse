@@ -13,6 +13,7 @@ const TABS = [
   { key: "health", href: "/app/admin/saude" },
   { key: "roadmap", href: "/app/admin/roadmap" },
   { key: "referrals", href: "/app/admin/referrals" },
+  { key: "mcp", href: "/app/admin/mcp" },
   { key: "audit", href: "/app/admin/audit" },
 ] as const;
 
