@@ -21,6 +21,8 @@ import { useRecipientAutofill } from "@/components/nfe/use-recipient-autofill";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { blockedReason, LimitReachedAlert, type Blocked } from "@/components/workspaces/limit-reached-alert";
+import { useSharedPlan } from "@/lib/shared-plan";
 
 interface NfceFormProps {
   companies: Company[];
@@ -49,6 +51,8 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
   const [form, setForm] = useState<NfceFormState>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
+  const shared = useSharedPlan();
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [validateWarnings, setValidateWarnings] = useState<{ code: string; message: string }[]>([]);
   const [busy, setBusy] = useState<"validate" | "submit" | null>(null);
@@ -86,6 +90,9 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
   const delivery = form.indPres === "4";
 
   function show(cause: unknown) {
+    const reason = blockedReason(cause, shared);
+    setBlocked(reason);
+    if (reason) return;
     const found = issueErrors(cause, translate);
     setErrors(found);
     const unplaced = fieldIssues(cause).filter((issue) => !isPlaced(issue.field)).map((issue) => `${issue.field}: ${translate(issue.code.replace(/^ERROR_/i, "").toLowerCase(), issue.message)}`);
@@ -95,7 +102,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
 
   async function run(kind: "validate" | "submit") {
     if (inFlight.current) return;
-    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
+    inFlight.current = true; setBusy(kind); setBlocked(null); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
     try {
       const missing = deliveryProblems(form);
       if (Object.keys(missing).length > 0) {
@@ -134,6 +141,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
       {fiscalEnvironment === "test" && <p role="note" className="banner">{tf("homologation")} {t("tip")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{tf("productionLockedNfce")}</p>}
       {fiscalEnvironment === "live" && !productionLocked && <p role="note" className="banner">{t("tip")}</p>}
+      {blocked && <LimitReachedAlert reason={blocked} />}
       {banner && <p role="alert" className="banner banner-danger">{banner}</p>}
       {preview && <p role="status" className="banner banner-ok">{tf("validOk", { key: preview })}</p>}
       <MeiLimitNotice warnings={validateWarnings} />
@@ -239,7 +247,7 @@ export function NfceForm({ companies, initial, resubmitId }: NfceFormProps) {
         { label: tf("summary.itemCount"), value: String(form.items.length) },
         { label: tf("summary.state"), value: (company?.address?.state ?? "").toUpperCase(), mono: true },
       ]}
-      missing={missing} issueLabel={resubmitId ? t("resubmit") : t("issue")} busy={busy} productionLocked={productionLocked}
+      missing={missing} issueLabel={resubmitId ? t("resubmit") : t("issue")} busy={busy} productionLocked={productionLocked} blocked={blocked !== null}
       onValidate={() => void run("validate")} calculation={calculation} items={previewItems}
     />
     </div>

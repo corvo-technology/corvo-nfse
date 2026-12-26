@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { explainError } from "@/lib/integrations";
+import { useSharedPlan } from "@/lib/shared-plan";
 
 /** `(raw) => plain text`: a reason code, a known technical message or, last, the raw text under a generic sentence. */
 export function useIntegrationErrorText(): (raw: string | null | undefined) => string {
@@ -18,8 +19,11 @@ export function useIntegrationErrorText(): (raw: string | null | undefined) => s
 /** What to do about a reason code, or an empty text when the code is not one we know. */
 export function useReasonAction(): (code: string | null | undefined) => string {
   const t = useTranslations("Integrations");
+  const shared = useSharedPlan();
   return (code) => {
     const found = explainError(code);
-    return found?.kind === "reason" ? t(`reasons.${found.code}.action`) : "";
+    if (found?.kind !== "reason") return "";
+    // On another workspace's plan there is nothing to buy or change here.
+    return shared && found.code === "quota_exceeded" ? t("sharedQuotaAction") : t(`reasons.${found.code}.action`);
   };
 }
