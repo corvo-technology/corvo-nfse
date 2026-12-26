@@ -5860,8 +5860,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e API: the tax receipt for your register",
-      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test and in production, starting with SP.",
-      "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, starting with SP."
+      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test and in production, in every state except AM and MA.",
+      "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, in every state except AM and MA."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5873,7 +5873,7 @@
       "scope": "The consumer's CPF is optional. For Simples Nacional and MEI companies, with the state registration accredited for NFC-e.",
       "note": "Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.",
       "noteLive": "Available in production, with tax value.",
-      "release": "Starts with São Paulo. Other states are coming soon."
+      "release": "In every state except AM and MA. Test your state in homologação before relying on it in production."
     },
     "receipt": {
       "label": "NFC-e receipt example",

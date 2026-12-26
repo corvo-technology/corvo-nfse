@@ -111,8 +111,8 @@ export function aboutFacts(locale: SeoLocale, live = nfeProductionEnabled()): Ab
         ? "NFS-e: só em municípios que estão no ambiente nacional."
         : "NFS-e: only in municipalities that are in the national environment.",
       pt
-        ? "NF-e: todos os estados. NFC-e: São Paulo e Goiás. As duas exigem inscrição estadual habilitada na SEFAZ."
-        : "NF-e: every state. NFC-e: São Paulo and Goiás. Both need a state registration enabled at the SEFAZ.",
+        ? "NF-e: todos os estados. NFC-e: todos os estados, menos AM e MA. As duas exigem inscrição estadual habilitada na SEFAZ."
+        : "NF-e: every state. NFC-e: every state except AM and MA. Both need a state registration enabled at the SEFAZ.",
       pt
         ? "Modo escritório (contador com certificado de procurador): só NFS-e."
         : "Office mode (accountant with a procurator certificate): NFS-e only.",

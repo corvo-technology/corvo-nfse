@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Serviço, produto ou venda no balcão? Compare NFS-e, NF-e e NFC-e numa tabela simples e veja qual nota fiscal combina com o que a sua empresa vende.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-11-27",
+  updatedAt: "2026-12-26",
   cluster: "basico",
   keywords: [
     "diferença entre NFS-e NF-e e NFC-e",
@@ -44,13 +44,13 @@ export const post: BlogPost = {
         ["Quem autoriza", "A prefeitura ou o ambiente nacional da NFS-e", "A SEFAZ do estado", "A SEFAZ do estado"],
         ["Documento", "Nota de serviço em PDF", "DANFE (A4)", "Cupom com QR Code (80 mm ou A4)"],
         ["Carta de correção", "Não", "Sim, em casos limitados", "Não: cancela e emite de novo"],
-        ["Na Corvo hoje", "Emissão de verdade", "Teste e produção", "Teste e produção, só em SP por enquanto"],
+        ["Na Corvo hoje", "Emissão de verdade", "Teste e produção", "Teste e produção, menos em AM e MA"],
       ],
     },
     {
       kind: "callout",
       tone: "warn",
-      text: "A NFS-e, a NF-e e a NFC-e da Corvo têm teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. A NFC-e começa só por São Paulo.",
+      text: "A NFS-e, a NF-e e a NFC-e da Corvo têm teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA; teste no seu em homologação antes de usar em produção.",
     },
     { kind: "h2", text: "NFS-e: nota de serviço" },
     {
@@ -105,7 +105,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite as três notas?",
-      a: "Sim. Cada uma tem ambiente de teste (homologação), sem valor fiscal, e produção. A NFC-e começa só por São Paulo.",
+      a: "Sim. Cada uma tem ambiente de teste (homologação), sem valor fiscal, e produção. A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA; teste no seu em homologação antes de usar em produção.",
     },
     {
       q: "As três notas gastam o mesmo crédito?",

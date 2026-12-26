@@ -5860,8 +5860,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e por API: o cupom fiscal do seu caixa",
-      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, começando por SP.",
-      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
+      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, em todos os estados menos AM e MA.",
+      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, em todos os estados menos AM e MA."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5873,7 +5873,7 @@
       "scope": "CPF do consumidor é opcional. Para empresas do Simples Nacional e MEI, com a inscrição estadual credenciada para NFC-e.",
       "note": "Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.",
       "noteLive": "Disponível em produção, com valor fiscal.",
-      "release": "Começa por São Paulo. Os outros estados chegam em breve."
+      "release": "Em todos os estados, menos AM e MA. Teste no seu estado em homologação antes de usar em produção."
     },
     "receipt": {
       "label": "Exemplo de cupom NFC-e",

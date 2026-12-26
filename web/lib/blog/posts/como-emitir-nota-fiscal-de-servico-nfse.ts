@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Entenda o que é a NFS-e, quem precisa emitir e os três jeitos de emitir a nota de serviço: no portal do governo, com a Corvo ou pelo seu contador.",
   publishedAt: "2026-11-10",
-  updatedAt: "2026-11-10",
+  updatedAt: "2026-12-26",
   cluster: "basico",
   keywords: [
     "como emitir nota fiscal de serviço",
@@ -91,7 +91,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "A Corvo também emite nota de produto (NF-e) e de balcão (NFC-e; só em São Paulo por enquanto). Ela não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
+      text: "A Corvo também emite nota de produto (NF-e) e de balcão (NFC-e; em todos os estados, menos AM e MA). Ela não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
     },
     { kind: "h2", text: "E se eu não entendo de imposto?" },
     {
@@ -114,7 +114,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite nota de produto?",
-      a: "Sim. A NFS-e é a nota de serviço. A NF-e é a nota de produto, e a NFC-e é a nota de balcão (só em São Paulo por enquanto). Em teste (homologação), as notas não têm valor fiscal.",
+      a: "Sim. A NFS-e é a nota de serviço. A NF-e é a nota de produto, e a NFC-e é a nota de balcão (em todos os estados, menos AM e MA; teste no seu em homologação). Em teste (homologação), as notas não têm valor fiscal.",
     },
     {
       q: "Quanto custa emitir as primeiras notas?",

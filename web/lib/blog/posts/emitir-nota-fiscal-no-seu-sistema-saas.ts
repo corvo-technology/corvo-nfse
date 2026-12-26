@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Seu sistema de gestão precisa emitir nota fiscal para os clientes? Veja como a Corvo atende várias empresas numa só conta e o que seu agente de IA já encontra pronto.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-11-27",
+  updatedAt: "2026-12-26",
   cluster: "ia",
   keywords: [
     "emitir nota fiscal no sistema",
@@ -61,7 +61,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Em que cidades funciona" },
     {
       kind: "p",
-      text: "A Corvo emite a NFS-e pelo padrão nacional, então atende empresas de qualquer município que use esse padrão, sem você montar uma integração por prefeitura. O cadastro aceita MEI e Simples Nacional. A NF-e e a NFC-e também têm teste (homologação), sem valor fiscal, e produção. A NFC-e começa só por São Paulo. Veja [qual nota fiscal emitir](/pt/blog/nfse-nfe-ou-nfce-qual-nota-fiscal-emitir) em cada caso.",
+      text: "A Corvo emite a NFS-e pelo padrão nacional, então atende empresas de qualquer município que use esse padrão, sem você montar uma integração por prefeitura. O cadastro aceita MEI e Simples Nacional. A NF-e e a NFC-e também têm teste (homologação), sem valor fiscal, e produção. A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA; teste no seu em homologação antes de usar em produção. Veja [qual nota fiscal emitir](/pt/blog/nfse-nfe-ou-nfce-qual-nota-fiscal-emitir) em cada caso.",
     },
     { kind: "h2", text: "O que o seu agente de IA já encontra pronto" },
     {
@@ -170,7 +170,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite nota de produto para os meus clientes?",
-      a: "Sim: a NFS-e (serviço), a NF-e (produto) e a NFC-e (balcão, começa só por São Paulo). Em teste, as notas não têm valor fiscal.",
+      a: "Sim: a NFS-e (serviço), a NF-e (produto) e a NFC-e (balcão, em todos os estados, menos AM e MA). Em teste, as notas não têm valor fiscal.",
     },
   ],
   readNext: [
