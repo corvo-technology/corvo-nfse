@@ -121,7 +121,7 @@ describe("create workspace: where the notes come from", () => {
   it("reads a limit", () => {
     expect(parseLimit(" ")).toEqual({ ok: true, value: null });
     expect(parseLimit("40")).toEqual({ ok: true, value: 40 });
-    for (const bad of ["0", "-1", "1,5", "abc", "1000001"]) expect(parseLimit(bad).ok).toBe(false);
+    for (const bad of ["0", "-1", "1,5", "abc", "1000000"]) expect(parseLimit(bad).ok).toBe(false);
   });
 });
 

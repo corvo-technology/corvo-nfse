@@ -12,7 +12,7 @@ export type MemberRole = "Owner" | "Admin" | "Developer" | "Billing";
 /** `free` is the internal "no plan" placeholder. */
 export type PlanSlug = "free" | "solo" | "equipe" | "empresa" | "escala";
 export type CreditTransactionType = "purchase" | "message_sent" | "refund" | "adjustment" | "bonus";
-export type CreditSource = "avulso" | "subscription" | "bonus";
+export type CreditSource = "avulso" | "subscription" | "bonus" | "shared";
 
 // Auth types
 export interface User {

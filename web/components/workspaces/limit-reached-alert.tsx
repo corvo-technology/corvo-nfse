@@ -17,7 +17,7 @@ export function blockedReason(cause: unknown, shared: boolean): Blocked | null {
   if (!(cause instanceof ApiError) || !cause.code) return null;
   const key = errorCodeKey(cause.code);
   if (key === "workspace_limit_reached") return "limit";
-  return shared && (key === "insufficient_credits" || key === "quota_exceeded" || key === "monthly_limit_exceeded") ? "plan" : null;
+  return shared && ["insufficient_credits", "quota_exceeded", "monthly_limit_exceeded", "plan_blocked"].includes(key) ? "plan" : null;
 }
 
 /** Above the issuing form, which keeps what was typed: who can give more notes, and a button that asks them. */
@@ -26,8 +26,9 @@ export function LimitReachedAlert({ reason }: { reason: Blocked }) {
   const tw = useTranslations("Workspace");
   const tc = useTranslations("Common");
   const locale = useLocale();
-  const { session } = useAuth();
-  const usage = useWorkspaceUsage(true);
+  const { session, can } = useAuth();
+  // Without the permission the alert still says what happened and offers the request.
+  const usage = useWorkspaceUsage(can("billing.view"));
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const tenant = activeTenant(session);
   const name = tenant ? workspaceLabel(tenant, session!.availableTenants, tw("unnamed")) : tw("unnamed");

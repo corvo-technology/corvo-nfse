@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Field } from "@/components/ui/input";
 
-export const LIMIT_MAX = 1_000_000;
+export const LIMIT_MAX = 999_999;
 
 /** What was typed as a monthly limit: empty is no limit (null), anything else must be a whole number above zero. */
 export function parseLimit(text: string): { ok: true; value: number | null } | { ok: false } {

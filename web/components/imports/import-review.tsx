@@ -166,7 +166,7 @@ export function ImportReview({ job, duplicateOf, onChanged, onEmitted, onDiscard
   );
 }
 
-const SHORT_OF_NOTES = /(PLAN_BLOCKED|MONTHLY_LIMIT_EXCEEDED|INSUFFICIENT_CREDITS|QUOTA_EXCEEDED|WORKSPACE_LIMIT_REACHED)$/;
+const SHORT_OF_NOTES = /(PLAN_BLOCKED|MONTHLY_LIMIT_EXCEEDED|INSUFFICIENT_CREDITS|QUOTA_EXCEEDED)$/;
 type Translate = ReturnType<typeof useTranslations<"Imports">>;
 /** The problem of a row in plain words: our wording for the codes we know, the API's message otherwise. */
 function rowProblem(row: ImportRow, t: Translate, shared: boolean): string {

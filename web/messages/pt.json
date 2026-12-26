@@ -864,7 +864,8 @@
         "created": "Criou o workspace",
         "renamed": "Renomeou o workspace",
         "deletion_requested": "Pediu a exclusão do workspace",
-        "deletion_cancelled": "Desfez a exclusão do workspace"
+        "deletion_cancelled": "Desfez a exclusão do workspace",
+        "limit_changed": "Mudou o limite de notas de um workspace"
       },
       "account": {"deletion_requested": "Pediu a exclusão da conta", "deletion_cancelled": "Desfez a exclusão da conta"}
     }
@@ -3100,7 +3101,10 @@
     "workspace_limit_reached": "O limite de notas do mês deste workspace acabou.",
     "workspace_plan_shared": "Este workspace usa o plano de outro workspace, por isso isso não pode ser feito aqui.",
     "workspace_pays_for_others": "Outros workspaces usam o plano deste, por isso isso não pode ser feito agora.",
-    "shared_no_notes": "As notas do plano acabaram. Fale com quem cuida do plano."
+    "shared_no_notes": "As notas do plano acabaram. Fale com quem cuida do plano.",
+    "workspace_not_shared": "Este workspace tem o próprio plano.",
+    "workspace_limit_not_allowed": "Só um workspace que usa o plano de outro tem limite por mês.",
+    "workspace_sharing_unavailable": "Não é possível compartilhar um plano nesta instalação."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -7153,7 +7157,7 @@
       "suffix": "notas",
       "createHint": "Sem limite, este workspace pode usar todas as notas do plano.",
       "changeHint": "Vale a partir de agora. Deixe vazio para não ter limite.",
-      "invalid": "Digite um número inteiro de 1 a 1.000.000, ou deixe vazio.",
+      "invalid": "Digite um número inteiro de 1 a 999.999, ou deixe vazio.",
       "title": "Limite de notas: {name}",
       "used": "{count, plural, =0 {Ainda não usou notas} one {Já usou # nota} other {Já usou # notas}} neste mês.",
       "save": "Salvar limite",

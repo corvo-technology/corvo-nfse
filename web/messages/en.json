@@ -864,7 +864,8 @@
         "created": "Created the workspace",
         "renamed": "Renamed the workspace",
         "deletion_requested": "Requested workspace deletion",
-        "deletion_cancelled": "Undid workspace deletion"
+        "deletion_cancelled": "Undid workspace deletion",
+        "limit_changed": "Changed the invoice limit of a workspace"
       },
       "account": {"deletion_requested": "Requested account deletion", "deletion_cancelled": "Undid account deletion"}
     }
@@ -3100,7 +3101,10 @@
     "workspace_limit_reached": "This workspace's invoice limit for the month is used up.",
     "workspace_plan_shared": "This workspace uses the plan of another workspace, so this cannot be done here.",
     "workspace_pays_for_others": "Other workspaces use this one's plan, so this cannot be done now.",
-    "shared_no_notes": "The plan's invoices have run out. Talk to whoever manages the plan."
+    "shared_no_notes": "The plan's invoices have run out. Talk to whoever manages the plan.",
+    "workspace_not_shared": "This workspace has its own plan.",
+    "workspace_limit_not_allowed": "Only a workspace that uses another one's plan has a monthly limit.",
+    "workspace_sharing_unavailable": "This installation cannot share a plan."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -7153,7 +7157,7 @@
       "suffix": "invoices",
       "createHint": "With no limit, this workspace can use every invoice of the plan.",
       "changeHint": "Applies from now on. Leave empty for no limit.",
-      "invalid": "Type a whole number from 1 to 1,000,000, or leave it empty.",
+      "invalid": "Type a whole number from 1 to 999,999, or leave it empty.",
       "title": "Invoice limit: {name}",
       "used": "{count, plural, =0 {No invoices used} one {# invoice used} other {# invoices used}} this month.",
       "save": "Save limit",
