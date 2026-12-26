@@ -5,51 +5,51 @@ import { AuthorityNotConfiguredError } from './endpoints';
 export interface NfceUrls {
   /** Base of the QR Code; the query (`?p=...`) is appended by the QR builder. */
   qrCode: string;
-  /** `urlChave`: consultation by access key, 21 to 85 characters (XSD). */
+  /** `urlChave`: consultation by access key, 21 to 85 characters (XSD). May have no scheme. */
   urlChave: string;
 }
 
 /**
  * Per UF and `tpAmb`. A UF enters only with an official source, next to its row in `ENDPOINTS_65`.
  *
- * SP:
- * - `qrCode` (both environments) and the production `urlChave`: ENCAT, "URL por UF utilizada QR
- *   code" (http://nfce.encat.org/desenvolvedor/qrcode/, read on 2026-11-26) [verificado].
- * - Homologation `urlChave`: ENCAT lists
- *   `https://www.homologacao.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx`,
- *   which has 94 characters and breaks the XSD limit of 85 for `urlChave`. The short `/consulta`
- *   address below is the alternative [não verificado: confirm in the SP homologation roteiro].
- * GO: QR Code URLs published by SEFAZ-GO (read 2026-12-03):
- * https://goias.gov.br/economia/sefaz-disponibiliza-consulta-da-nota-fiscal-eletronica-do-consumidor-por-qr-code/
- * `urlChave` is the state's public consultation entry point (HTTPS redirects to nfeweb.sefaz.go.gov.br).
- * Homologation uses the separate homolog QR host. Opening a URL does not prove QR v3 issuance;
- * the GO runbook records what must still be validated with a credentialed issuer.
- * RJ: SEFAZ-RJ, indexed manual NFC-e (29/04/2025), sections 2.5 and 2.6:
- * https://portal.fazenda.rj.gov.br/dfe/wp-content/uploads/sites/17/2023/01/DF-e_NFC-e.pdf
- * Same consultation URLs in both environments; tpAmb travels in the QR payload.
- * Rechecked 2026-12-16: the official PDF returns an IP-block notice; a reported July 2026
- * revision could not be read, so its date and contents are not asserted here.
- * QR v3 acceptance still requires the RJ homologation runbook.
+ * The SEFAZ compares both texts with the ones it has registered and rejects a difference (e.g.
+ * rejection 395), so they are copied as published: `http` stays `http` and a `urlChave` listed
+ * without a scheme is stored without one. A screen that makes it a link adds the scheme there,
+ * never in the XML.
+ *
+ * Sources (read on 2026-12-26):
+ * - `qrCode`: ENCAT, https://nfce.encat.org/desenvolvedor/qrcode/
+ * - `urlChave`: ENCAT, https://nfce.encat.org/consulte-sua-nota-qr-code-versao-2-0/
+ *
+ * SP homologation: the other address ENCAT has for it (`/NFCeConsultaPublica/...`) has 94
+ * characters and breaks the XSD limit of 85 for `urlChave`; `/consulta` is the listed one that fits.
+ * GO: the hosts `nfe.sefaz.go.gov.br` and `homolog.sefaz.go.gov.br` of the QR Code were valid until
+ * 2025-08-30 and 2025-06-30. The web services (`ENDPOINTS_65`) did not move.
+ * RJ: same consultation URLs in both environments; tpAmb travels in the QR payload.
+ *
+ * A registered address does not prove that a note is authorized: the state runbooks record what
+ * still has to be validated with a credentialed issuer.
  */
 export const NFCE_URLS: Partial<Record<Uf, Record<1 | 2, NfceUrls>>> = {
   GO: {
     2: {
-      qrCode: 'https://homolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
-      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+      qrCode:
+        'https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.sefaz.go.gov.br/nfce/consulta',
     },
     1: {
-      qrCode: 'https://nfe.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
-      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+      qrCode: 'https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.sefaz.go.gov.br/nfce/consulta',
     },
   },
   RJ: {
     2: {
       qrCode: 'https://consultadfe.fazenda.rj.gov.br/consultaNFCe/QRCode',
-      urlChave: 'https://www.fazenda.rj.gov.br/nfce/consulta',
+      urlChave: 'www.fazenda.rj.gov.br/nfce/consulta',
     },
     1: {
       qrCode: 'https://consultadfe.fazenda.rj.gov.br/consultaNFCe/QRCode',
-      urlChave: 'https://www.fazenda.rj.gov.br/nfce/consulta',
+      urlChave: 'www.fazenda.rj.gov.br/nfce/consulta',
     },
   },
   SP: {
@@ -59,8 +59,7 @@ export const NFCE_URLS: Partial<Record<Uf, Record<1 | 2, NfceUrls>>> = {
     },
     1: {
       qrCode: 'https://www.nfce.fazenda.sp.gov.br/qrcode',
-      urlChave:
-        'https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx',
+      urlChave: 'https://www.nfce.fazenda.sp.gov.br/consulta',
     },
   },
 };
