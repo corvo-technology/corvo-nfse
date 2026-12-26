@@ -11,4 +11,5 @@
 9de7f9f600a87ee7110788055af2fc1d588dfe7c:api/src/modules/account-audit/http/audit-actor.interceptor.spec.ts:generic-api-key:8
 9b418a31c0e3c7742c22a62341e66294cf54a1bd:api/src/modules/nfe/infra/ibpt/ibpt-api.client.spec.ts:generic-api-key:5
 # Falso positivo: CPF fictício em um teste (variável já renomeada).
-810664c631e603b20f170f0ed63a3e0b1e642ba8:tsneric-api-key:292
+810664c631e603b20f170f0ed63a3e0b1e642ba8:api/src/modules/platform-mcp/platform-mcp.tools.spec.ts:generic-api-key:292
+f849a0d799e1a5a8ede52f19e0a79d13f4b0fad5:api/src/modules/platform-mcp/platform-mcp.tools.spec.ts:generic-api-key:292

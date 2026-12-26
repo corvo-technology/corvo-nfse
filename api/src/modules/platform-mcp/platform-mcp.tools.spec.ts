@@ -26,6 +26,7 @@ const SECRETS = [
   'certificado-base64',
 ];
 const [EMAIL, NAME, LEGAL, CNPJ, PREFIX, HASH, CERT] = SECRETS;
+const CPF = '123.456.789-09';
 const extra = { keyHash: HASH, certificatePfx: CERT, secret: HASH };
 
 const item = (suggested: boolean) => ({
@@ -289,7 +290,7 @@ describe('PlatformMcpToolsService', () => {
     ];
     for (const output of outputs) {
       expect(output.isError).toBe(false);
-      for (const planted of [...SECRETS, '123.456.789-09'])
+      for (const planted of [...SECRETS, CPF])
         expect(output.text).not.toContain(planted);
     }
     expect(outputs[0].text).toContain('m***@e***.com');
