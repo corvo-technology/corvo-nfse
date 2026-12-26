@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: NFC-e em mais estados
+- **Estados.** A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA. Os incluídos agora não foram homologados por nós: teste no seu estado em homologação antes de usar em produção.
+- **Endereços corrigidos.** QR Code de GO e consulta por chave de GO, SP e RJ passam a usar os textos vigentes.
+
 ### Changed: "Notas" em uma tela só
 - **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
 - **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".
