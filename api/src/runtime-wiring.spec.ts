@@ -10,6 +10,7 @@ import { PushinPayConnectorModule } from './modules/integrations/connectors/push
 import { StripeConnectorModule } from './modules/integrations/connectors/stripe/stripe.module';
 import { KiwifyConnectorModule } from './modules/integrations/connectors/kiwify/kiwify.module';
 import { HotmartConnectorModule } from './modules/integrations/connectors/hotmart/hotmart.module';
+import { EduzzConnectorModule } from './modules/integrations/connectors/eduzz/eduzz.module';
 import { NfceModule } from './modules/nfce/nfce.module';
 import { NfeModule } from './modules/nfe/nfe.module';
 
@@ -52,7 +53,9 @@ describe('runtime wiring', () => {
     expect(importedModules(AppModule)).toContain(KiwifyConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(KiwifyConnectorModule);
     expect(importedModules(AppModule)).toContain(HotmartConnectorModule);
+    expect(importedModules(AppModule)).toContain(EduzzConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(HotmartConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(EduzzConnectorModule);
   });
 
   it('loads the NF-e module in both processes: the API takes the requests, the worker (which runs the outbox relay) the nfe.* messages', () => {

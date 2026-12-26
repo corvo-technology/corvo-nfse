@@ -28,7 +28,7 @@ export const INTEGRATION_PLATFORMS: readonly IntegrationPlatform[] = [
   { id: "pushinpay", name: "PushinPay", initial: "Pu", group: "pay", status: "live" },
   { id: "hotmart", name: "Hotmart", initial: "H", group: "info", status: "live" },
   { id: "kiwify", name: "Kiwify", initial: "K", group: "info", status: "live" },
-  { id: "eduzz", name: "Eduzz", initial: "E", group: "info", status: "soon" },
+  { id: "eduzz", name: "Eduzz", initial: "E", group: "info", status: "live" },
   { id: "monetizze", name: "Monetizze", initial: "Mo", group: "info", status: "soon" },
 ];
 
