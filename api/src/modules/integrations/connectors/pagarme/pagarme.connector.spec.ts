@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PagarmeConnector } from './pagarme.connector';
@@ -21,7 +20,6 @@ const edit = (name: string, change: (event: Json) => void) => {
 const URL_SECRET = 'S3CRET-0123456789';
 const USER = 'user-fake-0123';
 const PASSWORD = 'pass-fake-0123';
-const SECRET_KEY = 'sk_test_fake_for_tests_0123456789';
 const basic = (user = USER, password = PASSWORD) =>
   `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
 const connection = (extra: Record<string, string> = {}): ConnectionView => ({
@@ -92,32 +90,32 @@ describe('PagarmeConnector.authenticate', () => {
       auth(req(body, { headers: { authorization: 'Bearer abc' } })),
     ).resolves.toEqual({ ok: false, reason: 'bad_basic_auth' });
   });
-  describe('with the secret key given', () => {
-    const conn = () => connection({ secretKey: SECRET_KEY });
-    const signature = (raw: string, key = SECRET_KEY) =>
-      `sha1=${createHmac('sha1', key).update(raw).digest('hex')}`;
-    it('accepts a right X-Hub-Signature', async () => {
-      await expect(
-        auth(
-          req(body, { headers: { 'x-hub-signature': signature(body) } }),
-          conn(),
-        ),
-      ).resolves.toEqual({ ok: true });
-    });
-    it('rejects a missing, wrong or other-body signature', async () => {
-      await expect(auth(req(body), conn())).resolves.toEqual({
-        ok: false,
-        reason: 'missing_signature',
-      });
-      for (const value of [
-        signature(body, 'other-key'),
-        signature(body + ' '),
-        'sha1=',
-      ])
-        await expect(
-          auth(req(body, { headers: { 'x-hub-signature': value } }), conn()),
-        ).resolves.toEqual({ ok: false, reason: 'bad_signature' });
-    });
+  it('does not depend on a signature header', async () => {
+    await expect(
+      auth(req(body, { headers: { 'x-hub-signature': 'sha1=anything' } })),
+    ).resolves.toEqual({ ok: true });
+  });
+});
+
+describe('PagarmeConnector.manifest', () => {
+  it('asks for no secret key and only for the current chargeback event', () => {
+    expect(connector.manifest.credentialFields.map((f) => f.key)).toEqual([
+      'webhookSecret',
+      'webhookUser',
+      'webhookPassword',
+    ]);
+    expect(connector.manifest.webhookEvents).toEqual([
+      'order.paid',
+      'charge.refunded',
+      'order.canceled',
+      'chargeback.received',
+    ]);
+    const { pt, en } = connector.manifest.webhookInstructions;
+    for (const instructions of [pt, en]) {
+      expect(instructions).toContain('chargeback.received');
+      expect(instructions).not.toContain('charge.chargedback');
+      expect(instructions).not.toContain('sk_');
+    }
   });
 });
 
@@ -288,6 +286,46 @@ describe('PagarmeConnector.normalize', () => {
       refersTo: { ref: 'chargeId', value: 'ch_w3oN9YVsJbfr7NM1' },
     });
   });
+  it('reads the documented order.paid, which has no document_type and no customer address', async () => {
+    const { data } = JSON.parse(fixture('order-paid')) as Json;
+    expect(data.customer).toHaveProperty('type', 'individual');
+    expect(data.customer).not.toHaveProperty('document_type');
+    expect(data.customer).not.toHaveProperty('address');
+    expect(data.shipping).toHaveProperty('address');
+    const op = await normalize(fixture('order-paid'));
+    expect(op.customer?.taxId).toBe('09006068709');
+    expect(op.customer?.address?.city).toBe('Malibu');
+  });
+
+  it('ties a sale with a single paid charge to it, even after a failed attempt', async () => {
+    const op = await normalize(
+      edit('order-paid', (e) => {
+        (e.data.charges as Json[]).unshift({
+          id: 'ch_failed',
+          status: 'failed',
+        });
+      }),
+    );
+    expect(op.externalRefs.chargeId).toBe('ch_d22356Jf4WuGr8no');
+  });
+
+  it('ties no charge to an order paid with two of them', async () => {
+    const op = await normalize(fixture('order-paid-two-charges'));
+    expect(op.externalRefs).toEqual({
+      orderId: 'or_Tc2nHd8VqPz5LmKa',
+      orderCode: 'PED-2026-0051',
+    });
+    expect(op.amountCents).toBe(30000);
+    expect(op.paidAt).toEqual(new Date('2026-11-22T12:00:05Z'));
+  });
+
+  it('reads chargeback.received by the charge it names', async () => {
+    expect(await normalize(fixture('chargeback-received'))).toMatchObject({
+      commercialState: 'disputed',
+      refersTo: { ref: 'chargeId', value: 'ch_w3oN9YVsJbfr7NM1' },
+    });
+  });
+
   it('rejects an event that is not a sale event', async () => {
     await expect(
       normalize(edit('order-paid', (e) => (e.type = 'order.created'))),

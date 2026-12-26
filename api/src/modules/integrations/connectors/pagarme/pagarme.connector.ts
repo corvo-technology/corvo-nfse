@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { normalizeTaxID } from '@/shared/tax-id';
 import {
@@ -24,6 +24,7 @@ const EVENT_STATE: Record<string, CommercialState> = {
   'charge.chargedback': 'disputed',
   'chargeback.received': 'disputed',
 };
+const PAID_CHARGE_STATUSES = new Set(['paid', 'overpaid']);
 const BRAZILIAN_DOCUMENT_TYPES = new Set(['CPF', 'CNPJ']);
 
 type Json = Record<string, unknown>;
@@ -105,10 +106,11 @@ function customerOf(data: Json): NormalizedCustomer | null {
 
 /**
  * Sales on a Pagar.me account (API v5), by webhook only: `order.paid` issues; a refund, a cancelled
- * order and a chargeback tie back to the sale by charge or order id. The v5 docs describe no webhook
- * signature, so the URL secret is the required proof. We also check HTTP Basic credentials when the call
- * carries them, and the X-Hub-Signature (HMAC-SHA1 of the raw body, key = secret key) when the merchant
- * gave us the secret key. Nothing is ever fetched from Pagar.me.
+ * order and a chargeback tie back to the sale by charge or order id. An order paid with more than one
+ * charge is not tied to any of them: giving back one charge must not cancel the invoice of the whole
+ * order, so only `order.canceled` reaches that sale. The v5 docs describe no webhook signature, so the
+ * URL secret is the required proof; HTTP Basic credentials are also checked when the call carries them.
+ * Nothing is ever fetched from Pagar.me.
  */
 @Injectable()
 export class PagarmeConnector implements Connector {
@@ -138,18 +140,18 @@ export class PagarmeConnector implements Connector {
         generate: true,
         revealOnce: true,
       },
-      {
-        key: 'secretKey',
-        label: 'Chave secreta da Pagar.me (opcional, confere a assinatura)',
-        secret: true,
-        optional: true,
-      },
     ],
     webhookInstructions: {
-      pt: 'Passo 1: copie o endereço do webhook da Corvo (e o usuário e a senha mostrados uma única vez). Passo 2: no Dashboard da Pagar.me, em Configurações > Webhooks, crie um webhook com esse endereço e marque os eventos: order.paid, charge.refunded, order.canceled, charge.chargedback e chargeback.received. Se houver campos de usuário e senha, preencha com os valores mostrados aqui. Passo 3 (opcional): cole a chave secreta (sk_...) da conta para a Corvo conferir a assinatura X-Hub-Signature. Passo 4: faça uma venda de teste. Atenção: o CPF/CNPJ do comprador só chega se o checkout pedir esse dado; sem ele a venda vai para "Vendas pendentes". Reembolso parcial é ignorado.',
-      en: 'Step 1: copy the Corvo webhook address (and the user and password shown only once). Step 2: in the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with that address and tick the events: order.paid, charge.refunded, order.canceled, charge.chargedback and chargeback.received. If there are user and password fields, fill them with the values shown here. Step 3 (optional): paste the account secret key (sk_...) so Corvo checks the X-Hub-Signature. Step 4: make a test sale. Note: the buyer tax ID only arrives if the checkout asks for it; without it the sale goes to "Pending sales". Partial refunds are ignored.',
+      pt: 'Passo 1: copie o endereço do webhook da Corvo (e o usuário e a senha mostrados uma única vez). Passo 2: no Dashboard da Pagar.me, em Configurações > Webhooks, crie um webhook com esse endereço e marque os eventos: order.paid, charge.refunded, order.canceled e chargeback.received. Se houver campos de usuário e senha, preencha com os valores mostrados aqui. Passo 3: faça uma venda de teste. Atenção: o CPF/CNPJ do comprador só chega se o checkout pedir esse dado; sem ele a venda vai para "Vendas pendentes". Reembolso parcial é ignorado. Em um pedido pago com mais de uma cobrança (por exemplo, dois cartões), o reembolso ou chargeback de uma cobrança não altera a venda: só o pedido cancelado cancela.',
+      en: 'Step 1: copy the Corvo webhook address (and the user and password shown only once). Step 2: in the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with that address and tick the events: order.paid, charge.refunded, order.canceled and chargeback.received. If there are user and password fields, fill them with the values shown here. Step 3: make a test sale. Note: the buyer tax ID only arrives if the checkout asks for it; without it the sale goes to "Pending sales". Partial refunds are ignored. For an order paid with more than one charge (for example two cards), a refund or chargeback of one charge does not change the sale: only a canceled order does.',
     },
-    webhookEvents: Object.keys(EVENT_STATE),
+    // charge.chargedback is being discontinued by Pagar.me: still read, no longer asked for.
+    webhookEvents: [
+      'order.paid',
+      'charge.refunded',
+      'order.canceled',
+      'chargeback.received',
+    ],
     supportedFlows: ['order'],
   };
 
@@ -182,17 +184,6 @@ export class PagarmeConnector implements Connector {
       ).toString('base64')}`;
       if (!sameText(authorization, expected))
         return { ok: false, reason: 'bad_basic_auth' };
-    }
-
-    // Signature: the merchant opted in by giving us the secret key, so it must be there and right.
-    if (credentials.secretKey) {
-      const header = req.headers['x-hub-signature'];
-      if (!header) return { ok: false, reason: 'missing_signature' };
-      const expected = `sha1=${createHmac('sha1', credentials.secretKey)
-        .update(req.rawBody)
-        .digest('hex')}`;
-      if (!sameText(header.trim().toLowerCase(), expected))
-        return { ok: false, reason: 'bad_signature' };
     }
     return { ok: true };
   }
@@ -268,8 +259,13 @@ export class PagarmeConnector implements Connector {
     const charges = (Array.isArray(data.charges) ? data.charges : [])
       .map(asObject)
       .filter((c): c is Json => c !== null);
-    const charge = charges.find((c) => text(c.status) === 'paid') ?? charges[0];
-    const chargeId = text(charge?.id);
+    const paidCharges = charges.filter((c) =>
+      PAID_CHARGE_STATUSES.has(text(c.status) ?? ''),
+    );
+    const charge =
+      paidCharges[0] ?? (charges.length === 1 ? charges[0] : undefined);
+    // With several paid charges none of them stands for the order (see the class comment).
+    const chargeId = paidCharges.length > 1 ? null : text(charge?.id);
     const code = text(data.code);
     const paidAt =
       utcDate(charge?.paid_at) ??

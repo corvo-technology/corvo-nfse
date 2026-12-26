@@ -334,6 +334,58 @@ describePostgres('Pagar.me connector through the real pipeline', () => {
     ]);
   });
 
+  it('refunding or charging back one of two charges leaves the invoice alone and records why', async () => {
+    const auth = await activeConnection(true, true);
+    await receiver.receive(
+      auth.publicId,
+      delivery(fixture('order-paid-two-charges'), auth),
+    );
+    await drain();
+    expect(issuance.invoices.size).toBe(1);
+
+    const refund = fixture('charge-refunded').replace(
+      'ch_d22356Jf4WuGr8no',
+      'ch_Qa1Ws2Ed3Rf4Tg5Y',
+    );
+    const chargeback = fixture('chargeback-received').replace(
+      'ch_w3oN9YVsJbfr7NM1',
+      'ch_Zx9Cv8Bn7Mm6Lk5J',
+    );
+    await receiver.receive(auth.publicId, delivery(refund, auth));
+    await receiver.receive(auth.publicId, delivery(chargeback, auth));
+    await drain();
+
+    expect(cancellation.calls).toHaveLength(0);
+    const events: Array<{ state: string; last_error: string | null }> =
+      await db.query(
+        `SELECT state, last_error FROM ${t('integration_events')} WHERE last_error IS NOT NULL`,
+      );
+    expect(events).toEqual([
+      { state: 'ignored', last_error: 'refund_sale_not_found' },
+      { state: 'ignored', last_error: 'refund_sale_not_found' },
+    ]);
+    const sales: Array<{ commercial_state: string }> = await db.query(
+      `SELECT commercial_state FROM ${t('integration_operations')}`,
+    );
+    expect(sales).toEqual([{ commercial_state: 'paid' }]);
+  });
+
+  it('cancelling an order paid with two charges cancels its invoice', async () => {
+    const auth = await activeConnection(true, true);
+    await receiver.receive(
+      auth.publicId,
+      delivery(fixture('order-paid-two-charges'), auth),
+    );
+    await drain();
+    const canceled = fixture('order-canceled').replace(
+      'or_Wm4sXk2LbQe9RtYa',
+      'or_Tc2nHd8VqPz5LmKa',
+    );
+    await receiver.receive(auth.publicId, delivery(canceled, auth));
+    await drain();
+    expect(cancellation.calls).toHaveLength(1);
+  });
+
   it('an event we do not use is acknowledged and not stored', async () => {
     const auth = await activeConnection();
     const body = fixture('order-paid-cnpj').replace(

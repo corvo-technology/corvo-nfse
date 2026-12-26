@@ -55,7 +55,7 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
   });
 
   it("documents how to connect Pagar.me", () => {
-    for (const term of ["order.paid", "charge.refunded", "order.canceled", "charge.chargedback", "chargeback.received", "X-Hub-Signature", "HMAC-SHA1", "webhookUser", "webhookPassword", "secretKey", "pagarme:<"])
+    for (const term of ["order.paid", "charge.refunded", "order.canceled", "chargeback.received", "webhookUser", "webhookPassword", "refund_sale_not_found", "pagarme:<"])
       expect(text).toContain(term);
   });
 

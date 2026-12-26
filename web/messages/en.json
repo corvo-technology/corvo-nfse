@@ -3682,7 +3682,6 @@
       },
       "hints": {
         "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\".",
-        "secretKey": "Optional. Your Pagar.me account secret key (sk_). With it Corvo checks the X-Hub-Signature of every notice; it is stored encrypted and never shown again.",
         "appId": "Optional. The Woovi AppID, created in the applications area (API/Plugins) of your Woovi account. Corvo only uses it to read who paid the Pix of a Pix Automático installment (name, CPF/CNPJ and e-mail), because the notice for that installment does not carry the payer. Without it, the sale waits for the details once and Corvo remembers the subscription customer."
       },
       "awaitingSecret": {
@@ -5437,7 +5436,7 @@
         "pays": "Orders",
         "emit": "Paid order: issues the invoice",
         "cancel": "Refund or canceled order: cancels the invoice. Chargeback: the sale is flagged",
-        "extra": "Partial refunds are ignored",
+        "extra": "Partial refunds are ignored. Orders with several charges: only canceling the order counts",
         "note": "Webhook user and password"
       },
       "woovi": {
@@ -5630,6 +5629,14 @@
       "back": "See all integrations"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Automatic NFS-e invoice for Pagar.me sales",
+        "desc": "Connect Pagar.me to Corvo and issue the NFS-e for every paid order, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Pagar.me and Corvo issues the NFS-e for every paid order. Refunded or canceled, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells on Pagar.me by card, Pix or boleto and needs to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Pagar.me and the company. Corvo generates the webhook address, a user and a password, shown only once. In the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with the address and select order.paid, charge.refunded, order.canceled and chargeback.received. If there are user and password fields, fill them with the values shown.",
+        "verify": "The Pagar.me v5 docs describe no signature for its calls. Corvo checks the secret in the webhook address and, when the call carries basic authentication, the user and password."
+      },
       "stripe": {
         "title": "Automatic NFS-e invoice for Stripe sales",
         "desc": "Connect Stripe to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
@@ -6764,6 +6771,11 @@
       },
       "more": "See the {name} integration",
       "items": {
+        "pagarme": {
+          "when": "An order is paid.",
+          "quit": "A refund or canceled order cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Partial refunds are ignored. For an order with several charges, only canceling the order counts."
+        },
         "hotmart": {
           "when": "A purchase is approved or completed.",
           "quit": "A refund or chargeback cancels the invoice.",
