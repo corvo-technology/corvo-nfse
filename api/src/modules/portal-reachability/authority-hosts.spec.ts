@@ -36,6 +36,18 @@ describe('authorityHosts', () => {
     );
   });
 
+  it.each([
+    ['MG', 'hnfce.fazenda.mg.gov.br'],
+    ['MS', 'hom.nfce.sefaz.ms.gov.br'],
+    ['MT', 'homologacao.sefaz.mt.gov.br'],
+    ['PR', 'homologacao.nfce.sefa.pr.gov.br'],
+    ['RS', 'nfce-homologacao.sefazrs.rs.gov.br'],
+  ] as const)('probes the own NFC-e authorizer of %s', (uf, host) => {
+    expect(authorityHosts(rows, [{ uf, model: 65, tpAmb: 2 }])).toEqual([
+      { authority: `nfce-${uf.toLowerCase()}-2`, host },
+    ]);
+  });
+
   it('adds the SVC target of an enabled NF-e UF', () => {
     const found = authorityHosts(rows, [{ uf: 'SP', model: 55, tpAmb: 2 }]);
     expect(found.map((f) => f.authority)).toContain('nfe-svcan-2');
