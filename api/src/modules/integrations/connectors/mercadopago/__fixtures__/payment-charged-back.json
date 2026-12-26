@@ -15,6 +15,7 @@
   "transaction_amount": 200,
   "currency_id": "BRL",
   "description": "Curso de Excel",
+  "operation_type": "regular_payment",
   "status": "charged_back",
   "status_detail": "in_process",
   "live_mode": true,

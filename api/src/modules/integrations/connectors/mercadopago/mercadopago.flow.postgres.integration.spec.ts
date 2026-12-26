@@ -190,7 +190,13 @@ describePostgres('Mercado Pago connector through the real pipeline', () => {
     registry.register(
       new MercadoPagoConnector({
         getUserId: () => Promise.resolve(account),
-        getPayment: () => Promise.resolve(payment),
+        // The fixtures name one seller; here each connection of a test is its own account.
+        getPayment: () =>
+          Promise.resolve(
+            payment.collector_id === 44444
+              ? { ...payment, collector_id: Number(account) }
+              : payment,
+          ),
       } as unknown as MercadoPagoClient),
     );
     const cipher = new SecretsCipherService(
@@ -455,6 +461,124 @@ describePostgres('Mercado Pago connector through the real pipeline', () => {
       `SELECT commercial_state FROM ${t('integration_operations')}`,
     );
     expect(rows).toEqual([{ commercial_state: 'disputed' }]);
+  });
+
+  const operationRows = (): Promise<
+    Array<{
+      commercial_state: string;
+      fiscal_status: string;
+      block_reason: string | null;
+    }>
+  > =>
+    db.query(
+      `SELECT commercial_state, fiscal_status, block_reason FROM ${t('integration_operations')}`,
+    );
+  const approved = (over: Record<string, unknown> = {}) => ({
+    ...paymentFixture('payment-approved'),
+    ...over,
+  });
+  const deliver = async (
+    connection: { publicId: string; webhookSecret: string },
+    n: number,
+  ) => {
+    await receiver.receive(
+      connection.publicId,
+      notice(connection.webhookSecret, { body: update(n) }),
+    );
+    await drain();
+  };
+
+  it.each([
+    'money_transfer',
+    'account_fund',
+    'investment',
+    'money_exchange',
+    'cellphone_recharge',
+    'payment_addition',
+  ])(
+    '%s is not a sale: no invoice, and nothing waits for the client',
+    async (operationType) => {
+      // A rule that requires the document: a sale without one would wait in "Pending sales".
+      const connection = await activeConnection('live', false);
+      payment = {
+        ...paymentFixture('payment-approved-no-payer'),
+        operation_type: operationType,
+      };
+      await deliver(connection, 1);
+      expect(issuance.commands).toHaveLength(0);
+      expect(await operationRows()).toEqual([
+        {
+          commercial_state: 'paid',
+          fiscal_status: 'blocked',
+          block_reason: 'seller_not_issuer',
+        },
+      ]);
+    },
+  );
+
+  it('a payment someone else received does not issue', async () => {
+    const connection = await activeConnection();
+    payment = approved({ collector_id: Number(account) + 1 });
+    await deliver(connection, 1);
+    expect(issuance.commands).toHaveLength(0);
+    expect(await blockReason()).toBe('seller_not_issuer');
+  });
+
+  it('a partial refund never cancels, and the repeated approved notice does not issue again', async () => {
+    const connection = await activeConnection('live', true, true);
+    payment = approved();
+    await deliver(connection, 1);
+    payment = approved({
+      status_detail: 'partially_refunded',
+      transaction_amount_refunded: 50,
+      date_last_updated: '2026-11-22T09:00:00.000-03:00',
+    });
+    await deliver(connection, 2);
+    await deliver(connection, 3);
+    expect(issuance.commands).toHaveLength(1);
+    expect(cancellation.calls).toHaveLength(0);
+    expect(await operationRows()).toEqual([
+      {
+        commercial_state: 'paid',
+        fiscal_status: 'submitted',
+        block_reason: null,
+      },
+    ]);
+  });
+
+  it('a claim opened and closed after the invoice only flags the sale: nothing cancelled, nothing issued twice', async () => {
+    const connection = await activeConnection('live', true, true);
+    payment = approved();
+    await deliver(connection, 1);
+    payment = approved({
+      status: 'in_mediation',
+      date_last_updated: '2026-11-22T09:00:00.000-03:00',
+    });
+    await deliver(connection, 2);
+    const flagged = [
+      {
+        commercial_state: 'disputed',
+        fiscal_status: 'submitted',
+        block_reason: 'refund_after_invoice',
+      },
+    ];
+    expect(await operationRows()).toEqual(flagged);
+    payment = approved();
+    await deliver(connection, 3);
+    expect(await operationRows()).toEqual(flagged);
+    expect(issuance.commands).toHaveLength(1);
+    expect(cancellation.calls).toHaveLength(0);
+  });
+
+  it('a claim opened before the invoice keeps the sale blocked even after it closes', async () => {
+    const connection = await activeConnection();
+    payment = approved({ status: 'in_mediation' });
+    await deliver(connection, 1);
+    expect(await blockReason()).toBe('disputed');
+    payment = approved();
+    await deliver(connection, 2);
+    expect(issuance.commands).toHaveLength(0);
+    expect(await blockReason()).toBe('disputed');
   });
 
   it('a refund that arrives first blocks the later paid notice', async () => {

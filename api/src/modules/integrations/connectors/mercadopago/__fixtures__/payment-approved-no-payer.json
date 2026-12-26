@@ -8,6 +8,7 @@
   "transaction_amount": 24.5,
   "currency_id": "BRL",
   "description": "Pago Pizza",
+  "operation_type": "regular_payment",
   "status": "approved",
   "status_detail": "accredited",
   "live_mode": true,

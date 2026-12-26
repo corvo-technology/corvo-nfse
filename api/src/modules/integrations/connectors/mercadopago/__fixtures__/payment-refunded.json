@@ -17,6 +17,7 @@
   "currency_id": "BRL",
   "external_reference": "PEDIDO-0001",
   "description": "Curso de Excel",
+  "operation_type": "regular_payment",
   "status": "refunded",
   "status_detail": "refunded",
   "live_mode": true,

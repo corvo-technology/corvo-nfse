@@ -8,6 +8,7 @@
   "transaction_amount": 99.9,
   "currency_id": "BRL",
   "description": "Plano mensal",
+  "operation_type": "regular_payment",
   "status": "pending",
   "status_detail": "pending_waiting_transfer",
   "live_mode": true,

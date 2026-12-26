@@ -285,12 +285,79 @@ describe('MercadoPagoConnector.normalize', () => {
     ['cancelled', 'canceled'],
     ['rejected', 'canceled'],
     ['in_process', 'pending'],
-    ['in_mediation', 'pending'],
+    ['in_mediation', 'disputed'],
     ['authorized', 'pending'],
   ])('status %s becomes %s', async (status, state) => {
     const op = await make({ ...payment('payment-approved'), status }).run();
     expect(op.commercialState).toBe(state);
   });
+  it.each(['regular_payment', 'recurring_payment', 'pos_payment', undefined])(
+    'operation_type %s is a sale',
+    async (operationType) => {
+      const op = await make({
+        ...payment('payment-approved'),
+        operation_type: operationType,
+      }).run();
+      expect(op.sellerIssuesInvoice).toBe(true);
+    },
+  );
+  it.each([
+    'money_transfer',
+    'account_fund',
+    'investment',
+    'money_exchange',
+    'cellphone_recharge',
+    'payment_addition',
+  ])(
+    'operation_type %s is not a sale and keeps no buyer data',
+    async (operationType) => {
+      const op = await make({
+        ...payment('payment-approved'),
+        operation_type: operationType,
+      }).run();
+      expect(op).toMatchObject({
+        sellerIssuesInvoice: false,
+        customer: null,
+        amountCents: 20000,
+      });
+    },
+  );
+  it('a strange amount on money that is not a sale is not an error', async () => {
+    const op = await make({
+      ...payment('payment-approved'),
+      operation_type: 'money_transfer',
+      transaction_amount: 0,
+    }).run();
+    expect(op).toMatchObject({ sellerIssuesInvoice: false, amountCents: 0 });
+  });
+  it('a payment someone else received is not a sale of this account', async () => {
+    const op = await make({
+      ...payment('payment-approved'),
+      collector_id: 55555,
+    }).run();
+    expect(op).toMatchObject({ sellerIssuesInvoice: false, customer: null });
+  });
+  it.each([44444, '44444', undefined])(
+    'collector_id %s keeps the sale',
+    async (collector) => {
+      const op = await make({
+        ...payment('payment-approved'),
+        collector_id: collector,
+      }).run();
+      expect(op.sellerIssuesInvoice).toBe(true);
+    },
+  );
+  it.each(['approved', 'refunded'])(
+    'a partial refund (status %s) keeps the sale paid',
+    async (status) => {
+      const op = await make({
+        ...payment('payment-approved'),
+        status,
+        status_detail: 'partially_refunded',
+      }).run();
+      expect(op.commercialState).toBe('paid');
+    },
+  );
   it('a payment with no payer data has no customer', async () => {
     const op = await make(payment('payment-approved-no-payer')).run();
     expect(op.customer).toBeNull();

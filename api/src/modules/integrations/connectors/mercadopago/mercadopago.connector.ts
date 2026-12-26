@@ -20,11 +20,19 @@ import { MercadoPagoClient } from './mercadopago.client';
 const MAX_ITEMS = 5;
 /** The id the "simulate notification" button of the Mercado Pago panel sends. */
 const SIMULATION_ID = '123456';
+/** The `operation_type` values that are a sale. The others move money without selling anything. */
+const SALE_OPERATION_TYPES = new Set([
+  'regular_payment',
+  'recurring_payment',
+  'pos_payment',
+]);
 /** What the payment status means for the sale. Anything else is a payment that is not money yet. */
 const STATUS_STATE: Record<string, CommercialState> = {
   approved: 'paid',
   refunded: 'refunded',
   charged_back: 'disputed',
+  // An open claim: flag the sale, never cancel on it.
+  in_mediation: 'disputed',
   cancelled: 'canceled',
   rejected: 'canceled',
 };
@@ -129,6 +137,25 @@ function itemsOf(payment: Obj): NormalizedOperation['items'] {
 }
 
 /**
+ * False for money that is not a sale of this account: a transfer, a deposit and so on, or a payment someone
+ * else received (the account owner is then the buyer). A missing field counts as a normal purchase.
+ */
+function isOwnSale(payment: Obj, accountId: string): boolean {
+  const type = text(payment.operation_type);
+  if (type && !SALE_OPERATION_TYPES.has(type)) return false;
+  const collectorId = idText(payment.collector_id);
+  return !collectorId || !accountId || collectorId === accountId;
+}
+
+function stateOf(payment: Obj): CommercialState {
+  const state = STATUS_STATE[text(payment.status) ?? ''] ?? 'pending';
+  // A partial refund never cancels: the sale stays paid.
+  return state === 'refunded' && payment.status_detail === 'partially_refunded'
+    ? 'paid'
+    : state;
+}
+
+/**
  * Payments received on a Mercado Pago account (Checkout Pro, Checkout API, links, Pix, boleto). The webhook only
  * names the payment, so the payment is read back with the client's Access Token (read-only: the connector never
  * charges, refunds or changes anything).
@@ -160,8 +187,8 @@ export class MercadoPagoConnector implements Connector {
       },
     ],
     webhookInstructions: {
-      pt: 'Passo 1: no Mercado Pago, em "Suas integrações", abra (ou crie) sua aplicação, vá em Credenciais de produção e copie o Access Token. Cole aqui em "Access Token". A Corvo só consulta o pagamento recebido (CPF/CNPJ, e-mail e itens); não consegue cobrar, estornar nem alterar nada. Passo 2: copie o endereço do webhook mostrado aqui. Passo 3: na sua aplicação, em Webhooks > Configurar notificações, cole o endereço em "URL de produção", marque o evento "Pagamentos" (payment) e salve. Passo 4: o Mercado Pago mostra a "Assinatura secreta"; copie e cole aqui para ativar. Para a nota sair completa, peça o CPF/CNPJ do comprador no checkout; sem ele a venda vai para "Vendas pendentes".',
-      en: 'Step 1: in Mercado Pago, under "Suas integrações" (Your integrations), open or create your application, go to Production credentials and copy the Access Token. Paste it here as "Access Token". Corvo only reads the payment it received (tax ID, e-mail and items); it cannot charge, refund or change anything. Step 2: copy the webhook address shown here. Step 3: in your application, under Webhooks > Configure notifications, paste the address as the production URL, tick the "Payments" (payment) event and save. Step 4: Mercado Pago shows the "Secret signature"; copy it and paste it here to activate. For a complete invoice, ask for the buyer tax ID (CPF/CNPJ) at checkout; without it the sale goes to "Pending sales".',
+      pt: 'Passo 1: no Mercado Pago, em "Suas integrações", abra (ou crie) sua aplicação, vá em Credenciais de produção e copie o Access Token. Cole aqui em "Access Token". A Corvo só lê o pagamento; não cobra, não estorna e não altera nada. Passo 2: copie o endereço do webhook mostrado aqui. Passo 3: na sua aplicação, em Webhooks > Configurar notificações, cole o endereço em "URL de produção", marque o evento "Pagamentos" (payment) e salve. Passo 4: o Mercado Pago mostra a "Assinatura secreta"; copie e cole aqui para ativar. Para a nota sair completa, peça o CPF/CNPJ do comprador no checkout; sem ele a venda vai para "Vendas pendentes".',
+      en: 'Step 1: in Mercado Pago, under "Suas integrações" (Your integrations), open or create your application, go to Production credentials and copy the Access Token. Paste it here as "Access Token". Corvo only reads the payment; it does not charge, refund or change anything. Step 2: copy the webhook address shown here. Step 3: in your application, under Webhooks > Configure notifications, paste the address as the production URL, tick the "Payments" (payment) event and save. Step 4: Mercado Pago shows the "Secret signature"; copy it and paste it here to activate. For a complete invoice, ask for the buyer tax ID (CPF/CNPJ) at checkout; without it the sale goes to "Pending sales".',
     },
     webhookEvents: ['payment'],
     supportedFlows: ['payment'],
@@ -253,16 +280,14 @@ export class MercadoPagoConnector implements Connector {
     delivery: OperationDelivery;
   }): Promise<NormalizedOperation> {
     // Errors must surface as rejections, like any other async connector call.
-    return this.toOperation(
-      input.payload,
-      input.connection.credentials.accessToken,
-    );
+    return this.toOperation(input.payload, input.connection);
   }
 
   private async toOperation(
     payload: unknown,
-    accessToken: string | undefined,
+    connection: ConnectionView,
   ): Promise<NormalizedOperation> {
+    const accessToken = connection.credentials.accessToken;
     const notification = readNotification(Buffer.from(String(payload), 'utf8'));
     const paymentId = idText(notification.data?.id);
     if (!paymentId)
@@ -270,8 +295,9 @@ export class MercadoPagoConnector implements Connector {
     if (!accessToken)
       throw new ConnectorDataError('Mercado Pago connection has no token');
     const payment = await this.client.getPayment(accessToken, paymentId);
-    const status = text(payment.status) ?? '';
-    const state = STATUS_STATE[status] ?? 'pending';
+    const state = stateOf(payment);
+    // Not a sale: the shared code blocks it as `seller_not_issuer`, asking nothing of the client.
+    const sale = isOwnSale(payment, connection.externalAccountId);
     const approvedAt = dateOf(payment.date_approved);
     const created = dateOf(payment.date_created) ?? new Date();
     const updated = dateOf(payment.date_last_updated) ?? created;
@@ -290,14 +316,18 @@ export class MercadoPagoConnector implements Connector {
       occurredAt: state === 'paid' ? (approvedAt ?? created) : updated,
       paidAt: approvedAt,
       currency: (text(payment.currency_id) ?? 'BRL').toUpperCase(),
-      amountCents: amountCents(payment.transaction_amount),
+      // An odd amount on money that is not a sale must not leave it waiting for the client.
+      amountCents:
+        sale || Number(payment.transaction_amount) > 0
+          ? amountCents(payment.transaction_amount)
+          : 0,
       discountCents: 0,
-      customer: customerOf(payment),
+      customer: sale ? customerOf(payment) : null,
       items,
       description: titles.length
         ? titles.join(', ')
         : text(payment.description),
-      sellerIssuesInvoice: true,
+      sellerIssuesInvoice: sale,
     };
   }
 

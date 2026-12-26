@@ -22,6 +22,7 @@
   "currency_id": "BRL",
   "external_reference": "PEDIDO-0001",
   "description": "Curso de Excel",
+  "operation_type": "regular_payment",
   "status": "approved",
   "status_detail": "accredited",
   "live_mode": true,
