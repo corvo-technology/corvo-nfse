@@ -86,6 +86,10 @@ const cancellation = () => ({
  * API key or the connection of workspace A, the id of workspace B must answer 403 or 404.
  */
 export const TENANT_ROUTES: Record<string, TenantRoute> = {
+  'PATCH workspaces/:id': {
+    params: (b) => [b.workspace],
+    body: () => ({ monthlyLimit: 1 }),
+  },
   'GET companies/:id': { params: company, ownerReads: true },
   'PATCH companies/:id': {
     params: company,

@@ -112,6 +112,7 @@ export class WorkspaceController {
 
   /** Changes a shared workspace's monthly limit; only for the owner of its payer. */
   @Patch(':id')
+  @RequirePermission('settings.manage')
   async setLimit(
     @Req() req: SessionRequest,
     @Param(
@@ -135,6 +136,7 @@ export class WorkspaceController {
 
   /** Asks the payer's owner for more notes; one e-mail a day per workspace. */
   @Post('current/limit-request')
+  @RequirePermission('nfse.invoices.issue')
   @HttpCode(200)
   async requestMore(@Req() req: SessionRequest) {
     this.requireSession(req);

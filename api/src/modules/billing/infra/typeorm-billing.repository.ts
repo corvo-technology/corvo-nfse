@@ -110,6 +110,10 @@ export class TypeOrmBillingRepository extends BillingRepository {
         manager.query("SELECT set_config('app.current_tenant_id', $1, true)", [
           id,
         ]);
+      // Whatever the transaction had is what it gets back.
+      const [before] = await manager.query<Array<{ id: string }>>(
+        "SELECT current_setting('app.current_tenant_id', true) AS id",
+      );
       return runAsSharedPlanPayer(payerId, async () => {
         await scope(payerId);
         let failed = true;
@@ -124,7 +128,7 @@ export class TypeOrmBillingRepository extends BillingRepository {
         } finally {
           // After a failed statement the transaction is aborted and the rollback discards the
           // setting; the original error must be the one that surfaces.
-          await scope(tenantId).catch((error: unknown) => {
+          await scope(before.id).catch((error: unknown) => {
             if (!failed) throw error;
           });
         }
