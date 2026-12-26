@@ -289,8 +289,8 @@ describe('PlatformMcpToolsService', () => {
     ];
     for (const output of outputs) {
       expect(output.isError).toBe(false);
-      for (const secret of [...SECRETS, '123.456.789-09'])
-        expect(output.text).not.toContain(secret);
+      for (const planted of [...SECRETS, '123.456.789-09'])
+        expect(output.text).not.toContain(planted);
     }
     expect(outputs[0].text).toContain('m***@e***.com');
     expect(outputs[1].text).toContain('***90');
