@@ -6,7 +6,19 @@ export type PaymentIntentStatus =
   | 'expired'
   | 'mismatch'
   | 'rejected'
-  | 'cancelled';
+  | 'cancelled'
+  /** Paid, then returned to the buyer in full (Stripe refund). */
+  | 'refunded'
+  /** Paid, then contested with the card issuer (Stripe dispute). */
+  | 'disputed';
+
+/** The referral rates and deadlines a payment was confirmed under. */
+export interface ReferralTerms {
+  firstPaymentPercent: number;
+  recurringPercent: number;
+  commissionMonths: number;
+  holdDays: number;
+}
 
 export interface PaymentIntent {
   id: string;
@@ -26,6 +38,8 @@ export interface PaymentIntent {
   /** What the customer needs to pay; replayed on an idempotent retry. */
   checkout: PixCheckout | null;
   createdAt: Date;
+  paidCents?: number | null;
+  refundedCents?: number;
 }
 
 export interface PixCheckout {
@@ -57,12 +71,31 @@ export abstract class PaymentIntentStore {
   ): Promise<PaymentIntent | null>;
   /** The tenant's Pix Automático contracts that can still charge (waiting authorization, or active), newest first. */
   abstract findLiveSubscriptions(tenantId: string): Promise<PaymentIntent[]>;
+  /** The contract whose provider-side id (`checkout.providerId`, Woovi globalID) is this one. */
+  abstract findByProviderId(
+    provider: PaymentIntent['provider'],
+    providerId: string,
+  ): Promise<PaymentIntent | null>;
+  /** Pending intents of a provider created since `since`, oldest first (what a reconciler re-checks). */
+  abstract findPendingSince(
+    provider: PaymentIntent['provider'],
+    since: Date,
+  ): Promise<PaymentIntent[]>;
   /** Paid payments of the tenant, newest first. */
   abstract listPaid(tenantId: string, limit: number): Promise<PaymentIntent[]>;
   /** Throws an error with code '23505' on a duplicate (provider, providerRef). */
   abstract insert(intent: PaymentIntent): Promise<void>;
-  /** Atomic pending/authorized/expired -> paid (a correct late payment is honored). False if already paid. */
-  abstract markPaid(id: string, paidAt: Date): Promise<boolean>;
+  /**
+   * Atomic pending/authorized/expired -> paid (a correct late payment is honored). False if already
+   * paid. `paidCents` is what was really charged, when it differs from the price (a coupon).
+   */
+  abstract markPaid(
+    id: string,
+    paidAt: Date,
+    paidCents?: number,
+  ): Promise<boolean>;
+  /** Keeps the largest amount ever returned to the buyer and asks for the commission to be redone. */
+  abstract recordRefund(id: string, refundedCents: number): Promise<void>;
   abstract setStatus(
     id: string,
     status: PaymentIntentStatus,

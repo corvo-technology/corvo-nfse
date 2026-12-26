@@ -79,17 +79,22 @@ describe('validateFiscalProfile simplesApuracao (regApTribSN)', () => {
     expect(validateFiscalProfile(makeInput())).toEqual([]);
   });
 
-  it.each(['ISS_MUNICIPAL', 'REGULAR'] as const)(
-    'refuses %s: Simples above the sublimit is not supported yet',
-    (simplesApuracao) => {
-      expect(validateFiscalProfile(makeInput({ simplesApuracao }))).toEqual([
-        expect.objectContaining({
-          field: 'simplesApuracao',
-          code: 'simples_sublimit_not_supported',
-        }),
-      ]);
-    },
-  );
+  it('accepts ISS_MUNICIPAL (above the ISS sublimit)', () => {
+    expect(
+      validateFiscalProfile(makeInput({ simplesApuracao: 'ISS_MUNICIPAL' })),
+    ).toEqual([]);
+  });
+
+  it('refuses REGULAR: federal taxes outside the DAS are not supported yet', () => {
+    expect(
+      validateFiscalProfile(makeInput({ simplesApuracao: 'REGULAR' })),
+    ).toEqual([
+      expect.objectContaining({
+        field: 'simplesApuracao',
+        code: 'simples_sublimit_not_supported',
+      }),
+    ]);
+  });
 
   it('refuses any simplesApuracao for MEI (E0162)', () => {
     const issues = validateFiscalProfile(

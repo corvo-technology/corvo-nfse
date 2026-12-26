@@ -20,6 +20,6 @@ import { TenantRecipientsService } from './tenant-recipients.service';
     CreditsPace,
     LifecycleEmailSettings,
   ],
-  exports: [TenantRecipientsService, LifecycleEmailSettings],
+  exports: [TenantRecipientsService, LifecycleEmailSettings, CreditsPace],
 })
 export class CreditsAlertsModule {}

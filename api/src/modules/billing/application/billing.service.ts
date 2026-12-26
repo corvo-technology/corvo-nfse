@@ -8,13 +8,15 @@ import {
   BillingProvider,
   type ProviderSubscription,
 } from '../domain/billing-provider.port';
+import { planActivatedNotice } from '../domain/plan-activated-notice';
 import { subscriptionDecision } from '../domain/subscription-policy';
 import { hasPaidAccess } from '../domain/billing-policy';
 import { BillingRuleError } from '../domain/billing-period';
 import { isSupportedStripeEvent } from '../domain/stripe-webhook-events';
 import { StripePaymentsService } from './stripe-payments.service';
+import { PaymentReversalService } from './payment-reversal.service';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { PAID_PLAN_SLUGS } from '@/modules/plans/application/pricing.service';
+import { hasLivePaidPlan } from './live-paid-plan';
 
 @Injectable()
 export class BillingService {
@@ -26,6 +28,7 @@ export class BillingService {
     @Optional() private readonly payments?: StripePaymentsService,
     @Optional() private readonly eventBus?: ApplicationEventBus,
     @Optional() private readonly audit?: AccountAuditRecorder,
+    @Optional() private readonly reversals?: PaymentReversalService,
   ) {}
 
   async checkout(tenantId: string, planSlug: string, requestKey: string) {
@@ -179,9 +182,9 @@ export class BillingService {
     // Only a current plan counts: an account left on a retired plan (or on no plan)
     // must be able to buy one, whatever its old subscription still says.
     const { plan } = await this.repository.current(tenantId);
-    if (!(PAID_PLAN_SLUGS as string[]).includes(plan.slug)) return false;
     const billing = await this.repository.billing(tenantId);
-    return hasPaidAccess(
+    return hasLivePaidPlan(
+      plan.slug,
       billing?.stripeStatus ?? null,
       billing?.paidUntil ?? null,
     );
@@ -225,6 +228,22 @@ export class BillingService {
     return { url: await this.provider.portal(billing.stripeCustomerId) };
   }
 
+  /**
+   * The invoice only says which subscription payment went back. Failing to find it must not keep
+   * the operators from being warned about the refund or dispute.
+   */
+  private async invoiceOfReversal(providerPaymentId: string) {
+    try {
+      return await this.provider.invoiceOfPayment(providerPaymentId);
+    } catch (error) {
+      this.logger.warn({
+        event: 'stripe_invoice_of_payment_failed',
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+      return null;
+    }
+  }
+
   async webhook(body: Buffer, signature: string) {
     const event = this.provider.verifyEvent(body, signature);
     if (!isSupportedStripeEvent(event.type)) {
@@ -235,9 +254,22 @@ export class BillingService {
       });
       return;
     }
-    const tenantId = event.customerId
+    // A refund or dispute names the Stripe payment; our payment (and its workspace) comes from the session.
+    const reversedIntentId = event.reversal?.providerPaymentId
+      ? await this.provider.intentOfPayment(event.reversal.providerPaymentId)
+      : null;
+    // Not one of our one-time payments: it may be a monthly subscription invoice.
+    const reversedInvoiceId =
+      !reversedIntentId && event.reversal?.providerPaymentId
+        ? await this.invoiceOfReversal(event.reversal.providerPaymentId)
+        : null;
+    const customerTenantId = event.customerId
       ? await this.repository.customerTenant(event.customerId)
       : null;
+    const tenantId =
+      (reversedIntentId
+        ? await this.reversals?.tenantOf(reversedIntentId)
+        : null) ?? customerTenantId;
     // Unknown events also need serialization: they share an event-specific lock.
     const withLock = (work: () => Promise<void>) =>
       tenantId
@@ -248,11 +280,35 @@ export class BillingService {
       if (event.payment) {
         // One-time card payment (avulso notes, prepaid annual plan).
         if (event.payment.paid && this.payments)
-          await this.payments.complete(event.payment.intentId);
+          await this.payments.complete(event.payment.intentId, {
+            amountCents: event.payment.amountCents,
+            currency: event.payment.currency,
+          });
+      } else if (event.reversal) {
+        // Refund or dispute: take back the unused part of what the payment delivered.
+        if (this.reversals)
+          await this.reversals.handle({
+            kind: event.reversal.kind,
+            reference: event.reversal.reference,
+            intentId: reversedIntentId,
+            invoiceId: reversedInvoiceId,
+            tenantId,
+            refundedCents: event.reversal.refundedCents,
+            chargedCents: event.reversal.chargedCents,
+          });
+        else
+          this.logger.warn({
+            event: 'stripe_reversal_not_handled',
+            stripeEventId: event.id,
+            type: event.type,
+          });
       } else if (tenantId && event.subscriptionId) {
         await this.applySubscription(
           tenantId,
           await this.provider.subscription(event.subscriptionId),
+          event.type === 'invoice.paid'
+            ? (event.invoice?.amountCents ?? null)
+            : null,
         );
         if (event.type === 'invoice.paid' && event.invoice)
           await this.payments?.recordSubscriptionInvoice(
@@ -288,7 +344,12 @@ export class BillingService {
   }
 
   /** Verified provider state, never browser parameters or an unverified event payload. */
-  private async applySubscription(tenantId: string, sub: ProviderSubscription) {
+  private async applySubscription(
+    tenantId: string,
+    sub: ProviderSubscription,
+    /** What the paid invoice charged, when the event that brought us here says it. */
+    paidCents: number | null = null,
+  ) {
     const billing = await this.repository.billing(tenantId);
     if (!billing || billing.stripeCustomerId !== sub.customerId) return;
     if (
@@ -345,6 +406,20 @@ export class BillingService {
         },
         metadata: { from: tenant.plan.slug, to: entitledPlan.slug },
       });
+    // One e-mail per move onto a paid plan. planChanged is read under the tenant lock against the plan
+    // already assigned, so the hourly sync, a redelivered event and a renewal (same plan) never repeat it.
+    if (entitledPlan && planChanged && entitledPlan.slug !== 'free')
+      this.eventBus?.publishBestEffort(
+        accountNotice(
+          tenantId,
+          planActivatedNotice(entitledPlan, {
+            cycle: 'monthly',
+            amountCents: paidCents,
+            renewsAt: sub.paidUntil ?? sub.periodEnd,
+            method: 'card',
+          }),
+        ),
+      );
     // Snapshot the purchased allowance once. Later catalog changes do not reprice past use.
     if (decision.purchased) {
       const { period } = await this.repository.current(tenantId);
@@ -354,6 +429,28 @@ export class BillingService {
       }
     }
   }
+  /**
+   * The subscription runs to the end of what was paid and is not charged again. Safe to repeat.
+   */
+  async stopRenewal(tenantId: string): Promise<void> {
+    for (const id of await this.liveSubscriptionsOf(tenantId))
+      await this.provider.scheduleChange(id, 'free');
+  }
+
+  /** Ends the subscription now; for a workspace about to be erased. Safe to repeat. */
+  async endSubscriptions(tenantId: string): Promise<void> {
+    for (const id of await this.liveSubscriptionsOf(tenantId))
+      await this.provider.cancelNow(id);
+  }
+
+  private async liveSubscriptionsOf(tenantId: string): Promise<string[]> {
+    if (!this.provider.enabled) return [];
+    const billing = await this.repository.billing(tenantId);
+    return billing?.stripeCustomerId
+      ? this.provider.liveSubscriptions(billing.stripeCustomerId)
+      : [];
+  }
+
   async reconcile() {
     if (!this.provider.enabled) return;
     await this.discovery.visit('billing-reconciliation', async (tenantId) => {

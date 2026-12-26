@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { DOC_GROUPS, DOC_SLUGS } from "@/lib/docs/registry";
 
 describe("docs registry structure", () => {
-  it("has exactly 18 slugs in 3 groups", () => {
+  it("has exactly 26 slugs in 4 groups", () => {
     expect(DOC_GROUPS.map((g) => g.key)).toEqual([
       "gettingStarted",
       "reference",
       "guides",
+      "nfe",
     ]);
-    expect(DOC_SLUGS).toHaveLength(18);
+    expect(DOC_SLUGS).toHaveLength(26);
   });
 
   it("has no duplicate slugs across groups", () => {
@@ -42,8 +43,21 @@ describe("docs registry structure", () => {
       "integration-checklist",
       "payment-integrations",
       "municipalities",
+      "office",
       "mcp",
       "llms",
+    ]);
+  });
+
+  it("publishes the NF-e group with its seven pages", () => {
+    expect(DOC_GROUPS[3].slugs).toEqual([
+      "nfe",
+      "nfe-company",
+      "nfe-issue",
+      "nfe-errors",
+      "nfe-events",
+      "nfe-files",
+      "nfce",
     ]);
   });
 });

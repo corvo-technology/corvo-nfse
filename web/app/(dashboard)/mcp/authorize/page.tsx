@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Calculator, Check, CreditCard, FileKey2, FileSearch, Loader2, ReceiptText, ShieldCheck, WalletCards, X } from "lucide-react";
+import { Building2, Calculator, Check, CreditCard, FileKey2, FileSearch, Gift, Loader2, ReceiptText, ShieldCheck, Users, WalletCards, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ApiError, mcp, type McpConsentContext, type McpConsentParams } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +26,11 @@ function readParams(search: URLSearchParams): McpConsentParams | null {
   };
 }
 
+/** Every permission asked for or, for a read-only member, at least the read ones. */
+function canConnect(tenant: McpConsentContext["tenants"][number], context: McpConsentContext): boolean {
+  return tenant.allowed_scopes.length === context.scopes.length || Boolean(tenant.read_only && tenant.allowed_scopes.length > 0);
+}
+
 type Outcome = { kind: "allowed" | "denied"; url: string };
 
 const TOOL_GROUPS = {
@@ -45,6 +50,18 @@ const TOOL_GROUPS = {
   "billing:purchase": [
     { icon: CreditCard, title: "tools.purchase.credits", detail: "tools.purchase.creditsDetail" },
   ],
+  "referral:read": [
+    { icon: Gift, title: "tools.referral.view", detail: "tools.referral.viewDetail" },
+  ],
+  "referral:write": [
+    { icon: WalletCards, title: "tools.referral.act", detail: "tools.referral.actDetail" },
+  ],
+  "workspace:read": [
+    { icon: Users, title: "tools.workspace.view", detail: "tools.workspace.viewDetail" },
+  ],
+  "workspace:manage": [
+    { icon: Users, title: "tools.workspace.manage", detail: "tools.workspace.manageDetail" },
+  ],
 } as const;
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -58,6 +75,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function AuthorizeContent() {
   const t = useTranslations("McpAuthorize");
+  const tw = useTranslations("Workspace");
   const search = useSearchParams();
   const router = useRouter();
   const { status, tenantId: activeTenantId } = useAuth();
@@ -87,7 +105,10 @@ function AuthorizeContent() {
     const controller = new AbortController();
     mcp.consentContext(params, controller.signal).then((value) => {
       setContext(value);
-      const full = (id: string) => value.tenants.find((tenant) => tenant.id === id)?.allowed_scopes.length === value.scopes.length;
+      const full = (id: string) => {
+        const tenant = value.tenants.find((item) => item.id === id);
+        return Boolean(tenant && canConnect(tenant, value));
+      };
       setSelected(activeTenantId && full(activeTenantId) ? activeTenantId : (value.tenants.find((tenant) => full(tenant.id))?.id ?? null));
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return;
@@ -99,13 +120,20 @@ function AuthorizeContent() {
   // An extra only counts if the chosen workspace's role can grant it.
   const grantedExtras = extras.filter((name) => context?.tenants.find((tenant) => tenant.id === selected)?.allowed_optional_scopes?.includes(name));
 
+  // A read-only member grants only what the role can give.
+  const grantedScopes = (value: McpConsentContext) => {
+    const tenant = value.tenants.find((item) => item.id === selected);
+    const names = value.scopes.map((scope) => scope.name);
+    return tenant?.read_only ? names.filter((name) => tenant.allowed_scopes.includes(name)) : names;
+  };
+
   const decide = async (decision: "allow" | "deny") => {
     if (!params || busy) return;
     setBusy(decision);
     setError(null);
     try {
       const allowing = decision === "allow";
-      const scopes = context ? [...context.scopes.map((scope) => scope.name), ...grantedExtras] : undefined;
+      const scopes = context ? [...grantedScopes(context), ...grantedExtras] : undefined;
       const { redirect_url } = await mcp.decide(params, decision, allowing ? (selected ?? undefined) : undefined, allowing ? environment : undefined, allowing ? scopes : undefined);
       setOutcome({ kind: decision === "allow" ? "allowed" : "denied", url: redirect_url });
       window.location.assign(redirect_url);
@@ -152,7 +180,7 @@ function AuthorizeContent() {
     );
   }
 
-  const selectable = context.tenants.filter((tenant) => tenant.allowed_scopes.length === context.scopes.length);
+  const selectable = context.tenants.filter((tenant) => canConnect(tenant, context));
   const optional = context.optional_scopes ?? [];
   const selectedTenant = context.tenants.find((tenant) => tenant.id === selected);
   const scopeLabel = (name: string, fallback: string) => (t.has(`scopes.${name}`) ? t(`scopes.${name}`) : fallback);
@@ -171,7 +199,7 @@ function AuthorizeContent() {
         <div className="border-y border-border py-4">
           <p className="mb-3 text-[13px] font-medium">{t("canDo")}</p>
           <div className="flex flex-col gap-3">
-            {context.scopes.map((scope) => {
+            {context.scopes.filter((scope) => grantedScopes(context).includes(scope.name)).map((scope) => {
               const tools = TOOL_GROUPS[scope.name as keyof typeof TOOL_GROUPS];
               return (
                 <section key={scope.name} className="border-l-2 border-accent pl-3">
@@ -191,6 +219,7 @@ function AuthorizeContent() {
               );
             })}
           </div>
+          {selectedTenant?.read_only && <p className="mt-3 text-[12px] leading-4 text-text-2">{t("readOnly")}</p>}
           <p className="mt-3 text-[12px] leading-4 text-text-3">{t("certificateNote")}</p>
         </div>
 
@@ -223,7 +252,7 @@ function AuthorizeContent() {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-[13px] font-medium">{t("workspace")}</legend>
           {context.tenants.map((tenant) => {
-            const allowed = tenant.allowed_scopes.length === context.scopes.length;
+            const allowed = canConnect(tenant, context);
             return (
               <label
                 key={tenant.id}
@@ -231,7 +260,7 @@ function AuthorizeContent() {
               >
                 <input type="radio" name="tenant" value={tenant.id} checked={selected === tenant.id} disabled={!allowed} onChange={() => setSelected(tenant.id)} />
                 <span className="flex flex-col">
-                  <span>{tenant.name || tenant.id.slice(0, 8)}</span>
+                  <span>{tenant.name || (context.tenants.filter((item) => !item.name).length > 1 ? `${tw("unnamed")} (${tenant.id.slice(0, 4)})` : tw("unnamed"))}</span>
                   {!allowed && <span className="text-[12px] text-text-3">{t("workspaceBlocked")}</span>}
                 </span>
               </label>

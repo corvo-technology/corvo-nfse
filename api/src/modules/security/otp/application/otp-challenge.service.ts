@@ -82,6 +82,8 @@ export class OtpChallengeService {
       ipHash: hmacValue(config.hmacSecret, {
         ip: input.requestIp?.trim() || 'unknown',
       }),
+      targetHash: scope.targetHash,
+      failureLimit: config.maxFailuresPerTarget,
     });
     if (result.status === 'cooldown') {
       throw new OtpIssueCooldownError(
@@ -89,6 +91,10 @@ export class OtpChallengeService {
         maskOtpTarget(input.channel, normalizedTarget),
         result.retryAfterSeconds,
       );
+    }
+    if (result.status === 'locked') {
+      // Same error as any other issue limit, so the lockout is not told apart.
+      throw new OtpIssueRateLimitError('channel', result.retryAfterSeconds);
     }
     if (result.status === 'rate_limited') {
       throw new OtpIssueRateLimitError(result.scope, config.issueWindowSeconds);
@@ -122,6 +128,9 @@ export class OtpChallengeService {
       expectedScopeHash: expectedScope.scopeHash,
       codeHash: recomputeCodeHash(config.hmacSecret, challenge, input.code),
       maxAttempts: config.maxAttempts,
+      targetHash: expectedScope.targetHash,
+      failureLimit: config.maxFailuresPerTarget,
+      failureWindowSeconds: config.failureWindowSeconds,
     });
     return {
       valid: result.status === 'verified',

@@ -35,6 +35,7 @@ function build() {
     commitTransaction: jest.fn(),
     rollbackTransaction: jest.fn(),
     release: jest.fn(),
+    isTransactionActive: false,
     query: jest.fn(),
   };
   const dataSource = {
@@ -90,5 +91,55 @@ describe('TypeOrmDpsSequenceRepository', () => {
     await expect(repo.current(COMPANY, TENANT, 'live')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('numbers a new row in the series configured on the company, not a fixed 1', async () => {
+    const { repo, queryRunner } = build();
+    queryRunner.query
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([[{ series: '4', current_number: '1' }], 1]);
+    await repo.reserveNext(COMPANY, TENANT, 'live');
+    const [sql] = queryRunner.query.mock.calls[0] as [string];
+    expect(sql).toContain('c.dps_series');
+    expect(sql).not.toContain("'1'");
+  });
+
+  it('changes the series with one conditional UPDATE that looks for used DPS numbers', async () => {
+    const { repo, queryRunner } = build();
+    queryRunner.isTransactionActive = true;
+    queryRunner.query
+      .mockResolvedValueOnce([[{ id: COMPANY }], 1])
+      .mockResolvedValueOnce([]);
+    await expect(
+      repo.changeSeriesIfUnused(COMPANY, TENANT, 'live', '2'),
+    ).resolves.toBe('changed');
+    const [sql] = queryRunner.query.mock.calls[0] as [string];
+    expect(sql).toMatch(/NOT EXISTS/);
+    expect(sql).toMatch(/dps_number IS NOT NULL/);
+    expect(queryRunner.commitTransaction).toHaveBeenCalled();
+  });
+
+  it('says locked when a DPS number was used and unchanged for the same series', async () => {
+    const { repo, queryRunner } = build();
+    queryRunner.query
+      .mockResolvedValueOnce([[], 0])
+      .mockResolvedValueOnce([{ dps_series: '1' }]);
+    await expect(
+      repo.changeSeriesIfUnused(COMPANY, TENANT, 'live', '2'),
+    ).resolves.toBe('locked');
+    queryRunner.query
+      .mockResolvedValueOnce([[], 0])
+      .mockResolvedValueOnce([{ dps_series: '2' }]);
+    await expect(
+      repo.changeSeriesIfUnused(COMPANY, TENANT, 'live', '2'),
+    ).resolves.toBe('unchanged');
+  });
+
+  it('answers not found when the company does not exist', async () => {
+    const { repo, queryRunner } = build();
+    queryRunner.query.mockResolvedValueOnce([[], 0]).mockResolvedValueOnce([]);
+    await expect(
+      repo.changeSeriesIfUnused(COMPANY, TENANT, 'live', '2'),
+    ).rejects.toThrow(NotFoundException);
   });
 });

@@ -5,7 +5,17 @@ import { queryCursorPage } from '@/shared/http/keyset-pagination';
 import type { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { PlatformAdminAuditOrmEntity } from './platform-admin-audit.orm-entity';
 
-export type PlatformAuditAction = 'credit_grant' | 'user_viewed';
+export type PlatformAuditAction =
+  | 'credit_grant'
+  | 'user_viewed'
+  // Roadmap moderation: the payload has the item id and its status before and after, never the text.
+  | 'roadmap.create'
+  | 'roadmap.update'
+  | 'roadmap.delete'
+  // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
+  | 'nfe_access_changed'
+  | 'nfce_access_set'
+  | 'svc_forced_exit';
 
 export interface PlatformAuditInput {
   actorUserId: string;

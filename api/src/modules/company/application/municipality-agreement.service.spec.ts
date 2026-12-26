@@ -23,7 +23,7 @@ function build(
   };
   const sefin = { lookup: jest.fn().mockResolvedValue(answer) };
   const certificates = {
-    decryptCredentials: jest
+    forCompany: jest
       .fn()
       .mockResolvedValue({ pfxBuffer: Buffer.from('p'), password: 'x' }),
   };
@@ -64,7 +64,7 @@ describe('MunicipalityAgreementService', () => {
 
   it('does not throw without a certificate', async () => {
     const { service, certificates, sefin } = build();
-    certificates.decryptCredentials.mockRejectedValue(new Error('no cert'));
+    certificates.forCompany.mockRejectedValue(new Error('no cert'));
     await expect(service.refresh('c1', 't1', 'test')).resolves.toBeNull();
     expect(sefin.lookup).not.toHaveBeenCalled();
   });

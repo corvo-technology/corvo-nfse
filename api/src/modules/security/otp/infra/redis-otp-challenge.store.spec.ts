@@ -68,6 +68,12 @@ describeRedis('RedisOtpChallengeStore integration', () => {
     } satisfies StoredOtpChallenge;
   };
 
+  const failureArgs = {
+    targetHash: '3'.repeat(64),
+    failureLimit: 10,
+    failureWindowSeconds: 3600,
+  };
+
   const issue = (value: StoredOtpChallenge) =>
     store.issueAtomically({
       challenge: value,
@@ -77,6 +83,8 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       subjectLimit: 10,
       ipLimit: 10,
       ipHash: '7'.repeat(64),
+      targetHash: value.targetHash,
+      failureLimit: 10,
     });
 
   it('atomically replaces the previous active challenge', async () => {
@@ -99,6 +107,7 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       expectedScopeHash: '8'.repeat(64),
       codeHash: current.codeHash,
       maxAttempts: 5,
+      ...failureArgs,
     });
     expect(wrongScope.status).toBe('scope_mismatch');
 
@@ -107,12 +116,14 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       expectedScopeHash: current.scopeHash,
       codeHash: current.codeHash,
       maxAttempts: 5,
+      ...failureArgs,
     });
     const repeated = await store.atomicVerifyAndConsume({
       challengeId: current.challengeId,
       expectedScopeHash: current.scopeHash,
       codeHash: current.codeHash,
       maxAttempts: 5,
+      ...failureArgs,
     });
     expect(valid.status).toBe('verified');
     expect(repeated.status).toBe('not_found');
@@ -127,12 +138,14 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       expectedScopeHash: current.scopeHash,
       codeHash: '9'.repeat(64),
       maxAttempts: 2,
+      ...failureArgs,
     });
     const second = await store.atomicVerifyAndConsume({
       challengeId: current.challengeId,
       expectedScopeHash: current.scopeHash,
       codeHash: '9'.repeat(64),
       maxAttempts: 2,
+      ...failureArgs,
     });
     expect(first).toEqual({ status: 'invalid', attempts: 1 });
     expect(second).toEqual({ status: 'max_attempts', attempts: 2 });
@@ -149,6 +162,8 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       subjectLimit: 1,
       ipLimit: 1,
       ipHash: '7'.repeat(64),
+      targetHash: current.targetHash,
+      failureLimit: 10,
     });
     const second = await store.issueAtomically({
       challenge: challenge({ scopeHash: current.scopeHash }),
@@ -158,8 +173,52 @@ describeRedis('RedisOtpChallengeStore integration', () => {
       subjectLimit: 1,
       ipLimit: 1,
       ipHash: '7'.repeat(64),
+      targetHash: current.targetHash,
+      failureLimit: 10,
     });
     expect(first.status).toBe('issued');
     expect(second.status).toBe('cooldown');
+  });
+
+  it('locks the address across challenges after too many failures', async () => {
+    const limited = { ...failureArgs, failureLimit: 3 };
+    const attempt = (c: StoredOtpChallenge) =>
+      store.atomicVerifyAndConsume({
+        challengeId: c.challengeId,
+        expectedScopeHash: c.scopeHash,
+        codeHash: '9'.repeat(64),
+        maxAttempts: 2,
+        ...limited,
+      });
+    const first = challenge();
+    await issue(first);
+    await attempt(first);
+    await attempt(first);
+    const second = challenge({ scopeHash: first.scopeHash });
+    await issue(second);
+    await attempt(second);
+
+    const third = challenge({ scopeHash: first.scopeHash });
+    const blockedIssue = await store.issueAtomically({
+      challenge: third,
+      cooldownSeconds: 0,
+      windowSeconds: 900,
+      channelLimit: 10,
+      subjectLimit: 10,
+      ipLimit: 10,
+      ipHash: '7'.repeat(64),
+      targetHash: third.targetHash,
+      failureLimit: 3,
+    });
+    expect(blockedIssue.status).toBe('locked');
+
+    const correct = await store.atomicVerifyAndConsume({
+      challengeId: second.challengeId,
+      expectedScopeHash: second.scopeHash,
+      codeHash: second.codeHash,
+      maxAttempts: 2,
+      ...limited,
+    });
+    expect(correct.status).toBe('locked');
   });
 });

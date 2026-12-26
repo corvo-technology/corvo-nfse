@@ -3,8 +3,26 @@ import { CustomerRecorder } from './customer-recorder';
 
 const TENANT = '01927de2-1234-7890-abcd-ef0123456789';
 
+const FOREIGN = {
+  country: 'US',
+  postalCode: '10001',
+  city: 'New York',
+  region: 'NY',
+  street: 'Main St',
+  number: '1',
+  district: 'Midtown',
+};
+
 const invoiceFor = (
-  customer: { taxId?: string; name: string; email?: string } | null,
+  customer: {
+    taxId?: string;
+    name: string;
+    email?: string;
+    foreign?: typeof FOREIGN & {
+      taxId?: string;
+      noTaxIdReason?: 'exempt' | 'not_required';
+    };
+  } | null,
   environment: 'test' | 'live' = 'live',
 ) =>
   Invoice.create(
@@ -24,11 +42,12 @@ const invoiceFor = (
   );
 
 describe('CustomerRecorder', () => {
-  const directory = { remember: jest.fn() };
+  const directory = { remember: jest.fn(), rememberForeign: jest.fn() };
   const recorder = new CustomerRecorder(directory as never);
   beforeEach(() => {
     jest.clearAllMocks();
     directory.remember.mockResolvedValue(undefined);
+    directory.rememberForeign.mockResolvedValue(undefined);
   });
 
   it('remembers the customer of the invoice in its workspace and environment', async () => {
@@ -73,6 +92,38 @@ describe('CustomerRecorder', () => {
   ])('does not remember %s', async (_case, customer) => {
     await recorder.rememberFrom(invoiceFor(customer));
     expect(directory.remember).not.toHaveBeenCalled();
+  });
+
+  it('remembers a customer abroad with NIF and without NIF, never through the CPF/CNPJ path', async () => {
+    const withNif = { ...FOREIGN, taxId: '123456789' };
+    await recorder.rememberFrom(
+      invoiceFor({ name: ' Globex Inc ', foreign: withNif }),
+    );
+    expect(directory.rememberForeign).toHaveBeenCalledWith(
+      { tenantId: TENANT, environment: 'live' },
+      { name: 'Globex Inc', email: null, foreign: withNif },
+    );
+    const noNif = { ...FOREIGN, noTaxIdReason: 'exempt' as const };
+    await recorder.rememberFrom(
+      invoiceFor({ name: 'Initech', email: 'ap@initech.test', foreign: noNif }),
+    );
+    expect(directory.rememberForeign).toHaveBeenLastCalledWith(
+      { tenantId: TENANT, environment: 'live' },
+      { name: 'Initech', email: 'ap@initech.test', foreign: noNif },
+    );
+    expect(directory.remember).not.toHaveBeenCalled();
+  });
+
+  it('does not fail the emission when saving a customer abroad fails', async () => {
+    directory.rememberForeign.mockRejectedValue(new Error('db down'));
+    await expect(
+      recorder.rememberFrom(
+        invoiceFor({
+          name: 'Globex Inc',
+          foreign: { ...FOREIGN, taxId: '123456789' },
+        }),
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it('never fails the emission when the directory fails', async () => {

@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { customers as customersApi } from "@/lib/api";
-import { maskTaxId } from "@/lib/masks";
+import { customerDocument } from "@/lib/saved-customer";
 import type { SavedCustomer } from "@/lib/types";
 
 const SEARCH_PAUSE_MS = 250;
@@ -13,10 +13,12 @@ const MAX_RESULTS = 8;
 interface Props {
   id: string;
   onPick: (customer: SavedCustomer) => void;
+  /** NF-e recipients need a CPF/CNPJ: hide the customers abroad. */
+  brazilianOnly?: boolean;
 }
 
 /** Search the saved customers by name or document and pick one. A failed search just shows no result. */
-export function CustomerPicker({ id, onPick }: Props) {
+export function CustomerPicker({ id, onPick, brazilianOnly }: Props) {
   const t = useTranslations("CustomerPicker");
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -29,11 +31,11 @@ export function CustomerPicker({ id, onPick }: Props) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       customersApi.list({ search: query.trim() || undefined, limit: MAX_RESULTS }, controller.signal)
-        .then((page) => { if (!controller.signal.aborted) { setAnswer({ query, items: page.items }); setActive(0); } })
+        .then((page) => { if (!controller.signal.aborted) { setAnswer({ query, items: brazilianOnly ? page.items.filter((item) => item.taxId) : page.items }); setActive(0); } })
         .catch(() => { if (!controller.signal.aborted) setAnswer({ query, items: [] }); });
     }, query ? SEARCH_PAUSE_MS : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [open, query]);
+  }, [open, query, brazilianOnly]);
 
   const items = answer?.items ?? [];
   const waiting = answer?.query !== query;
@@ -61,7 +63,7 @@ export function CustomerPicker({ id, onPick }: Props) {
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && items[active] ? `${listId}-${items[active].taxId}` : undefined}
+          aria-activedescendant={open && items[active] ? `${listId}-${items[active].id}` : undefined}
           autoComplete="off"
           spellCheck={false}
           className="field pl-9"
@@ -79,8 +81,8 @@ export function CustomerPicker({ id, onPick }: Props) {
           {!waiting && items.length === 0 && <li role="presentation" className="px-3 py-4 text-center text-[13px] text-text-4">{t("empty")}</li>}
           {items.map((customer, index) => (
             <li
-              key={customer.taxId}
-              id={`${listId}-${customer.taxId}`}
+              key={customer.id}
+              id={`${listId}-${customer.id}`}
               role="option"
               aria-selected={index === active}
               onMouseDown={(event) => { event.preventDefault(); choose(customer); }}
@@ -88,7 +90,7 @@ export function CustomerPicker({ id, onPick }: Props) {
               className={`flex cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-[13px] ${index === active ? "bg-active" : ""}`}
             >
               <span className="min-w-0 flex-1 truncate text-text-2">{customer.name}</span>
-              <span className="flex-none font-mono tabular-nums text-[12px] text-text-4">{maskTaxId(customer.taxId)}</span>
+              <span className="flex-none font-mono tabular-nums text-[12px] text-text-4">{customerDocument(customer, t("noNif"))}</span>
             </li>
           ))}
         </ul>

@@ -3,6 +3,22 @@ export const ACCOUNT_NOTICE = 'account.notice';
 /** Something the workspace's admins should hear about by e-mail. Live only: callers never publish test activity. */
 export type AccountNotice =
   | { kind: 'credits-added'; units: number }
+  // A paid plan started or changed. Sent once per change, never on a renewal of the same plan.
+  | {
+      kind: 'plan-activated';
+      planSlug: string;
+      planName: string;
+      monthlyAllowance: number;
+      /** Null when the plan has no limit of companies. */
+      maxActiveCompanies: number | null;
+      /** Price of one note above the allowance, in cents; 0 when the plan has none. */
+      extraNoteCents: number;
+      cycle: 'monthly' | 'annual';
+      /** Null when the provider did not tell what was charged. */
+      amountCents: number | null;
+      renewsAt: Date;
+      method: 'pix' | 'pix-automatico' | 'card';
+    }
   | {
       kind: 'invoice-rejected';
       invoiceId: string;
@@ -46,6 +62,8 @@ export type AccountNotice =
       /** Single-use secret for the accept link. Lives only in this in-process event. */
       token: string;
       inviterName?: string;
+      /** Null when nobody named the workspace. */
+      workspaceName: string | null;
     }
   | { kind: 'member-joined'; name: string; email: string; role: string }
   | {
@@ -73,9 +91,21 @@ export type AccountNotice =
     }
   | {
       kind: 'certificate-expiring';
+      certificateId: string;
+      /** 'proxy' is a certificate of an accountant's office shared by many companies. */
+      purpose: 'company' | 'proxy';
+      holderName: string | null;
+      /** Live companies pointing to the certificate. */
+      companies: Array<{ id: string; name: string }>;
+      /** 30 or 7 days left, or 0 once it has expired. */
+      stage: 30 | 7 | 0;
+      validUntil: Date;
+    }
+  // Older publishers know only the company: the listener finds the certificate it points to.
+  | {
+      kind: 'certificate-expiring';
       companyId: string;
       companyName: string;
-      /** 30 or 7 days left, or 0 once it has expired. */
       stage: 30 | 7 | 0;
       validUntil: Date;
     }
@@ -91,6 +121,13 @@ export type AccountNotice =
       invoiceId: string;
       nfseNumber: number | null;
       reason: string | null;
+    }
+  // An NFC-e issued off-line is 20 hours old and was not transmitted yet (the limit is 24 hours).
+  | {
+      kind: 'nfce-contingency-deadline';
+      documentId: string;
+      number: number | null;
+      deadlineAt: Date;
     }
   | {
       kind: 'invoice-blocked-on-portal';

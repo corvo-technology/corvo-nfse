@@ -256,6 +256,50 @@ describe('TaxApplicabilityStep', () => {
     });
   });
 
+  describe('retained ISS needs the national address of the tomador (E0237)', () => {
+    const withheld = (hasNationalAddress?: boolean) =>
+      contextFor({
+        companyProfile: profile(),
+        classification: classification({
+          iss: {
+            taxation: 'NORMAL',
+            rate: '5.00',
+            withholdingDefault: true,
+            incidenceMunicipalityCode: '3550308',
+          },
+        }),
+        invoice: {
+          customer: {
+            kind: 'CNPJ',
+            taxId: '12345678000199',
+            municipalityCode: '3550308',
+            ...(hasNationalAddress === undefined ? {} : { hasNationalAddress }),
+          },
+        },
+      });
+
+    it('blocks with a clear message when the tomador has no address', async () => {
+      const error = errorOf(await stepOf().execute(withheld(false)));
+      expect(error).toMatchObject({
+        code: 'FISCAL_VALIDATION_FAILED',
+        category: 'VALIDATION',
+      });
+      expect(error.message).toContain('endereço do tomador');
+      expect(error.details).toMatchObject({
+        fields: expect.arrayContaining([
+          'customer.address.number',
+          'customer.address.cityCode',
+        ]) as string[],
+      });
+    });
+
+    it('passes when the tomador address is complete', async () => {
+      expect(outcomeOf(await stepOf().execute(withheld(true))).status).toBe(
+        'applied',
+      );
+    });
+  });
+
   it('propagates OPERATION_DOCUMENT_UNSUPPORTED from the strategy for GOODS', async () => {
     const step = stepOf();
     const error = errorOf(

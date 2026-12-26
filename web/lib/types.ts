@@ -233,20 +233,51 @@ export interface SendMessageInput {
   content: Record<string, unknown>;
 }
 
-// Webhook types
+// Webhook types. Same list as the API (docs/openapi/openapi.json, WebhookEventType); a test checks it.
+// Labels and descriptions live in messages/*.json under Webhooks.events.
 export const WEBHOOK_EVENT_OPTIONS = [
-  { value: "nfse.invoice.authorized", label: "Invoice authorized", description: "The municipality authorized the invoice." },
-  { value: "nfse.invoice.rejected", label: "Invoice rejected", description: "The municipality rejected the invoice." },
-  { value: "nfse.invoice.failed", label: "Invoice failed", description: "Invoice processing failed." },
-  { value: "nfse.invoice.reconciliation_required", label: "Reconciliation required", description: "The invoice needs reconciliation." },
-  { value: "nfse.invoice.manual_review", label: "Manual review", description: "The invoice needs manual review." },
-  { value: "nfse.invoice.documents_ready", label: "Documents ready", description: "The PDF and XML were generated." },
-  { value: "nfse.invoice.email_sent", label: "Email sent", description: "The invoice email was sent to the customer." },
-  { value: "nfse.invoice.email_failed", label: "Email failed", description: "Sending the invoice email failed." },
-  { value: "nfse.invoice.fiscal_discrepancy", label: "Fiscal discrepancy", description: "The authorized invoice differs from the calculated taxes." },
-  { value: "nfse.invoice.cancelled", label: "Invoice cancelled", description: "The invoice was cancelled (scheduled or at the Sefin)." },
-  { value: "nfse.invoice.cancellation_rejected", label: "Cancellation rejected", description: "The Sefin refused the cancellation; the invoice stays authorized." },
-  { value: "nfse.invoice.taker_rejected", label: "Taker rejected", description: "The taker rejected the invoice on the national portal; it stays authorized." },
+  { value: "nfse.invoice.authorized", group: "nfse" },
+  { value: "nfse.invoice.rejected", group: "nfse" },
+  { value: "nfse.invoice.failed", group: "nfse" },
+  { value: "nfse.invoice.reconciliation_required", group: "nfse" },
+  { value: "nfse.invoice.manual_review", group: "nfse" },
+  { value: "nfse.invoice.documents_ready", group: "nfse" },
+  { value: "nfse.invoice.email_sent", group: "nfse" },
+  { value: "nfse.invoice.email_failed", group: "nfse" },
+  { value: "nfse.invoice.fiscal_discrepancy", group: "nfse" },
+  { value: "nfse.invoice.cancelled", group: "nfse" },
+  { value: "nfse.invoice.cancellation_rejected", group: "nfse" },
+  { value: "nfse.invoice.taker_rejected", group: "nfse" },
+  { value: "nfe.document.authorized", group: "nfe" },
+  { value: "nfe.document.rejected", group: "nfe" },
+  { value: "nfe.document.denied", group: "nfe" },
+  { value: "nfe.document.failed", group: "nfe" },
+  { value: "nfe.document.reconciliation_required", group: "nfe" },
+  { value: "nfe.document.manual_review", group: "nfe" },
+  { value: "nfe.document.documents_ready", group: "nfe" },
+  { value: "nfe.document.email_sent", group: "nfe" },
+  { value: "nfe.document.email_failed", group: "nfe" },
+  { value: "nfe.document.cancelled", group: "nfe" },
+  { value: "nfe.document.cancellation_rejected", group: "nfe" },
+  { value: "nfe.document.corrected", group: "nfe" },
+  { value: "nfe.inutilization.completed", group: "nfe" },
+  { value: "nfe.inutilization.rejected", group: "nfe" },
+  { value: "nfe.contingency.entered", group: "nfe" },
+  { value: "nfe.contingency.exited", group: "nfe" },
+  { value: "nfce.document.authorized", group: "nfce" },
+  { value: "nfce.document.rejected", group: "nfce" },
+  { value: "nfce.document.denied", group: "nfce" },
+  { value: "nfce.document.failed", group: "nfce" },
+  { value: "nfce.document.reconciliation_required", group: "nfce" },
+  { value: "nfce.document.manual_review", group: "nfce" },
+  { value: "nfce.document.documents_ready", group: "nfce" },
+  { value: "nfce.document.email_sent", group: "nfce" },
+  { value: "nfce.document.email_failed", group: "nfce" },
+  { value: "nfce.document.cancelled", group: "nfce" },
+  { value: "nfce.document.cancellation_rejected", group: "nfce" },
+  { value: "nfce.inutilization.completed", group: "nfce" },
+  { value: "nfce.inutilization.rejected", group: "nfce" },
+  { value: "nfce.contingency.deadline_near", group: "nfce" },
 ] as const;
 
 export type WebhookEvent = (typeof WEBHOOK_EVENT_OPTIONS)[number]["value"];
@@ -391,21 +422,36 @@ export interface Company {
   taxRegime: TaxRegime | null; simpleNational: boolean; specialRegime?: string;
   /** Simples Nacional only: effective total rate (%) of the DAS and, optionally, the ISS rate (%). */
   simplesRate?: string; simplesIssRate?: string;
+  /** Date the company opened (YYYY-MM-DD); used for the proportional MEI limit in the first year. */
+  openingDate?: string | null;
   environment: CompanyEnvironment; address: CompanyAddress;
   status: CompanyStatus; /** What is still missing before the company is ready, from the API. */ setupGaps?: SetupGap[];
   /** What the Sefin said about the company's municipality; only on the single-company read. */
   municipalityAgreement?: MunicipalityAgreement;
+  /** The certificate the company issues with: its own or an office one. Null when none. */
+  certificateId?: string | null;
+  /** DPS series of the company (1 to 99999). */
+  dpsSeries?: string;
+  /** Office mode: whether the power of attorney was last seen working. */
+  proxyStatus?: ProxyStatus; proxyCheckedAt?: string | null; proxyLastError?: string | null;
   createdAt: string; updatedAt: string;
 }
+export type ProxyStatus = "unknown" | "ok" | "problem";
 export interface CreateCompanyInput {
   legalName: string; taxId: string; taxRegime: TaxRegime;
   tradeName?: string; municipalReg?: string; sendMunicipalReg?: boolean; municipalityCode: string; defaultServiceCode?: string;
   simpleNational?: boolean; specialRegime?: string;
+  /** YYYY-MM-DD. */
+  openingDate?: string;
   /** Required for Simples Nacional, ignored for MEI. */
   simplesRate?: string; simplesIssRate?: string;
   address?: CompanyAddress;
 }
-export type UpdateCompanyInput = Partial<Omit<CreateCompanyInput, "taxId" | "municipalReg" | "defaultServiceCode" | "simplesIssRate" | "address">> & {
+export type UpdateCompanyInput = Partial<Omit<CreateCompanyInput, "taxId" | "municipalReg" | "defaultServiceCode" | "simplesIssRate" | "address" | "openingDate">> & {
+  /** `null` clears the date. */
+  openingDate?: string | null;
+  /** The certificate the company issues with (own or office). `null` only detaches an office certificate. */
+  certificateId?: string | null;
   /** `null` clears the value; omit to keep it. */
   municipalReg?: string | null; defaultServiceCode?: string | null; simplesIssRate?: string | null; address?: CompanyAddress | null;
 };
@@ -417,12 +463,18 @@ export interface Certificate {
   id: string; companyId: string; serialNumber: string; issuer: string;
   subject: string; fingerprint: string; validFrom: string; validUntil: string;
   status: CertificateStatus; createdAt: string;
+  /** `proxy` is the office certificate shared by several companies; `company` is the company's own. */
+  purpose?: "company" | "proxy";
 }
 export type InvoiceStatus = "queued" | "processing" | "authorized" | "rejected" | "retry_pending" | "reconciliation_required" | "manual_review" | "failed" | "cancelling" | "cancelled";
 export type CancellationReasonCode = "issue_error" | "service_not_provided" | "other";
 /** What the national portal says about an authorized invoice. */
 export type PortalFlag = "taker_rejected" | "blocked";
+/** The kind of note: service (NFS-e), goods (NF-e) or consumer sale (NFC-e). */
+export type NoteType = "nfse" | "nfe" | "nfce";
 export interface Invoice {
+  /** Missing means NFS-e. */
+  type?: NoteType;
   portalFlag?: PortalFlag | null;
   id: string; tenantId: string; companyId: string; externalId?: string | null; idempotencyKey?: string | null;
   accessKey?: string | null; nfseNumber?: number | null; status: InvoiceStatus;
@@ -432,8 +484,10 @@ export interface Invoice {
   /** Deduction from the ISS base declared by the issuer. */
   deduction?: number;
   serviceDescription: string; customerSnapshot: CreateInvoiceInput["customer"] | null;
-  serviceSnapshot: Required<CreateInvoiceInput["service"]> & { purchaseOrder?: string; notes?: string }; competenceDate: string;
+  serviceSnapshot: Required<Omit<CreateInvoiceInput["service"], "foreignTrade" | "fiscal">> & { foreignTrade?: ForeignTrade; fiscal?: { nbsCode?: string } } & { purchaseOrder?: string; notes?: string }; competenceDate: string;
   lastErrorCode?: string | null; lastErrorMessage?: string | null;
+  /** The last e-mail with the PDF and XML of this note; null when none was queued. */
+  lastEmailStatus?: "queued" | "sent" | "failed" | null;
   authorizedAt?: string | null; scheduledFor?: string | null; createdAt: string; updatedAt: string;
   cancellationReason?: CancellationReasonCode | null; cancellationDescription?: string | null; cancelledAt?: string | null;
   /** Set when a cancellation was requested while the invoice was still being issued. */
@@ -444,9 +498,9 @@ export interface Invoice {
 export type CreateInvoiceInput = ({ companyTaxId: string; companyId?: string } | { companyId: string; companyTaxId?: string }) & {
   externalId?: string;
   /** Omit it for an invoice without tomador. When sent, `taxId` (CPF or CNPJ) is required. */
-  customer?: { taxId?: string; name?: string; email?: string; address?: { city?: string; state?: string; country?: string }; /** Present on an invoice issued through the API for a customer outside Brazil; `taxId` is then empty. */ foreign?: ForeignCustomer };
+  customer?: { taxId?: string; name?: string; email?: string; address?: { zip?: string; street?: string; number?: string; district?: string; complement?: string; city?: string; state?: string; cityCode?: string; municipalityCode?: string; country?: string }; /** Present on an invoice issued through the API for a customer outside Brazil; `taxId` is then empty. */ foreign?: ForeignCustomer };
   /** Omit code/municipalityCode to inherit the company defaults (code falls back to 100901). The description is optional. */
-  service: { description?: string; code?: string; municipalityCode?: string };
+  service: { description?: string; code?: string; municipalityCode?: string; /** NBS (9 digits), printed as "Código da NBS". */ fiscal?: { nbsCode?: string }; /** Required by the API when the customer is abroad (DPS comExt group). */ foreignTrade?: ForeignTrade };
   amount: number; competenceDate: string;
   /** Customer purchase order printed on the invoice (DPS xPed, up to 60 characters). Changes no tax. */
   purchaseOrder?: string;
@@ -551,6 +605,8 @@ export type ScheduleFrequency = "WEEKLY" | "BIWEEKLY" | "MONTHLY";
 /** A scheduled (once) or recurring invoice. Dates are plain YYYY-MM-DD. */
 export interface InvoiceSchedule {
   id: string;
+  /** What each run issues. */
+  type: "nfse" | "nfe";
   kind: "once" | "recurring";
   frequency: ScheduleFrequency | null;
   status: ScheduleStatus;
@@ -587,13 +643,28 @@ export interface ImportStart { id: string; status: ImportStatus; duplicateOf: st
 
 /** A service the company bills often, saved to fill the new-invoice form in one click. */
 export interface ServiceFavorite { id: string; companyId: string; label: string; description: string; serviceCode: string; amountCents: number | null; municipalityCode: string | null; createdAt: string }
+/** A product saved on the server, to fill the items of an NF-e or NFC-e. */
+export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string; cest: string | null; cfop: string | null; unit: string; unitPrice: number; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; createdAt: string }
+export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice: number; csosn?: "102" | "101" | "400" | "500" | null; origin?: number | null }
 export interface ServiceFavoriteInput { label: string; description: string; serviceCode: string; amountCents?: number | null; municipalityCode?: string | null }
 
 /** A customer (tomador) saved from an accepted invoice: the next invoice for the same document needs no name. */
-export interface SavedCustomer { taxId: string; name: string; email: string | null; lastUsedAt: string; createdAt: string; updatedAt: string }
+/** Address of a saved customer, as the NF-e recipient needs it (`cityCode` is the IBGE code). */
+export interface CustomerAddress { street: string; number: string; complement: string | null; district: string; zip: string; cityCode: string; city: string; state: string }
+/** `taxId` is null for a customer abroad: it is identified by `id` and carries `foreign` (NIF or reason, country, address abroad). */
+export interface SavedCustomer { id: string; taxId: string | null; foreign?: ForeignCustomer | null; name: string; email: string | null; address?: CustomerAddress | null; indIeDest?: 1 | 2 | 9 | null; stateRegistration?: string | null; lastUsedAt: string; createdAt: string; updatedAt: string }
+/** Fields of a saved customer the person can correct; null clears one. */
+export interface CustomerPatch { name?: string; email?: string | null; address?: CustomerAddress | null; indIeDest?: 1 | 2 | 9 | null; stateRegistration?: string | null }
 
 /** What the public CNPJ registry says about a company: enough to start a new customer. No email on purpose. */
 export interface CustomerRegistryInfo { name: string; city: string | null; state: string | null }
 
 /** A customer outside Brazil: its tax id (or why it has none) and the address abroad. It does not declare a service export. */
+/** `service.foreignTrade`: every code is the official string from the XSD; only `amountInCurrency` is a number. */
+export interface ForeignTrade {
+  serviceMode: string; relationship: string; currency: string; amountInCurrency: number;
+  supportMechanismProvider: string; supportMechanismTaker: string; temporaryGoodsMovement: string;
+  importDeclarationNumber?: string; exportRegistrationNumber?: string; invoiceNumber?: string; exchangeContractNumber?: string;
+  sendToMdic?: string; resultCountry?: string;
+}
 export interface ForeignCustomer { taxId?: string; noTaxIdReason?: "exempt" | "not_required"; country: string; postalCode: string; city: string; region: string; street: string; number: string; district: string; complement?: string }

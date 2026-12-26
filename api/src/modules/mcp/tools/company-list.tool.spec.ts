@@ -22,6 +22,10 @@ function company(id: string, gaps: string[] = [], status = 'ready'): Company {
       municipalityCode: '3550308',
       defaultServiceCode: '010101',
       status,
+      dpsSeries: '1',
+      proxyStatus: 'unknown',
+      proxyCheckedAt: null,
+      proxyLastError: null,
     }),
     getSetupGapsWithCert: (hasCertificate: boolean) =>
       hasCertificate ? gaps : [...gaps, 'certificate'],
@@ -44,10 +48,21 @@ function setup(
       ),
     ...overrides,
   };
+  const validUntil = new Date('2027-01-01T00:00:00Z');
   const certs = {
-    activeCertificateCounts: jest
-      .fn()
-      .mockResolvedValue(new Map([['a', true]])),
+    activeCertificateSummaries: jest.fn().mockResolvedValue(
+      new Map([
+        [
+          'a',
+          {
+            id: 'cert-a',
+            source: 'own',
+            holderName: 'Empresa a',
+            validUntil,
+          },
+        ],
+      ]),
+    ),
   };
   const handler = createCompanyListHandler(
     service as unknown as CompanyService,
@@ -78,6 +93,14 @@ describe('company_list', () => {
       simple_national: true,
       setup_gaps: [],
       ready_to_issue: true,
+      dps_series: '1',
+      certificate: {
+        id: 'cert-a',
+        source: 'own',
+        holder_name: 'Empresa a',
+        valid_until: '2027-01-01T00:00:00.000Z',
+      },
+      proxy_status: null,
     });
   });
 
@@ -131,5 +154,86 @@ describe('company_list', () => {
   it('rejects an out-of-range limit', async () => {
     const { handler } = setup();
     await expect(handler({ limit: 500 }, context)).rejects.toThrow(/limit/);
+  });
+
+  describe('office mode', () => {
+    const CPF = '12345678909';
+    const proxyCompany = (status: string, error: string | null = null) =>
+      ({
+        ...company('p'),
+        toSnapshot: () => ({
+          ...company('p').toSnapshot(),
+          proxyStatus: status,
+          proxyLastError: error,
+        }),
+      }) as unknown as Company;
+
+    it('shows the office certificate, the holder name and the proxy status, never the holder tax id', async () => {
+      const { handler, certs } = setup({
+        listPage: jest.fn().mockResolvedValue({
+          data: [proxyCompany('problem', `Sem procuração do CPF ${CPF}`)],
+          pagination: { limit: 50, hasMore: false, nextCursor: null },
+        }),
+      });
+      certs.activeCertificateSummaries.mockResolvedValue(
+        new Map([
+          [
+            'p',
+            {
+              id: 'cert-p',
+              source: 'proxy',
+              holderName: 'Joao Silva',
+              validUntil: new Date('2027-01-01T00:00:00Z'),
+            },
+          ],
+        ]),
+      );
+      const result = await handler({}, context);
+      expect(result.companies[0]).toMatchObject({
+        certificate: {
+          id: 'cert-p',
+          source: 'proxy',
+          holder_name: 'Joao Silva',
+        },
+        proxy_status: 'problem',
+        ready_to_issue: true,
+      });
+      expect(JSON.stringify(result)).not.toContain(CPF);
+    });
+
+    it('filters by proxy_status through the list query', async () => {
+      const { handler, service } = setup();
+      await handler({ proxy_status: 'problem' }, context);
+      expect(service.listPage).toHaveBeenCalledWith(
+        'tenant-1',
+        { limit: 50, cursor: undefined, proxyStatus: 'problem' },
+        'test',
+      );
+    });
+
+    it('applies the proxy_status filter to a CNPJ lookup too', async () => {
+      const { handler } = setup();
+      const result = await handler(
+        { tax_id: '11222333000181', proxy_status: 'problem' },
+        context,
+      );
+      expect(result.companies).toEqual([]);
+    });
+
+    it('proxy_status unknown does not match a company with its own certificate (CNPJ lookup)', async () => {
+      const { handler } = setup();
+      const result = await handler(
+        { tax_id: '11222333000181', proxy_status: 'unknown' },
+        context,
+      );
+      expect(result.companies).toEqual([]);
+    });
+
+    it('refuses an unknown proxy_status', async () => {
+      const { handler } = setup();
+      await expect(handler({ proxy_status: 'bad' }, context)).rejects.toThrow(
+        /proxy_status/,
+      );
+    });
   });
 });

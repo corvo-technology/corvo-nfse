@@ -1,4 +1,5 @@
 import type { ForeignCustomer } from './foreign-customer';
+import type { ForeignTrade } from './foreign-trade';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { randomUUID } from 'crypto';
 import {
@@ -30,6 +31,13 @@ export interface CustomerSnapshot {
   email?: string;
   address?: {
     /** Absent when the customer address was not informed. */
+    street?: string;
+    number?: string;
+    complement?: string;
+    district?: string;
+    zip?: string;
+    /** IBGE code of the customer city (DPS cMun). */
+    cityCode?: string;
     city?: string;
     state?: string;
     country?: string;
@@ -50,6 +58,8 @@ export interface ServiceSnapshot {
   purchaseOrder?: string;
   /** Complementary information (DPS `serv/infoCompl/xInfComp`). */
   notes?: string;
+  /** Foreign trade data (DPS `serv/comExt`). */
+  foreignTrade?: ForeignTrade;
 }
 
 export interface TaxSnapshot {
@@ -107,9 +117,20 @@ export interface InvoiceProps {
   cancellationRequestedAt?: Date | null;
   /** What the national portal reported after authorization; written only by the portal sync. */
   portalFlag?: PortalFlag | null;
+  /** The certificate that signed the last attempt that reached the government (null: none yet, or a simulated note). */
+  signingCertificateId?: string | null;
+  /** The certificate that signed the cancellation event. */
+  cancellationCertificateId?: string | null;
+  /** Who asked for the invoice: the user or API key of the request, the schedule's creator, the integration connection. */
+  requestedBy?: InvoiceRequester | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type InvoiceRequester = {
+  type: 'user' | 'agent' | 'api_key' | 'schedule' | 'system';
+  id: string | null;
+};
 
 export interface CreateInvoiceInput {
   companyId: string;
@@ -126,6 +147,7 @@ export interface CreateInvoiceInput {
     serviceProfileId?: string;
     purchaseOrder?: string;
     notes?: string;
+    foreignTrade?: ForeignTrade;
   };
   amount: number;
   discount?: number;
@@ -137,6 +159,28 @@ export interface CreateInvoiceInput {
   email?: {
     send?: boolean;
   };
+  requestedBy?: InvoiceRequester;
+}
+
+const REQUESTER_LABEL: Record<InvoiceRequester['type'], string> = {
+  user: 'Usuário',
+  agent: 'Agente',
+  api_key: 'Chave de API',
+  schedule: 'Agendamento',
+  system: 'Sistema',
+};
+
+/**
+ * Statuses `InvoiceService.cancel` accepts: queued, authorized and processing are cancelled (or the
+ * request registered); cancelling and cancelled answer as they are. Anything else is a 409.
+ */
+export function assertInvoiceCancellable(status: InvoiceStatus): void {
+  if (
+    !['queued', 'authorized', 'processing', 'cancelling', 'cancelled'].includes(
+      status,
+    )
+  )
+    throw new InvoiceNotCancellableError(status);
 }
 
 export class Invoice {
@@ -183,6 +227,9 @@ export class Invoice {
         ...(input.service.notes !== undefined
           ? { notes: input.service.notes }
           : {}),
+        ...(input.service.foreignTrade !== undefined
+          ? { foreignTrade: input.service.foreignTrade }
+          : {}),
       },
       taxSnapshot: {},
       emailSnapshot: input.email ? { send: input.email.send } : undefined,
@@ -206,6 +253,9 @@ export class Invoice {
       lastErrorCode: null,
       lastErrorMessage: null,
       lastErrorProvider: null,
+      signingCertificateId: null,
+      cancellationCertificateId: null,
+      requestedBy: input.requestedBy ?? null,
       documentsReadyAt: null,
       lastEmailStatus: null,
       lastEmailSentAt: null,
@@ -232,6 +282,19 @@ export class Invoice {
 
   get storageEnvironment(): ExecutionEnvironment | undefined {
     return this.props.documentKeyVersion === 1 ? undefined : this.environment;
+  }
+
+  /** True when the id changed, so the caller writes it only when needed. */
+  recordSigningCertificate(certificateId: string): boolean {
+    if (this.props.signingCertificateId === certificateId) return false;
+    this.props.signingCertificateId = certificateId;
+    return true;
+  }
+
+  recordCancellationCertificate(certificateId: string): boolean {
+    if (this.props.cancellationCertificateId === certificateId) return false;
+    this.props.cancellationCertificateId = certificateId;
+    return true;
   }
 
   setDpsId(id: string): void {
@@ -539,8 +602,25 @@ export class Invoice {
   }
 
   /** HTTP/MCP representation: the invoice fields at the top level, plus the derived states. */
-  toJSON(): Omit<InvoiceProps, 'requestHash'> & Omit<InvoiceState, 'status'> {
-    const { requestHash: _hash, ...props } = this.toSnapshot();
+  toJSON(): Omit<
+    InvoiceProps,
+    | 'requestHash'
+    | 'signingCertificateId'
+    | 'cancellationCertificateId'
+    | 'requestedBy'
+  > &
+    Omit<InvoiceState, 'status'> & {
+      type: 'nfse';
+      certificate: { id: string } | null;
+      authorizedBy: { type: string; label: string } | null;
+    } {
+    const {
+      requestHash: _hash,
+      signingCertificateId,
+      cancellationCertificateId: _cancellationCertificateId,
+      requestedBy,
+      ...props
+    } = this.toSnapshot();
     const { documentsStatus, emailStatus, stage } = this.state;
     // An authorized note with an error text but no error code carries a stale reconciliation
     // message (rows from before the error was cleared on authorization): never show it.
@@ -549,7 +629,18 @@ export class Invoice {
       props.lastErrorMessage = null;
       props.lastErrorProvider = null;
     }
-    return { ...props, documentsStatus, emailStatus, stage };
+    return {
+      type: 'nfse',
+      ...props,
+      documentsStatus,
+      emailStatus,
+      stage,
+      certificate: signingCertificateId ? { id: signingCertificateId } : null,
+      // Only the kind of requester and a label: the raw id of a user or key never leaves the API.
+      authorizedBy: requestedBy
+        ? { type: requestedBy.type, label: REQUESTER_LABEL[requestedBy.type] }
+        : null,
+    };
   }
 
   toSnapshot(): InvoiceProps {

@@ -64,7 +64,7 @@ export class PlatformAttentionReadRepository {
          SELECT co.id AS company_id, co.tenant_id, COALESCE(o.auth_user_id, co.tenant_id) AS user_id,
                 co.tax_id, c.valid_until
          FROM ${this.t('nfse_certificates')} c
-         JOIN ${this.t('nfse_companies')} co ON co.id = c.company_id
+         JOIN ${this.t('nfse_companies')} co ON co.certificate_id = c.id
          LEFT JOIN owner o ON o.tenant_id = co.tenant_id
          WHERE c.status = 'active' AND c.deleted_at IS NULL AND co.deleted_at IS NULL
            AND c.valid_until < $1::timestamptz + interval '${CERTIFICATE_DAYS} days'
@@ -103,7 +103,7 @@ export class PlatformAttentionReadRepository {
                   'intent'::text AS source, p.status, p.created_at AS at
            FROM ${this.t('payment_intents')} p
            LEFT JOIN owner o ON o.tenant_id = p.tenant_id
-           WHERE p.status IN ('rejected', 'mismatch')
+           WHERE p.status IN ('rejected', 'mismatch', 'refunded', 'disputed')
              AND p.created_at >= $1::timestamptz - interval '${FAILED_PAYMENT_DAYS} days'
            UNION ALL
            SELECT b.tenant_id, COALESCE(o.auth_user_id, b.tenant_id) AS user_id,

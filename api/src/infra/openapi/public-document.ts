@@ -15,7 +15,7 @@ import { API_ERROR_CODES, COMPONENT_SCHEMAS } from './public-schemas';
 export type OpenApiDocument = OpenAPIObject;
 
 /** Version of the public contract (bump together with docs/openapi/CHANGELOG.md). */
-export const PUBLIC_API_VERSION = '0.3.0';
+export const PUBLIC_API_VERSION = '0.6.0';
 export const PRODUCTION_SERVER = 'https://api.corvo.tech/v1';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -69,7 +69,7 @@ const INFO_DESCRIPTION = `The Corvo API issues Brazilian NFS-e (nota fiscal de s
 ## Authentication
 Send your key in the \`x-api-key\` header. Keys are created in the dashboard and come in two environments:
 
-- \`corvo_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value and use the company test certificate.
+- \`corvo_test_...\` works on the **test** environment (restricted production of the Receita): invoices have no fiscal value, but the company still needs an active A1 certificate.
 - \`corvo_live_...\` works on the **live** environment: invoices are real and each one uses a credit.
 
 A key only sees the data of its own environment. Every route needs a permission (for example \`nfse.invoices.issue\`) that the key must carry; without it the answer is 403.
@@ -244,9 +244,15 @@ function apiErrorSchema(): Json {
         'x-known-values': [...API_ERROR_CODES],
       },
       message: { type: 'string', example: 'Request validation failed' },
+      type: {
+        type: 'string',
+        enum: ['communication', 'validation', 'configuration'],
+        description:
+          'Only on NF-e errors: who has to act. `validation`: fix the fields in `details`. `configuration`: complete the company or wait for the release. `communication`: the SEFAZ did not answer; Corvo retries or checks by itself.',
+      },
       details: {
         description:
-          'Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`.',
+          'Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For `ERROR_EXTERNAL_ID_AMBIGUOUS`: a list of `{ id, type, status, createdAt }`, one per note.',
         oneOf: [
           { type: 'object', additionalProperties: true },
           {
@@ -257,6 +263,10 @@ function apiErrorSchema(): Json {
                 field: { type: 'string' },
                 code: { type: 'string' },
                 message: { type: 'string' },
+                id: { type: 'string', format: 'uuid' },
+                type: { type: 'string', enum: ['nfse', 'nfe', 'nfce'] },
+                status: { type: 'string' },
+                createdAt: { type: 'string', format: 'date-time' },
               },
             },
           },
@@ -283,7 +293,13 @@ function normalizeParameters(
     ...(contract.extraParams ?? []),
   ]) {
     const param = raw as Json;
-    if (param.in === 'query' && dropped.has(param.name)) continue;
+    // `dropParams` removes what Nest generated, never what the contract adds.
+    if (
+      param.in === 'query' &&
+      dropped.has(param.name) &&
+      !(contract.extraParams ?? []).includes(raw)
+    )
+      continue;
     if (param.in === 'header' && /^idempotency-key$/i.test(param.name))
       continue;
     const schema = { ...(param.schema ?? {}) } as Json;
@@ -295,9 +311,10 @@ function normalizeParameters(
       if (param.name === 'line')
         Object.assign(schema, { type: 'integer', minimum: 1 });
       if (param.name === 'taxId') {
-        schema.pattern = '^\\d{11}$|^\\d{14}$';
+        schema.pattern =
+          '^(\\d{11}|[0-9A-Za-z]{12}\\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$';
         param.description ??=
-          'CPF (11 digits) or CNPJ (14 digits) of the customer, digits only.';
+          'CPF (11 digits) or CNPJ (14 characters, letters allowed in the first 12) of the customer, without punctuation; for a customer abroad, its `id` (UUID).';
       }
       if (param.name === 'cnpj')
         param.description ??=
@@ -507,6 +524,14 @@ export function toPublicDocument(
             (name: string) => name !== property,
           );
       }
+      // The body of NF-e/NFC-e routes is a plain object in the controller, so Nest
+      // documents none: the contract declares it.
+      if (!operation.requestBody && contract.requestBody)
+        operation.requestBody = {
+          content: { 'application/json': { schema: contract.requestBody } },
+        };
+      const json = operation.requestBody?.content?.['application/json'];
+      if (json && contract.requestBody) json.schema = contract.requestBody;
       const multipart = operation.requestBody?.content?.['multipart/form-data'];
       if (multipart && contract.multipart)
         multipart.schema = contract.multipart;

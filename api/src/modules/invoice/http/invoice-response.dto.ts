@@ -58,6 +58,12 @@ export class ServiceSnapshotDto {
       'Complementary information printed on the invoice (DPS xInfComp).',
   })
   notes?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Foreign trade data sent in the DPS (serv/comExt): serviceMode, relationship, currency, amountInCurrency, supportMechanismProvider, supportMechanismTaker, temporaryGoodsMovement and the optional fields.',
+  })
+  foreignTrade?: Record<string, string | number>;
 }
 
 const ISO = { type: String, format: 'date-time' } as const;
@@ -66,7 +72,27 @@ const ISO = { type: String, format: 'date-time' } as const;
  * The invoice as the API returns it: the stored fields (never the request hash)
  * plus the derived `documentsStatus`, `emailStatus` and `stage`.
  */
+export class SigningCertificateDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+}
+
+export class InvoiceRequesterDto {
+  @ApiProperty({ description: 'The kind of requester.' })
+  type!: string;
+
+  @ApiProperty({ description: 'A readable name of the kind.' })
+  label!: string;
+}
+
 export class InvoiceResponseDto {
+  @ApiProperty({
+    enum: ['nfse'],
+    description:
+      'The kind of note. Always `nfse` here; NF-e and NFC-e answer `nfe` and `nfce`.',
+  })
+  type!: 'nfse';
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -293,6 +319,40 @@ export class InvoiceResponseDto {
       'What the national portal reported after authorization (customer rejected the invoice, or the portal blocked it).',
   })
   portalFlag?: 'taker_rejected' | 'blocked' | null;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        code: {
+          type: 'string',
+          enum: ['MEI_LIMIT_EXCEEDED', 'MEI_LIMIT_TOLERANCE_EXCEEDED'],
+        },
+        message: { type: 'string' },
+      },
+      required: ['code', 'message'],
+    },
+    description:
+      'Only on the answer that issues the note, when it passes the yearly MEI limit. The note is issued all the same.',
+  })
+  warnings?: { code: string; message: string }[];
+
+  @ApiProperty({
+    type: SigningCertificateDto,
+    nullable: true,
+    description:
+      'The certificate that signed the last attempt that reached the government (an office certificate in the office mode). Null when none yet, or for a simulated note. Never carries the holder tax id.',
+  })
+  certificate!: SigningCertificateDto | null;
+
+  @ApiProperty({
+    type: InvoiceRequesterDto,
+    nullable: true,
+    description:
+      'Who asked for the note: only the kind of requester and a label, never the id of a user or an API key.',
+  })
+  authorizedBy!: InvoiceRequesterDto | null;
 
   @ApiProperty(ISO)
   createdAt!: Date;

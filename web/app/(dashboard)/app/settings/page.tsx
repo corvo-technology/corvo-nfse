@@ -6,8 +6,14 @@ import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { ApiError, billing as billingApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { BillingPlan } from "@/lib/types";
+import { OfficeModeCard } from "@/components/settings/office-mode-card";
+import { useOfficeMode } from "@/lib/use-office-mode";
+import { WorkspaceNameCard } from "@/components/settings/workspace-name-card";
+import { DeletionSection } from "@/components/settings/deletion-section";
 import { PaymentsCard } from "@/components/settings/payments-card";
+import { ReferralSettingsTermsLink } from "@/components/referrals/settings-terms-link";
 import { NameForm } from "@/components/profile/name-form";
+import { WeeklySummaryToggle } from "@/components/profile/weekly-summary-toggle";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
@@ -18,11 +24,13 @@ export default function SettingsPage() {
   const apiError = useApiErrorText();
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
-  const { can, profile } = useAuth();
+  const { can, profile, tenantId } = useAuth();
   const tp = useTranslations("Profile");
   const { error: toastError, success } = useToast();
   const billingEnabled = useBillingEnabled();
   const canManage = can("billing.manage");
+  const isAdmin = can("settings.manage");
+  const { settings: officeSettings, setSettings: setOfficeSettings } = useOfficeMode(isAdmin);
   // null while loading.
   const [billing, setBilling] = useState<BillingPlan | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,24 +91,18 @@ export default function SettingsPage() {
           <p className="text-[13px] text-text-3">{tp("subtitle", { email: profile?.email ?? "" })}</p>
         </div>
         <NameForm key={profile?.name ?? ""} initial={profile?.name ?? ""} submitLabel={tp("save")} />
+        {billingEnabled && <WeeklySummaryToggle key={String(profile?.weeklySummary)} initial={profile?.weeklySummary !== false} />}
       </section>
 
-      {billingEnabled && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
+      {isAdmin && <WorkspaceNameCard key={tenantId} />}
 
-      <section
-        aria-labelledby="danger-zone"
-        className="dash-in dash-in-3 flex flex-col gap-4 rounded-[12px] border border-danger-border bg-danger-surface p-5 sm:flex-row sm:items-center"
-      >
-        <div className="flex flex-1 flex-col gap-1">
-          <h2 id="danger-zone" className="text-[14px] font-medium text-danger">
-            {t("deleteWorkspace")}
-          </h2>
-          <p className="text-[13px] text-text-3">{t("deleteWorkspaceDesc")}</p>
-        </div>
-        <Button variant="danger" disabled className="max-sm:w-full">
-          {tc("delete")}
-        </Button>
-      </section>
+      {isAdmin && officeSettings && (officeSettings.proxyModeAvailable || officeSettings.proxyMode) && <OfficeModeCard settings={officeSettings} onChange={setOfficeSettings} />}
+
+      {billingEnabled && can("billing.payments.view") && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
+
+      <DeletionSection key={`deletion-${tenantId}`} />
+
+      <ReferralSettingsTermsLink />
     </div>
   );
 }

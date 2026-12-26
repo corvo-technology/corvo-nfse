@@ -15,6 +15,11 @@ import {
   normalizeForeignCustomer,
   type ForeignCustomer,
 } from './foreign-customer';
+import {
+  missingForeignTradeIssue,
+  normalizeForeignTrade,
+  type ForeignTrade,
+} from './foreign-trade';
 
 export const SCHEDULE_MAX_DAYS = 'SCHEDULE_MAX_DAYS';
 const SCHEDULE_ZONE = 'America/Sao_Paulo';
@@ -40,9 +45,14 @@ export interface NormalizedCustomerInput {
   email?: string;
   address: {
     street?: string;
+    number?: string;
+    complement?: string;
+    district?: string;
     city?: string;
     state?: string;
     zip?: string;
+    /** IBGE code of the customer city (DPS cMun). */
+    cityCode?: string;
     municipalityCode?: string;
   };
   /** Present for a customer outside Brazil; `taxId` is then absent. */
@@ -62,6 +72,8 @@ export interface NormalizedInvoiceInput {
     purchaseOrder?: string;
     /** Complementary information (DPS `serv/infoCompl/xInfComp`). */
     notes?: string;
+    /** Foreign trade data (DPS `serv/comExt`); required for a customer abroad (E0330). */
+    foreignTrade?: ForeignTrade;
   };
   amount: number;
   discount?: number;
@@ -171,6 +183,18 @@ export class InvoiceDomainService {
     const foreign = isForeign
       ? normalizeForeignCustomer(dto.customer!, issues)
       : undefined;
+    // E0330: the Sefin rejects a tomador abroad without the foreign trade group.
+    const rawForeignTrade = (
+      dto.service as { foreignTrade?: unknown } | undefined
+    )?.foreignTrade;
+    const hasForeignTrade =
+      rawForeignTrade !== undefined && rawForeignTrade !== null;
+    let foreignTrade: ForeignTrade | undefined;
+    if (hasForeignTrade) {
+      foreignTrade = normalizeForeignTrade(rawForeignTrade, issues);
+    } else if (isForeign) {
+      issues.push(missingForeignTradeIssue());
+    }
     const rawTaxId = isForeign ? undefined : dto.customer?.taxId?.trim();
     if (!isForeign && !rawTaxId && customerHasContent(dto.customer)) {
       issues.push({
@@ -456,6 +480,7 @@ export class InvoiceDomainService {
         serviceProfileId: dto.service.serviceProfileId,
         ...(purchaseOrder !== undefined ? { purchaseOrder } : {}),
         ...(notes !== undefined ? { notes } : {}),
+        ...(foreignTrade !== undefined ? { foreignTrade } : {}),
       },
       amount: Math.round(dto.amount * 100) / 100,
       discount,
@@ -476,6 +501,9 @@ function customerHasContent(customer: CreateInvoiceDto['customer']): boolean {
     Boolean(customer.taxId?.trim()) ||
     Boolean(customer.email?.trim()) ||
     Boolean(address?.street?.trim()) ||
+    Boolean(address?.number?.trim()) ||
+    Boolean(address?.district?.trim()) ||
+    Boolean(address?.cityCode?.trim()) ||
     Boolean(address?.city?.trim()) ||
     Boolean(address?.state?.trim()) ||
     Boolean(address?.zip?.trim()) ||
@@ -521,9 +549,13 @@ function normalizeCustomerInput(
     email: customer.email?.trim(),
     address: {
       street: address?.street?.trim(),
+      number: address?.number?.trim() || undefined,
+      complement: address?.complement?.trim() || undefined,
+      district: address?.district?.trim() || undefined,
       city: city || undefined,
       state: state ? normalizeUf(state) : undefined,
       zip: address?.zip ? normalizeCep(address.zip) : undefined,
+      cityCode: address?.cityCode?.trim() || undefined,
       municipalityCode: address?.municipalityCode?.trim(),
     },
   };

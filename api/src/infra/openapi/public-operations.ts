@@ -16,6 +16,8 @@ export interface PublicOperation {
   summary?: string;
   /** JSON schema of the 2xx responses, by status. Omitted: keep what the controller declares. */
   ok?: Record<number, Schema>;
+  /** Replaces the JSON schema of the request body (a body that depends on `type`). */
+  requestBody?: Schema;
   /** Non-JSON 2xx body: its media type and what it is. */
   file?: { status?: number; contentType: string; description: string };
   /** Extra error statuses beyond the defaults. */
@@ -65,6 +67,13 @@ const DELIVERY_FILTERS: Schema[] = [
     schema: { type: 'string', format: 'uuid' },
   },
   {
+    name: 'document_id',
+    in: 'query',
+    required: false,
+    description: 'Only deliveries about this NF-e.',
+    schema: { type: 'string', format: 'uuid' },
+  },
+  {
     name: 'event_type',
     in: 'query',
     required: false,
@@ -101,6 +110,50 @@ const DELIVERY_PARAMS: Schema[] = [
     schema: { type: 'string', enum: ['live', 'test'] },
   },
 ];
+
+/**
+ * Operations added in 0.6.0: the marketplaces of a company (NF-e intermediary). Used by the route
+ * table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_6_0: ReadonlySet<string> = new Set([
+  'GET /companies/{companyId}/nfe-marketplaces',
+  'POST /companies/{companyId}/nfe-marketplaces',
+  'DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}',
+]);
+
+/**
+ * Operations added in 0.5.0: the office mode (certificates shared by an accountant's office, the
+ * workspace settings and the company batch). Used by the route table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_5_0: ReadonlySet<string> = new Set([
+  'GET /certificates',
+  'POST /certificates',
+  'POST /certificates/{id}/replace',
+  'DELETE /certificates/{id}',
+  'GET /settings',
+  'PATCH /settings',
+  'POST /companies/batch',
+]);
+
+/**
+ * Operations added in 0.4.0: NF-e and NFC-e on /invoices, the NF-e settings of the company and
+ * the search by externalId. Used by the route table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_4_0: ReadonlySet<string> = new Set([
+  'GET /companies/{id}/mei-limit',
+  'PUT /companies/{id}/mei-limit/manual-revenue',
+  'GET /companies/{id}/nfe-settings',
+  'GET /invoices/external/{externalId}',
+  'GET /invoices/inutilizations',
+  'GET /invoices/number-gaps',
+  'POST /invoices/inutilizations',
+  'POST /invoices/validate',
+  'POST /invoices/{id}/corrections',
+  'POST /invoices/{id}/discard',
+  'POST /invoices/{id}/sync',
+  'PUT /companies/{id}/nfe-settings',
+  'PUT /invoices/{id}',
+]);
 
 /**
  * Operations added after 0.2.0 (the version the SDKs were written for). Every other
@@ -174,9 +227,13 @@ export const TAGS: Record<string, string> = {
     'Issue, list, cancel and substitute NFS-e, and download their PDF, XML and monthly package.',
   Companies:
     'The companies (CNPJs) that issue invoices: registration, fiscal profile, service tax profiles, DPS numbering and the accountant package.',
-  Certificates: 'The A1 digital certificate (PKCS#12) of each company.',
+  Certificates:
+    'The A1 digital certificate (PKCS#12) of each company, and the office certificates shared by many companies (office mode).',
+  Settings:
+    'The workspace settings of the office mode: the switch and the default DPS series.',
   Customers: 'Customers saved from accepted invoices, and CNPJ lookup.',
-  'Service favorites': 'Services a company issues often, saved to reuse.',
+  'Service favorites':
+    'Services (to fill the NFS-e) and products (to fill the NF-e and NFC-e items) a company uses often, saved to reuse.',
   Schedules: 'Scheduled and recurring invoices.',
   Imports: 'Bulk issuing from a CSV or Excel spreadsheet.',
   Webhooks:
@@ -184,6 +241,8 @@ export const TAGS: Record<string, string> = {
   'Credits and billing': 'Notes available, plan, usage and credit history.',
   Integrations:
     'Payment-platform connections that issue an invoice for each paid sale.',
+  'NF-e':
+    'NF-e (model 55) and NFC-e (model 65), Simples Nacional: company settings, issuing and queries. Every workspace has them; `live` needs the operator to enable production (`NFE_PRODUCTION_DISABLED` otherwise).',
   Health: 'Service status.',
 };
 
@@ -192,30 +251,55 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
   'POST /invoices': {
     id: 'invoices_create',
     tag: 'Invoices',
-    summary: 'Issue an invoice, or schedule one',
+    summary: 'Issue an invoice (NFS-e, NF-e or NFC-e), or schedule one',
     ok: {
+      200: data(ref('NfeAccepted')),
+      201: data(ref('NfceOfflineAccepted')),
       202: {
         type: 'object',
         required: ['data'],
         properties: {
           data: {
             description:
-              'The invoice, or the schedule when `options.type` is `SCHEDULE` or `RECURRING`.',
-            oneOf: [ref('InvoiceResponseDto'), ref('ScheduleResponseDto')],
+              'The invoice, or the schedule when `options.type` is `SCHEDULE` or `RECURRING`, or `{ type: "nfe" | "nfce", id, status }` for an NF-e or a NFC-e.',
+            oneOf: [
+              ref('InvoiceResponseDto'),
+              ref('ScheduleResponseDto'),
+              ref('NfeAccepted'),
+            ],
           },
         },
       },
     },
     description:
-      'Issues an NFS-e for a company. Issuing is asynchronous: the answer is 202 with the invoice `queued`, and the final result comes by webhook or by polling `GET /invoices/{id}`. In `live`, each accepted invoice reserves one credit. With `options.type` `SCHEDULE` or `RECURRING` nothing is issued now: the answer is the schedule (see Schedules). Send `Idempotency-Key` to make retries safe. A test key issues on the restricted-production environment, with no fiscal value.',
+      'Issues an NFS-e for a company. Issuing is asynchronous: the answer is 202 with the invoice `queued`, and the final result comes by webhook or by polling `GET /invoices/{id}`. In `live`, each accepted invoice reserves one credit. With `options.type` `SCHEDULE` or `RECURRING` nothing is issued now: the answer is the schedule (see Schedules). Send `Idempotency-Key` to make retries safe. A test key issues on the restricted-production environment, with no fiscal value. With a `customer` that has a CPF/CNPJ, `customer.name` is required (`422`) unless that CPF/CNPJ was saved from an earlier invoice; a saved customer also fills the address when the request has none (needed when the ISS is withheld).\n\n**With `type: "nfe"`:** Issues an NF-e (model 55, Simples Nacional; the person informs CFOP, NCM, CSOSN `102`, `101`, `400` or `500`, and origin in each item). The answer is asynchronous: `202` with the `id` and `status: queued`; the result comes by webhook (`nfe.document.*`) or by `GET /invoices/{id}`. Same body as `POST /invoices/validate`, which is the way to check a note without issuing it.\n\n`Idempotency-Key` (1 to 200 characters) is **required**: without it the answer is `400 IDEMPOTENCY_KEY_REQUIRED`. Repeating a key with the same body answers `200` with the same `id` and `replayed: true`; with another body, `409 IDEMPOTENCY_KEY_REUSED`.\n\nEverything that can be refused is refused here with `422` and nothing is saved or charged: `type` `validation` (fix the fields in `details`) or `configuration` (`COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`; a NFC-e from a state that has no NFC-e addresses yet answers `UF_NOT_ENABLED`). Every workspace can issue in `test`; `live` needs the operator to enable production (`NFE_PRODUCTION_ENABLED`, off by default): until then the answer is `NFE_PRODUCTION_DISABLED`. In `live`, each accepted NF-e reserves one credit, given back if the note ends rejected, denied or discarded.\n\n**Scheduling an NF-e:** with `options.type` `SCHEDULE` or `RECURRING` (and `competenceDate` as the day of the first run) nothing is issued now: the whole NF-e is checked as `POST /invoices/validate` does, and the answer is `202` with the schedule (`type: "nfe"`). Each run, at 09:00 America/Sao_Paulo on business days, issues the NF-e as it was saved: items and prices stay as they are, because Corvo does not control stock. The credit is used at the run. If the SEFAZ is down at the run, the note is queued as usual; if the note is refused (invalid, company not ready, production closed, no credits), the attempt fails and the third failure in a row pauses the schedule. A NFC-e cannot be scheduled: it answers `422 INVOICE_OPERATION_NOT_SUPPORTED`.\n\n**With `type: "nfce"`:** Issues a NFC-e (model 65, sale to the final consumer, Simples Nacional, QR Code v3 online, no CSC; `live` as for the NF-e). Same body as the dry-run `POST /invoices/validate` with `type: "nfce"`; the consumer is optional. Same rules as the NF-e: `Idempotency-Key` required, `202` with `{ type: "nfce", id, status: "queued" }`, the result by webhook (`nfce.document.*`) or `GET /invoices/{id}`, one credit reserved in `live`. The note carries `qrCode` and `urlChave` once the first attempt is built.\n\n**Off-line NFC-e (`contingency: "offline"`):** the PDV asks for the contingency `tpEmis` 9. Corvo numbers, signs and answers **`201` at once** with `{ type: "nfce", id, status: "contingency_pending", accessKey, qrCode, xmlUrl, pdfUrl }`; the DANFCE says "EMITIDA EM CONTINGÊNCIA". Nothing is sent to the SEFAZ in this call: Corvo transmits when the authority answers and warns by e-mail and by webhook `nfce.contingency.deadline_near` after 20 hours (the limit is 24). Without `contingency`, a company that turned on "issue off-line automatically" gets the same answer when the SEFAZ cannot be reached; otherwise the NFC-e goes the normal way. A state with no off-line QR Code address answers `422 NFCE_OFFLINE_NOT_AVAILABLE`. The note can still be rejected after it was handed to the consumer: fix it with `PUT /invoices/{id}` (only the description, barcode, NCM, CEST, unit and `additionalInfo` may change, `422 NFCE_CONTINGENCY_FIELD_LOCKED` otherwise).',
     idempotent: true,
-    errors: [402],
+    errors: [400, 402, 409, 422],
+    requestBody: {
+      oneOf: [
+        ref('NfseInvoiceRequest'),
+        ref('NfeInvoiceRequest'),
+        ref('NfceInvoiceRequest'),
+      ],
+      discriminator: {
+        propertyName: 'type',
+        mapping: {
+          nfse: '#/components/schemas/NfseInvoiceRequest',
+          nfe: '#/components/schemas/NfeInvoiceRequest',
+          nfce: '#/components/schemas/NfceInvoiceRequest',
+        },
+      },
+    },
   },
   'POST /invoices/batches': { id: 'invoices_createBatch', tag: 'Invoices' },
   'POST /invoices/calculate': {
     id: 'invoices_calculate',
     tag: 'Invoices',
-    ok: { 200: data(ref('InvoiceCalculation')) },
+    ok: {
+      200: data({
+        oneOf: [ref('InvoiceCalculation'), ref('ProductCalculation')],
+      }),
+    },
     description:
       'Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a credit, a DPS number or a document. Future competence dates are limited (15 days by default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with `Retry-After`) means the tax calculator is unavailable.',
     errors: [503],
@@ -224,13 +308,25 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'invoices_list',
     tag: 'Invoices',
     description:
-      'Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.',
-    ok: { 200: page(ref('InvoiceResponseDto')) },
+      'Newest first. Filter by `status`, `origin`, `companyId`, `externalId`, `customerTaxId` or a `from`/`to` competence-date range, and walk the pages with `cursor`. A test key lists only test invoices and a live key only live ones.\n\n**With `type: "nfe"`:** The NF-e of the environment of the key, newest first. Filter by `companyId`, `status` and `externalId`.\n\n**With `type: "nfce"`:** The NFC-e (model 65) of the environment of the key, newest first, with the same filters.',
+    ok: {
+      200: {
+        oneOf: [
+          page(ref('InvoiceResponseDto')),
+          page(ref('Nfe')),
+          page(ref('InvoiceSummary')),
+        ],
+      },
+    },
+    errors: [404],
     paramDescriptions: {
       from: 'Only invoices with a competence date on or after this date (ISO 8601).',
       to: 'Only invoices with a competence date on or before this date (ISO 8601).',
-      externalId: 'Only the invoice created with this `externalId`.',
+      externalId:
+        'Only the notes created with this `externalId` (your own reference), exact match, for every type. It is not unique: more than one note can have it.',
       companyId: 'Only invoices of this company.',
+      status:
+        'Only this state. NFS-e states by default; NF-e states with `type=nfe`; either with `type=all`.',
     },
   },
   'GET /invoices/overview': { id: 'invoices_overview', tag: 'Invoices' },
@@ -239,18 +335,31 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     tag: 'Invoices',
     ok: { 202: data(ref('InvoiceReviewResult')) },
   },
+  'GET /invoices/external/{externalId}': {
+    id: 'invoices_getByExternalId',
+    tag: 'Invoices',
+    description:
+      'Finds a note by your own reference, the `externalId` you sent when issuing, and answers exactly like `GET /invoices/{id}`: the same body, with `type` telling NFS-e, NF-e or NFC-e. It searches every type your key can read, in the environment of the key.\n\nAn `externalId` is not unique. When more than one note has it, the answer is `409` with the code `EXTERNAL_ID_AMBIGUOUS` and `details`, an array with one entry per match (`id`, `type`, `status`, `createdAt`): read the one you want with `GET /invoices/{id}`. When none has it, `404`.',
+    ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
+    errors: [400, 409],
+    paramDescriptions: {
+      externalId:
+        'Your reference of the note, as sent in `externalId` when issuing (URL-encode it). Up to 100 characters.',
+    },
+  },
   'GET /invoices/{id}': {
     id: 'invoices_get',
     tag: 'Invoices',
     description:
-      'Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.',
-    ok: { 200: data(ref('InvoiceResponseDto')) },
+      'Returns the invoice in its current state. Issuing is asynchronous: poll this route or use the invoice webhooks until `status` is final.\n\n**For an NF-e:** The NF-e with its state, number, key and protocol. While it is `reconciliation_required` or `manual_review`, `lastError.type` is `communication`: the SEFAZ did not answer and Corvo checks by the key, you must not issue it again. A SEFAZ rejection has `lastError.type` `validation`, the cStat in `lastError.code` and, for the known ones, a `hint`.\n\n**For a NFC-e:** Same as the NF-e, with `type: "nfce"`, `model: 65`, `recipient` `null` when the consumer was not identified, and the `qrCode` and `urlChave` of the current attempt.\n\n**Office mode (NFS-e):** `certificate.id` is the certificate that signed the last attempt and `authorizedBy` says who asked for the note (`type` and a `label`, never an id). A note refused because the company did not grant the power of attorney to the office is `rejected` with `lastErrorCode` `NFSE_PROXY_NOT_AUTHORIZED` and a message saying what to do. An NF-e or NFC-e cannot use an office certificate: 422 `ERROR_PROXY_CERTIFICATE_NOT_ALLOWED` (the company needs its own certificate).',
+    ok: { 200: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }) },
   },
   'GET /invoices/{id}/xml': {
     id: 'invoices_downloadXml',
     tag: 'Invoices',
     description:
-      'The authorized NFS-e XML. Available once `documentsStatus` is `ready`.',
+      'The authorized NFS-e XML. Available once `documentsStatus` is `ready`.\n\n**For an NF-e:** The `nfeProc`: the signed NF-e followed by the SEFAZ protocol, the file the customer keeps. Available once `documentsReady` is `true`; before that, and for an NF-e that was never authorized, `409 DOCUMENTS_NOT_READY`. It stays available after a cancellation (the cancellation XML is in the events). A NFC-e has the same `nfeProc`.',
+    errors: [409],
     file: {
       contentType: 'application/xml',
       description: 'The NFS-e XML document.',
@@ -259,22 +368,29 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
   'GET /invoices/{id}/pdf': {
     id: 'invoices_downloadPdf',
     tag: 'Invoices',
-    description: 'The DANFSe PDF. Available once `documentsStatus` is `ready`.',
+    description:
+      'The DANFSe PDF. Available once `documentsStatus` is `ready`.\n\n**For an NF-e:** The DANFE, portrait A4. A test company gets the mark `SEM VALOR FISCAL`; a cancelled NF-e gets `CANCELADA`. Available once `documentsReady` is `true`; before that, `409 DOCUMENTS_NOT_READY`. \n\n**For a NFC-e:** The DANFCE, the cupom of the sale: 80 mm wide (thermal-printer width, one page as tall as it needs) by default, or an A4 sheet with `?layout=a4`. The QR Code is drawn in the PDF. A test company gets `EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL`; a cancelled NFC-e gets `NFC-e CANCELADA`. Available once `documentsReady` is `true`; before that, `409 DOCUMENTS_NOT_READY`. `layout` is ignored for NFS-e and NF-e.',
+    errors: [409],
     file: { contentType: 'application/pdf', description: 'The DANFSe PDF.' },
   },
   'GET /invoices/{id}/events': {
     id: 'invoices_listEvents',
     tag: 'Invoices',
     description:
-      'The status transitions of the invoice, including what the national portal reported (`source: portal`).',
-    ok: { 200: page(ref('InvoiceEvent')) },
+      'The status transitions of the invoice, including what the national portal reported (`source: portal`).\n\n**For an NF-e:** The states the NF-e went through and its correction letters, oldest first. A cancellation appears once: `cancelling` (the request, with the justification in `text`), then `cancelled` with the SEFAZ answer (or `authorized` again with the reason of the refusal). `cStat` and `xMotivo` come only on entries where the SEFAZ answered. An entry with `kind` `event` (a correction letter) has its own `status` (`pending`, `pending_check`, `registered`, `rejected`).',
+    ok: {
+      200: {
+        oneOf: [page(ref('InvoiceEvent')), list(ref('NfeTimelineEntry'))],
+      },
+    },
   },
   'POST /invoices/{id}/download-url': {
     id: 'invoices_createDownloadUrl',
     tag: 'Invoices',
     description:
-      'Returns a short-lived signed URL for the PDF or XML, to hand to a browser or another service without sharing the API key. The response is never cached.',
+      'Returns a short-lived signed URL for the PDF or XML, to hand to a browser or another service without sharing the API key. The response is never cached.\n\n**For an NF-e:** A short-lived signed URL for the `xml` (the `nfeProc`) or the `pdf` (the DANFE), to hand to a browser or another service without sharing the API key. The response is never cached. Before the documents are ready, `409 DOCUMENTS_NOT_READY`.\n\n**For a NFC-e:** The `pdf` is the 80 mm DANFCE (the A4 sheet is only served by `GET /invoices/{id}/pdf?layout=a4`).',
     ok: { 200: data(ref('InvoiceDownloadUrl')) },
+    errors: [409],
   },
   'POST /invoices/{id}/email': {
     id: 'invoices_sendEmail',
@@ -290,8 +406,15 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     tag: 'Invoices',
     summary: 'Cancel an invoice',
     description:
-      'Answers 200 when a queued invoice is cancelled locally, and 202 while the NFS-e cancellation event is processed or when the request is registered on an invoice still being issued (`processing`, with `cancellationRequestedAt` set). `description` (15 to 255 characters) is required. An authorized invoice is cancelled at the Sefin (event 101101) and its credit is not refunded; if a processing emission ends rejected or failed the request is discarded and the reservation is refunded as usual. Repeating the request returns the current state (the first request wins). `retry_pending`, `reconciliation_required` and `manual_review` answer 409 `ERROR_INVOICE_NOT_CANCELLABLE`.',
-    errors: [422],
+      'Answers 200 when a queued invoice is cancelled locally, and 202 while the NFS-e cancellation event is processed or when the request is registered on an invoice still being issued (`processing`, with `cancellationRequestedAt` set). `description` (15 to 255 characters) is required. An authorized invoice is cancelled at the Sefin (event 101101) and its credit is not refunded; if a processing emission ends rejected or failed the request is discarded and the reservation is refunded as usual. Repeating the request returns the current state (the first request wins). `retry_pending`, `reconciliation_required` and `manual_review` answer 409 `ERROR_INVOICE_NOT_CANCELLABLE`.\n\n**For an NF-e:** Only for an NF-e in `authorized`. The body is the justification (15 to 255 characters, `422 JUSTIFICATION_LENGTH`). Answers `202` with the NF-e in `cancelling`; the SEFAZ answer comes by webhook (`nfe.document.cancelled`, or `nfe.document.cancellation_rejected` with the reason as the SEFAZ wrote it, and the NF-e goes back to `authorized`) and in `GET /invoices/{id}/events`. If the SEFAZ does not answer, the event stays `pending_check` and Corvo checks by the key; the same signed request is the only one ever sent. The legal deadline depends on the state: past it, the SEFAZ rejection is shown as it comes. **Cancelling does not give the credit back** (the NF-e was authorized). Any other state answers `409 NFE_INVALID_STATE`.\n\n**For a NFC-e:** Same as the NF-e, with `nfce.document.cancelled` and `nfce.document.cancellation_rejected`. The state allows a short window after the authorization (30 minutes in SP); past it the SEFAZ refuses, the NFC-e goes back to `authorized` and `lastError` carries the refusal with a `hint`.',
+    ok: {
+      200: data(ref('InvoiceResponseDto')),
+      202: data({ oneOf: [ref('InvoiceResponseDto'), ref('Nfe')] }),
+    },
+    errors: [409, 422],
+    requestBody: {
+      oneOf: [ref('CancelInvoice'), ref('CancelNfe')],
+    },
   },
   'POST /invoices/{id}/substitute': {
     id: 'invoices_substitute',
@@ -338,11 +461,19 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 201: data(ref('Company')) },
     errors: [409, 422],
   },
+  'POST /companies/batch': {
+    id: 'companies_createBatch',
+    tag: 'Companies',
+    description:
+      'Registers up to 100 companies from their CNPJ in one call. An office feature: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), with or without `certificateId`. The CNPJ lookups run a few at a time, so 100 rows fit in the time the call may take. The public data (name, address, municipality) comes from the CNPJ registry, like `GET /cnpj/{cnpj}`. `regime` and `aliquota` are optional per row: without `regime` it is taken from the registry (MEI or Simples Nacional); a Simples Nacional row needs `aliquota`. The DPS series is the workspace default (`GET /settings`).\n\nEach row is handled on its own and answered as `created`, `exists` (the workspace already had it) or `error` with a `code`; a bad row never stops the others. When the plan limit of companies is reached, that row and the next ones answer `QUOTA_EXCEEDED` and are not tried.\n\n`certificateId` points every company of the call to one office certificate: it needs the office mode on (`ERROR_PROXY_MODE_UNAVAILABLE`, `ERROR_PROXY_MODE_DISABLED`), a certificate of this workspace and environment (`ERROR_CERTIFICATE_NOT_IN_TENANT`) that is valid (`ERROR_CERTIFICATE_NOT_ACTIVE`), and also the permission to view certificates (`nfse.certificates.view`). A refused certificate refuses the whole call before any company is created, with 422. More than 100 rows answers 422 `ERROR_BATCH_TOO_LARGE`. 5 calls per minute.',
+    ok: { 200: data(ref('CompanyBatchResult')) },
+    errors: [422, 429],
+  },
   'GET /companies': {
     id: 'companies_list',
     tag: 'Companies',
     description:
-      'The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`.',
+      'The companies of the workspace in the environment of the API key, with what is still missing in `setupGaps`. In the office mode, `?proxyStatus=problem` lists the companies whose power of attorney the government refused.',
     ok: { 200: page(ref('Company')) },
   },
   'GET /companies/{id}': {
@@ -358,15 +489,200 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     // The CNPJ is immutable: the same value is a no-op and any other is a 422.
     dropBodyProps: ['taxId'],
     description:
-      'Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.',
+      'Changes the listed fields; omitted fields stay. Send `null` in `municipalReg` to clear it. The CNPJ (`taxId`) cannot be changed.\n\n`certificateId` points the company to the certificate it issues with: an office certificate (needs the office mode on) or its own; `null` detaches it, but only from an office certificate (422 `ERROR_CERTIFICATE_DETACH_NOT_ALLOWED` when the company issues with its own certificate or has none: the own certificate is removed by `DELETE /companies/{companyId}/certificates/{certId}`). The certificate is checked before any other field of the request is saved: a refused certificate changes nothing. Sending `certificateId` also needs the permission to view certificates (`nfse.certificates.view`), otherwise 403. Errors: 422 `ERROR_CERTIFICATE_NOT_IN_TENANT` (not a certificate of this workspace and environment), `ERROR_CERTIFICATE_NOT_ACTIVE` (expired or revoked), `ERROR_PROXY_MODE_UNAVAILABLE` and `ERROR_PROXY_MODE_DISABLED` (office certificate with the mode off). Paused schedules that stopped for a certificate problem resume.',
     ok: { 200: data(ref('Company')) },
-    errors: [409, 422],
+    errors: [403, 409, 422],
   },
   'DELETE /companies/{id}': {
     id: 'companies_delete',
     tag: 'Companies',
     description: 'Soft-deletes the company. Issued invoices are kept.',
     ok: { 200: nothing },
+  },
+  'GET /companies/{id}/nfe-settings': {
+    id: 'companies_getNfeSettings',
+    tag: 'NF-e',
+    description:
+      'The NF-e settings of the company (state registration, CRT, default series and Simples tax defaults) and `missing`, the list of what the company still lacks to issue an NF-e.\n\n`readiness` says whether the company can issue NF-e and NFC-e. By default it is the last conclusive answer kept (`null` when the company was never checked) and no call is made to the SEFAZ. With `?check=sefaz` it asks the SEFAZ "Consulta Cadastro" now (with the company certificate) which state registrations (IE) the CNPJ has and whether they are enabled, and answers a `status` with a plain `message`. A company with no IE (service-only) cannot issue NF-e/NFC-e. `suggestedStateRegistration` is the IE to save when the company has none yet. The consulta runs at the production SEFAZ cadastro even for test companies. UFs without the service answer `unavailable`. The same answer is reused for 1 minute per company (10 minutes after a 656, "consumo indevido"), and `readiness.checkedAt` tells when it was asked.\n\nPermission: `nfe.documents.view`.',
+    dropParams: ['check'],
+    extraParams: [
+      {
+        name: 'check',
+        in: 'query',
+        required: false,
+        description:
+          'Send `sefaz` to ask the SEFAZ now and fill `readiness` with the live answer.',
+        schema: { type: 'string', enum: ['sefaz'] },
+      },
+    ],
+    ok: { 200: data(ref('NfeSettings')) },
+  },
+  'PUT /companies/{id}/nfe-settings': {
+    id: 'companies_updateNfeSettings',
+    tag: 'NF-e',
+    description:
+      'Sets the NF-e settings of the company. The state registration is validated for the state of the company (422 `STATE_REGISTRATION_INVALID`); left out, the IE the SEFAZ has for the CNPJ is used when there is exactly one enabled (else 422 `STATE_REGISTRATION_REQUIRED`). The saved IE is checked at the SEFAZ cadastro: a refusal comes as `registrationWarning`, never as an error. Fields left out take their defaults.\n\nPermission: `nfe.documents.manage`.',
+    ok: { 200: data(ref('NfeSettings')) },
+    errors: [422],
+  },
+  'POST /invoices/validate': {
+    id: 'invoices_validate',
+    tag: 'Invoices',
+    summary: 'Validate an NF-e or NFC-e without sending it (dry-run)',
+    description:
+      'Dry-run of `POST /invoices` with `type: "nfe"` (same body): runs the company checks, every validator and the official XSD, and answers `200` with `accessKeyPreview` (the key the next NF-e would get; it changes at each call) or `422` with all the problems at once. Nothing is saved, no credit is used and the SEFAZ is not called. Add `?includeXml=true` to get the preview XML (without a real signature).\n\nA `422` has `type` `validation` (fix the fields in `details`, `NFE_VALIDATION_FAILED`) or `configuration` (complete the company or use a test key: `COMPANY_NFE_INCOMPLETE`, `NFE_PRODUCTION_DISABLED`, and `UF_NOT_ENABLED` for a NFC-e from a state with no NFC-e addresses yet). In `live`, while the operator has not enabled production (`NFE_PRODUCTION_ENABLED`), the answer is `422 NFE_PRODUCTION_DISABLED`; use a test key.\n\n**With `type: "nfce"`:** the same dry-run for a NFC-e (model 65, sale to the final consumer): the consumer is optional (the CPF or CNPJ is required from the limit of the state, R$ 10.000,00 by default, and for a delivery sale, `indPres` 4), payments may carry the `card` group, and the preview XML has the QR Code (`infNFeSupl`). Besides `NFE_VALIDATION_FAILED`, the issues can be `NFCE_CONSUMER_ID_REQUIRED`, `NFCE_DELIVERY_ADDRESS_REQUIRED`, `NFCE_IND_PRES_INVALID`, `NFCE_CARD_DATA_REQUIRED`, `NFCE_CARD_BRAND_INVALID`, `NFCE_CARD_NOT_ALLOWED`, `NFCE_NO_PAYMENT_AMOUNT` and `NFCE_SCOPE_NOT_SUPPORTED`.',
+    ok: { 200: data(ref('NfeValidation')) },
+    errors: [422],
+    requestBody: {
+      oneOf: [ref('NfeInvoiceRequest'), ref('NfceInvoiceRequest')],
+      discriminator: {
+        propertyName: 'type',
+        mapping: {
+          nfe: '#/components/schemas/NfeInvoiceRequest',
+          nfce: '#/components/schemas/NfceInvoiceRequest',
+        },
+      },
+    },
+    paramDescriptions: {
+      includeXml: 'Send `true` to receive the preview XML in `xml`.',
+    },
+  },
+  'POST /invoices/{id}/sync': {
+    id: 'invoices_sync',
+    tag: 'Invoices',
+    summary: 'Ask the SEFAZ about the NF-e by its key',
+    description:
+      'For an NF-e in `reconciliation_required` or `manual_review`: asks the SEFAZ what it has for the key and adopts it (authorized, denied or cancelled). If the SEFAZ still does not know the key after the waiting window, the **same** signed XML is sent again: the number and the key never change. An NF-e that is already settled is returned as it is; one still `queued`, `processing` or `retry_pending` answers `409 NFE_INVALID_STATE`.',
+    bodyOptional: true,
+    ok: { 200: data(ref('Nfe')) },
+    errors: [409, 422],
+  },
+  'PUT /invoices/{id}': {
+    id: 'invoices_resubmit',
+    tag: 'Invoices',
+    summary: 'Correct and send a rejected NF-e again',
+    description:
+      'Only for an NF-e in `rejected`. The body is the same as `POST /invoices` with `type: "nfe"`: it replaces the content, keeps the **number** and draws a new key. Answers `202` (`queued`); the same body sent again answers `200` with `replayed: true`. In `live` it reserves one credit again (the rejection gave it back). Any other state answers `409 NFE_INVALID_STATE`.',
+    ok: {
+      200: data(ref('NfeAccepted')),
+      202: data(ref('NfeAccepted')),
+    },
+    errors: [409, 422],
+    requestBody: ref('NfeRequest'),
+  },
+  'POST /invoices/{id}/discard': {
+    id: 'invoices_discard',
+    tag: 'Invoices',
+    summary: 'Give up a rejected NF-e',
+    description:
+      'Only for an NF-e in `rejected`: it ends `discarded` (the credit was already given back by the rejection). The number it used stays burned: it is a gap that an inutilization closes. Any other state answers `409 NFE_INVALID_STATE`.',
+    bodyOptional: true,
+    ok: { 200: data(ref('Nfe')) },
+    errors: [409, 422],
+  },
+  'POST /invoices/{id}/corrections': {
+    id: 'invoices_correct',
+    tag: 'Invoices',
+    summary: 'Send a correction letter (CC-e)',
+    description:
+      'Only for an NF-e in `authorized`. The body is the correction (15 to 1000 characters, `422 CORRECTION_LENGTH`); it cannot change values, taxes, the parties or the dates. Each letter takes the next `sequence` (`nSeqEvento`), even if two arrive at once; the 21st answers `422 CORRECTION_LIMIT_REACHED`. Answers `202` with the event in `pending`; the result comes by webhook (`nfe.document.corrected`) and in `GET /invoices/{id}/events`. The newest letter replaces the earlier ones. A letter costs no credit and does not change the state of the NF-e. Any other state answers `409 NFE_INVALID_STATE`. A NFC-e has no correction letter: `422 INVOICE_OPERATION_NOT_SUPPORTED`.',
+    ok: { 202: data(ref('NfeEvent')) },
+    errors: [409, 422],
+    requestBody: ref('CorrectNfe'),
+  },
+  'POST /invoices/inutilizations': {
+    id: 'invoices_createInutilization',
+    tag: 'Invoices',
+    summary: 'Inutilize a range of NF-e or NFC-e numbers',
+    idempotent: true,
+    description:
+      'Voids the numbers `start` to `end` of a series that will never be used (the numbers of an NF-e that was `discarded`, or skipped). Answers `202` with the request in `pending`; the result comes by webhook (`nfe.inutilization.completed` or `nfe.inutilization.rejected`) and in `GET /invoices/inutilizations?type=nfe`. The range is refused with `409 INUTILIZATION_RANGE_IN_USE` when an NF-e that is not `discarded` holds a number in it, and with `409 INUTILIZATION_RANGE_OVERLAP` when another request, waiting or approved, covers part of it. A request voids at most 1000 numbers (`422 INUTILIZATION_RANGE_TOO_LARGE`) and may not start more than 1000 numbers after the last number used (`422 INUTILIZATION_RANGE_TOO_FAR`). A range that goes past the last number used raises the numbering to `end`, so the numbers voided are never emitted. The justification has 15 to 255 characters (`422 JUSTIFICATION_LENGTH`). `Idempotency-Key` is optional: repeating it with the same body answers `200` with `replayed: true`; with another body, `409 IDEMPOTENCY_KEY_REUSED`.\n\n**With `type: "nfce"`:** the same for the numbers of the NFC-e series (model 65, its own numbering); the webhooks are `nfce.inutilization.completed` and `nfce.inutilization.rejected`.',
+    ok: {
+      200: data(ref('NfeInutilization')),
+      202: data(ref('NfeInutilization')),
+    },
+    errors: [400, 409, 422],
+    requestBody: {
+      allOf: [
+        ref('InutilizeNfe'),
+        {
+          type: 'object',
+          required: ['type'],
+          properties: { type: { type: 'string', enum: ['nfe', 'nfce'] } },
+        },
+      ],
+    },
+  },
+  'GET /invoices/inutilizations': {
+    id: 'invoices_listInutilizations',
+    tag: 'Invoices',
+    summary: 'List NF-e or NFC-e inutilizations',
+    description:
+      'The inutilization requests of the environment of the key, newest first. Filter by `companyId` and `status`. `type` picks the model: `nfe` (55) or `nfce` (65).',
+    ok: { 200: page(ref('NfeInutilization')) },
+    errors: [422],
+    extraParams: [
+      {
+        name: 'type',
+        in: 'query',
+        required: true,
+        description:
+          '`nfe` (model 55) or `nfce` (model 65): inutilizations and number gaps exist only for these.',
+        schema: { type: 'string', enum: ['nfe', 'nfce'] },
+      },
+      {
+        name: 'limit',
+        in: 'query',
+        required: false,
+        schema: { type: 'integer', minimum: 1, maximum: 1000, default: 50 },
+      },
+      {
+        name: 'cursor',
+        in: 'query',
+        required: false,
+        description: 'Opaque cursor from the previous page.',
+        schema: { type: 'string' },
+      },
+      {
+        name: 'companyId',
+        in: 'query',
+        required: false,
+        description: 'Only this company.',
+        schema: { type: 'string', format: 'uuid' },
+      },
+      {
+        name: 'status',
+        in: 'query',
+        required: false,
+        schema: { type: 'string', enum: ['pending', 'homologada', 'rejected'] },
+      },
+    ],
+  },
+  'GET /invoices/number-gaps': {
+    id: 'invoices_numberGaps',
+    tag: 'Invoices',
+    summary: 'List the numbering gaps',
+    description:
+      'The numbers, from 1 to the last one used, that no NF-e holds (anything but `discarded`) and no approved inutilization covers, grouped in runs per company and series. It is computed when asked. A daily job only writes them to the log: nothing is inutilized by itself.',
+    ok: { 200: list(ref('NfeNumberGap')) },
+    errors: [422],
+    extraParams: [
+      {
+        name: 'type',
+        in: 'query',
+        required: true,
+        description:
+          '`nfe` (model 55) or `nfce` (model 65): inutilizations and number gaps exist only for these.',
+        schema: { type: 'string', enum: ['nfe', 'nfce'] },
+      },
+      {
+        name: 'companyId',
+        in: 'query',
+        required: false,
+        description: 'Only this company.',
+        schema: { type: 'string', format: 'uuid' },
+      },
+    ],
   },
   'GET /companies/{id}/dps-sequence': {
     id: 'dpsSequence_get',
@@ -379,7 +695,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'dpsSequence_set',
     tag: 'Companies',
     description:
-      'Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.',
+      'Use it when the company already issued notes in another system or in the Portal Nacional, so the next DPS does not repeat a number the Receita has (`E0014`). It only moves forward: a lower number answers 422 `DPS_NUMBER_BELOW_CURRENT`.\n\n`series` (a number from 1 to 99999, invalid: 422 `ERROR_DPS_SERIES_INVALID`) changes the series of the company, and only before it reserves its first DPS number in this environment: after that it answers 422 `ERROR_DPS_SERIES_LOCKED`. The numbering of the new series starts from scratch.',
     ok: { 200: data(ref('DpsSequence')) },
     errors: [422],
   },
@@ -399,6 +715,20 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 200: data(ref('DpsSequence')) },
     errors: [422],
     bodyOptional: true,
+  },
+  'GET /companies/{id}/mei-limit': {
+    id: 'meiLimit_get',
+    tag: 'Companies',
+    description:
+      'How much of the yearly MEI revenue limit (R$ 81.000, `MEI_ANNUAL_LIMIT`) the company used in `year` (the current year by default; calendar year in America/Sao_Paulo, by the emission date, live environment only). Only for a company whose current fiscal profile is `MEI`: any other answers `applicable: false`. In the year the company opened the limit is proportional (R$ 6.750 per month, the opening month counting in full; the full limit when `openingDate` is unknown). The revenue is `corvo` (NFS-e, NF-e and NFC-e issued by Corvo, authorized and not cancelled) + `portal` (NFS-e issued outside Corvo that the national portal shows, not cancelled) + `manual` (what you typed with `PUT /companies/{id}/mei-limit/manual-revenue`). NF-e and NFC-e issued outside Corvo only count if typed in: the SEFAZ has no way to list them. Up to 20% above the limit the MEI pays tax on the excess and becomes ME the next year; above that the exclusion is retroactive to January. A note that would pass the limit gets the warning `MEI_LIMIT_EXCEEDED` or `MEI_LIMIT_TOLERANCE_EXCEEDED` in the `warnings` of `POST /invoices/calculate`, `POST /invoices/validate` and `POST /invoices`; the note is issued anyway.',
+    ok: { 200: data(ref('MeiLimit')) },
+  },
+  'PUT /companies/{id}/mei-limit/manual-revenue': {
+    id: 'meiLimit_setManualRevenue',
+    tag: 'Companies',
+    description:
+      'Sets what the company billed outside Corvo in `year` (sales without a note, NF-e of other systems). It replaces the previous value (0 clears it) and answers like `GET /companies/{id}/mei-limit`.',
+    ok: { 200: data(ref('MeiLimit')) },
   },
   'GET /companies/{id}/fiscal-profile': {
     id: 'fiscalProfiles_list',
@@ -492,7 +822,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'certificates_list',
     tag: 'Certificates',
     description:
-      'The certificates of the company. Only metadata is returned, never the file or the password.',
+      'The certificates of the company. Only metadata is returned, never the file or the password. When the company issues with an office certificate (`purpose` `proxy`), that one is listed and its `subject` is only the name of the holder.',
     ok: { 200: page(ref('Certificate')) },
   },
   'POST /companies/{companyId}/certificates': {
@@ -523,7 +853,86 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'certificates_revoke',
     tag: 'Certificates',
     description:
-      'Revokes and deletes a certificate. The company cannot issue until another one is uploaded.',
+      'Revokes and deletes a certificate. The company cannot issue until another one is uploaded. For an office certificate it only unlinks this company: the certificate stays for the others.',
+  },
+  'GET /certificates': {
+    id: 'certificates_listOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: the office (proxy) certificates of the workspace in the environment of the key, each with the holder name and how many companies issue with it. Never the file, the password, the subject or the holder CPF/CNPJ. Needs `nfse.certificates.view`.',
+    ok: { 200: page(ref('ProxyCertificate')) },
+  },
+  'POST /certificates': {
+    id: 'certificates_uploadOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: uploads the A1 certificate of the accountant (e-CPF or e-CNPJ) as a multipart form: `file` (the `.pfx`/`.p12`, up to 50 KB) and `password`. It is not tied to one company: point companies to it with `PATCH /companies/{id}` or `POST /companies/batch`. The file and password are never returned. Errors, all 422 unless noted: `ERROR_PROXY_MODE_UNAVAILABLE` (the installation does not offer it), `ERROR_PROXY_MODE_DISABLED` (turn it on in `PATCH /settings`), `ERROR_CERTIFICATE_ALREADY_EXISTS` (409, the same file is already there). 10 calls per minute. Needs `nfse.certificates.manage`.',
+    ok: { 201: data(ref('ProxyCertificate')) },
+    errors: [409, 413, 422],
+    multipart: {
+      type: 'object',
+      required: ['file', 'password'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.',
+        },
+        password: {
+          type: 'string',
+          format: 'password',
+          description: 'Password of the certificate.',
+        },
+      },
+    },
+  },
+  'POST /certificates/{id}/replace': {
+    id: 'certificates_replaceOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: replaces an office certificate (for example at renewal). Every company that issues with the old one moves to the new one in a single step, and paused schedules resume. `holderChanged` is true when the new certificate belongs to another holder: check that the power of attorney also covers it. Same upload form and errors as `POST /certificates`. 10 calls per minute. Needs `nfse.certificates.manage`.',
+    ok: { 200: data(ref('ReplacedProxyCertificate')) },
+    errors: [409, 413, 422],
+    multipart: {
+      type: 'object',
+      required: ['file', 'password'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The PKCS#12 file (`.pfx` or `.p12`), up to 50 KB.',
+        },
+        password: {
+          type: 'string',
+          format: 'password',
+          description: 'Password of the new certificate.',
+        },
+      },
+    },
+  },
+  'DELETE /certificates/{id}': {
+    id: 'certificates_removeOffice',
+    tag: 'Certificates',
+    description:
+      'Office mode: removes an office certificate. Refused with 409 `ERROR_CERTIFICATE_IN_USE` while any company still issues with it: move or detach them first. Needs `nfse.certificates.manage`.',
+    errors: [409],
+  },
+
+  // --- Settings ------------------------------------------------------------
+  'GET /settings': {
+    id: 'settings_get',
+    tag: 'Settings',
+    description:
+      'The workspace settings of the office mode: whether it is on, the default DPS series for new companies and whether this installation offers it. Needs `nfse.companies.view`.',
+    ok: { 200: data(ref('Settings')) },
+  },
+  'PATCH /settings': {
+    id: 'settings_update',
+    tag: 'Settings',
+    description:
+      'Turns the office mode on or off and sets the default DPS series of new companies; omitted fields stay. Turning it on answers 422 `ERROR_PROXY_MODE_UNAVAILABLE` when the installation does not offer it. Turning it off answers 409 `ERROR_PROXY_MODE_IN_USE` while companies still issue with an office certificate. `defaultDpsSeries` `null` goes back to the default of the mode (2 in the office mode, 1 otherwise). Needs `settings.manage`.',
+    ok: { 200: data(ref('Settings')) },
+    errors: [409, 422],
   },
 
   // --- Customers -----------------------------------------------------------
@@ -538,21 +947,21 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'customers_search',
     tag: 'Customers',
     description:
-      'Customers saved from accepted invoices, most recently used first. `search` matches part of the name or the first digits of the CPF/CNPJ. The `cursor` is the offset of the next page and is opaque to clients.',
+      'Customers saved from accepted invoices, most recently used first. `search` matches part of the name or of the e-mail, or the first digits of the CPF/CNPJ (or of the NIF of a customer abroad). A customer abroad has `taxId: null` and the NIF, country and address abroad in `foreign`. The `cursor` is the offset of the next page and is opaque to clients.',
     ok: { 200: page(ref('SavedCustomer')) },
   },
   'GET /customers/{taxId}': {
     id: 'customers_get',
     tag: 'Customers',
     description:
-      'A customer saved from an accepted invoice, found by CPF or CNPJ (digits).',
+      'A customer saved from an accepted invoice, found by CPF or CNPJ (digits). A customer abroad is found by its `id` in the same path segment.',
     ok: { 200: data(ref('SavedCustomer')) },
   },
   'PATCH /customers/{taxId}': {
     id: 'customers_update',
     tag: 'Customers',
     description:
-      'Corrects the name or e-mail of a saved customer. Send `email: null` to clear it. Issued invoices are not changed.',
+      'Corrects the name, e-mail, NF-e address (`address`), `indIeDest` or state registration of a saved customer. Send a field as `null` to clear it. An NF-e that is accepted saves its recipient here, and the NF-e form fills the recipient from it. Issued invoices are not changed.',
     ok: { 200: data(ref('SavedCustomer')) },
   },
   'DELETE /customers/{taxId}': {
@@ -566,20 +975,45 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
   'GET /companies/{companyId}/service-favorites': {
     id: 'serviceFavorites_list',
     tag: 'Service favorites',
-    description: 'The services the company saved to reuse when issuing.',
+    description:
+      'The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default). Permission: `nfse.invoices.view` or `nfe.documents.view`.',
     ok: { 200: list(ref('ServiceFavorite')) },
   },
   'POST /companies/{companyId}/service-favorites': {
     id: 'serviceFavorites_create',
     tag: 'Service favorites',
     description:
-      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company.',
+      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop`, `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product. Up to 50 services and 500 products per company.',
     ok: { 201: data(ref('ServiceFavorite')) },
   },
   'DELETE /companies/{companyId}/service-favorites/{favoriteId}': {
     id: 'serviceFavorites_delete',
     tag: 'Service favorites',
-    description: 'Removes a favorite service. Issued invoices are not changed.',
+    description:
+      'Removes a favorite service or product. Issued invoices are not changed.',
+    ok: { 200: data(ref('Deleted')) },
+  },
+
+  // --- NF-e marketplaces ----------------------------------------------------
+  'GET /companies/{companyId}/nfe-marketplaces': {
+    id: 'nfeMarketplaces_list',
+    tag: 'NF-e',
+    description:
+      'The marketplaces (TikTok Shop, Mercado Livre...) the company sells on, saved to fill the NF-e `intermediary`: the platform CNPJ and the store id there (`idCadIntTran`). Permission: `nfe.documents.view`.',
+    ok: { 200: list(ref('NfeMarketplace')) },
+  },
+  'POST /companies/{companyId}/nfe-marketplaces': {
+    id: 'nfeMarketplaces_save',
+    tag: 'NF-e',
+    description:
+      'Saves a marketplace for the company: `name`, `cnpj` (punctuation accepted, alphanumeric CNPJ too) and `storeId` (2 to 60 characters). The same CNPJ updates the saved one. Up to 30 per company. An invalid CNPJ answers `422 MARKETPLACE_CNPJ_INVALID`; above the limit, `409 MARKETPLACES_LIMIT`. Permission: `nfe.documents.issue`.',
+    ok: { 201: data(ref('NfeMarketplace')) },
+  },
+  'DELETE /companies/{companyId}/nfe-marketplaces/{marketplaceId}': {
+    id: 'nfeMarketplaces_delete',
+    tag: 'NF-e',
+    description:
+      'Removes a saved marketplace. Issued NF-e keep their intermediary. Permission: `nfe.documents.issue`.',
     ok: { 200: data(ref('Deleted')) },
   },
 
@@ -588,7 +1022,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'schedules_list',
     tag: 'Schedules',
     description:
-      'Scheduled (`once`) and recurring invoices. The `cursor` is the offset of the next page and is opaque to clients.',
+      'Scheduled (`once`) and recurring invoices, NFS-e and NF-e (`type` says which; filter with `?type=`). The `cursor` is the offset of the next page and is opaque to clients.',
     ok: { 200: page(ref('ScheduleResponseDto')) },
   },
   'GET /schedules/{id}': {
@@ -602,7 +1036,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'schedules_update',
     tag: 'Schedules',
     description:
-      'Changes the schedule; the change applies to the next runs only. `invoice` is merged over the stored body and validated like an emission.',
+      'Changes the schedule; the change applies to the next runs only. `invoice` is merged over the stored body and validated like an emission; for an NF-e schedule each field sent replaces the stored one as a whole (send the full `items`).',
     ok: { 200: data(ref('ScheduleResponseDto')) },
     errors: [422],
   },
@@ -755,7 +1189,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'webhookDeliveries_list',
     tag: 'Webhooks',
     description:
-      'Recent deliveries (last 24 hours by default, up to 30 days with `hours`) with the endpoint answer, newest first. Filter by `invoice_id`, `event_type` or `status`.',
+      'Recent deliveries (last 24 hours by default, up to 30 days with `hours`) with the endpoint answer, newest first. Filter by `invoice_id` (NFS-e), `document_id` (NF-e), `event_type` or `status`.',
     ok: { 200: page(ref('WebhookDelivery')) },
     extraParams: [...DELIVERY_PARAMS, ...DELIVERY_FILTERS],
   },

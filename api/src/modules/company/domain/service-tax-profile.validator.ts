@@ -11,6 +11,19 @@ export const WITHHOLDING_RATE_KEYS = [
   'inss',
 ] as const;
 
+/** PIS/Cofins CSTs that carry no tax base, so the DPS can send them with zeroed amounts. */
+export const PIS_COFINS_CSTS_WITHOUT_BASE = [
+  '04',
+  '06',
+  '07',
+  '08',
+  '09',
+  '49',
+  '99',
+] as const;
+
+const APPROXIMATE_TAX_KEYS = ['federal', 'state', 'municipal'] as const;
+
 const MAX_NAME_LENGTH = 120;
 
 function isConfiguredRate(value: string | undefined): boolean {
@@ -38,6 +51,33 @@ function rateIssues(field: string, value: string): FiscalIssue[] {
     ];
   }
   return [];
+}
+
+const CLASSIFICATION_FIELDS = [
+  { field: 'cst', label: 'CST' },
+  { field: 'classCode', label: 'código de classificação (cClassTrib)' },
+  { field: 'operationIndicator', label: 'indicador de operação (cIndOp)' },
+] as const;
+
+/**
+ * CST, cClassTrib and cIndOp go together: the fiscal validator blocks every note that has some of
+ * them but not all, so the profile is refused here with the field that is missing.
+ */
+function classificationIssues(input: NewServiceTaxProfile): FiscalIssue[] {
+  const filled = (value: string | null | undefined): boolean =>
+    value !== null && value !== undefined && value.trim() !== '';
+  const present = CLASSIFICATION_FIELDS.filter(({ field }) =>
+    filled(input[field]),
+  );
+  if (present.length === 0 || present.length === CLASSIFICATION_FIELDS.length)
+    return [];
+  return CLASSIFICATION_FIELDS.filter(({ field }) => !filled(input[field])).map(
+    ({ field, label }) => ({
+      field,
+      code: 'incomplete_classification',
+      message: `Perfil de serviço incompleto: falta o ${label}. Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.`,
+    }),
+  );
 }
 
 /**
@@ -71,6 +111,8 @@ export function validateServiceTaxProfile(
     });
   }
 
+  issues.push(...classificationIssues(input));
+
   if (input.issRate !== null && input.issRate !== undefined) {
     issues.push(...rateIssues('issRate', input.issRate));
   }
@@ -88,6 +130,42 @@ export function validateServiceTaxProfile(
     if (isConfiguredRate(value)) {
       configuredRates += 1;
       issues.push(...rateIssues(`withholdingRates.${key}`, value));
+    }
+  }
+
+  if (
+    input.pisCofinsCst !== null &&
+    input.pisCofinsCst !== undefined &&
+    !(PIS_COFINS_CSTS_WITHOUT_BASE as readonly string[]).includes(
+      input.pisCofinsCst,
+    )
+  ) {
+    issues.push({
+      field: 'pisCofinsCst',
+      code: 'invalid_option',
+      message: `pisCofinsCst must be one of ${PIS_COFINS_CSTS_WITHOUT_BASE.join(', ')}`,
+    });
+  }
+
+  if (
+    input.approximateTaxRates !== null &&
+    input.approximateTaxRates !== undefined
+  ) {
+    for (const key of APPROXIMATE_TAX_KEYS) {
+      const field = `approximateTaxRates.${key}`;
+      const value = input.approximateTaxRates[key];
+      if (isConfiguredRate(value))
+        issues.push(...rateIssues(field, value as string));
+      // state is optional, but a blank one would only fail later, in the DPS.
+      else if (key !== 'state' || (value !== undefined && value !== null))
+        issues.push({
+          field,
+          code: 'required',
+          message:
+            key === 'state'
+              ? `${field} must be a percentage; omit it when there is no state tax`
+              : `${field} is required when approximateTaxRates is sent`,
+        });
     }
   }
 

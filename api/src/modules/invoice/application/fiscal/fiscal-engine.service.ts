@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { nationalAddressOf } from '../../domain/customer-national-address';
 import type { Company } from '@/modules/company/domain/company';
 import type { FiscalCalculationResult } from '@/modules/invoice/domain/fiscal/fiscal-calculation-result';
 import { initialFiscalContext } from '@/modules/invoice/domain/fiscal/fiscal-context';
@@ -102,7 +103,15 @@ export function toNormalizedInvoice(
   > & {
     customer: {
       taxId?: string;
-      address?: { municipalityCode?: string };
+      address?: {
+        street?: string;
+        number?: string;
+        complement?: string;
+        district?: string;
+        zip?: string;
+        cityCode?: string;
+        municipalityCode?: string;
+      };
     } | null;
   },
   company: Company,
@@ -118,6 +127,8 @@ export function toNormalizedInvoice(
           kind: taxId.length === 11 ? 'CPF' : 'CNPJ',
           taxId,
           municipalityCode: input.customer?.address?.municipalityCode ?? null,
+          hasNationalAddress:
+            nationalAddressOf(input.customer?.address) !== null,
         };
   return {
     invoiceId,

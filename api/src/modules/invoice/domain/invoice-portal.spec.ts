@@ -1,15 +1,22 @@
 import { Invoice } from './invoice';
 
 function authorized(): Invoice {
-  const invoice = Invoice.create({
-    companyId: 'c1',
-    tenantId: 't1',
-    environment: 'live',
-    customer: null,
-    service: { description: 'x', code: '010101', municipalityCode: '3550308' },
-    amount: 10,
-    competenceDate: new Date('2026-04-01'),
-  } as never);
+  const invoice = Invoice.create(
+    {
+      companyId: 'c1',
+      tenantId: 't1',
+      environment: 'live',
+      customer: null,
+      service: {
+        description: 'x',
+        code: '010101',
+        municipalityCode: '3550308',
+      },
+      amount: 10,
+      competenceDate: new Date('2026-04-01'),
+    } as never,
+    't1',
+  );
   invoice.setProcessing();
   invoice.setAuthorized('K'.repeat(50), 7);
   invoice.transitionTo('authorized');

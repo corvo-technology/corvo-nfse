@@ -18,10 +18,12 @@ interface PendingSalesPanelProps {
   sales: IntegrationSale[];
   loading: boolean;
   failed: boolean;
+  /** On a screen that already has its green button, the rows use the quiet one. */
+  quiet?: boolean;
 }
 
 /** The sales that did not become invoices and wait for the client. Read from the integrations, never a fake invoice. */
-export function PendingSalesPanel({ sales, loading, failed }: PendingSalesPanelProps) {
+export function PendingSalesPanel({ sales, loading, failed, quiet }: PendingSalesPanelProps) {
   const t = useTranslations("Integrations");
   const locale = useLocale();
   const { can } = useAuth();
@@ -51,7 +53,7 @@ export function PendingSalesPanel({ sales, loading, failed }: PendingSalesPanelP
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="warn">{t("pendingSales.status")}</Badge>
-                {can("integrations.manage") && <span className="btn btn-accent btn-sm">{t("resolveAction")}</span>}
+                {can("integrations.manage") && <span className={quiet ? "btn btn-secondary btn-sm" : "btn btn-accent btn-sm"}>{t("resolveAction")}</span>}
               </div>
             </Link>
           </li>

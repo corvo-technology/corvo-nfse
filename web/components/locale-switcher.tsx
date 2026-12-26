@@ -3,12 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 
-export function LocaleSwitcher() {
+/** Changes the interface language, keeping the person on the same page. */
+export function useSwitchLocale() {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const t = useTranslations("Language");
-
   const switchLocale = () => {
     const next = locale === "en" ? "pt" : "en";
 
@@ -27,6 +26,14 @@ export function LocaleSwitcher() {
       window.location.reload();
     }
   };
+
+  return switchLocale;
+}
+
+export function LocaleSwitcher() {
+  const locale = useLocale();
+  const t = useTranslations("Language");
+  const switchLocale = useSwitchLocale();
 
   return (
     <button

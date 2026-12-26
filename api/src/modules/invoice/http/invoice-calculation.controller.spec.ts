@@ -61,6 +61,8 @@ describe('InvoiceController.calculate', () => {
       {} as never,
       { calculate: async () => ({ httpError: error }) } as never,
       {} as never,
+      {} as never,
+      {} as never,
     );
     const setHeader = jest.fn();
     await expect(

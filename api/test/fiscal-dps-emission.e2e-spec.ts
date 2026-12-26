@@ -255,7 +255,7 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
   const recordPosts = (reply: () => HttpReply) => {
     sefin()
       .intercept({ method: 'POST', path: SEFIN_POST })
-      .reply((options: { body?: string }) => {
+      .reply((options: { body?: unknown }) => {
         posts.push(postedXml(options.body));
         return reply();
       });
@@ -336,7 +336,7 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
   const timeoutOnce = () => {
     sefin()
       .intercept({ method: 'POST', path: SEFIN_POST })
-      .reply((options: { body?: string }) => {
+      .reply((options: { body?: unknown }) => {
         posts.push(postedXml(options.body));
         throw new undiciErrors.HeadersTimeoutError();
       });
@@ -459,6 +459,26 @@ describe('Ready DPS emission through OpenNfseProvider (preparedDps)', () => {
     expect(row.pending_emission?.idDps).toBe(preparedDps.infDPS.Id);
     expect(row.dps_id).toBe(preparedDps.infDPS.Id);
     expect(emitirDpsProntaCalls).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a repeated DPS number, so the invoice can take the next free one', async () => {
+    // Another emission (here or elsewhere) already used this CNPJ, series and number.
+    recordPosts(() => ({
+      statusCode: 400,
+      data: JSON.stringify({
+        idDps: preparedDps.infDPS.Id,
+        erros: [{ codigo: 'E0014', descricao: 'DPS já existe' }],
+      }),
+    }));
+
+    const result = await provider.issue(payload());
+
+    expect(result).toMatchObject({
+      success: false,
+      requiresReconciliation: false,
+      errorCode: 'DPS_NUMBER_ALREADY_USED',
+    });
+    expect(result.accessKey).toBeUndefined();
   });
 
   it('the SDK fake signs in dryRun without registering any transmission', async () => {

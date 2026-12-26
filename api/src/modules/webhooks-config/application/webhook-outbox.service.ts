@@ -9,7 +9,10 @@ import {
 } from '../infra/webhook-dispatcher.adapter';
 import { WebhookDelivery } from '../domain/webhook-delivery';
 import { WebhookEvent } from '../domain/webhook-event';
-import { WebhookDeliveryNotFoundError } from '../domain/errors';
+import {
+  WebhookDeliveryContentErasedError,
+  WebhookDeliveryNotFoundError,
+} from '../domain/errors';
 import {
   WEBHOOK_SECRETS,
   WebhookSecrets,
@@ -26,6 +29,14 @@ export function invoiceIdOf(
   event: WebhookEvent | undefined,
 ): string | undefined {
   const id = event?.data?.invoiceId;
+  return typeof id === 'string' && UUID.test(id) ? id : undefined;
+}
+
+/** The NF-e (or other non-NFS-e document) an event is about, when its body carries one. */
+export function documentIdOf(
+  event: WebhookEvent | undefined,
+): string | undefined {
+  const id = event?.data?.documentId;
   return typeof id === 'string' && UUID.test(id) ? id : undefined;
 }
 
@@ -63,6 +74,7 @@ export class WebhookOutboxService {
       tenantId: delivery.tenantId,
       webhookConfigId: delivery.webhookConfigId,
       invoiceId: invoiceIdOf(delivery.payload),
+      documentId: documentIdOf(delivery.payload),
       eventType: delivery.eventType,
       environment: delivery.environment,
       url: delivery.url,
@@ -238,6 +250,10 @@ export class WebhookOutboxService {
       (keyEnvironment && delivery.environment !== keyEnvironment)
     )
       throw new WebhookDeliveryNotFoundError(deliveryId);
+    // A sent delivery loses its body after 30 days (see infra/retention/notice-retention.ts); with no
+    // body there is nothing to send, and queueing it would only leave it stuck.
+    if (!delivery.payload)
+      throw new WebhookDeliveryContentErasedError(deliveryId);
 
     await this.deliveryRepo.update(deliveryId, tenantId, {
       status: 'manual_retry',

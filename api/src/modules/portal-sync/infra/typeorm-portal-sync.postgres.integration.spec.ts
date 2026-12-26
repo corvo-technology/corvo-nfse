@@ -144,13 +144,37 @@ describePostgres('portal sync repository with restricted role', () => {
   it('lists only companies with an active certificate that has not expired', async () => {
     expect(await repository.listTargets(tenantA)).toEqual([]);
     await admin.query(
-      `INSERT INTO "${schema}".nfse_certificates (company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
-       VALUES ($1,'1','i','s','f',now() - interval '1 day',now() + interval '30 days','active','\\x00','\\x00','\\x00')`,
+      `INSERT INTO "${schema}".nfse_certificates (company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
+       VALUES ($1,(SELECT tenant_id FROM "${schema}".nfse_companies WHERE id=$1),(SELECT environment FROM "${schema}".nfse_companies WHERE id=$1),'unknown','1','i','s','f',now() - interval '1 day',now() + interval '30 days','active','\\x00','\\x00','\\x00')`,
+      [companyA],
+    );
+    await admin.query(
+      `UPDATE "${schema}".nfse_companies SET certificate_id=(SELECT id FROM "${schema}".nfse_certificates WHERE company_id=$1) WHERE id=$1`,
       [companyA],
     );
     expect(await repository.listTargets(tenantA)).toEqual([
       { companyId: companyA, environment: 'live' },
     ]);
+  });
+
+  it('lists a company that points to an office certificate without a company_id', async () => {
+    const [{ id }] = await admin.query<Array<{ id: string }>>(
+      `INSERT INTO "${schema}".nfse_certificates (company_id,tenant_id,environment,purpose,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
+       VALUES (NULL,$1,'live','proxy','unknown','1','i','s','office-f',now() - interval '1 day',now() + interval '30 days','active','\\x00','\\x00','\\x00') RETURNING id`,
+      [tenantA],
+    );
+    await admin.query(
+      `UPDATE "${schema}".nfse_companies SET certificate_id=$2 WHERE id=$1`,
+      [companyA, id],
+    );
+    expect(await repository.listTargets(tenantA)).toEqual([
+      { companyId: companyA, environment: 'live' },
+    ]);
+    await admin.query(
+      `UPDATE "${schema}".nfse_certificates SET status='expired' WHERE id=$1`,
+      [id],
+    );
+    expect(await repository.listTargets(tenantA)).toEqual([]);
   });
 
   it('never shows or touches another workspace', async () => {

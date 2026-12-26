@@ -60,13 +60,15 @@ describe('PlatformAdminModule', () => {
     expect(workerImports).not.toContain(PlatformAdminModule);
   });
 
-  it('agrega os seis módulos de feature', () => {
+  it('agrega os oito módulos de feature', () => {
     const { imports } = load('cloud');
     expect(imports.map((m) => m.name).sort()).toEqual([
       'PlatformAttentionModule',
       'PlatformAuditModule',
+      'PlatformContingencyModule',
       'PlatformCreditGrantModule',
       'PlatformOverviewModule',
+      'PlatformRoadmapModule',
       'PlatformUserDetailModule',
       'PlatformUsersModule',
     ]);
@@ -74,7 +76,7 @@ describe('PlatformAdminModule', () => {
 
   it('todo controller do módulo tem PLATFORM_ADMIN_ONLY e PlatformAdminGuard em __guards__', () => {
     const { controllers, guard } = load('cloud');
-    expect(controllers).toHaveLength(6);
+    expect(controllers).toHaveLength(8);
     for (const controller of controllers) {
       expect(Reflect.getMetadata(PLATFORM_ADMIN_ONLY, controller)).toBe(true);
       expect(Reflect.getMetadata('__guards__', controller)).toContain(guard);
@@ -84,12 +86,13 @@ describe('PlatformAdminModule', () => {
     }
   });
 
-  it('no self-hosted só a concessão some: os demais controllers continuam', () => {
+  it('no self-hosted só a concessão e o roadmap somem: os demais controllers continuam', () => {
     const cloud = names(load('cloud').controllers);
     const self = names(load('self_hosted').controllers);
     expect(cloud.filter((n) => !self.includes(n))).toEqual([
       'PlatformCreditGrantController',
+      'PlatformRoadmapController',
     ]);
-    expect(self).toHaveLength(5);
+    expect(self).toHaveLength(6);
   });
 });

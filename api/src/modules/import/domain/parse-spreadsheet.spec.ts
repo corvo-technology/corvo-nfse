@@ -1,4 +1,7 @@
+import * as v8 from 'node:v8';
+import * as vm from 'node:vm';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { ImportError } from './import-error';
 import { parseSpreadsheet } from './parse-spreadsheet';
 
@@ -215,5 +218,66 @@ describe('parseSpreadsheet (xlsx)', () => {
       'xlsx',
     );
     expect(rows.map((r) => r.cells.valor)).toEqual(['110', '0.3', '10.005']);
+  });
+});
+
+describe('parseSpreadsheet (xlsx unpacked size)', () => {
+  /** A zip whose entries are written with the given declared size, whatever they really hold. */
+  async function zipWith(
+    real: number,
+    declared: number,
+    options: { method?: 'DEFLATE' | 'STORE' } = {},
+  ): Promise<Buffer> {
+    const zip = new JSZip();
+    zip.file('xl/big.bin', Buffer.alloc(real), {
+      compression: options.method ?? 'DEFLATE',
+    });
+    const bytes = Buffer.from(await zip.generateAsync({ type: 'uint8array' }));
+    const central = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    bytes.writeUInt32LE(declared, central + 24);
+    bytes.writeUInt32LE(declared, 22); // local header of the only entry
+    return bytes;
+  }
+
+  it('rejects a bomb that declares 1000 bytes but really inflates to 300 MiB, without holding it', async () => {
+    const bomb = await zipWith(300 * 1024 * 1024, 1000);
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+    // Collect what building the bomb left behind, so only this call is measured and the result
+    // does not depend on when the garbage collector happens to run.
+    v8.setFlagsFromString('--expose-gc');
+    const gc = vm.runInNewContext('gc') as () => void;
+    gc();
+    const before = process.memoryUsage().arrayBuffers;
+    await expect(parseSpreadsheet(bomb, 'xlsx')).rejects.toMatchObject({
+      code: 'ERROR_IMPORT_UNREADABLE',
+      message: 'The Excel file is too large once unpacked',
+    });
+    // Stopping at the 50 MiB limit never needs more than about twice that; unpacking it all
+    // would leave 300 MiB or more.
+    expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(
+      150 * 1024 * 1024,
+    );
+  }, 60_000);
+
+  it('still rejects an honest zip that unpacks to more than 50 MiB', async () => {
+    const big = await zipWith(51 * 1024 * 1024, 51 * 1024 * 1024);
+    await expect(parseSpreadsheet(big, 'xlsx')).rejects.toMatchObject({
+      message: 'The Excel file is too large once unpacked',
+    });
+  });
+
+  it('rejects declared sizes that do not match the real ones', async () => {
+    const lying = await zipWith(5000, 1000);
+    await expect(parseSpreadsheet(lying, 'xlsx')).rejects.toMatchObject({
+      code: 'ERROR_IMPORT_UNREADABLE',
+      message: 'The Excel file could not be read',
+    });
+  });
+
+  it('rejects ZIP64 markers', async () => {
+    const zip64 = await zipWith(5000, 0xffffffff);
+    await expect(parseSpreadsheet(zip64, 'xlsx')).rejects.toMatchObject({
+      message: 'The Excel file could not be read',
+    });
   });
 });

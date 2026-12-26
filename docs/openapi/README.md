@@ -4,7 +4,7 @@
 
 - Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
 - Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
-- Version of the contract: `0.3.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
+- Version of the contract: `0.6.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
 
 ## How to use it
 
@@ -80,23 +80,33 @@ Where each part lives:
 | `invoicePackage_summary` | GET | `/companies/{companyId}/invoice-package/summary` | 0.3.0 | Count and total of the month package, without building it |
 | `invoices_calculate` | POST | `/invoices/calculate` | 0.2.0 | Calculate taxes before issuing an invoice |
 | `invoices_cancel` | POST | `/invoices/{id}/cancel` | 0.2.0 | Cancel an invoice |
+| `invoices_correct` | POST | `/invoices/{id}/corrections` | 0.4.0 | Send a correction letter (CC-e) |
 | `invoices_createBatch` | POST | `/invoices/batches` | 0.2.0 | Emit up to 50 NFS-e in one request |
 | `invoices_createDownloadUrl` | POST | `/invoices/{id}/download-url` | 0.2.0 | Get a signed download URL for invoice PDF or XML |
-| `invoices_create` | POST | `/invoices` | 0.2.0 | Issue an invoice, or schedule one |
+| `invoices_createInutilization` | POST | `/invoices/inutilizations` | 0.4.0 | Inutilize a range of NF-e or NFC-e numbers |
+| `invoices_create` | POST | `/invoices` | 0.2.0 | Issue an invoice (NFS-e, NF-e or NFC-e), or schedule one |
+| `invoices_discard` | POST | `/invoices/{id}/discard` | 0.4.0 | Give up a rejected NF-e |
 | `invoices_downloadPdf` | GET | `/invoices/{id}/pdf` | 0.2.0 | Download invoice PDF |
 | `invoices_downloadXml` | GET | `/invoices/{id}/xml` | 0.2.0 | Download invoice XML |
+| `invoices_getByExternalId` | GET | `/invoices/external/{externalId}` | 0.4.0 | Get invoice by your own reference (externalId) |
 | `invoices_get` | GET | `/invoices/{id}` | 0.2.0 | Get invoice by ID |
 | `invoices_listEvents` | GET | `/invoices/{id}/events` | 0.2.0 | Get invoice status transition events |
+| `invoices_listInutilizations` | GET | `/invoices/inutilizations` | 0.4.0 | List NF-e or NFC-e inutilizations |
 | `invoices_list` | GET | `/invoices` | 0.2.0 | List invoices for the tenant |
-| `invoices_overview` | GET | `/invoices/overview` | 0.2.0 | Get invoice overview for the tenant and execution environment |
+| `invoices_numberGaps` | GET | `/invoices/number-gaps` | 0.4.0 | List the numbering gaps |
+| `invoices_overview` | GET | `/invoices/overview` | 0.2.0 | Get the overview of all notes (NFS-e, NF-e, NFC-e) for the tenant and execution environment |
+| `invoices_resubmit` | PUT | `/invoices/{id}` | 0.4.0 | Correct and send a rejected NF-e again |
 | `invoices_review` | POST | `/invoices/review` | 0.3.0 | Resolve invoices in manual review (up to 100): retry or discard |
 | `invoices_sendEmail` | POST | `/invoices/{id}/email` | 0.2.0 | Request invoice email to customer |
 | `invoices_substitute` | POST | `/invoices/{id}/substitute` | 0.3.0 | Substitute an authorized invoice with a corrected one |
+| `invoices_sync` | POST | `/invoices/{id}/sync` | 0.4.0 | Ask the SEFAZ about the NF-e by its key |
+| `invoices_validate` | POST | `/invoices/validate` | 0.4.0 | Validate an NF-e or NFC-e without sending it (dry-run) |
 | **Companies** | | | | |
 | `accountantPackage_get` | GET | `/companies/{companyId}/accountant-package` | 0.3.0 | Accountant e-mail of the monthly package |
 | `accountantPackage_listSends` | GET | `/companies/{companyId}/accountant-package/sends` | 0.3.0 | Last 12 attempts to send the package to the accountant |
 | `accountantPackage_send` | POST | `/companies/{companyId}/accountant-package/send` | 0.3.0 | Send the package of a month to the accountant now |
 | `accountantPackage_update` | PUT | `/companies/{companyId}/accountant-package` | 0.3.0 | Set the accountant e-mail (null turns the monthly send off) |
+| `companies_createBatch` | POST | `/companies/batch` | 0.5.0 | Register many companies from their CNPJ |
 | `companies_create` | POST | `/companies` | 0.2.0 | Create a new NFS-e company |
 | `companies_delete` | DELETE | `/companies/{id}` | 0.2.0 | Delete a company (soft delete) |
 | `companies_get` | GET | `/companies/{id}` | 0.2.0 | Get a company by ID |
@@ -109,25 +119,34 @@ Where each part lives:
 | `fiscalProfiles_approve` | POST | `/companies/{id}/fiscal-profile/{profileId}/approve` | 0.2.0 | Approve a fiscal profile of the company |
 | `fiscalProfiles_list` | GET | `/companies/{id}/fiscal-profile` | 0.2.0 | List the fiscal profile history of the company |
 | `fiscalProfiles_upsert` | PUT | `/companies/{id}/fiscal-profile` | 0.2.0 | Create a fiscal profile validity period (idempotent for an identical desired state) |
+| `meiLimit_get` | GET | `/companies/{id}/mei-limit` | 0.4.0 | Yearly revenue limit of a MEI company |
+| `meiLimit_setManualRevenue` | PUT | `/companies/{id}/mei-limit/manual-revenue` | 0.4.0 | Set the revenue billed outside Corvo in a year |
 | `serviceTaxProfiles_approve` | POST | `/companies/{id}/service-tax-profiles/{serviceId}/approve` | 0.2.0 | Approve the saved service tax classification for this company |
 | `serviceTaxProfiles_create` | POST | `/companies/{id}/service-tax-profiles` | 0.2.0 | Create a service tax profile in the company catalog |
 | `serviceTaxProfiles_delete` | DELETE | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Delete an expired, not yet approved service tax profile |
 | `serviceTaxProfiles_list` | GET | `/companies/{id}/service-tax-profiles` | 0.2.0 | List service tax profiles effective on the informed date |
 | `serviceTaxProfiles_update` | PATCH | `/companies/{id}/service-tax-profiles/{serviceId}` | 0.2.0 | Update a service tax profile of the company catalog |
 | **Certificates** | | | | |
+| `certificates_listOffice` | GET | `/certificates` | 0.5.0 | List the office (proxy) certificates |
 | `certificates_list` | GET | `/companies/{companyId}/certificates` | 0.2.0 | List certificates for a company |
+| `certificates_removeOffice` | DELETE | `/certificates/{id}` | 0.5.0 | Remove an office certificate |
+| `certificates_replaceOffice` | POST | `/certificates/{id}/replace` | 0.5.0 | Replace an office certificate |
 | `certificates_revoke` | DELETE | `/companies/{companyId}/certificates/{certId}` | 0.2.0 | Revoke and delete a certificate |
+| `certificates_uploadOffice` | POST | `/certificates` | 0.5.0 | Upload an office (proxy) certificate |
 | `certificates_upload` | POST | `/companies/{companyId}/certificates` | 0.2.0 | Upload a PKCS#12 certificate for NFS-e |
+| **Settings** | | | | |
+| `settings_get` | GET | `/settings` | 0.5.0 | Get the workspace settings of the office mode |
+| `settings_update` | PATCH | `/settings` | 0.5.0 | Update the workspace settings of the office mode |
 | **Customers** | | | | |
 | `cnpj_lookup` | GET | `/cnpj/{cnpj}` | 0.3.0 | Look up the registration data of a CNPJ |
 | `customers_delete` | DELETE | `/customers/{taxId}` | 0.3.0 | Forget a saved customer (issued invoices are not changed) |
-| `customers_get` | GET | `/customers/{taxId}` | 0.3.0 | Get a saved customer by CPF or CNPJ |
+| `customers_get` | GET | `/customers/{taxId}` | 0.3.0 | Get a saved customer by CPF, CNPJ or id (customer abroad) |
 | `customers_search` | GET | `/customers` | 0.3.0 | List saved customers, most recently used first |
-| `customers_update` | PATCH | `/customers/{taxId}` | 0.3.0 | Correct the name or the email of a saved customer |
+| `customers_update` | PATCH | `/customers/{taxId}` | 0.3.0 | Correct the name, email, address or state registration of a saved customer |
 | **Service favorites** | | | | |
-| `serviceFavorites_create` | POST | `/companies/{companyId}/service-favorites` | 0.3.0 | Save a favorite service for the company |
-| `serviceFavorites_delete` | DELETE | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.3.0 | Remove a favorite service |
-| `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company |
+| `serviceFavorites_create` | POST | `/companies/{companyId}/service-favorites` | 0.3.0 | Save a favorite service for the company, or a product with `kind: "product"` |
+| `serviceFavorites_delete` | DELETE | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.3.0 | Remove a favorite (service or product) |
+| `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company (`?kind=product` lists the products) |
 | **Schedules** | | | | |
 | `schedules_cancel` | POST | `/schedules/{id}/cancel` | 0.3.0 | Cancel a schedule (final) |
 | `schedules_get` | GET | `/schedules/{id}` | 0.3.0 | Get a schedule |
@@ -183,6 +202,12 @@ Where each part lives:
 | `integrationOperations_resolve` | POST | `/integrations/operations/{id}/resolve` | 0.3.0 | Complete the data of a sale (customer, service) and issue its invoice |
 | `integrationOperations_retry` | POST | `/integrations/operations/{id}/retry` | 0.3.0 | Try to issue the invoice of an operation again |
 | `integrations_listProviders` | GET | `/integrations/providers` | 0.3.0 | List the payment platforms Corvo can connect to |
+| **NF-e** | | | | |
+| `companies_getNfeSettings` | GET | `/companies/{id}/nfe-settings` | 0.4.0 | Get the NF-e settings of the company |
+| `companies_updateNfeSettings` | PUT | `/companies/{id}/nfe-settings` | 0.4.0 | Set the NF-e settings of the company |
+| `nfeMarketplaces_delete` | DELETE | `/companies/{companyId}/nfe-marketplaces/{marketplaceId}` | 0.6.0 | Remove a marketplace of the company |
+| `nfeMarketplaces_list` | GET | `/companies/{companyId}/nfe-marketplaces` | 0.6.0 | List the marketplaces of a company (NF-e intermediary) |
+| `nfeMarketplaces_save` | POST | `/companies/{companyId}/nfe-marketplaces` | 0.6.0 | Save a marketplace for the company; the same CNPJ updates it |
 | **Health** | | | | |
 | `health_live` | GET | `/health/live` | 0.3.0 | Liveness check |
 

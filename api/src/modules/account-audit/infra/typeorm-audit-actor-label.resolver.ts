@@ -16,6 +16,7 @@ import {
 
 export const SYSTEM_LABEL = 'Sistema';
 export const DEFAULT_AGENT_LABEL = 'Agente de IA';
+export const SCHEDULE_LABEL = 'Agendamento';
 const DEFAULT_KEY_LABEL = 'Chave de API';
 const DEFAULT_USER_LABEL = 'Usuário';
 
@@ -36,6 +37,8 @@ export class TypeOrmAuditActorLabelResolver extends AuditActorLabeler {
     switch (actor.type) {
       case 'system':
         return { label: SYSTEM_LABEL, onBehalfOf: null };
+      case 'schedule':
+        return { label: SCHEDULE_LABEL, onBehalfOf: null };
       case 'user':
         return {
           label: (await this.userLabel(actor.id)) ?? DEFAULT_USER_LABEL,

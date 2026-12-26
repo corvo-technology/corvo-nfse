@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { randomBytes, createHash } from 'crypto';
 import { IAuthSessionRepository } from '../domain/auth-session.repository';
 import { AuthSession } from '../domain/auth-session';
@@ -56,10 +56,7 @@ export class CookieSessionService {
   }
 
   async revokeSession(sessionId: string): Promise<void> {
-    const session = await this.sessions.findById(sessionId);
-    if (!session) return;
-    session.revokedAt = new Date();
-    await this.sessions.update(session);
+    await this.sessions.revokeById(sessionId);
   }
 
   async revokeAllForUser(authUserId: string, reason: string): Promise<number> {
@@ -74,7 +71,19 @@ export class CookieSessionService {
     session: AuthSession,
     tenantId: string,
   ): Promise<AuthSession> {
-    session.activeTenantId = tenantId;
-    return this.sessions.update(session);
+    // One conditional UPDATE: a session revoked meanwhile (logout, new login) stays revoked.
+    const switched = await this.sessions.setActiveTenantIfOpen(
+      session.id,
+      tenantId,
+    );
+    const current = switched
+      ? await this.sessions.findActiveById(session.id)
+      : null;
+    if (!current)
+      throw new UnauthorizedException({
+        code: 'SESSION_EXPIRED',
+        message: 'Session expired',
+      });
+    return current;
   }
 }

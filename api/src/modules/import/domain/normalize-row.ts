@@ -9,8 +9,13 @@ export type NormalizedRow = {
 const digits = (value: string | undefined) =>
   value ? value.replace(/\D/g, '') : '';
 
+/** CPF digits or CNPJ (letters allowed since 2026) without punctuation, uppercased. */
+const taxIdOf = (value: string | undefined) =>
+  value ? value.replace(/[^0-9A-Za-z]/g, '').toUpperCase() : '';
+
 /** Excel turns a CPF/CNPJ typed as a number into digits without the leading zeros: put them back. */
 function restoreZeros(value: string, kind: 'person' | 'company'): string {
+  if (/[A-Z]/.test(value)) return value;
   if (kind === 'company')
     return value.length >= 8 && value.length < 14
       ? value.padStart(14, '0')
@@ -108,7 +113,7 @@ export function normalizeRow(
   today: string,
 ): NormalizedRow {
   const customer: Record<string, string> = {};
-  const taxId = restoreZeros(digits(cells.tomadorDocumento), 'person');
+  const taxId = restoreZeros(taxIdOf(cells.tomadorDocumento), 'person');
   if (taxId) customer.taxId = taxId;
   if (cells.tomadorNome?.trim()) customer.name = cells.tomadorNome.trim();
   if (cells.tomadorEmail?.trim()) customer.email = cells.tomadorEmail.trim();
@@ -128,6 +133,6 @@ export function normalizeRow(
   else if (Object.keys(customer).length) item.customer = customer;
   if (cells.pedido?.trim()) item.purchaseOrder = cells.pedido.trim();
   if (cells.observacoes?.trim()) item.notes = cells.observacoes.trim();
-  const cnpj = restoreZeros(digits(cells.cnpjPrestador), 'company');
+  const cnpj = restoreZeros(taxIdOf(cells.cnpjPrestador), 'company');
   return cnpj ? { item, cnpjPrestador: cnpj } : { item };
 }

@@ -1,3 +1,4 @@
+import type { DocumentRef } from '@/modules/fiscal-core/domain/document-type';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { assertTenantOwnership } from '@/infra/persistence/typeorm/tenant-scope';
@@ -84,6 +85,51 @@ export class TypeOrmCreditTransactionRepository implements ICreditTransactionRep
     });
   }
 
+  async calculateAvulsoBalance(tenantId: string): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const result = await this.repo
+        .createQueryBuilder('tx')
+        .select('COALESCE(SUM(tx.amount), 0)', 'balance')
+        .where('tx.tenant_id = :tenantId', { tenantId })
+        .andWhere("tx.source IN ('avulso', 'bonus')")
+        .getRawOne();
+      return parseInt(result?.balance || '0', 10);
+    });
+  }
+
+  async findPurchaseByPaymentRef(
+    tenantId: string,
+    paymentRef: string,
+  ): Promise<CreditTransaction | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const entity = await this.repo.findOne({
+        where: { tenantId, type: 'purchase', stripeSessionId: paymentRef },
+      });
+      return entity ? this.mapper.toDomain(entity) : null;
+    });
+  }
+
+  async sumAdjustmentsOf(
+    tenantId: string,
+    transactionId: string,
+  ): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const result = await this.repo
+        .createQueryBuilder('tx')
+        .select('COALESCE(SUM(tx.amount), 0)', 'total')
+        .where('tx.tenant_id = :tenantId', { tenantId })
+        .andWhere('tx.related_transaction_id = :transactionId', {
+          transactionId,
+        })
+        .andWhere("tx.type = 'adjustment'")
+        .getRawOne();
+      return parseInt(result?.total || '0', 10);
+    });
+  }
+
   async findByReservedInvoiceId(
     invoiceId: string,
     tenantId: string,
@@ -94,6 +140,27 @@ export class TypeOrmCreditTransactionRepository implements ICreditTransactionRep
         where: {
           reservedInvoiceId: invoiceId,
           tenantId,
+          isReservation: true,
+        },
+      });
+      return entity ? this.mapper.toDomain(entity) : null;
+    });
+  }
+
+  async findByReservedDocument(
+    ref: DocumentRef,
+  ): Promise<CreditTransaction | null> {
+    if (ref.type === 'nfse')
+      return this.findByReservedInvoiceId(ref.id, ref.tenantId);
+    // The NFC-e lives in the NF-e table: its reservation uses the same column.
+    if (ref.type !== 'nfe' && ref.type !== 'nfce')
+      throw new Error(`No credit reservation for ${String(ref.type)}`);
+    return runWithTenant(ref.tenantId, async () => {
+      requireTenantId(ref.tenantId);
+      const entity = await this.repo.findOne({
+        where: {
+          reservedNfeDocumentId: ref.id,
+          tenantId: ref.tenantId,
           isReservation: true,
         },
       });

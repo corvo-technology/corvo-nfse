@@ -103,4 +103,26 @@ describe('explainRejection', () => {
       'Rejeição da Receita [E0999]: outra',
     );
   });
+
+  it.each([
+    ['E0245', 'endereço do tomador'],
+    ['E0314', 'cTribMun'],
+  ])('%s keeps the code, the original text and adds the hint', (code, hint) => {
+    const message = `Rejeição da Receita [${code}]: texto original da Receita.`;
+    const explained = explainRejection(message);
+    expect(explained.startsWith(message)).toBe(true);
+    expect(explained).toContain('O que fazer:');
+    expect(explained).toContain(hint);
+  });
+
+  it('E0245 mentions the saved customer address', () => {
+    expect(explainRejection('Rejeição da Receita [E0245]: x')).toContain(
+      'cadastro salvo do cliente',
+    );
+  });
+
+  it('an unknown Receita code keeps only the raw text', () => {
+    const message = 'Rejeição da Receita [E0998]: sem dica';
+    expect(explainRejection(message)).toBe(message);
+  });
 });

@@ -29,8 +29,11 @@ function setup(enabled: boolean | null = true) {
   const sync = { sync: jest.fn().mockResolvedValue({ status: 'synced' }) };
   const config = { get: jest.fn().mockReturnValue(enabled ?? undefined) };
   const locks = {
-    acquire: jest.fn((key: string) =>
-      Promise.resolve({ key, token: 't', ttlMs: 1 }),
+    acquire: jest.fn(
+      (
+        key: string,
+      ): Promise<{ key: string; token: string; ttlMs: number } | null> =>
+        Promise.resolve({ key, token: 't', ttlMs: 1 }),
     ),
     release: jest.fn().mockResolvedValue(true),
   };
@@ -95,10 +98,13 @@ describe('PortalSyncScheduler', () => {
 
   it('skips a company another worker is already reading', async () => {
     const { scheduler, sync, locks } = setup();
-    locks.acquire.mockImplementation((key: string) =>
-      Promise.resolve(
-        key.includes('a1') ? null : { key, token: 't', ttlMs: 1 },
-      ),
+    locks.acquire.mockImplementation(
+      (
+        key: string,
+      ): Promise<{ key: string; token: string; ttlMs: number } | null> =>
+        Promise.resolve(
+          key.includes('a1') ? null : { key, token: 't', ttlMs: 1 },
+        ),
     );
 
     await scheduler.handle();

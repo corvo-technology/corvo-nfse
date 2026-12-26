@@ -95,7 +95,7 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
   });
   const base = (dedupeKey: string, availableAt?: Date): NewOutboxMessage => ({
     tenantId: tenantA,
-    environment: 'test',
+    environment: 'live',
     type: 'invoice.emit',
     aggregateId: randomUUID(),
     payload: { invoiceId: 'x' },
@@ -125,6 +125,64 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
     expect(
       claimed.every((m) => m.status === 'claimed' && m.attempts === 1),
     ).toBe(true);
+  });
+
+  it('claims live messages before test ones, even when the test ones are older and far more numerous', async () => {
+    const old = new Date(Date.now() - 600_000);
+    await runWithTenant(tenantA, async () => {
+      for (let i = 0; i < 30; i++)
+        await repo.insert({
+          ...base(`prio-test-${i}`, old),
+          environment: 'test',
+        });
+      for (let i = 0; i < 3; i++) await repo.insert(base(`prio-live-${i}`));
+    });
+    const now = new Date();
+    const claimed = await runAsSystem('outbox-relay', () =>
+      repo.claimBatch(now, 10, new Date(now.getTime() + 60_000)),
+    );
+    const keys = claimed.map((m) => m.dedupeKey);
+    // Every live message is in the batch, and listed before any test message.
+    for (let i = 0; i < 3; i++) expect(keys).toContain(`prio-live-${i}`);
+    const firstTest = claimed.findIndex((m) => m.environment === 'test');
+    const lastLive = claimed.map((m) => m.environment).lastIndexOf('live');
+    expect(firstTest).toBeGreaterThan(lastLive);
+    // The test flood is capped to a fifth of the batch (2 of 10).
+    expect(claimed.filter((m) => m.environment === 'test')).toHaveLength(2);
+  });
+
+  it('a full batch of live messages still lets one test message through, so test never starves', async () => {
+    await runWithTenant(tenantA, async () => {
+      for (let i = 0; i < 12; i++) await repo.insert(base(`sat-live-${i}`));
+      for (let i = 0; i < 3; i++)
+        await repo.insert({ ...base(`sat-test-${i}`), environment: 'test' });
+    });
+    const now = new Date();
+    const claimed = await runAsSystem('outbox-relay', () =>
+      repo.claimBatch(now, 10, new Date(now.getTime() + 60_000)),
+    );
+    expect(claimed.filter((m) => m.environment === 'live')).toHaveLength(10);
+    expect(claimed.filter((m) => m.environment === 'test')).toHaveLength(1);
+  });
+
+  it('shares a batch between tenants: a big backlog of one does not push the others out', async () => {
+    const old = new Date(Date.now() - 600_000);
+    await runWithTenant(tenantA, async () => {
+      for (let i = 0; i < 30; i++)
+        await repo.insert(base(`fair-a-${i}`, new Date(old.getTime() + i)));
+    });
+    await runWithTenant(tenantB, async () => {
+      await repo.insert({ ...base('fair-b-0'), tenantId: tenantB });
+    });
+    const now = new Date();
+    const claimed = await runAsSystem('outbox-relay', () =>
+      repo.claimBatch(now, 10, new Date(now.getTime() + 60_000)),
+    );
+    expect(claimed.map((m) => m.dedupeKey)).toContain('fair-b-0');
+    // Take what is left of this test, so it does not take the place of the next test's messages.
+    await runAsSystem('outbox-relay', () =>
+      repo.claimBatch(now, 100, new Date(now.getTime() + 60_000)),
+    );
   });
 
   it('two concurrent claimers never receive the same message', async () => {
@@ -284,6 +342,149 @@ describePostgres('outbox repository with restricted PostgreSQL role', () => {
         ['tenant-shared'],
       );
       expect(rows).toEqual([{ tenant_id: tenantB }]);
+    });
+  });
+
+  describe('reviveStalledInvoices', () => {
+    const old = new Date(Date.now() - 3_600_000);
+    const cutoff = new Date(Date.now() - 1_800_000);
+    const floor = new Date(Date.now() - 48 * 3_600_000);
+    const window = { olderThan: cutoff, newerThan: floor };
+    const threeDays = new Date(Date.now() - 72 * 3_600_000);
+    let company: string;
+    beforeAll(async () => {
+      company = randomUUID();
+      await admin.query(
+        `INSERT INTO "${schema}".nfse_companies (id,tenant_id,legal_name,tax_id,environment) VALUES ($1,$2,'Fixture','11222333000181','test')`,
+        [company, tenantA],
+      );
+    });
+    const invoice = async (status: string, createdAt: Date) => {
+      const id = randomUUID();
+      await admin.query(
+        `INSERT INTO "${schema}".nfse_invoices (id,company_id,tenant_id,status,customer_snapshot,service_snapshot,tax_snapshot,amount,competence_date,environment,created_at) VALUES ($1,$2,$3,$4,'{}','{}','{}',10,'2026-10-11','test',$5)`,
+        [id, company, tenantA, status, createdAt],
+      );
+      return id;
+    };
+    const message = async (
+      aggregateId: string,
+      type: string,
+      status: string,
+      updatedAt: Date,
+    ) => {
+      await runWithTenant(tenantA, () =>
+        repo.insert({
+          ...base(`${type}:${aggregateId}`),
+          type,
+          aggregateId,
+        }),
+      );
+      await admin.query(
+        `UPDATE "${schema}".outbox_messages SET status=$2, attempts=5, updated_at=$3 WHERE aggregate_id=$1 AND type=$4`,
+        [aggregateId, status, updatedAt, type],
+      );
+    };
+    const statusOf = async (aggregateId: string) =>
+      (
+        await admin.query<Array<{ status: string }>>(
+          `SELECT type, status, attempts FROM "${schema}".outbox_messages WHERE aggregate_id=$1 ORDER BY type`,
+          [aggregateId],
+        )
+      ).map((r) => r.status);
+
+    it('puts the messages of an invoice stuck in queued back to pending', async () => {
+      const dead = await invoice('queued', old);
+      await message(dead, 'invoice.calculate-taxes', 'completed', old);
+      await message(dead, 'invoice.emit', 'dead', old);
+      const revived = await runWithTenant(tenantA, () =>
+        repo.reviveStalledInvoices(tenantA, window, 100),
+      );
+      expect(revived).toBeGreaterThanOrEqual(1);
+      expect(await statusOf(dead)).toEqual(['pending', 'pending']);
+      const [row] = await admin.query<Array<{ attempts: number }>>(
+        `SELECT attempts FROM "${schema}".outbox_messages WHERE aggregate_id=$1 AND type='invoice.emit'`,
+        [dead],
+      );
+      expect(row?.attempts).toBe(0);
+    });
+
+    it('leaves alone a scheduled or in-flight invoice, a recent one and one already final', async () => {
+      const scheduled = await invoice('queued', old);
+      await message(scheduled, 'invoice.emit', 'pending', old);
+      const inFlight = await invoice('queued', old);
+      await message(inFlight, 'invoice.emit', 'claimed', old);
+      const recent = await invoice('queued', new Date());
+      await message(recent, 'invoice.emit', 'dead', old);
+      const authorized = await invoice('authorized', old);
+      await message(authorized, 'invoice.emit', 'dead', old);
+      await runWithTenant(tenantA, () =>
+        repo.reviveStalledInvoices(tenantA, window, 100),
+      );
+      expect(await statusOf(scheduled)).toEqual(['pending']);
+      expect(await statusOf(inFlight)).toEqual(['claimed']);
+      expect(await statusOf(recent)).toEqual(['dead']);
+      expect(await statusOf(authorized)).toEqual(['dead']);
+    });
+
+    it('revives a 1 hour old invoice but not one stuck for 3 days, which is listed as abandoned', async () => {
+      const hour = await invoice('queued', old);
+      await message(hour, 'invoice.emit', 'dead', old);
+      const abandoned = await invoice('queued', threeDays);
+      await message(
+        abandoned,
+        'invoice.calculate-taxes',
+        'completed',
+        threeDays,
+      );
+      await message(abandoned, 'invoice.emit', 'dead', threeDays);
+      await runWithTenant(tenantA, () =>
+        repo.reviveStalledInvoices(tenantA, window, 100),
+      );
+      expect(await statusOf(hour)).toEqual(['pending']);
+      expect(await statusOf(abandoned)).toEqual(['completed', 'dead']);
+      const ids = await runWithTenant(tenantA, () =>
+        repo.findAbandonedInvoiceIds(tenantA, floor, 100),
+      );
+      expect(ids).toContain(abandoned);
+      expect(ids).not.toContain(hour);
+    });
+
+    it('never lists a scheduled, in-flight, recent or final invoice as abandoned', async () => {
+      const scheduled = await invoice('queued', threeDays);
+      await message(scheduled, 'invoice.emit', 'pending', threeDays);
+      const future = await invoice('queued', threeDays);
+      await admin.query(
+        `UPDATE "${schema}".nfse_invoices SET scheduled_for = now() + interval '1 day' WHERE id=$1`,
+        [future],
+      );
+      const inFlight = await invoice('queued', threeDays);
+      await message(inFlight, 'invoice.emit', 'claimed', threeDays);
+      const recent = await invoice('queued', old);
+      const authorized = await invoice('authorized', threeDays);
+      const ids = await runWithTenant(tenantA, () =>
+        repo.findAbandonedInvoiceIds(tenantA, floor, 100),
+      );
+      for (const id of [scheduled, future, inFlight, recent, authorized])
+        expect(ids).not.toContain(id);
+    });
+
+    it('does not list another workspace abandoned invoices', async () => {
+      const mine = await invoice('queued', threeDays);
+      const ids = await runWithTenant(tenantB, () =>
+        repo.findAbandonedInvoiceIds(tenantB, floor, 100),
+      );
+      expect(ids).not.toContain(mine);
+    });
+
+    it('never touches another workspace', async () => {
+      const mine = await invoice('queued', old);
+      await message(mine, 'invoice.emit', 'dead', old);
+      const revived = await runWithTenant(tenantB, () =>
+        repo.reviveStalledInvoices(tenantB, window, 100),
+      );
+      expect(revived).toBe(0);
+      expect(await statusOf(mine)).toEqual(['dead']);
     });
   });
 

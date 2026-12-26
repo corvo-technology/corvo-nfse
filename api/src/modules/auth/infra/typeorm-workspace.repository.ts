@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
@@ -6,10 +7,14 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
+import { ownedWorkspaceSql } from '../domain/workspace-owner';
+import { hashedEmailKey } from '../domain/email-key';
+import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
 import {
   IWorkspaceRepository,
   type NewWorkspace,
+  type OwnedPlan,
 } from '../domain/workspace.repository';
 
 @Injectable()
@@ -53,12 +58,15 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
     return plan.id;
   }
 
-  async claimFirstFreeNote(
+  async claimWelcomeNotes(
     emailKey: string,
     tenantId: string,
   ): Promise<boolean> {
-    const result = await this.db
-      .repository(FreeNoteClaimOrmEntity)
+    const claims = this.db.repository(FreeNoteClaimOrmEntity);
+    // A deleted workspace or account leaves only the hash of the address behind.
+    if (await claims.existsBy({ emailKey: hashedEmailKey(emailKey) }))
+      return false;
+    const result = await claims
       .createQueryBuilder()
       .insert()
       .values({ emailKey, tenantId })
@@ -68,10 +76,63 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
     return (result.raw as unknown[]).length > 0;
   }
 
-  async create(workspace: NewWorkspace): Promise<void> {
-    await this.db
+  async findByCreationKey(
+    ownerUserId: string,
+    creationKey: string,
+  ): Promise<{ id: string; name: string | null } | null> {
+    return this.db.repository(TenantOrmEntity).findOne({
+      select: { id: true, name: true },
+      where: { ownerUserId, creationKey },
+    });
+  }
+
+  async ownedPlans(ownerUserId: string): Promise<OwnedPlan[]> {
+    const tenants = await this.db
       .repository(TenantOrmEntity)
-      .insert({ id: workspace.tenantId, planId: workspace.planId });
+      .createQueryBuilder('tenant')
+      .innerJoin(
+        TenantMembershipOrmEntity,
+        'membership',
+        'membership.tenantId = tenant.id AND membership.authUserId = :ownerUserId AND membership.isActive',
+      )
+      .innerJoin(PlanOrmEntity, 'plan', 'plan.id = tenant.planId')
+      .leftJoin(
+        TenantBillingOrmEntity,
+        'billing',
+        'billing.tenantId = tenant.id',
+      )
+      .select('tenant.id', 'tenantId')
+      .addSelect('plan.slug', 'planSlug')
+      .addSelect('billing.stripeStatus', 'status')
+      .addSelect('billing.paidUntil', 'paidUntil')
+      .where(
+        ownedWorkspaceSql(
+          'tenant',
+          { id: 'id', owner: 'ownerUserId' },
+          ':ownerUserId',
+        ),
+        { ownerUserId },
+      )
+      .getRawMany<OwnedPlan>();
+    return tenants;
+  }
+
+  async rename(tenantId: string, name: string): Promise<void> {
+    await runWithTenant(tenantId, async () => {
+      await this.db
+        .repository(TenantOrmEntity)
+        .update({ id: tenantId }, { name });
+    });
+  }
+
+  async create(workspace: NewWorkspace): Promise<void> {
+    await this.db.repository(TenantOrmEntity).insert({
+      id: workspace.tenantId,
+      planId: workspace.planId,
+      ownerUserId: workspace.ownerUserId,
+      name: workspace.name ?? null,
+      creationKey: workspace.creationKey ?? null,
+    });
     await this.db.repository(TenantBillingOrmEntity).insert({
       tenantId: workspace.tenantId,
       billingEmail: workspace.billingEmail,
@@ -85,13 +146,13 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       permissions: workspace.permissions,
       isActive: true,
     });
-    if (workspace.grantFirstFreeNote)
+    if (workspace.grantWelcomeNotes)
       await this.db.repository(CreditTransactionOrmEntity).insert({
         tenantId: workspace.tenantId,
-        amount: 1,
+        amount: WELCOME_FREE_NOTES,
         type: 'bonus',
         source: 'bonus',
-        description: 'Primeira nota grátis',
+        description: 'Notas grátis de boas-vindas',
         isReservation: false,
         createdAt: new Date(),
       });

@@ -1,7 +1,8 @@
 import { TenantRecipientsService } from './tenant-recipients.service';
 
-function build() {
+function build(ownerId = 'u-admin') {
   const memberships = {
+    ownerUserId: jest.fn().mockResolvedValue(ownerId),
     listForTenant: jest.fn().mockResolvedValue([
       { authUserId: 'u-admin', role: 'admin', isActive: true },
       { authUserId: 'u-billing', role: 'billing', isActive: true },
@@ -49,17 +50,17 @@ describe('TenantRecipientsService.emailsFor', () => {
 });
 
 describe('TenantRecipientsService.ownerEmailsFor', () => {
-  it('returns only the account that created the workspace while it is an active admin', async () => {
-    const { service } = build();
-    // build() makes u-admin an active admin; its id is the tenant id here.
-    expect(await service.ownerEmailsFor('u-admin')).toEqual([
+  it('returns only the owner of the workspace while an active admin', async () => {
+    const { service } = build('u-admin');
+    // The workspace id is not the owner's user id.
+    expect(await service.ownerEmailsFor('tenant-1')).toEqual([
       'admin@example.com',
     ]);
   });
 
   it('falls back to every active admin when the owner is no longer an active admin', async () => {
-    const { service } = build();
-    expect(await service.ownerEmailsFor('u-gone')).toEqual([
+    const { service } = build('u-gone');
+    expect(await service.ownerEmailsFor('tenant-1')).toEqual([
       'admin@example.com',
     ]);
   });

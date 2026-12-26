@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseSmtpUrl } from '../external/email/smtp-url.cjs';
 import { booleanFromEnv } from './boolean-env.schema';
 
 /** `*` or a comma separated list of tenant UUIDs. Empty means not set (every tenant). */
@@ -27,6 +28,8 @@ export const envSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
+    /** Days between a deletion request and the data being erased. */
+    ACCOUNT_DELETION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     WORKER_PORT: z.coerce.number().int().positive().default(3002),
     NFSE_MASTER_KEY: z.string().min(32).optional(),
     /** `restricted` sends live invoices to the Sefin Produção Restrita (homologation), never to production. */
@@ -38,9 +41,62 @@ export const envSchema = z
      * company's certificate, no legal validity; `fake` is the in-process simulator, for automated tests.
      */
     NFSE_TEST_PROVIDER: z.enum(['sefin', 'fake']).default('sefin'),
+    /**
+     * The one NF-e / NFC-e switch: blocks tpAmb=1 (production); only homologation is allowed while
+     * false. NF-e and NFC-e in test are open to every workspace and need no flag.
+     */
+    NFE_PRODUCTION_ENABLED: booleanFromEnv.default(false),
+    /**
+     * Release switch of the office mode (a proxy holder's certificate issuing for many companies).
+     * While false no tenant can turn the mode on or attach a proxy certificate; tenants already in
+     * the mode keep issuing (the switch only blocks entering).
+     */
+    NFSE_PROXY_MODE_ENABLED: booleanFromEnv.default(false),
+    /** Where `test` NF-e go: `sefaz` (homologation) or `fake` (in-process simulator, automated tests). */
+    NFE_TEST_PROVIDER: z.enum(['sefaz', 'fake']).default('sefaz'),
+    /** Most numbers one inutilization request may void. */
+    NFE_INUTILIZATION_MAX_RANGE: z.coerce.number().int().min(1).default(1000),
+    /** How far above the last number used an inutilization may start (it raises the numbering to its end). */
+    NFE_INUTILIZATION_MAX_AHEAD: z.coerce.number().int().min(0).default(1000),
+    NFE_SEFAZ_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
+    /** Responsible technician written in `infRespTec` (Corvo as the software house). All four or none. */
+    NFE_RESP_TEC_CNPJ: z.string().trim().optional(),
+    NFE_RESP_TEC_CONTACT: z.string().trim().optional(),
+    NFE_RESP_TEC_EMAIL: z.string().trim().optional(),
+    NFE_RESP_TEC_PHONE: z.string().trim().optional(),
+    /**
+     * IBPT "De Olho no Imposto" API (approximate taxes, Lei 12.741). Both set = Corvo fetches the rates
+     * of each NCM by itself; either missing = only the local tables are used.
+     */
+    IBPT_API_TOKEN: optionalNonEmptyString(),
+    IBPT_CNPJ: optionalNonEmptyString(),
+    EMAIL_PROVIDER: z.enum(['resend', 'smtp', 'graph']).default('resend'),
+    SMTP_URL: optionalNonEmptyString(),
+    /** Microsoft Graph (EMAIL_PROVIDER=graph): app registration with Mail.Send, client credentials. */
+    GRAPH_TENANT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_ID: optionalNonEmptyString(),
+    GRAPH_CLIENT_SECRET: optionalNonEmptyString(),
+    /** Mailbox the messages leave from (user principal name or address). */
+    GRAPH_SENDER: optionalNonEmptyString(),
+    GRAPH_LOGIN_URL: z
+      .string()
+      .url()
+      .default('https://login.microsoftonline.com'),
+    GRAPH_BASE_URL: z.string().url().default('https://graph.microsoft.com'),
     RESEND_API_KEY: z.string().trim().optional(),
     RESEND_BASE_URL: z.string().url().default('https://api.resend.com'),
     EMAIL_FROM: z.string().min(1).default('Corvo <noreply@corvo.tech>'),
+    /** Nome exibido no cabeçalho e no texto dos e-mails internos (self-hosted); ausente, "Corvo". Lido direto de process.env em email-templates.ts. */
+    EMAIL_BRAND_NAME: optionalNonEmptyString(),
+    /**
+     * Segundo SMTP só para os e-mails de NFS-e (smtp:// ou smtps://). Ausente, a NFS-e usa o transporte de EMAIL_PROVIDER.
+     * NFSE_EMAIL_FROM é o header From completo desses e-mails (endereço e nome), ex.: `Fulano Serviços <fulano@example.com>`.
+     */
+    NFSE_SMTP_URL: optionalNonEmptyString(),
+    NFSE_EMAIL_FROM: optionalNonEmptyString(),
+    /** Sender and reply-to of the weekly summary. Without WEEKLY_SUMMARY_FROM it is sent from EMAIL_FROM. */
+    WEEKLY_SUMMARY_FROM: optionalNonEmptyString(),
+    WEEKLY_SUMMARY_REPLY_TO: z.string().min(1).default('pedro@corvo.tech'),
     // ─── WhatsApp Pacing ──────────────────────────────────────────
     WHATSAPP_PACING_DELAY_MIN_MS: z.coerce
       .number()
@@ -275,9 +331,13 @@ export const envSchema = z
       .min(1)
       .max(10)
       .default(3),
+    // Test (homologação) jobs run in their own `*-test` queues so they never delay production.
+    // This is how many jobs each test queue runs at once per worker (one number for all twins).
+    TEST_QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
     // Portal outage: after this many unanswered calls in a row emission pauses for the cooldown,
     // and an invoice left without a conclusive answer for the max hours goes to manual review.
     NFSE_PORTAL_BREAKER_THRESHOLD: z.coerce.number().int().min(1).default(5),
+    NFSE_PORTAL_BREAKER_MIN_TENANTS: z.coerce.number().int().min(1).default(2),
     NFSE_PORTAL_BREAKER_COOLDOWN_MS: z.coerce
       .number()
       .int()
@@ -319,12 +379,89 @@ export const envSchema = z
       .min(1)
       .max(365)
       .default(30),
+    // How many invoices of one workspace a run looks at, so a big backlog of one never starves the rest.
+    MANUAL_REVIEW_SWEEP_PER_TENANT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(500)
+      .default(10),
+    // After this many hours in manual review, the sweep ends an invoice when the authority confirms the
+    // note does not exist (NFS-e: DPS never registered; NF-e/NFC-e: cStat 217). The credit comes back.
+    // 0 turns it off. Any answer that is not decisive (timeout, error, service paused) changes nothing.
+    MANUAL_REVIEW_AUTO_DISCARD_AFTER_HOURS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(720)
+      .default(24),
+    // Warnings (one e-mail to the workspace admins and one to OPS_ALERT_EMAILS) when a live note is still
+    // in manual review after this many days, and again this many days before the sweep's age limit.
+    MANUAL_REVIEW_WARN_ENABLED: booleanFromEnv.default(true),
+    MANUAL_REVIEW_WARN_FIRST_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(3),
+    MANUAL_REVIEW_WARN_LAST_BEFORE_MAX_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(5),
+    // Yearly revenue limit of a MEI (R$). The MEI card, the emission warnings and the 80% / 100% e-mails
+    // use it; the first year of a company is proportional to the months it was open.
+    MEI_ANNUAL_LIMIT: z.coerce
+      .number()
+      .positive()
+      .max(10_000_000)
+      .default(81000),
     // Every minute the worker checks it can open a connection to the government NFS-e hosts and
     // e-mails the operator (OPS_ALERT_EMAILS, comma-separated) when it cannot. Empty = nobody is e-mailed.
     PORTAL_PROBE_ENABLED: booleanFromEnv.default(true),
     // A host outside the government used to tell "our network is down" from "the portal is down".
     PORTAL_PROBE_CONTROL_HOST: z.string().trim().min(1).default('1.1.1.1'),
     OPS_ALERT_EMAILS: z.string().optional(),
+    // Business watchdog (worker, hourly): finds stuck payments, notes, webhooks and certificates and e-mails
+    // MONITOR_ALERT_EMAILS (comma-separated; empty = findings are only stored). Off by default.
+    MONITOR_ENABLED: booleanFromEnv.default(false),
+    MONITOR_ALERT_EMAILS: z.string().optional(),
+    // Repeats urgent alerts only; 0 = never repeat.
+    MONITOR_REPEAT_HOURS: z.coerce.number().int().nonnegative().default(0),
+    MONITOR_PIX_PENDING_MINUTES: z.coerce.number().int().positive().default(60),
+    MONITOR_STUCK_INVOICE_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60),
+    MONITOR_QUEUE_STALE_MINUTES: z.coerce.number().int().positive().default(30),
+    MONITOR_REJECTION_RATE_PERCENT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(30),
+    MONITOR_REJECTION_MIN_INVOICES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(5),
+    MONITOR_CERT_EXPIRY_DAYS: z.coerce.number().int().positive().default(15),
+    /**
+     * Optional backup route to the government: an HTTP CONNECT proxy (`http://user:pass@host:port`) that
+     * runs OUTSIDE our host. Used only while the connection monitor says our network cannot reach the
+     * government (`gov_unreachable_from_us`); otherwise calls go direct. Contains credentials: never log it.
+     */
+    FISCAL_HTTPS_PROXY: z
+      .string()
+      .trim()
+      .url()
+      .refine(
+        (value) => value.startsWith('http://') || value.startsWith('https://'),
+        'must be an http(s) URL',
+      )
+      .optional(),
     // Calls to the portal that failed to connect in 10 minutes before the alert opens even when the
     // tests pass. 0 turns this signal off.
     OPS_ALERT_EMISSION_FAILURES: z.coerce.number().int().min(0).default(10),
@@ -339,6 +476,10 @@ export const envSchema = z
     OUTBOX_LEASE_MS: z.coerce.number().int().positive().default(120000),
     OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
     OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(15),
+    // Daily purge of old finished rows (rules in outbox retention, typeorm-outbox-retention.ts). false = dry run: only counts and logs.
+    DATA_RETENTION_ENABLED: booleanFromEnv.default(false),
+    // Test (homologação) invoices in a final state are deleted, with their files, after this many days. Same switch as above.
+    TEST_INVOICE_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     FISCAL_IBSCBS_UNAVAILABLE_MODE: z.enum(['block', 'warn']).default('block'),
     // An empty value (RTC_CALCULATOR_URL=) means "not configured".
     RTC_CALCULATOR_URL: z.preprocess(
@@ -361,10 +502,10 @@ export const envSchema = z
     FISCAL_NT009_CUTOVER_AT: z
       .string()
       .datetime({ offset: true })
-      .default('2026-12-01T00:00:00-03:00'),
+      .default('2027-01-01T00:00:00-03:00'),
     FISCAL_DPS_LAYOUT: z
       .enum(['rtc-v1.01', 'nt009-r1', 'auto'])
-      .default('rtc-v1.01'),
+      .default('auto'),
     WHATSAPP_SEND_ATTEMPTS: z.coerce.number().int().positive().default(3),
     WHATSAPP_SEND_BACKOFF_MS: z.coerce.number().int().positive().default(5000),
     WHATSAPP_RECEIVE_CONCURRENCY: z.coerce
@@ -389,6 +530,8 @@ export const envSchema = z
     SENTRY_RELEASE: z.string().min(1).optional(),
     SENTRY_ERROR_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
     SENTRY_DEBUG: booleanFromEnv.default(false),
+    /** Sentry Cron Monitor slug for the hourly job heartbeat. Empty = no check-in. */
+    SENTRY_CRON_MONITOR_SLUG: z.string().trim().optional(),
     /** Lifecycle e-mails to the workspace owners. The master switch turns all off; each kind has its own. */
     LIFECYCLE_EMAILS_ENABLED: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_FIRST_INVOICE: booleanFromEnv.default(true),
@@ -396,6 +539,7 @@ export const envSchema = z
     LIFECYCLE_EMAIL_CREDITS_FORECAST: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_PENDING_PAYMENT: booleanFromEnv.default(true),
     LIFECYCLE_EMAIL_REJECTION_HELP: booleanFromEnv.default(true),
+    LIFECYCLE_EMAIL_WEEKLY_SUMMARY: booleanFromEnv.default(true),
     SENTRY_FLUSH_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -409,6 +553,8 @@ export const envSchema = z
     PLATFORM_ADMIN_EMAILS: z.string().optional(),
     /** Who may create an account. Defaults to `open` in cloud and `closed` in self_hosted. */
     AUTH_SIGNUP_MODE: z.enum(['open', 'allowlist', 'closed']).optional(),
+    /** With AUTH_SIGNUP_MODE=allowlist: comma-separated e-mails or @domains that may create an account. */
+    AUTH_SIGNUP_ALLOWLIST: z.string().optional(),
     /** Public by nature: served by GET /v1/config so the web needs no rebuild. */
     TURNSTILE_SITE_KEY: optionalNonEmptyString(),
     /** Defaults to `stripe` in cloud and to none in self_hosted. */
@@ -506,6 +652,19 @@ export const envSchema = z
       .max(900)
       .default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    /** Wrong codes allowed per address across all challenges before locking it. */
+    OTP_MAX_FAILURES_PER_TARGET: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(10),
+    /** How long the failure count (and the lockout) lasts, in seconds. */
+    OTP_FAILURE_WINDOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(3_600),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce
       .number()
       .int()
@@ -534,13 +693,40 @@ export const envSchema = z
     OTP_TEMPLATE_NAME: z.string().min(1).default('corvo_code_verify'),
     OTP_TEMPLATE_LANGUAGE: z.string().min(1).default('pt_BR'),
     OTP_META_GRAPH_VERSION: z.string().default('v20.0'),
-    REFERRAL_ANNUAL_SALE_PERCENT: z.coerce.number().min(0).max(100).default(10),
-    REFERRAL_MONTHLY_SALE_PERCENT: z.coerce.number().min(0).max(100).default(5),
-    REFERRAL_MONTHLY_RECURRING_PERCENT: z.coerce
+    // ─── Referral program (cloud only) ───────────────────────
+    /** Accepts new participants, referrals and commissions. Balances already earned stay payable. */
+    REFERRAL_ENABLED: booleanFromEnv.default(false),
+    /** On the first monthly fee of the referred person (on an annual plan, on 1/12 of it). */
+    REFERRAL_FIRST_PAYMENT_PERCENT: z.coerce
       .number()
+      .int()
       .min(0)
       .max(100)
-      .default(3),
+      .default(30),
+    /** On everything else they pay. */
+    REFERRAL_RECURRING_PERCENT: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .default(30),
+    /** Months, from the referred person's first payment, that still earn commission. */
+    REFERRAL_COMMISSION_MONTHS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .default(12),
+    /** Days between the payment and the commission becoming available. */
+    REFERRAL_HOLD_DAYS: z.coerce.number().int().min(0).max(365).default(30),
+    REFERRAL_MIN_PAYOUT_CENTS: z.coerce.number().int().min(1).default(2000),
+    /** How long a referral link stays in the visitor's browser. */
+    REFERRAL_ATTRIBUTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(30),
   })
   .superRefine((env, ctx) => {
     // NT 009 release 1 is only accepted by the Sefin Produção Restrita until it
@@ -655,13 +841,48 @@ export const envSchema = z
         message: 'SECRETS_ENCRYPTION_KEY is required in non-test environments',
       });
     }
-    if (env.NODE_ENV === 'production') {
+    if (env.NFSE_SMTP_URL && !parseSmtpUrl(env.NFSE_SMTP_URL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['NFSE_SMTP_URL'],
+        message: 'NFSE_SMTP_URL must be an smtp:// or smtps:// server URL',
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === 'smtp' &&
+      (!env.SMTP_URL || !parseSmtpUrl(env.SMTP_URL))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: env.SMTP_URL
+          ? 'SMTP_URL must be an smtp:// or smtps:// server URL'
+          : 'SMTP_URL is required when EMAIL_PROVIDER=smtp',
+      });
+    }
+    if (env.EMAIL_PROVIDER === 'graph') {
       for (const key of [
+        'GRAPH_TENANT_ID',
+        'GRAPH_CLIENT_ID',
+        'GRAPH_CLIENT_SECRET',
+        'GRAPH_SENDER',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when EMAIL_PROVIDER=graph`,
+          });
+        }
+      }
+    }
+    if (env.NODE_ENV === 'production') {
+      const requiredKeys = [
         'PUBLIC_API_URL',
         'OTP_HMAC_SECRET',
         'NFSE_MASTER_KEY',
-        'RESEND_API_KEY',
-      ] as const) {
+      ] as const;
+      for (const key of requiredKeys) {
         if (!env[key]) {
           ctx.addIssue({
             code: 'custom',
@@ -669,6 +890,14 @@ export const envSchema = z
             message: `${key} is required in production`,
           });
         }
+      }
+      if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['RESEND_API_KEY'],
+          message:
+            'RESEND_API_KEY is required in production when EMAIL_PROVIDER=resend',
+        });
       }
     }
   })

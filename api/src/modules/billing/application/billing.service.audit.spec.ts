@@ -30,6 +30,10 @@ function build(
     plan: jest.fn(async (slug: string) => ({
       id: `plan-${slug}`,
       slug,
+      name: 'Equipe',
+      monthlyCreditAllowance: 250,
+      maxActiveCompanies: 999999,
+      creditUnitPriceCents: 0,
       active: true,
     })),
     current: jest.fn().mockResolvedValue({
@@ -64,15 +68,23 @@ function build(
     scheduleChange: jest.fn().mockResolvedValue(undefined),
   };
   const audit = opts.audit ?? new FakeAccountAudit();
+  const eventBus = { publishBestEffort: jest.fn() };
   const service = new BillingService(
     {} as TenantWorkDiscovery,
     repository as unknown as BillingRepository,
     provider as unknown as BillingProvider,
     undefined,
-    undefined,
+    eventBus as never,
     audit,
   );
-  return { service, repository, audit: audit as FakeAccountAudit };
+  return {
+    service,
+    repository,
+    provider,
+    eventBus,
+    subscription,
+    audit: audit as FakeAccountAudit,
+  };
 }
 
 describe('BillingService audit', () => {
@@ -115,5 +127,56 @@ describe('BillingService audit', () => {
     await expect(f.service.webhook(body, 'sig')).resolves.toBeUndefined();
     expect(f.repository.setPlan).toHaveBeenCalled();
     expect(f.repository.recordEvent).toHaveBeenCalled();
+  });
+
+  describe('plan-activated e-mail', () => {
+    const planNotices = (f: ReturnType<typeof build>) =>
+      f.eventBus.publishBestEffort.mock.calls
+        .map(([e]) => (e as { notice: { kind: string } }).notice)
+        .filter((n) => n.kind === 'plan-activated');
+
+    it('is published when the subscription moves the tenant onto a paid plan', async () => {
+      const f = build({ currentSlug: 'free' });
+      f.provider.verifyEvent.mockReturnValue({
+        id: 'evt_9',
+        type: 'invoice.paid',
+        customerId: 'cus_1',
+        subscriptionId: 'sub_1',
+        invoice: { id: 'in_1', amountCents: 11990, paidAt: new Date() },
+      });
+      await f.service.webhook(body, 'sig');
+      expect(planNotices(f)).toEqual([
+        expect.objectContaining({
+          planSlug: 'equipe',
+          method: 'card',
+          cycle: 'monthly',
+          amountCents: 11990,
+          renewsAt: FUTURE,
+        }),
+      ]);
+    });
+
+    it('is published on an upgrade to another paid plan', async () => {
+      const f = build({ currentSlug: 'solo' });
+      await f.service.webhook(body, 'sig');
+      expect(planNotices(f)).toHaveLength(1);
+    });
+
+    it('is not published on a renewal or a sync of the plan the tenant already has', async () => {
+      const f = build({ currentSlug: 'equipe' });
+      await f.service.webhook(body, 'sig');
+      await f.service.webhook(body, 'sig');
+      expect(planNotices(f)).toHaveLength(0);
+    });
+
+    it('is not published when the subscription ends (back to free)', async () => {
+      const f = build({ currentSlug: 'equipe' });
+      f.provider.subscription.mockResolvedValue({
+        ...f.subscription,
+        status: 'canceled',
+      });
+      await f.service.webhook(body, 'sig');
+      expect(planNotices(f)).toHaveLength(0);
+    });
   });
 });
