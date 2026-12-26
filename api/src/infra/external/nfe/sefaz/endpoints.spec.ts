@@ -12,6 +12,7 @@ import {
   TableAuthorityEndpointResolver,
   WSDL_NAMESPACE,
 } from './endpoints';
+import { NFCE_URLS } from './nfce-urls';
 import { dhEmiFor, UF_TABLE } from './uf';
 
 describe('UF_TABLE', () => {
@@ -153,6 +154,41 @@ describe('ENDPOINTS_65', () => {
       ).toEqual([...SERVICES].sort());
     },
   );
+  it.each(['MG', 'MS', 'MT', 'PR', 'RS'] as const)(
+    'routes %s model 65 to its own NFC-e services, with the SOAP actions of its model 55',
+    (uf) => {
+      const resolver = new TableAuthorityEndpointResolver();
+      for (const tpAmb of [1, 2] as const)
+        for (const service of SERVICES) {
+          const target = { uf, tpAmb, tpEmis: 1 as const, service };
+          const nfce = resolver.resolve({ ...target, model: 65 });
+          const nfe = resolver.resolve({ ...target, model: 55 });
+          expect(nfce.authority).toBe(uf);
+          expect(nfce.url).not.toBe(nfe.url);
+          expect(nfce.soapAction).toBe(nfe.soapAction);
+          expect(nfce.version).toBe(nfe.version);
+        }
+    },
+  );
+
+  it('has the six services of every authorizer of a configured UF, in both environments', () => {
+    const authorities = new Set(
+      (Object.keys(NFCE_URLS) as Uf[]).map((uf) => UF_TABLE[uf].authorizer65),
+    );
+    expect([...authorities].sort()).toEqual(
+      ['GO', 'MG', 'MS', 'MT', 'PR', 'RS', 'SP', 'SVRS'].sort(),
+    );
+    for (const authority of authorities)
+      for (const tpAmb of [1, 2])
+        expect(
+          ENDPOINTS_65.filter(
+            (e) => e.authority === authority && e.tpAmb === tpAmb,
+          )
+            .map((e) => e.service)
+            .sort(),
+        ).toEqual([...SERVICES].sort());
+  });
+
   it('has the six services for SP in both environments, all model 65, on .gov.br hosts', () => {
     for (const tpAmb of [1, 2])
       expect(

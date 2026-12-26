@@ -132,7 +132,7 @@ export class PortalReachabilityMonitor {
    * One TCP probe per host of the SEFAZ authorities the code supports (every UF for the NF-e, the
    * UFs with NFC-e addresses for the NFC-e; homologação, plus production when
    * `NFE_PRODUCTION_ENABLED` is on). A host shared by several authorities is probed once, so it is
-   * about a dozen TCP connections a minute. Never throws: on a failure it is empty and the NFS-e
+   * a few dozen TCP connections a minute at most. Never throws: on a failure it is empty and the NFS-e
    * checks work as before.
    */
   private async probeAuthorities(): Promise<Record<string, boolean>> {
