@@ -81,3 +81,26 @@ describe('McpService billing tools', () => {
     expect(handlers.has('credits_balance')).toBe(true);
   });
 });
+
+describe('McpService roadmap tools', () => {
+  const names = ['roadmap_list', 'roadmap_suggest', 'roadmap_like'];
+
+  it('registers the three on the cloud, each behind its scope', async () => {
+    const handlers = build(false, 'developer');
+    for (const name of names) expect(handlers.has(name)).toBe(true);
+    await expect(
+      handlers.get('roadmap_suggest')!({}, ctx('nfse:read')),
+    ).rejects.toThrow(missingScopeMessage('nfse:write'));
+    await expect(
+      handlers.get('roadmap_like')!({}, ctx('nfse:read')),
+    ).rejects.toThrow(missingScopeMessage('nfse:write'));
+    await expect(
+      handlers.get('roadmap_list')!({}, ctx('nfse:write')),
+    ).rejects.toThrow(missingScopeMessage('nfse:read'));
+  });
+
+  it('does not register them when self-hosted', () => {
+    const handlers = build(true);
+    for (const name of names) expect(handlers.has(name)).toBe(false);
+  });
+});

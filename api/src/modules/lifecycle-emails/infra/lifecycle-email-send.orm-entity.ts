@@ -15,7 +15,7 @@ import {
 })
 @Check(
   'ck_lifecycle_email_sends_kind',
-  `kind IN ('first-invoice', 'monthly-summary', 'payment-pending')`,
+  `kind IN ('first-invoice', 'monthly-summary', 'payment-pending', 'weekly-summary')`,
 )
 @Index(
   'uq_lifecycle_email_sends_tenant_kind_period',

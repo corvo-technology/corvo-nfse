@@ -11,6 +11,7 @@ import {
 } from './recurrence';
 import { DateTime } from 'luxon';
 
+export type ScheduleDocumentType = 'nfse' | 'nfe';
 export type ScheduleKind = 'once' | 'recurring';
 export type ScheduleStatus = 'active' | 'paused' | 'completed' | 'cancelled';
 export type PauseReason = 'customer' | 'failures';
@@ -43,6 +44,8 @@ export interface InvoiceScheduleProps {
   tenantId: string;
   environment: ScheduleEnvironment;
   companyId: string;
+  /** What each run issues. */
+  documentType: ScheduleDocumentType;
   kind: ScheduleKind;
   frequency: Frequency | null;
   anchorOn: string;
@@ -66,6 +69,8 @@ export interface CreateScheduleInput {
   tenantId: string;
   environment: ScheduleEnvironment;
   companyId: string;
+  /** NFS-e when left out. */
+  documentType?: ScheduleDocumentType;
   kind: ScheduleKind;
   frequency: Frequency | null;
   firstOn: string;
@@ -89,6 +94,9 @@ const horizonFor = (kind: ScheduleKind, horizonDays: number): number =>
   kind === 'recurring'
     ? Math.max(horizonDays, RECURRING_MIN_HORIZON_DAYS)
     : horizonDays;
+
+/** No schedule is anchored before this: a recurring cycle never needs a date older than that. */
+export const MIN_ANCHOR_ON = '2000-01-01';
 
 export class InvoiceSchedule {
   private constructor(private state: InvoiceScheduleProps) {}
@@ -138,6 +146,7 @@ export class InvoiceSchedule {
       tenantId: input.tenantId,
       environment: input.environment,
       companyId: input.companyId,
+      documentType: input.documentType ?? 'nfse',
       kind: input.kind,
       frequency: input.frequency,
       anchorOn: input.firstOn,
@@ -228,6 +237,12 @@ export class InvoiceSchedule {
     const anchor = patch.anchorOn ?? this.state.anchorOn;
     const endsOn =
       patch.endsOn !== undefined ? patch.endsOn : this.state.endsOn;
+    if (patch.anchorOn && patch.anchorOn < MIN_ANCHOR_ON)
+      throw new ScheduleValidationError(
+        'competenceDate',
+        'out_of_range',
+        `The first date cannot be before ${MIN_ANCHOR_ON}`,
+      );
     const horizon =
       horizonDays === undefined
         ? undefined

@@ -10,7 +10,10 @@ import { Providers } from "../providers";
 import { CookieConsentWrapper } from "@/components/CookieConsentWrapper";
 import { ToastProvider } from "@/components/ui/toast";
 import { pickClientMessages } from "@/lib/client-messages";
+import { ReferralProgramProvider } from "@/components/referrals/program-context";
+import { fetchReferralRules } from "@/lib/referral-rules";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
+import { publicFonts } from "@/fonts";
 import "../globals.css";
 
 export const viewport = rootViewport;
@@ -54,6 +57,8 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   // Only what client components read; the rest stays on the server.
   const messages = pickClientMessages(await getMessages());
+  // Only decides the footer link: it follows the layout's own cache, not a shorter one.
+  const referralProgram = (await fetchReferralRules(revalidate)) !== null;
 
   const language = locale === "pt" ? "pt-BR" : "en";
   const identity = {
@@ -87,14 +92,14 @@ export default async function LocaleLayout({
   };
 
   return (
-    <html lang={language} className="h-full antialiased">
+    <html lang={language} className={`h-full antialiased ${publicFonts}`}>
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <CookieConsentWrapper />
           <Providers>
             <ToastProvider>
               <JsonLd data={identity} />
-              {children}
+              <ReferralProgramProvider enabled={referralProgram}>{children}</ReferralProgramProvider>
             </ToastProvider>
           </Providers>
         </NextIntlClientProvider>

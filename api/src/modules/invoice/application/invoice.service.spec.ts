@@ -1,3 +1,4 @@
+import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import {
   ConflictException,
   NotFoundException,
@@ -78,11 +79,14 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
 
   let service: InvoiceService;
   let audit: FakeAccountAudit;
+  const downloadLinks = { revoke: jest.fn() };
   // Module-level so tests can assert on the same mock queue instance
   let capturedQueueAddCalls: unknown[][] = [];
+  let testQueueAddCalls: unknown[][] = [];
 
   beforeEach(() => {
     capturedQueueAddCalls = [];
+    testQueueAddCalls = [];
 
     invoiceRepo = {
       findByIdAndTenantId: jest.fn(),
@@ -94,10 +98,11 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       listPage: jest.fn(),
       findByInvoiceId: jest.fn(),
       save: jest.fn(),
+      savePortalEntry: jest.fn(),
     };
 
     documentStorage = {
-      exists: jest.fn(),
+      exists: jest.fn().mockResolvedValue(true),
       getSignedUrl: jest.fn(),
       getXml: jest.fn(),
       getPdf: jest.fn(),
@@ -119,11 +124,25 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
 
     const mockQueues = {
       'nfse-email': mockQueueInstance,
+      'nfse-email-test': {
+        ...mockQueueInstance,
+        add: jest.fn((jobName: string, data: unknown, options?: unknown) => {
+          testQueueAddCalls.push([jobName, data, options]);
+          capturedQueueAddCalls.push([jobName, data, options]);
+          return Promise.resolve({
+            id: 'job-1',
+            queueName: 'nfse-email-test',
+            jobName,
+          });
+        }),
+      },
     } as unknown as Record<string, Queue>;
 
     queueService = new BullmqQueueService(mockQueues as never, {
       defaultAttempts: 3,
       defaultBackoffMs: 5000,
+      nfseEmissionConcurrency: 1,
+      testQueueConcurrency: 1,
     }) as unknown as Mocked<BullmqQueueService>;
 
     companyService = {} as jest.Mocked<CompanyService>;
@@ -143,6 +162,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       audit,
+      downloadLinks as never,
     );
   });
 
@@ -238,6 +258,19 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       ).resolves.toMatchObject({ fileName: 'nfse-7.pdf' });
     });
 
+    it('answers DOCUMENT_NOT_AVAILABLE instead of a URL that would 404 when the file is not stored', async () => {
+      const invoice = makeAuthorizedInvoice({ nfseNumber: 5 });
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+      documentStorage.exists.mockResolvedValue(false);
+
+      await expect(
+        service.getDownloadUrl('inv-1', 'tenant-1', 'pdf'),
+      ).rejects.toMatchObject({
+        response: { code: 'DOCUMENT_NOT_AVAILABLE' },
+      });
+      expect(documentStorage.getSignedUrl).not.toHaveBeenCalled();
+    });
+
     it('throws ServiceUnavailable when storage throws', async () => {
       const invoice = makeAuthorizedInvoice({ nfseNumber: 1 });
       invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
@@ -265,6 +298,40 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       await expect(service.getPdf('inv-1', 'tenant-1')).resolves.toEqual(
         Buffer.from('pdf'),
       );
+    });
+
+    it.each([
+      [null, 'DOCUMENTS_NOT_READY', 409],
+      [new Date(), 'DOCUMENT_NOT_AVAILABLE', 404],
+    ])(
+      'documentsReadyAt %s and no stored file: %s',
+      async (documentsReadyAt, code, status) => {
+        invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+          makeAuthorizedInvoice({ documentsReadyAt }),
+        );
+        const missing = Object.assign(new Error('missing'), {
+          name: 'NoSuchKey',
+        });
+        documentStorage.getXml.mockRejectedValue(missing);
+        documentStorage.getPdf.mockRejectedValue(missing);
+        for (const request of [
+          service.getXml('inv-1', 'tenant-1'),
+          service.getPdf('inv-1', 'tenant-1'),
+        ])
+          await expect(request).rejects.toMatchObject({
+            status,
+            response: { code },
+          });
+      },
+    );
+
+    it('does not hide another storage failure', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+        makeAuthorizedInvoice(),
+      );
+      const down = new Error('storage down');
+      documentStorage.getPdf.mockRejectedValue(down);
+      await expect(service.getPdf('inv-1', 'tenant-1')).rejects.toBe(down);
     });
 
     it('returns 404 for an invoice that was never authorized', async () => {
@@ -310,6 +377,46 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       await expect(
         service.requestEmail('inv-1', 'tenant-1', undefined, 'test'),
       ).resolves.toMatchObject({ status: 'queued' });
+    });
+  });
+
+  describe('requestEmail rate limit', () => {
+    const build = (limiter: { check: jest.Mock }) =>
+      new InvoiceService(
+        invoiceRepo,
+        eventRepo,
+        documentStorage,
+        companyService,
+        certificateService,
+        queueService,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        { isSimulated: () => true } as never,
+        audit,
+        downloadLinks as never,
+        limiter as never,
+      );
+
+    it('charges the tenant budget of 10 per minute inside the service, so MCP is bound too', async () => {
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(
+        makeAuthorizedInvoice(),
+      );
+      const check = jest
+        .fn()
+        .mockResolvedValueOnce({ allowed: true, remaining: 9, resetAt: 0 })
+        .mockResolvedValueOnce({ allowed: false, remaining: 0, resetAt: 0 });
+      const limited = build({ check });
+      await limited.requestEmail('inv-1', 'tenant-1', undefined, 'test');
+      await expect(
+        limited.requestEmail('inv-1', 'tenant-1', undefined, 'test'),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(check).toHaveBeenCalledWith('invoice-email:tenant-1', {
+        max: 10,
+        windowMs: 60_000,
+      });
+      expect(capturedQueueAddCalls).toHaveLength(1);
     });
   });
 
@@ -394,6 +501,41 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
       expect(result.emailId).toBe('valid_key-123');
     });
 
+    it('replaces the download link only when asked', async () => {
+      const invoice = makeAuthorizedInvoice({ customerEmail: 'a@b.com' });
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+      downloadLinks.revoke.mockClear();
+
+      await service.requestEmail('inv-1', 'tenant-1');
+      expect(downloadLinks.revoke).not.toHaveBeenCalled();
+
+      await service.requestEmail(
+        'inv-1',
+        'tenant-1',
+        undefined,
+        'test',
+        undefined,
+        true,
+      );
+      expect(downloadLinks.revoke).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        kind: 'nfse',
+        invoiceId: 'inv-1',
+      });
+    });
+
+    it('a test invoice e-mail goes to the test queue and a live one to the live queue', async () => {
+      const invoice = makeAuthorizedInvoice({ customerEmail: 'a@b.com' });
+      invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
+
+      await service.requestEmail('inv-1', 'tenant-1', undefined, 'test');
+      expect(testQueueAddCalls).toHaveLength(1);
+
+      await service.requestEmail('inv-1', 'tenant-1', undefined, 'live');
+      expect(testQueueAddCalls).toHaveLength(1);
+      expect(capturedQueueAddCalls).toHaveLength(2);
+    });
+
     it('updates email status to queued', async () => {
       const invoice = makeAuthorizedInvoice({ customerEmail: 'a@b.com' });
       invoiceRepo.findByIdAndTenantId.mockResolvedValue(invoice);
@@ -438,7 +580,7 @@ describe('InvoiceService — getDownloadUrl & requestEmail', () => {
         expect.objectContaining({
           attempts: 3,
           backoff: { type: 'exponential', delay: 5_000 },
-          removeOnFail: 1000,
+          ...QUEUE_RETENTION['nfse-email'],
         }),
       ]);
     });

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CursorQuery } from '@/shared/http/pagination';
 import {
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -8,13 +9,14 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { TaxRegime } from '../domain/company';
+import type { ProxyStatus, TaxRegime } from '../domain/company';
 import {
   SPECIAL_TAX_REGIME_CODES,
   TAX_REGIME_KINDS,
@@ -112,7 +114,26 @@ export class CreateCompanyDto {
   @IsString()
   @MaxLength(6)
   simplesIssRate?: string;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    example: '2024-03-15',
+    description:
+      'Date the CNPJ opened. In the year it opened, the MEI yearly limit is proportional to the months open (the opening month counts in full). Filled from the public CNPJ registry when omitted.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  openingDate?: string;
   @IsOptional() @ValidateNested() @Type(() => AddressDto) address?: AddressDto;
+  @ApiPropertyOptional({
+    type: String,
+    example: '2',
+    description:
+      'DPS series the company starts with, a number from 1 to 99999. Omitted: the workspace default (2 in office mode, 1 otherwise).',
+  })
+  @IsOptional()
+  @IsString()
+  dpsSeries?: string;
 }
 
 export class UpdateCompanyDto {
@@ -178,13 +199,97 @@ export class UpdateCompanyDto {
   @IsString()
   @MaxLength(6)
   simplesIssRate?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2024-03-15',
+    description:
+      'Date the CNPJ opened (YYYY-MM-DD). In the year it opened, the MEI yearly limit is proportional to the months open. Null removes it (the full limit is used).',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  openingDate?: string | null;
   @IsOptional()
   @ValidateNested()
   @Type(() => AddressDto)
   address?: AddressDto | null; // null = clear address
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The certificate the company issues with, from the workspace (an office certificate or its own). Null detaches the company. Needs the permission to view certificates as well.',
+  })
+  @IsOptional()
+  @IsUUID()
+  certificateId?: string | null;
 }
 
-export class ListCompaniesQuery extends CursorQuery {}
+export class CompanyBatchItemDto {
+  @ApiProperty({
+    example: '11222333000181',
+    description: 'CNPJ of the company, with or without punctuation.',
+  })
+  @IsString()
+  @MaxLength(18)
+  cnpj!: string;
+
+  @ApiPropertyOptional({
+    enum: TAX_REGIMES,
+    description:
+      'Tax regime. Omitted: taken from the public CNPJ registry (MEI or Simples Nacional); when the registry does not say, the row fails with REGIME_REQUIRED.',
+  })
+  @IsOptional()
+  @IsIn(TAX_REGIMES)
+  regime?: TaxRegime;
+
+  @ApiPropertyOptional({
+    type: String,
+    example: '6.54',
+    description:
+      'Simples Nacional only: effective total rate (%) of the DAS. A Simples Nacional row without it fails with SIMPLES_RATE_REQUIRED.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  aliquota?: string;
+}
+
+export class CreateCompaniesBatchDto {
+  @ApiProperty({
+    type: [CompanyBatchItemDto],
+    maxItems: 100,
+    description:
+      'Companies to register, at most 100 per call. The public registration data comes from the CNPJ registry.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => CompanyBatchItemDto)
+  items!: CompanyBatchItemDto[];
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'Office (proxy) certificate every company in the call will issue with. Needs the office mode on and the permission to view certificates.',
+  })
+  @IsOptional()
+  @IsUUID()
+  certificateId?: string;
+}
+
+export class ListCompaniesQuery extends CursorQuery {
+  @ApiPropertyOptional({
+    enum: ['unknown', 'ok', 'problem'],
+    description:
+      'Only companies with this power-of-attorney status (office mode): ok, problem (the government refused the office) or unknown (not tried yet).',
+  })
+  @IsOptional()
+  @IsIn(['unknown', 'ok', 'problem'])
+  proxyStatus?: ProxyStatus;
+}
 
 export class UpsertFiscalProfileDto {
   @ApiProperty({
@@ -208,10 +313,10 @@ export class UpsertFiscalProfileDto {
   @IsOptional() @IsDateString() ibsCbsRegularFrom?: string | null;
 
   @ApiPropertyOptional({
-    enum: ['SN'],
+    enum: ['SN', 'ISS_MUNICIPAL'],
     example: 'SN',
     description:
-      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). Only SN (1) is supported; omit it for MEI. ISS_MUNICIPAL and REGULAR (above a sublimit) are refused.',
+      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). SN (1): everything in the DAS. ISS_MUNICIPAL (2): above the ISS sublimit, the ISS follows the municipal rate, so the service tax profile needs issRate. REGULAR (3) is refused. Omit it for MEI.',
   })
   @IsOptional()
   @IsIn(['SN', 'ISS_MUNICIPAL', 'REGULAR'])
@@ -258,6 +363,12 @@ class WithholdingRatesDto {
   @IsOptional() @IsString() @MaxLength(10) inss?: string;
 }
 
+class ApproximateTaxRatesDto {
+  @IsString() @MaxLength(10) federal!: string;
+  @IsOptional() @IsString() @MaxLength(10) state?: string;
+  @IsString() @MaxLength(10) municipal!: string;
+}
+
 export class CreateServiceTaxProfileDto {
   @IsString() @MaxLength(120) name!: string;
 
@@ -269,11 +380,54 @@ export class CreateServiceTaxProfileDto {
   @Matches(/^\d{6}$/)
   serviceCode!: string;
 
-  @IsOptional() @IsString() @MaxLength(20) municipalServiceCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(9) nbsCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(3) cst?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) classCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) operationIndicator?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  municipalServiceCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'NBS code (9 digits).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(9)
+  nbsCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  cst?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  classCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'cIndOp (6 digits). Goes together with `cst` and `classCode`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  operationIndicator?: string | null;
   @IsOptional() @IsIn(OPERATION_NATURES) operationNature?: OperationNature;
   @IsOptional()
   @IsArray()
@@ -294,6 +448,27 @@ export class CreateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
 
   @ApiProperty({ type: String, example: '2027-01-01' })
   @IsDateString()
@@ -307,11 +482,54 @@ export class CreateServiceTaxProfileDto {
 export class UpdateServiceTaxProfileDto {
   @IsOptional() @IsString() @MaxLength(120) name?: string;
   @IsOptional() @Matches(/^\d{6}$/) serviceCode?: string;
-  @IsOptional() @IsString() @MaxLength(20) municipalServiceCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(9) nbsCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(3) cst?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) classCode?: string | null;
-  @IsOptional() @IsString() @MaxLength(6) operationIndicator?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Municipal tax code (cTribMun) sent in the DPS. It must be registered for the municipality, or the Receita refuses the note (E0314).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  municipalServiceCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'NBS code (9 digits).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(9)
+  nbsCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'IBS/CBS CST (3 digits). Send CST, `classCode` and `operationIndicator` together or leave all three empty; otherwise 422 (`incomplete_classification`).',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  cst?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'cClassTrib (6 digits). Goes together with `cst` and `operationIndicator`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  classCode?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'cIndOp (6 digits). Goes together with `cst` and `classCode`.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6)
+  operationIndicator?: string | null;
   @IsOptional() @IsIn(OPERATION_NATURES) operationNature?: OperationNature;
   @IsOptional()
   @IsArray()
@@ -332,6 +550,27 @@ export class UpdateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
   @IsOptional() @IsDateString() effectiveFrom?: string;
   @IsOptional() @IsDateString() effectiveUntil?: string | null;
   @IsOptional() @IsString() @MaxLength(30) classificationSource?: string;

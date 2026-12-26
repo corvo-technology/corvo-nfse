@@ -16,6 +16,8 @@ import { MagicLinkService } from '../application/magic-link.service';
 import { data } from '@/shared/http/response';
 import { PublicRoute } from '../application/public-route.decorator';
 import { CookiePolicyService } from '../application/cookie-policy.service';
+import { extractCookie } from '../application/cookie-reader';
+import { REFERRAL_COOKIE } from '@/modules/referrals/domain/referral-code';
 import { resolveClientIp } from '@/shared/http/client-ip';
 import {
   OtpDeliveryUnavailableError,
@@ -103,12 +105,14 @@ export class MagicLinkController {
   @ApiBody({ type: VerifyMagicLinkDto })
   async verify(
     @Body() body: VerifyMagicLinkDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.magicLinkService.verifyCode(
       body.email,
       body.code,
       body.challengeId,
+      extractCookie(req, REFERRAL_COOKIE),
     );
     this.cookies.set(res, 'session', result.sessionToken, result.expiresAt);
     return data({

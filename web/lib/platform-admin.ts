@@ -13,6 +13,21 @@ export interface PlatformOverview {
   revenue: { d7: PlatformRevenue; d30: PlatformRevenue; stripeRecordedSince: string | null };
   adminGrants: { units7d: number; units30d: number };
 }
+export interface PlatformDocCounts { authorized: number; rejected: number }
+/** The month's business numbers. `billing` is null when billing is off (self-hosted). */
+export interface PlatformBusiness {
+  monthStart: string;
+  billing: {
+    activeSubscribers: { total: number; byPlan: { planSlug: string; count: number }[]; byMethod: { card: number; pix: number } };
+    mrrCents: number; newThisMonth: number; canceledThisMonth: number; revenueThisMonthCents: number; abandonedCheckouts: number;
+  } | null;
+  documents: { nfse: PlatformDocCounts; nfe: PlatformDocCounts; nfce: PlatformDocCounts };
+}
+export interface PlatformHealthFinding {
+  id: string; code: string; targetKey: string; count: number; ids: string[];
+  extra: Record<string, number | string>; firstSeenAt: string; lastSeenAt: string; resolvedAt: string | null;
+}
+export interface PlatformHealth { monitorEnabled: boolean; open: PlatformHealthFinding[]; resolvedLast24h: PlatformHealthFinding[] }
 export interface PlatformUserRow {
   id: string; email: string; name: string;
   /** Workspace the row's plan and balance come from; null when the user has none. */
@@ -42,14 +57,26 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "user_viewed"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
+/** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
+export interface PlatformSvcState { uf: string; tpAmb: 1 | 2; authority: "SVCAN" | "SVCRS"; enteredAt: string | null; dhCont: string | null }
 export interface CreditGrantResult { tenantId: string; amount: number; balance: number; replayed: boolean }
 export interface CreditGrantBody { amount: number; reason: string; notifyUser: boolean }
 
+/** An item of the roadmap as the owner sees it. `suggested` says it came from a customer (never who). Mirrors `PlatformRoadmapItem` of the API contract. */
+export type PlatformRoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export interface PlatformRoadmapItem {
+  id: string; status: PlatformRoadmapStatus; titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;
+  likes: number; workspaces: number; payingWorkspaces: number; suggested: boolean; launchedAt: string | null; createdAt: string; updatedAt: string;
+}
+export interface PlatformRoadmapInput { status: PlatformRoadmapStatus; titlePt: string; descriptionPt: string; titleEn?: string | null; descriptionEn?: string | null }
+
 export const platformAdmin = {
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
+  business: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBusiness>>("/platform/overview/business", { signal })),
+  health: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformHealth>>("/platform/health", { signal })),
   users: async (params: PageParams & { search?: string } = {}, signal?: AbortSignal): Promise<Page<PlatformUserRow>> =>
     toPage(await request<ListBody<PlatformUserRow>>(`/platform/users${query(params)}`, { signal })),
   user: async (id: string, signal?: AbortSignal) => unwrap(await request<Envelope<PlatformUserDetail>>(`/platform/users/${idPath(id)}`, { signal })),
@@ -60,6 +87,15 @@ export const platformAdmin = {
     unwrap(await request<Envelope<CreditGrantResult>>(`/platform/tenants/${idPath(tenantId)}/credit-grants`, {
       method: "POST", body: JSON.stringify(body), headers: { "idempotency-key": idempotencyKey },
     })),
+  roadmapList: async (signal?: AbortSignal) => unwrap(await request<Envelope<{ items: PlatformRoadmapItem[] }>>("/platform/roadmap", { signal })).items,
+  roadmapCreate: async (input: PlatformRoadmapInput) => unwrap(await request<Envelope<PlatformRoadmapItem>>("/platform/roadmap", { method: "POST", body: JSON.stringify(input) })),
+  roadmapUpdate: async (id: string, patch: Partial<PlatformRoadmapInput>) => unwrap(await request<Envelope<PlatformRoadmapItem>>(`/platform/roadmap/${idPath(id)}`, { method: "PATCH", body: JSON.stringify(patch) })),
+  roadmapRemove: async (id: string): Promise<void> => { await request<null>(`/platform/roadmap/${idPath(id)}`, { method: "DELETE" }); },
+  /** The UFs whose NF-e is in the SVC (contingency) right now. */
+  svcStates: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSvcState[]>>("/platform/contingency", { signal })),
+  /** Takes one UF out of the SVC by hand. The reason is kept in the audit trail. */
+  exitSvc: async (uf: string, tpAmb: 1 | 2, body: { reason: string }) =>
+    unwrap(await request<Envelope<{ uf: string; tpAmb: 1 | 2; mode: "none" }>>(`/platform/contingency/${idPath(uf)}/${tpAmb}/exit`, { method: "POST", body: JSON.stringify(body) })),
 };
 
 /** Currency from integer cents, in the user's locale. */

@@ -1,7 +1,9 @@
+import { buildDpsId } from 'open-nfse';
 import type { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { HttpStatusError, NetworkError, TimeoutError } from 'open-nfse';
 import { Invoice } from '../domain/invoice';
+import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
 import type { IFiscalSnapshotRepository } from '../domain/fiscal/fiscal-snapshot.repository';
 import { InvoiceWebhookPublisher } from './invoice-webhook.publisher';
@@ -20,6 +22,10 @@ import {
   PORTAL_DPS_QUERY_REJECTED,
   reconciliationJobKey,
 } from './reconciliation-job';
+import {
+  ActiveCertificateMissingError,
+  CertificateExpiredError,
+} from '@/modules/certificate/domain/errors';
 import { portalNfseXml } from '../domain/fiscal/__fixtures__/portal-nfse-xml';
 
 jest.mock('./fiscal/fiscal.metrics');
@@ -84,6 +90,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     },
     assertAvailable: jest.fn(),
     recordFailure: jest.fn(),
+    recordOutage: jest.fn(),
     recordSuccess: jest.fn(),
   };
   const fakes = {
@@ -91,10 +98,11 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
     },
     sequences: { reserveNext: jest.fn() },
     companies: { findById: jest.fn() },
-    certificates: { decryptCredentials: jest.fn() },
+    certificates: { forCompany: jest.fn() },
     providers: { resolve: () => provider, isSimulated: () => false },
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
@@ -112,14 +120,17 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     fakes.companies.findById.mockResolvedValue(company);
     fakes.sequences.reserveNext.mockResolvedValue({ series: '1', number: 7 });
     fakes.profiles.findEffective.mockResolvedValue({
-      taxRegime: 'MEI',
+      taxRegime: 'LUCRO_PRESUMIDO',
       specialTaxRegime: null,
     });
-    fakes.certificates.decryptCredentials.mockResolvedValue({
+    fakes.certificates.forCompany.mockResolvedValue({
       pfxBuffer: Buffer.alloc(0),
       password: '',
     });
-    fakes.fiscalSnapshots.findByInvoiceId.mockResolvedValue(null);
+    fakes.fiscalSnapshots.findByInvoiceId.mockImplementation(
+      (id: string, t: string) =>
+        Promise.resolve(fiscalSnapshotFor(id, t, company.id)),
+    );
     fakes.config.getOrThrow.mockReturnValue({ dpsLayout: 'rtc-v1.01' });
     fakes.webhooks.findByTenantIdAndEvent.mockResolvedValue([]);
     fakes.lifecycle.transition.mockResolvedValue(true);
@@ -153,7 +164,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
         customer: null,
         service: {
           description: 'Serviço',
-          code: '010101',
+          code: '010601',
           municipalityCode: '3550308',
         },
         amount: 100,
@@ -201,13 +212,79 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
 
     await expect(run(invoice)).resolves.toBeUndefined();
 
-    expect(breaker.recordFailure).toHaveBeenCalledWith('live');
+    expect(breaker.recordOutage).toHaveBeenCalledWith(
+      expect.any(NetworkError),
+      'live',
+      tenantId,
+    );
     expect(invoice.status).toBe('reconciliation_required');
     expect(reconciliationJobs()).toHaveLength(1);
     expect(reconciliationJobs()[0][2]).toMatchObject({
       attemptCount: 1,
       uncertainSince: expect.any(String),
     });
+  });
+
+  it('an expired certificate rejects the note at once, with no retry and the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    const snapshot = invoice.toSnapshot();
+    expect(snapshot.lastErrorCode).toBe('CERTIFICATE_EXPIRED');
+    expect(snapshot.lastErrorMessage).toMatch(/certificado digital/);
+    expect(fakes.lifecycle.transition).toHaveBeenCalledWith(
+      invoice,
+      expect.objectContaining({ toStatus: 'rejected' }),
+    );
+  });
+
+  it('an expired certificate on a note already sent to the portal is not rejected: it keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new CertificateExpiredError(new Date('2026-11-30T00:00:00Z')),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      CertificateExpiredError,
+    );
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+  });
+
+  it('a missing active certificate rejects a queued note at once, with the clear code', async () => {
+    const invoice = invoiceIn('queued');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice)).resolves.toBeUndefined();
+
+    expect(provider.issue).not.toHaveBeenCalled();
+    expect(invoice.status).toBe('rejected');
+    expect(invoice.toSnapshot().lastErrorCode).toBe('CERTIFICATE_NOT_FOUND');
+    expect(invoice.toSnapshot().lastErrorMessage).toMatch(/certificado/);
+  });
+
+  it('a missing active certificate on a note already sent to the portal keeps the retry and reconciliation path', async () => {
+    const invoice = invoiceIn('reconciliation_required');
+    fakes.certificates.forCompany.mockRejectedValue(
+      new ActiveCertificateMissingError(),
+    );
+
+    await expect(run(invoice, { attemptCount: 1 })).rejects.toBeInstanceOf(
+      ActiveCertificateMissingError,
+    );
+
+    expect(invoice.status).toBe('reconciliation_required');
+    expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
   });
 
   describe('when the portal refuses the DPS lookup (HTTP 400)', () => {
@@ -407,6 +484,35 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       expect(provider.issue).not.toHaveBeenCalled();
     });
 
+    it('looks up the DPS id that was sent even if the company municipality changed since', async () => {
+      const invoice = invoiceIn('manual_review');
+      const sentId = buildDpsId({
+        cLocEmi: '3550308',
+        tipoInsc: 'CNPJ',
+        inscricaoFederal: company.taxId,
+        serie: '1',
+        nDPS: '7',
+      });
+      invoice.setDpsId(sentId);
+      fakes.companies.findById.mockResolvedValue({
+        ...company,
+        municipalityCode: '3304557',
+      });
+      provider.queryByDps.mockResolvedValue({
+        status: 'authorized',
+        ...authorized,
+      });
+
+      await discard(invoice);
+
+      expect(provider.queryByDps).toHaveBeenCalledWith(
+        sentId,
+        expect.anything(),
+      );
+      expect(invoice.status).not.toBe('rejected');
+      expect(invoice.toSnapshot().dpsId).toBe(sentId);
+    });
+
     it('authorizing from a discard clears the old error and uses the portal time', async () => {
       const invoice = invoiceIn('manual_review');
       invoice.setReconciliationRequired('No conclusive answer');
@@ -499,7 +605,11 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
         'Discard not confirmed: no answer',
       );
       expect(fakes.invoices.save).toHaveBeenCalledWith(invoice, tenantId);
-      expect(breaker.recordFailure).toHaveBeenCalledWith('live');
+      expect(breaker.recordOutage).toHaveBeenCalledWith(
+        expect.anything(),
+        'live',
+        tenantId,
+      );
     });
 
     it('ignores an invoice that left manual review meanwhile', async () => {
@@ -715,6 +825,95 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
       await sweep(invoice);
 
       expect(provider.queryByDps).not.toHaveBeenCalled();
+    });
+
+    describe('after the waiting time (autoDiscard)', () => {
+      const lateSweep = (invoice: Invoice) =>
+        run(invoice, { review: 'sweep', autoDiscard: true });
+      const rejectedWebhooks = () =>
+        (fakes.outbox.enqueue.mock.calls as unknown[][]).length;
+
+      it('rejects with the clear reason when the portal confirms the DPS never existed', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('rejected');
+        expect(invoice.toSnapshot().lastErrorCode).toBe(DISCARDED_ERROR_CODE);
+        expect(invoice.toSnapshot().lastErrorMessage).toBe(
+          'O governo confirmou que a nota não existe; crédito devolvido',
+        );
+        expect(fakes.lifecycle.transition).toHaveBeenCalledTimes(1);
+        expect(provider.issue).not.toHaveBeenCalled();
+      });
+
+      it('a second run finds the invoice settled and asks nothing: one refund, one webhook', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await lateSweep(invoice);
+        const webhooks = rejectedWebhooks();
+        await lateSweep(invoice);
+
+        expect(provider.queryByDps).toHaveBeenCalledTimes(1);
+        expect(fakes.lifecycle.transition).toHaveBeenCalledTimes(1);
+        expect(rejectedWebhooks()).toBe(webhooks);
+      });
+
+      it('does not reject or publish when someone else already moved the invoice', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+        fakes.lifecycle.transition.mockResolvedValue(false);
+
+        await lateSweep(invoice);
+
+        expect(rejectedWebhooks()).toBe(0);
+      });
+
+      it.each([
+        ['timeout', new Error('Request timed out after 60000ms')],
+        ['error', new Error('socket hang up')],
+      ])('leaves it untouched on %s', async (_name, error) => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockRejectedValue(error);
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+        expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+      });
+
+      it('leaves it untouched when the portal is still pending or paused', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'pending' });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+        expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+      });
+
+      it('still authorizes when the portal has the DPS', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({
+          status: 'authorized',
+          ...authorized,
+        });
+
+        await lateSweep(invoice);
+
+        expect(invoice.status).toBe('authorized');
+      });
+
+      it('before the waiting time (no autoDiscard) a not-found answer changes nothing', async () => {
+        const invoice = invoiceIn('manual_review');
+        provider.queryByDps.mockResolvedValue({ status: 'not_found' });
+
+        await sweep(invoice);
+
+        expect(invoice.status).toBe('manual_review');
+      });
     });
   });
 

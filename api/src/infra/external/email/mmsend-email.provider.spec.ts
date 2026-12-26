@@ -13,10 +13,8 @@ jest.mock('resend', () => ({
   })),
 }));
 
-import {
-  MillionSendEmailProvider,
-  PermanentEmailError,
-} from './mmsend-email.provider';
+import { PermanentEmailError } from './email-provider';
+import { MillionSendEmailProvider } from './mmsend-email.provider';
 
 describe('MillionSendEmailProvider', () => {
   const mockConfig = {
@@ -44,6 +42,35 @@ describe('MillionSendEmailProvider', () => {
       html: '<p>Hello</p>',
     });
     expect(result.id).toBe('email_123');
+  });
+
+  it('sends from a whole From header of its own, with reply-to and custom headers', async () => {
+    const provider = new MillionSendEmailProvider(
+      mockConfig as unknown as ConfigService,
+    );
+    await provider.send({
+      to: ['user@example.com'],
+      subject: 'Test',
+      html: '<p>Hello</p>',
+      from: 'Ana <ana@example.com>',
+      fromName: 'Ignored',
+      replyTo: 'pedro@corvo.tech',
+      headers: {
+        'List-Unsubscribe': '<https://x.test/u>',
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    });
+    expect(mockEmailsSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'Ana <ana@example.com>',
+        replyTo: 'pedro@corvo.tech',
+        headers: {
+          'List-Unsubscribe': '<https://x.test/u>',
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+      }),
+      undefined,
+    );
   });
 
   it('sends with the company name as sender and keeps the Corvo address', async () => {

@@ -60,10 +60,27 @@ const publicPaths = new Set([
   "/app",
   "/mcp/authorize",
   "/accept-invite",
+  "/unsubscribe",
   "/docs",
+  "/about",
+  "/accountants",
+  "/ai",
+  "/online-sales",
+  "/developers",
   "/api-docs",
   "/brand",
   "/dpa",
+  "/faq",
+  "/integrations",
+  "/nf-e",
+  "/nfc-e",
+  "/nfs-e",
+  "/open-source",
+  "/pricing",
+  // 404 on their own while the referral program is off.
+  "/referrals",
+  "/referral-terms",
+  "/roadmap",
   "/privacy",
   "/security",
   "/start",
@@ -83,15 +100,30 @@ export const GONE_PATHS = new Set([
   "/month",
 ]);
 
+/** Only a locale we serve is accepted (cookie, header or path); anything else is the default. */
+export function resolveLocale(value: string | null | undefined): (typeof routing.locales)[number] {
+  return (routing.locales as readonly string[]).includes(value ?? "")
+    ? (value as (typeof routing.locales)[number])
+    : routing.defaultLocale;
+}
+
 /** Missing page: rewrite to a path with no route, so Next renders the not-found page with a real 404 status. */
-const notFound = (request: NextRequest, locale: string) =>
-  NextResponse.rewrite(new URL(`/${locale}/__not-found`, request.url));
+const notFound = (request: NextRequest, locale: string) => {
+  const origin = new URL(request.url).origin;
+  let target = new URL(`/${resolveLocale(locale)}/__not-found`, request.url);
+  // Defense in depth: the rewrite must never leave this server.
+  if (target.origin !== origin) target = new URL(`/${routing.defaultLocale}/__not-found`, origin);
+  return NextResponse.rewrite(target);
+};
 
 const isPublicPath = (logicalPath: string) =>
   publicPaths.has(logicalPath) ||
   logicalPath.startsWith("/app") ||
+  // Referral links.
+  logicalPath.startsWith("/r/") ||
   logicalPath === "/docs" ||
   logicalPath.startsWith("/docs/") ||
+  logicalPath.startsWith("/integrations/") ||
   logicalPath === "/blog" ||
   logicalPath.startsWith("/blog/");
 
@@ -133,6 +165,10 @@ function redirectTo(request: NextRequest, pathname: string, status: 301 | 308) {
     target.protocol = canonical.protocol;
     target.hostname = canonical.hostname;
   }
+  // Defense in depth: a redirect only stays on the request host (or the canonical site).
+  if (target.origin !== new URL(request.url).origin && target.origin !== new URL(SITE_URL).origin) {
+    return notFound(request, routing.defaultLocale);
+  }
   return NextResponse.redirect(target, status);
 }
 
@@ -160,7 +196,7 @@ export function proxy(request: NextRequest) {
 
   const cookieLocale = request.cookies.get("NEXT_LOCALE")?.value;
   const pathLocale = bare.match(/^\/(en|pt)/)?.[1];
-  const locale = pathLocale || cookieLocale || routing.defaultLocale;
+  const locale = resolveLocale(pathLocale || cookieLocale);
 
   const send = (target: string, status: 301 | 308) => {
     if (target === pathname && !onApex) return null;

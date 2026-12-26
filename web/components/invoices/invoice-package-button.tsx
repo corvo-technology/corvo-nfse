@@ -9,11 +9,12 @@ import { useApiErrorText } from "@/lib/use-api-error";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 
 const currentMonth = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`; };
 
 /** "Download the month package": a ZIP with the XML and PDF of the month's notes and a summary sheet for the accountant. */
-export function InvoicePackageButton() {
+export function InvoicePackageButton({ label, className }: { label?: string; className?: string }) {
   const t = useTranslations("InvoicePackage");
   const apiError = useApiErrorText();
   const [open, setOpen] = useState(false);
@@ -47,11 +48,11 @@ export function InvoicePackageButton() {
   }
 
   return <>
-    <Button variant="secondary" onClick={() => { setMessage(null); setOpen(true); }}><PackageOpen size={15} aria-hidden />{t("button")}</Button>
+    <Button variant="secondary" className={className} onClick={() => { setMessage(null); setOpen(true); }}><PackageOpen size={15} aria-hidden />{label ?? t("button")}</Button>
     <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={t("title")}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void download(); }}>
         <p className="text-sm text-text-3">{t("hint")}</p>
-        {list.length > 1 && <Field label={t("company")}>{(control) => <select {...control} className="field" value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{list.map((item) => <option key={item.id} value={item.id}>{item.tradeName || item.legalName}</option>)}</select>}</Field>}
+        {list.length > 1 && <Field label={t("company")}>{(control) => <Select {...control} value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{list.map((item) => <option key={item.id} value={item.id}>{item.tradeName || item.legalName}</option>)}</Select>}</Field>}
         <Field label={t("month")}>{(control) => <Input {...control} type="month" required value={month} onChange={(event) => setMonth(event.target.value)} />}</Field>
         {message && <p role="alert" className="text-sm text-danger">{message}</p>}
         <Button type="submit" loading={busy} disabled={!companyId}>{t("download")}</Button>

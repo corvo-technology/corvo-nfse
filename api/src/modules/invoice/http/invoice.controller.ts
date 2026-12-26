@@ -1,8 +1,14 @@
+import { ORIGIN_KEY_PREFIX } from '../domain/invoice-origin';
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { InvoiceCalculationService } from '../application/fiscal/invoice-calculation.service';
 import { calculationHttpFailure } from './fiscal-error-http';
 import { InvoiceCalculationResponseDto } from './invoice-calculation-response.dto';
 import { InvoiceResponseDto } from './invoice-response.dto';
+import {
+  ProductCalculateRequestDto,
+  ProductCalculationResponseDto,
+} from '@/modules/nfe/http/product-calculate.dto';
 import { data } from '@/shared/http/response';
 import { ApiCursorResponse } from '@/infra/openapi/swagger';
 import { RawResponse } from '@/shared/http/response.interceptor';
@@ -26,6 +32,10 @@ import {
   HttpCode,
   StreamableFile,
   UnauthorizedException,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  Optional,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -35,6 +45,7 @@ import {
   ApiHeader,
   ApiExtraModels,
   ApiAcceptedResponse,
+  ApiBody,
   getSchemaPath,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -52,13 +63,81 @@ import {
 } from './invoice-batch.dto';
 import { InvoiceBatchSummaryDto } from './invoice-batch-response.dto';
 import {
+  UntypedBody,
+  rejectFiltersOfAll,
+  type AllTypesOrigin,
+  type InvoiceCall,
+  type InvoiceRoutes,
+} from '@/modules/fiscal-core/application/invoice-routes';
+import {
+  InvoiceTypeRouter,
+  invoiceOperationNotSupported,
+  type InvoiceGate,
+} from '@/modules/fiscal-core/application/invoice-type.router';
+import { RequireDocumentPermission } from '@/modules/auth/require-permission.decorator';
+import { validateDto } from '@/shared/http/validate-dto';
+import { UntypedBodyPipe } from './untyped-body.pipe';
+import {
   CancelInvoiceDto,
   SubstituteInvoiceDto,
   CreateInvoiceDto,
   GetDownloadUrlDto,
+  InvoicePdfQuery,
   ListInvoicesQuery,
   RequestInvoiceEmailDto,
 } from './invoice.dto';
+
+const EXTERNAL_ID_MAX = 100;
+
+/** `GET /v1/invoices/external/{externalId}`: no query parameter at all, and 1 to 100 characters of externalId; else 400. */
+function checkExternalIdLookup(
+  externalId: string,
+  query: Record<string, unknown>,
+): void {
+  const details = [
+    ...Object.keys(query).map((field) => ({
+      field,
+      code: 'unknown_field',
+      message: `${field} is not a parameter of this route`,
+    })),
+    ...(externalId.length >= 1 && externalId.length <= EXTERNAL_ID_MAX
+      ? []
+      : [
+          {
+            field: 'externalId',
+            code: externalId.length < 1 ? 'too_short' : 'too_long',
+            message: `externalId must have 1 to ${EXTERNAL_ID_MAX} characters`,
+          },
+        ]),
+  ];
+  if (details.length === 0) return;
+  throw new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    code: 'validation_error',
+    message: 'Request validation failed',
+    details,
+  });
+}
+
+/** `options.type` SCHEDULE or RECURRING: the request creates a schedule instead of a note. */
+function isScheduling(options: unknown): boolean {
+  const type = (options as { type?: unknown } | null | undefined)?.type;
+  return type === 'SCHEDULE' || type === 'RECURRING';
+}
+
+const VIEW: InvoiceGate = {
+  nfse: 'nfse.invoices.view',
+  nfe: 'nfe.documents.view',
+};
+const ISSUE: InvoiceGate = {
+  nfse: 'nfse.invoices.issue',
+  nfe: 'nfe.documents.issue',
+};
+const CANCEL: InvoiceGate = {
+  nfse: 'nfse.invoices.issue',
+  nfe: 'nfe.documents.manage',
+};
 
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiTags('invoices')
@@ -70,7 +149,32 @@ export class InvoiceController {
     private readonly batchService: InvoiceBatchService,
     private readonly emissionRouter: EmissionRouterService,
     private readonly substitutions: InvoiceSubstitutionService,
+    @Optional() private readonly types?: InvoiceTypeRouter,
   ) {}
+
+  private callOf(req: RequestWithAuthContext): InvoiceCall {
+    const auth = req.authContext!;
+    return {
+      tenantId: auth.activeTenantId,
+      environment: executionEnvironment(auth),
+      auth,
+    };
+  }
+
+  /** NFS-e by default; the NF-e takes the call when the document with the id is an NF-e. */
+  private byId<T>(
+    id: string,
+    req: RequestWithAuthContext,
+    gate: InvoiceGate,
+    nfse: () => Promise<T>,
+    other: (routes: InvoiceRoutes, call: InvoiceCall) => Promise<T>,
+  ): Promise<T> {
+    if (!this.types) return nfse();
+    const call = this.callOf(req);
+    return this.types.byId(id, call, gate, nfse, (routes) =>
+      other(routes, call),
+    );
+  }
 
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Post()
@@ -86,16 +190,41 @@ export class InvoiceController {
     },
   })
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.issue')
+  @RequireDocumentPermission(ISSUE)
   @ApiOperation({
     summary: 'Emit a new NFS-e invoice, or schedule it (SCHEDULE / RECURRING)',
   })
+  @ApiBody({ type: CreateInvoiceDto })
   @ApiHeader({ name: 'idempotency-key', required: false })
   async emit(
     @Body() dto: CreateInvoiceDto,
     @Req() req: RequestWithAuthContext,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Res({ passthrough: true }) res?: Response,
   ) {
+    const bodyType = (dto as { type?: string }).type;
+    if ((bodyType === 'nfe' || bodyType === 'nfce') && this.types) {
+      // The validation pipe let it through untouched: NF-e and NFC-e validate their own body.
+      const call = this.callOf(req);
+      const routes = this.types.forType(bodyType, call, ISSUE.nfe);
+      const body = dto as unknown as Record<string, unknown>;
+      if (isScheduling(body.options)) {
+        // Scheduling is for the NF-e; a NFC-e is a sale at the counter and is issued on the spot.
+        if (bodyType === 'nfce')
+          throw invoiceOperationNotSupported(
+            'A NFC-e é venda presencial e não pode ser agendada nem recorrente: emita no momento da venda',
+          );
+        const schedule = await this.emissionRouter.scheduleNfe(
+          body,
+          req.authContext!.activeTenantId,
+          req.authContext!,
+          idempotencyKey,
+        );
+        return data(toScheduleResponse(schedule));
+      }
+      return routes.create(dto, idempotencyKey, call, res!);
+    }
+    this.types?.assertNfse(this.callOf(req), ISSUE);
     const tenantId = req.authContext!.activeTenantId;
     const emitted = await this.emissionRouter.emit(
       dto,
@@ -104,9 +233,12 @@ export class InvoiceController {
       idempotencyKey,
     );
     // SCHEDULE and RECURRING issue nothing yet: the answer is the schedule, not an invoice.
-    return emitted.kind === 'invoice'
-      ? emitted.invoice
-      : data(toScheduleResponse(emitted.schedule));
+    if (emitted.kind !== 'invoice')
+      return data(toScheduleResponse(emitted.schedule));
+    // The MEI limit warning rides along; the note is issued all the same.
+    return emitted.warnings?.length
+      ? { ...emitted.invoice.toJSON(), warnings: emitted.warnings }
+      : emitted.invoice;
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -156,13 +288,35 @@ export class InvoiceController {
   @Post('calculate')
   @HttpCode(200)
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.issue')
+  @RequireDocumentPermission(ISSUE)
   @ApiOperation({
     summary: 'Calculate taxes before issuing an invoice',
     description:
-      'Always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). Fiscal failures return 200 blocked with partial results. No credit, DPS number or document is reserved.',
+      'NFS-e (default): always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). Fiscal failures return 200 blocked with partial results. ' +
+      'With `type: "nfe"` or `"nfce"` (needs nfe.documents.issue) it previews the taxes of goods for a company of the Simples Nacional: send `companyId` and `items[]` {ncm, cfop, quantity, unitPrice, origin?, tax? {csosn, pCredSN?, ...}}. Per item it returns the approximate taxes (Lei 12.741/2012, IBPT table of the UF of the issuer: `approximateTaxes`, `vTotTrib`), the Simples credit of CSOSN 101 (`icmsSn.pCredSN`, `vCredICMSSN`) and the IBS/CBS group (`ibsCbs`, null while the NF-e does not require it), plus the totals. An NCM missing in the table gives a warning and no `vTotTrib`: a rate is never guessed. The emission fills the same values. ' +
+      'No credit, number or document is reserved.',
   })
-  @ApiOkResponse({ type: InvoiceCalculationResponseDto })
+  @ApiExtraModels(
+    InvoiceCalculationResponseDto,
+    ProductCalculateRequestDto,
+    ProductCalculationResponseDto,
+  )
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(CreateInvoiceDto) },
+        { $ref: getSchemaPath(ProductCalculateRequestDto) },
+      ],
+    },
+  })
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(InvoiceCalculationResponseDto) },
+        { $ref: getSchemaPath(ProductCalculationResponseDto) },
+      ],
+    },
+  })
   @ApiResponse({
     status: 404,
     description: 'Company not found in the tenant and environment',
@@ -184,6 +338,13 @@ export class InvoiceController {
   ) {
     const auth = req.authContext;
     if (!auth) throw new UnauthorizedException();
+    const bodyType = (dto as { type?: string }).type;
+    if ((bodyType === 'nfe' || bodyType === 'nfce') && this.types) {
+      // The validation pipe let it through untouched: NF-e and NFC-e validate their own body.
+      const call = this.callOf(req);
+      return this.types.forType(bodyType, call, ISSUE.nfe).calculate(dto, call);
+    }
+    this.types?.assertNfse(this.callOf(req), ISSUE);
     const outcome = await this.calculationService.calculate(
       dto,
       auth.activeTenantId,
@@ -200,13 +361,37 @@ export class InvoiceController {
 
   @Get()
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'List invoices for the tenant' })
   @ApiCursorResponse()
   async list(
     @Query() query: ListInvoicesQuery,
     @Req() req: RequestWithAuthContext,
   ) {
+    if (
+      this.types &&
+      (query.type === 'nfe' || query.type === 'nfce' || query.type === 'all')
+    ) {
+      const call = this.callOf(req);
+      const raw = { ...query } as Record<string, unknown>;
+      if (query.type === 'nfe' || query.type === 'nfce')
+        return this.types.forType(query.type, call, VIEW.nfe).list(raw, call);
+      rejectFiltersOfAll(raw);
+      return this.types.summaries(
+        {
+          companyId: query.companyId,
+          status: query.status,
+          externalId: query.externalId,
+          keyPrefix:
+            query.origin && ORIGIN_KEY_PREFIX[query.origin as AllTypesOrigin],
+          limit: query.limit,
+          cursor: query.cursor,
+        },
+        call,
+        VIEW,
+      );
+    }
+    this.types?.assertNfse(this.callOf(req), VIEW);
     const tenantId = req.authContext!.activeTenantId;
     return this.invoiceService.list(
       tenantId,
@@ -215,31 +400,111 @@ export class InvoiceController {
     );
   }
 
+  @Get('external/:externalId')
+  @ApiKeyEndpoint()
+  @RequireDocumentPermission(VIEW)
+  @ApiOperation({
+    summary: 'Get invoice by your own reference (externalId)',
+    description:
+      'Same answer as `GET /v1/invoices/{id}` for the note that carries this externalId. It searches NFS-e, NF-e and NFC-e. 404 when none has it; 409 `EXTERNAL_ID_AMBIGUOUS` (with one entry per match in `details`) when more than one has, since an externalId is not unique: then use the id.',
+  })
+  async findByExternalId(
+    @Param('externalId') externalId: string,
+    @Query() query: Record<string, unknown>,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    checkExternalIdLookup(externalId, query);
+    const call = this.callOf(req);
+    const matches: Array<{
+      id: string;
+      type: string;
+      status: string;
+      createdAt: Date;
+    }> = this.types
+      ? await this.types.byExternalId(externalId, call, VIEW)
+      : await this.nfseMatches(externalId, call);
+    if (matches.length === 0)
+      throw new NotFoundException({
+        code: 'INVOICE_NOT_FOUND',
+        message: `Invoice not found with externalId: ${externalId}`,
+      });
+    if (matches.length > 1)
+      throw new ConflictException({
+        code: 'EXTERNAL_ID_AMBIGUOUS',
+        message:
+          'More than one invoice has this externalId: use the id of one of them (GET /v1/invoices/{id})',
+        details: matches.map((m) => ({
+          id: m.id,
+          type: m.type,
+          status: m.status,
+          createdAt: m.createdAt,
+        })),
+      });
+    return this.findById(matches[0].id, req);
+  }
+
+  private async nfseMatches(externalId: string, call: InvoiceCall) {
+    const page = await this.invoiceService.list(
+      call.tenantId,
+      { externalId, limit: 20 },
+      call.environment,
+    );
+    return page.data.map((invoice) => {
+      const s = invoice.toSnapshot();
+      return {
+        id: s.id,
+        type: 'nfse',
+        status: s.status,
+        createdAt: s.createdAt,
+      };
+    });
+  }
+
   @Get(':id')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'Get invoice by ID' })
   async findById(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: RequestWithAuthContext,
   ) {
-    const tenantId = req.authContext!.activeTenantId;
-    return this.invoiceService.findById(
+    return this.byId(
       id,
-      tenantId,
-      executionEnvironment(req.authContext!),
+      req,
+      VIEW,
+      () =>
+        this.invoiceService.findById(
+          id,
+          req.authContext!.activeTenantId,
+          executionEnvironment(req.authContext!),
+        ),
+      (routes, call) => routes.get(id, call),
     );
   }
 
   @RawResponse()
   @Get(':id/xml')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'Download invoice XML' })
   async getXml(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: RequestWithAuthContext,
     @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile | string> {
+    return this.byId(
+      id,
+      req,
+      VIEW,
+      () => this.nfseXml(id, req, res),
+      (routes, call) => routes.xml(id, call, res),
+    );
+  }
+
+  private async nfseXml(
+    id: string,
+    req: RequestWithAuthContext,
+    res: Response,
   ): Promise<StreamableFile | string> {
     const tenantId = req.authContext!.activeTenantId;
     const xml = await this.invoiceService.getXml(
@@ -266,12 +531,27 @@ export class InvoiceController {
   @RawResponse()
   @Get(':id/pdf')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'Download invoice PDF' })
   async getPdf(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: RequestWithAuthContext,
     @Res({ passthrough: true }) res: Response,
+    @Query() query: InvoicePdfQuery,
+  ): Promise<StreamableFile> {
+    return this.byId(
+      id,
+      req,
+      VIEW,
+      () => this.nfsePdf(id, req, res),
+      (routes, call) => routes.pdf(id, call, res, { layout: query.layout }),
+    );
+  }
+
+  private async nfsePdf(
+    id: string,
+    req: RequestWithAuthContext,
+    res: Response,
   ): Promise<StreamableFile> {
     const tenantId = req.authContext!.activeTenantId;
     const pdf = await this.invoiceService.getPdf(
@@ -297,7 +577,7 @@ export class InvoiceController {
 
   @Get(':id/events')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'Get invoice status transition events' })
   @ApiCursorResponse()
   async getEvents(
@@ -305,25 +585,47 @@ export class InvoiceController {
     @Req() req: RequestWithAuthContext,
     @Query() options: CursorQuery,
   ) {
-    const tenantId = req.authContext!.activeTenantId;
-    return this.invoiceService.getEventsPage(
+    return this.byId(
       id,
-      tenantId,
-      executionEnvironment(req.authContext!),
-      options,
+      req,
+      VIEW,
+      () =>
+        this.invoiceService.getEventsPage(
+          id,
+          req.authContext!.activeTenantId,
+          executionEnvironment(req.authContext!),
+          options,
+        ),
+      (routes, call) => routes.events(id, call),
     );
   }
 
+  @AllowedWhileDeleting()
   @Post(':id/download-url')
   @HttpCode(200)
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.view')
+  @RequireDocumentPermission(VIEW)
   @ApiOperation({ summary: 'Get a signed download URL for invoice PDF or XML' })
   async getDownloadUrl(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: GetDownloadUrlDto,
     @Req() req: RequestWithAuthContext,
     @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.byId(
+      id,
+      req,
+      VIEW,
+      () => this.nfseDownloadUrl(id, dto, req, res),
+      (routes, call) => routes.downloadUrl(id, dto.format, call, res),
+    );
+  }
+
+  private async nfseDownloadUrl(
+    id: string,
+    dto: GetDownloadUrlDto,
+    req: RequestWithAuthContext,
+    res: Response,
   ) {
     const tenantId = req.authContext!.activeTenantId;
     const result = await this.invoiceService.getDownloadUrl(
@@ -343,9 +645,13 @@ export class InvoiceController {
 
   @Post(':id/email')
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.issue')
+  @RequireDocumentPermission(ISSUE)
   @HttpCode(202)
-  @ApiOperation({ summary: 'Request invoice email to customer' })
+  @ApiOperation({
+    summary: 'Request invoice email to customer',
+    description:
+      'Sends an authorized NFS-e, NF-e or NFC-e again by e-mail, to the customer on the note or to `email`. The e-mail carries a permanent download link (PDF and XML) instead of attachments; `regenerateLink: true` replaces it, and the link of the e-mails already sent stops working. A note that is not authorized yet answers 409 DOCUMENTS_NOT_READY; a cancelled one, 409 INVOICE_CANCELLED_NO_EMAIL. The same `Idempotency-Key` is one send.',
+  })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiHeader({ name: 'idempotency-key', required: false })
   async requestEmail(
@@ -354,18 +660,24 @@ export class InvoiceController {
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Body() dto?: RequestInvoiceEmailDto,
   ) {
-    const tenantId = req.authContext!.activeTenantId;
-    const result = await this.invoiceService.requestEmail(
+    return this.byId(
       id,
-      tenantId,
-      idempotencyKey,
-      executionEnvironment(req.authContext!),
-      dto?.email,
+      req,
+      ISSUE,
+      async () => {
+        const result = await this.invoiceService.requestEmail(
+          id,
+          req.authContext!.activeTenantId,
+          idempotencyKey,
+          executionEnvironment(req.authContext!),
+          dto?.email,
+          dto?.regenerateLink,
+        );
+        return data({ emailId: result.emailId, status: result.status });
+      },
+      (routes, call) =>
+        routes.email(id, dto?.email, idempotencyKey, call, dto?.regenerateLink),
     );
-    return data({
-      emailId: result.emailId,
-      status: result.status,
-    });
   }
 
   @Post(':id/cancel')
@@ -393,7 +705,8 @@ export class InvoiceController {
     },
   })
   @ApiKeyEndpoint()
-  @RequirePermission('nfse.invoices.issue')
+  @RequireDocumentPermission(CANCEL)
+  @ApiBody({ type: CancelInvoiceDto })
   @ApiOperation({
     summary:
       'Cancel an invoice: 200 when a queued invoice is cancelled locally, 202 while the NFS-e cancellation event is processed or when the request is registered on a processing invoice',
@@ -402,18 +715,32 @@ export class InvoiceController {
   })
   async cancel(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: CancelInvoiceDto,
+    @Body(UntypedBodyPipe) body: CancelInvoiceDto | UntypedBody,
     @Req() req: RequestWithAuthContext,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const invoice = await this.invoiceService.cancel(
+    return this.byId(
       id,
-      req.authContext!.activeTenantId,
-      executionEnvironment(req.authContext!),
-      dto,
+      req,
+      CANCEL,
+      async () => {
+        // The global pipe cannot validate this body: an NF-e takes another one.
+        const dto =
+          body instanceof UntypedBody
+            ? await validateDto(CancelInvoiceDto, body.raw)
+            : body;
+        const invoice = await this.invoiceService.cancel(
+          id,
+          req.authContext!.activeTenantId,
+          executionEnvironment(req.authContext!),
+          dto,
+        );
+        res.status(invoice.status === 'cancelled' ? 200 : 202);
+        return invoice;
+      },
+      (routes, call) =>
+        routes.cancel(id, body instanceof UntypedBody ? body.raw : body, call),
     );
-    res.status(invoice.status === 'cancelled' ? 200 : 202);
-    return invoice;
   }
 
   @Throttle({ default: { limit: 120, ttl: 60_000 } })

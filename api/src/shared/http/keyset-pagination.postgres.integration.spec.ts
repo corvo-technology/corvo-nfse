@@ -94,7 +94,7 @@ describePostgres('cursor queries and migration on PostgreSQL', () => {
     const first = await page(2);
     expect(first.data.map((row) => row.id)).toEqual([ids[3], ids[2]]);
     expect(
-      decodeCursor<{ sort: string }>(first.pagination.nextCursor!).sort,
+      decodeCursor<{ sort: string }>(first.pagination.nextCursor!)!.sort,
     ).toBe('2026-01-01T00:00:00.123457Z');
     const second = await page(2, first.pagination.nextCursor!);
     expect(second.data.map((row) => row.id)).toEqual([ids[1], ids[0]]);

@@ -75,7 +75,7 @@ describe('FakeNfseProvider.cancel', () => {
     accessKey: '1'.repeat(50),
     pfxBuffer: Buffer.alloc(0),
     p12Password: '',
-    emitenteCnpj: '11222333000181',
+    eventAuthor: { cnpj: '11222333000181' },
     reason: 'other' as const,
     description: 'Cancelamento de teste simulado',
   };

@@ -1,6 +1,7 @@
 import { TypeOrmUnitOfWork } from '@/infra/persistence/typeorm/typeorm-unit-of-work';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
+import { WELCOME_FREE_NOTES } from '@/modules/auth/domain/welcome-notes';
 import { PasswordlessWorkspaceService } from '@/modules/auth/application/passwordless-workspace.service';
 import { TypeOrmWorkspaceRepository } from '@/modules/auth/infra/typeorm-workspace.repository';
 import type { AuthUser } from '@/modules/auth/domain/auth-user';
@@ -154,8 +155,12 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         [invoice],
       );
       await admin.query(
-        `INSERT INTO ${table('nfse_certificates')} (id,company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,'serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
+        `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,$2,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$2),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$2),'unknown','serial','issuer','subject',$1::uuid::text,now()-interval '2 years',now()-interval '1 year',$3,$3,$3)`,
         [certificate, company, Buffer.from('fixture')],
+      );
+      await admin.query(
+        `UPDATE ${table('nfse_companies')} SET certificate_id=$1 WHERE id=$2`,
+        [certificate, company],
       );
       await admin.query(
         `INSERT INTO ${table('nfse_dps_sequences')} (company_id) VALUES ($1)`,
@@ -296,7 +301,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       'Tenant membership is inactive',
     );
     // The same person signing up again with an alias (`+tag`) gets a workspace, but the
-    // first free note was already claimed by the first one, so no second note is granted.
+    // welcome notes were already claimed by the first one, so no second note is granted.
     const duplicate = await createAuthUser(() =>
       account.email.replace('@', '+again@'),
     );
@@ -306,13 +311,17 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         duplicate.id,
       ]),
     ).toHaveLength(1);
-    const freeNotes = (tenantId: string) =>
-      admin.query(
-        `SELECT 1 FROM ${table('credit_transactions')} WHERE tenant_id=$1 AND type='bonus'`,
-        [tenantId],
+    const freeNotes = async (tenantId: string) =>
+      Number(
+        (
+          await admin.query<Array<{ n: string }>>(
+            `SELECT COALESCE(sum(amount),0) AS n FROM ${table('credit_transactions')} WHERE tenant_id=$1 AND type='bonus'`,
+            [tenantId],
+          )
+        )[0].n,
       );
-    expect(await freeNotes(account.id)).toHaveLength(1);
-    expect(await freeNotes(duplicate.id)).toHaveLength(0);
+    expect(await freeNotes(account.id)).toBe(WELCOME_FREE_NOTES);
+    expect(await freeNotes(duplicate.id)).toBe(0);
   });
 
   it('rolls back workspace and billing when the membership insert fails', async () => {
@@ -394,9 +403,16 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       mcp.refreshTokens(tokens.refreshToken),
       mcp.refreshTokens(tokens.refreshToken),
     ]);
-    expect(
-      rotated.filter((result) => result.status === 'fulfilled'),
-    ).toHaveLength(1);
+    // Both get the one successor: the loser reads the hash the winner saved with the rotation.
+    const successors = rotated.map((result) =>
+      result.status === 'fulfilled' ? result.value.refreshToken : result.status,
+    );
+    expect(successors[0]).toBe(successors[1]);
+    await expect(
+      sessions.findRotatedRefreshToken(
+        createHash('sha256').update(tokens.refreshToken).digest('hex'),
+      ),
+    ).resolves.toMatchObject({ sessionId: payload.session_id });
     await mcp.revokeSession(payload.session_id!, tenantB, account.id);
     await expect(
       mcp.validateAccessToken(tokens.accessToken),
@@ -439,7 +455,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       redirectUri: 'https://example.invalid/callback',
     });
     const now = new Date();
-    const webSession = await runAsSystem('test', () =>
+    const webSession = await runAsSystem('oauth-bootstrap', () =>
       sessions.save({
         id: randomUUID(),
         authUserId: account.id,
@@ -456,12 +472,14 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     );
 
     // New web login (CookieSessionService.createSession) revokes older web sessions.
-    const revoked = await runAsSystem('test', () =>
+    const revoked = await runAsSystem('oauth-bootstrap', () =>
       sessions.revokeAllForUser(account.id, 'new_session_created'),
     );
     expect(revoked).toBe(1);
     expect(
-      await runAsSystem('test', () => sessions.findActiveById(webSession.id)),
+      await runAsSystem('oauth-bootstrap', () =>
+        sessions.findActiveById(webSession.id),
+      ),
     ).toBeNull();
     await expect(
       mcp.validateAccessToken(tokens.accessToken),
@@ -469,7 +487,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     await expect(mcp.refreshTokens(tokens.refreshToken)).resolves.toBeDefined();
   });
 
-  it('enables and forces RLS on all 36 tenant tables', async () => {
+  it('enables and forces RLS on all 55 tenant tables', async () => {
     const rows: Array<{
       relrowsecurity: boolean;
       relforcerowsecurity: boolean;
@@ -477,7 +495,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       'SELECT relrowsecurity,relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relrowsecurity',
       [schema],
     );
-    expect(rows).toHaveLength(36);
+    expect(rows).toHaveLength(55);
     expect(rows.every((row) => row.relforcerowsecurity)).toBe(true);
     const [flags]: Array<{ rolsuper: boolean; rolbypassrls: boolean }> =
       await runtime.query(
@@ -596,6 +614,59 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
       );
     }
     expect(await discovery.discover('invoice-recovery', after)).toEqual([]);
+  });
+  it('isolates the office (proxy) certificates of a tenant from every other tenant', async () => {
+    const proxyId = randomUUID();
+    await admin.query(
+      `INSERT INTO ${table('nfse_certificates')} (id,company_id,tenant_id,environment,purpose,holder_kind,holder_name,serial_number,issuer,subject,fingerprint,valid_from,valid_until,encrypted_blob,encrypted_dek,dek_iv) VALUES ($1,NULL,$2,'test','proxy','cpf','Contador Exemplo','serial','issuer','subject',$1::uuid::text,now()-interval '1 day',now()+interval '1 year',$3,$3,$3)`,
+      [proxyId, tenantA, Buffer.from('fixture')],
+    );
+    try {
+      const certificates = new TypeOrmCertificateRepository(
+        runtime.getRepository(CertificateOrmEntity),
+      );
+      // Without a tenant context the restricted role sees no office certificate at all.
+      expect(
+        await runtime.query(
+          `SELECT id FROM ${table('nfse_certificates')} WHERE purpose = 'proxy'`,
+        ),
+      ).toEqual([]);
+      // Another tenant neither reads, lists nor counts it, even knowing the id.
+      expect(await certificates.findById(proxyId, tenantB, 'test')).toBeNull();
+      const otherList = await certificates.listForTenant(
+        tenantB,
+        'test',
+        { purpose: 'proxy' },
+        {},
+      );
+      expect(otherList.data).toEqual([]);
+      await runWithTenant(tenantB, async () => {
+        expect(
+          await runtime.query(
+            `SELECT id FROM ${table('nfse_certificates')} WHERE id = $1`,
+            [proxyId],
+          ),
+        ).toEqual([]);
+      });
+      // The owner tenant sees it.
+      expect(
+        (await certificates.findById(proxyId, tenantA, 'test'))?.purpose,
+      ).toBe('proxy');
+      const ownList = await certificates.listForTenant(
+        tenantA,
+        'test',
+        { purpose: 'proxy' },
+        {},
+      );
+      expect(ownList.data.map((item) => item.certificate.id)).toEqual([
+        proxyId,
+      ]);
+    } finally {
+      await admin.query(
+        `DELETE FROM ${table('nfse_certificates')} WHERE id=$1`,
+        [proxyId],
+      );
+    }
   });
   it('checks parent ownership in certificate, event and DPS repositories', async () => {
     const certificates = new TypeOrmCertificateRepository(

@@ -82,6 +82,8 @@ describe('mcp client policy', () => {
       'nfse:write',
       'nfse:certificates',
       'billing:purchase',
+      'workspace:read',
+      'workspace:manage',
     ]);
   });
 

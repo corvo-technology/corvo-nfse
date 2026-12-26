@@ -5,6 +5,7 @@ import {
   GoneException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,11 +18,13 @@ import { accountNotice } from '@/shared/events/account-notice.events';
 import { authorizationContextChanged } from './authorization.events';
 import { AuthUserService } from './auth-user.service';
 import { MembershipService } from './membership.service';
+import { SignupPolicyService } from './signup-policy.service';
 import type { AuthUser } from '../domain/auth-user';
 import { permissionsForTenantRole } from '../domain/permission';
 import type { TenantInvitation } from '../domain/tenant-invitation';
 import type { TenantMembershipRole } from '../domain/tenant-membership';
 import { ITenantInvitationRepository } from '../domain/tenant-invitation.repository';
+import { IAuthSessionRepository } from '../domain/auth-session.repository';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -86,14 +89,19 @@ export class InvitationService {
     private readonly events: ApplicationEventBus,
     private readonly unitOfWork: UnitOfWorkPort,
     private readonly audit: AccountAuditRecorder,
+    @Inject(IAuthSessionRepository)
+    private readonly sessions: IAuthSessionRepository,
+    private readonly signupPolicy: SignupPolicyService,
   ) {}
 
-  async invite(
+  /** Everything that would refuse an invitation, without sending or changing anything. */
+  async checkInvite(
     tenantId: string,
     invitedByUserId: string,
     input: InviteInput,
-  ): Promise<InvitationSummary> {
+  ): Promise<{ email: string; pending: TenantInvitation | null }> {
     const email = input.email.trim().toLowerCase();
+    await this.signupPolicy.assertMayInvite(invitedByUserId, email);
 
     const existingUser = await this.authUsers.findByEmail(email);
     if (existingUser) {
@@ -109,17 +117,32 @@ export class InvitationService {
       email,
       tenantId,
     );
-    if (pending) {
-      this.assertCooldown(pending);
-      await this.close(pending, 'revoked');
-    }
+    if (pending) this.assertCooldown(pending);
 
+    // The pending one of this e-mail is replaced, so it does not count.
     const open = await this.invitations.listOpenByTenant(tenantId);
-    if (open.length >= MAX_OPEN_INVITATIONS)
+    if (
+      open.filter((item) => item.id !== pending?.id).length >=
+      MAX_OPEN_INVITATIONS
+    )
       throw new BadRequestException({
         code: 'INVITATION_LIMIT_REACHED',
         message: 'Too many pending invitations. Revoke some before inviting.',
       });
+    return { email, pending };
+  }
+
+  async invite(
+    tenantId: string,
+    invitedByUserId: string,
+    input: InviteInput,
+  ): Promise<InvitationSummary> {
+    const { email, pending } = await this.checkInvite(
+      tenantId,
+      invitedByUserId,
+      input,
+    );
+    if (pending) await this.close(pending, 'revoked');
 
     const now = new Date();
     const token = this.newToken();
@@ -177,16 +200,24 @@ export class InvitationService {
   async preview(
     authUserId: string,
     token: string,
-  ): Promise<{ role: TenantMembershipRole; invitedBy: string }> {
+  ): Promise<{
+    role: TenantMembershipRole;
+    invitedBy: string;
+    workspaceName: string;
+  }> {
     const user = await this.authUsers.findById(authUserId);
     return runAsSystem('invitation-accept', async () => {
       const invitation = await this.usable(token, user);
+      await this.assertInviterStillAdmin(invitation);
       const inviter = invitation.invitedByUserId
         ? await this.authUsers.findById(invitation.invitedByUserId)
         : null;
       return {
         role: invitation.role,
         invitedBy: inviter?.name || inviter?.email || '',
+        // Empty when nobody named it: the panel shows its own default.
+        workspaceName:
+          (await this.memberships.workspaceName(invitation.tenantId)) ?? '',
       };
     });
   }
@@ -199,6 +230,9 @@ export class InvitationService {
     const result = await runAsSystem('invitation-accept', () =>
       this.unitOfWork.execute(async () => {
         const invitation = await this.usable(token, user);
+        // With the lock, a removal or demotion of the inviter cannot slip in before the commit.
+        await this.memberships.lock(invitation.tenantId);
+        await this.assertInviterStillAdmin(invitation);
         // Single use: only one concurrent accept gets past this line.
         if (
           !(await this.invitations.claim(
@@ -215,7 +249,13 @@ export class InvitationService {
         );
         const existing = members.find((m) => m.authUserId === authUserId);
         if (existing?.isActive) return { invitation, joined: false as const };
-        if (existing)
+        if (existing) {
+          // Coming back with another role: connections granted under the old one end now.
+          if (existing.role !== invitation.role)
+            await this.sessions.revokeMcpAccess(
+              authUserId,
+              invitation.tenantId,
+            );
           await this.memberships.update(
             {
               ...existing,
@@ -225,7 +265,7 @@ export class InvitationService {
             },
             invitation.tenantId,
           );
-        else
+        } else
           await this.memberships.create({
             authUserId,
             tenantId: invitation.tenantId,
@@ -297,6 +337,19 @@ export class InvitationService {
     return invitation;
   }
 
+  /** An invitation is only as good as the admin who sent it. */
+  private async assertInviterStillAdmin(
+    invitation: TenantInvitation,
+  ): Promise<void> {
+    const inviter = invitation.invitedByUserId
+      ? await this.memberships.findByUser(
+          invitation.invitedByUserId,
+          invitation.tenantId,
+        )
+      : null;
+    if (!inviter?.isActive || inviter.role !== 'admin') throw invalid();
+  }
+
   private async findOpen(
     tenantId: string,
     id: string,
@@ -360,6 +413,9 @@ export class InvitationService {
         role: invitation.role,
         token,
         inviterName: inviter?.name || inviter?.email || undefined,
+        workspaceName: await this.memberships.workspaceName(
+          invitation.tenantId,
+        ),
       }),
     );
   }

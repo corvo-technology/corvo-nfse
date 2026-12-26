@@ -83,11 +83,17 @@ describePostgres('PlatformAttentionReadRepository (PostgreSQL)', () => {
     companyId: string,
     validUntil: Date,
     status = 'active',
+    proxy = false,
   ) {
+    // An office (proxy) certificate has no company_id: the company only points to it.
+    const [{ id }] = await admin.query<Array<{ id: string }>>(
+      `INSERT INTO ${table('nfse_certificates')} (company_id,tenant_id,environment,purpose,holder_kind,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
+       VALUES (CASE WHEN $6::boolean THEN NULL ELSE $1::uuid END,(SELECT tenant_id FROM ${table('nfse_companies')} WHERE id=$1),(SELECT environment FROM ${table('nfse_companies')} WHERE id=$1),CASE WHEN $6::boolean THEN 'proxy' ELSE 'company' END,'unknown','s','i','sub',$2,$3,$4,$5,'\\x00','\\x00','\\x00') RETURNING id`,
+      [companyId, randomUUID(), ago(365 * DAY), validUntil, status, proxy],
+    );
     await admin.query(
-      `INSERT INTO ${table('nfse_certificates')} (company_id,serial_number,issuer,subject,fingerprint,valid_from,valid_until,status,encrypted_blob,encrypted_dek,dek_iv)
-       VALUES ($1,'s','i','sub',$2,$3,$4,$5,'\\x00','\\x00','\\x00')`,
-      [companyId, randomUUID(), ago(365 * DAY), validUntil, status],
+      `UPDATE ${table('nfse_companies')} SET certificate_id=$2 WHERE id=$1`,
+      [companyId, id],
     );
   }
   async function delivery(tenantId: string, status: string, createdAt: Date) {
@@ -241,6 +247,17 @@ describePostgres('PlatformAttentionReadRepository (PostgreSQL)', () => {
     expect(certs.find((c) => c.companyId === companyA)?.taxId).toBe(
       '11111111000111',
     );
+  });
+
+  it('empresa que aponta para certificado de procuração (sem company_id) também entra', async () => {
+    await certificate(
+      companyA,
+      new Date(now.getTime() + 14 * DAY),
+      'active',
+      true,
+    );
+    const certs = (await repo.snapshot(now)).expiringCertificates;
+    expect(certs.map((c) => c.companyId)).toContain(companyA);
   });
 
   it('webhook falho há 23 h entra; há 25 h não; contagem por tenant', async () => {

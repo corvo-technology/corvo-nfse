@@ -60,6 +60,20 @@ describe("CheckoutDialog", () => {
     expect(purchase.mock.calls[0][0]).toMatchObject({ kind: "avulso", method: "pix", customer: { name: "Ana Souza", taxID: "52998224725" } });
   });
 
+  it("sends an alphanumeric CNPJ buyer with the letters, uppercased and without punctuation", async () => {
+    companiesList.mockResolvedValue({ items: [] });
+    purchase.mockResolvedValue({ method: "pix", brCode: "BR", qrCodeImage: null, paymentLinkUrl: "https://woovi.test/p", expiresAt: null });
+    open({ kind: "avulso", units: 10 });
+    const button = screen.getByText("Continuar").closest("button") as HTMLButtonElement;
+    const [name, taxId] = screen.getAllByRole("textbox");
+    fireEvent.change(name, { target: { value: "Ana Souza" } });
+    fireEvent.change(taxId, { target: { value: "12.abc.345/01de-35" } });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(purchase).toHaveBeenCalled());
+    expect(purchase.mock.calls[0][0]).toMatchObject({ customer: { name: "Ana Souza", taxID: "12ABC34501DE35" } });
+  });
+
   it("card: redirects to the provider url", async () => {
     purchase.mockResolvedValue({ method: "card", url: "https://checkout.stripe.test/s" });
     const redirect = vi.fn();

@@ -6,6 +6,8 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
+import type { AccountAuditAction } from '@/modules/account-audit/domain/account-audit-action';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { ConnectorRegistry } from '../domain/connector-registry';
 import {
@@ -65,6 +67,12 @@ function precheck(
   }
 }
 
+const AUDIT_FOR_STATE: Partial<Record<ConnectionState, AccountAuditAction>> = {
+  active: 'integration.connection_activated',
+  paused: 'integration.connection_paused',
+  disconnected: 'integration.connection_disconnected',
+};
+
 @Injectable()
 export class ConnectionService {
   constructor(
@@ -73,7 +81,39 @@ export class ConnectionService {
     private readonly rules: IIntegrationRuleRepository,
     private readonly credentials: CredentialsService,
     private readonly companies: CompanyService,
+    private readonly audit?: AccountAuditRecorder,
   ) {}
+
+  /** The audit trail never carries credentials, and a failure to write it never blocks the change. */
+  private async record(
+    connection: IntegrationConnection,
+    action: AccountAuditAction,
+    metadata?: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.audit?.record({
+        tenantId: connection.tenantId,
+        environment: connection.environment,
+        action,
+        target: {
+          type: 'integration_connection',
+          id: connection.id,
+          label: connection.provider,
+        },
+        metadata,
+      });
+    } catch {
+      // record() already logs.
+    }
+  }
+
+  /** Somebody changed the connection while we were talking to the platform: the caller retries. */
+  private changedMeanwhile(): ConflictException {
+    return new ConflictException({
+      code: 'CONNECTION_STATE_CHANGED',
+      message: 'The connection changed while this was running; try again',
+    });
+  }
 
   async create(
     tenantId: string,
@@ -155,11 +195,15 @@ export class ConnectionService {
         { publicId: connection.publicId },
       ),
     );
-    return this.connections.update({
-      ...connection,
-      externalAccountId,
-      updatedAt: new Date(),
-    });
+    // Only the account id changes, and only if the connection is still as it was when we read it.
+    const saved = await this.connections.updateIf(
+      connection.id,
+      tenantId,
+      [connection.state],
+      { externalAccountId, updatedAt: new Date() },
+    );
+    if (!saved) throw this.changedMeanwhile();
+    return saved;
   }
 
   /**
@@ -221,14 +265,24 @@ export class ConnectionService {
         publicId: connection.publicId,
       }),
     );
-    return this.connections.update({
-      ...connection,
-      credentialsEnc: this.credentials.seal(merged),
-      externalAccountId,
-      state:
-        connection.state === 'reauth_required' ? 'active' : connection.state,
-      updatedAt: new Date(),
+    const saved = await this.connections.updateIf(
+      connection.id,
+      tenantId,
+      [connection.state],
+      {
+        credentialsEnc: this.credentials.seal(merged),
+        externalAccountId,
+        state:
+          connection.state === 'reauth_required' ? 'active' : connection.state,
+        updatedAt: new Date(),
+      },
+      connection.credentialsEnc,
+    );
+    if (!saved) throw this.changedMeanwhile();
+    await this.record(saved, 'integration.credentials_changed', {
+      fields: keys.join(','),
     });
+    return saved;
   }
 
   async activate(tenantId: string, id: string): Promise<IntegrationConnection> {
@@ -316,11 +370,23 @@ export class ConnectionService {
   ): Promise<IntegrationConnection> {
     try {
       const state = transitionState(connection.state, to);
-      return await this.connections.update({
-        ...connection,
-        state,
-        updatedAt: new Date(),
-      });
+      const saved = await this.connections.updateIf(
+        connection.id,
+        connection.tenantId,
+        [connection.state],
+        {
+          state,
+          updatedAt: new Date(),
+          // A disconnected connection keeps no secret: nothing can use or leak them any more.
+          ...(state === 'disconnected'
+            ? { credentialsEnc: this.credentials.seal({}) }
+            : {}),
+        },
+      );
+      if (!saved) throw this.changedMeanwhile();
+      const action = AUDIT_FOR_STATE[state];
+      if (action) await this.record(saved, action);
+      return saved;
     } catch (error) {
       if (error instanceof InvalidConnectionTransitionError)
         throw new ConflictException({

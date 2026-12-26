@@ -7,6 +7,8 @@ export const AUDIT_ACTIONS = [
   "company.created",
   "company.updated",
   "company.deleted",
+  "company.certificate_changed",
+  "settings.proxy_mode_changed",
   "certificate.uploaded",
   "certificate.replaced",
   "certificate.revoked",
@@ -24,6 +26,7 @@ export const AUDIT_ACTIONS = [
   "schedule.cancelled",
   "billing.charge_created",
   "billing.payment_confirmed",
+  "billing.payment_reversed",
   "billing.plan_changed",
   "member.invited",
   "member.removed",
@@ -37,15 +40,25 @@ export const AUDIT_ACTIONS = [
   "accountant.email_changed",
   "integration.sale_resolved",
   "integration.sale_ignored",
+  "integration.connection_activated",
+  "integration.connection_paused",
+  "integration.connection_disconnected",
+  "integration.credentials_changed",
+  "workspace.created",
+  "workspace.renamed",
+  "workspace.deletion_requested",
+  "workspace.deletion_cancelled",
+  "account.deletion_requested",
+  "account.deletion_cancelled",
 ] as const;
 
-export type AuditActorFilter = "all" | "user" | "agent" | "api_key" | "system";
+export type AuditActorFilter = "all" | "user" | "agent" | "api_key" | "schedule" | "system";
 
 export type AuditEvent = {
   id: string;
   occurredAt: string;
   environment: "test" | "live" | null;
-  actor: { type: "user" | "agent" | "api_key" | "system"; label: string; onBehalfOf: string | null };
+  actor: { type: "user" | "agent" | "api_key" | "schedule" | "system"; label: string; onBehalfOf: string | null };
   action: string;
   target: { type: string | null; id: string | null; label: string | null };
   metadata: Record<string, string | number | boolean | null>;

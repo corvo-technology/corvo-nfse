@@ -236,6 +236,62 @@ describe('strategies', () => {
     expect(r.ok && r.value.issWithheld).toMatchObject({ status: 'REQUIRED' });
   });
 
+  it.each([
+    ['5.00', { status: 'REQUIRED' }],
+    [
+      null,
+      {
+        status: 'MISSING_CONFIGURATION',
+        missingFields: ['service.iss.rate'],
+      },
+    ],
+  ])(
+    'Simples above the ISS sublimit (regApTribSN 2): municipal ISS with rate %s, IBS/CBS still in the DAS',
+    (rate, iss) => {
+      const r = plan(
+        { taxRegime: 'SIMPLES_NACIONAL', simplesApuracao: 'ISS_MUNICIPAL' },
+        {
+          customer: cnpjCustomer,
+          classification: {
+            iss: {
+              taxation: 'NORMAL',
+              rate,
+              withholdingDefault: false,
+              incidenceMunicipalityCode: null,
+            },
+          },
+        },
+      );
+      expect(r.ok && r.value).toMatchObject({
+        iss,
+        issWithheld: { status: 'NOT_APPLICABLE' },
+        cbs: { status: 'NOT_APPLICABLE' },
+        ibs: { status: 'NOT_APPLICABLE' },
+      });
+    },
+  );
+
+  it('Simples above the ISS sublimit with withheld ISS: UNSUPPORTED', () => {
+    const r = plan(
+      { taxRegime: 'SIMPLES_NACIONAL', simplesApuracao: 'ISS_MUNICIPAL' },
+      {
+        customer: cnpjCustomer,
+        classification: {
+          iss: {
+            taxation: 'NORMAL',
+            rate: '5.00',
+            withholdingDefault: true,
+            incidenceMunicipalityCode: null,
+          },
+        },
+      },
+    );
+    expect(r.ok && r.value.issWithheld).toMatchObject({
+      status: 'UNSUPPORTED',
+      reason: expect.stringContaining('regApTribSN 2') as string,
+    });
+  });
+
   it('Regular 2026: IBS/CBS REQUIRED with collection waived; customer required', () => {
     const r = plan(
       { taxRegime: 'LUCRO_PRESUMIDO' },

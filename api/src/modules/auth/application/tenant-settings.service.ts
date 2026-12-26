@@ -18,6 +18,8 @@ export class TenantSettingsService {
           businessHoursStart: 9,
           businessHoursEnd: 18,
           businessDays: [1, 2, 3, 4, 5],
+          proxyMode: false,
+          defaultDpsSeries: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         },

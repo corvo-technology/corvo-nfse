@@ -103,7 +103,19 @@ export class TypeOrmAuthUserRepository implements IAuthUserRepository {
       .repository(AuthUserOrmEntity)
       .update(authUserId, { lastLoginAt: at });
   }
+
+  async updateWeeklySummary(
+    authUserId: string,
+    enabled: boolean,
+  ): Promise<void> {
+    await this.db
+      .repository(AuthUserOrmEntity)
+      .update(authUserId, { weeklySummaryEnabled: enabled });
+  }
 }
+
+/** For how long an exchanged refresh token is remembered. */
+const ROTATED_TOKEN_MEMORY_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
@@ -120,23 +132,58 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
     nextExpiresAt?: Date,
   ): Promise<boolean> {
     requireTenantId(tenantId);
-    const result = await this.repository().update(
-      {
-        id,
-        activeTenantId: tenantId,
-        authUserId,
-        clientId,
-        kind: 'oauth_refresh',
-        revokedAt: IsNull(),
-        refreshTokenHash: previousHash,
-        expiresAt: MoreThan(now),
-      },
-      {
-        refreshTokenHash: nextHash,
-        ...(nextExpiresAt ? { expiresAt: nextExpiresAt } : {}),
-      },
-    );
-    return result.affected === 1;
+    // One transaction: whoever loses a simultaneous exchange already finds the old hash below.
+    return this.db.manager().transaction(async (manager) => {
+      const result = await manager.getRepository(AuthSessionOrmEntity).update(
+        {
+          id,
+          activeTenantId: tenantId,
+          authUserId,
+          clientId,
+          kind: 'oauth_refresh',
+          revokedAt: IsNull(),
+          refreshTokenHash: previousHash,
+          expiresAt: MoreThan(now),
+        },
+        {
+          refreshTokenHash: nextHash,
+          ...(nextExpiresAt ? { expiresAt: nextExpiresAt } : {}),
+        },
+      );
+      if (result.affected !== 1) return false;
+      await manager.query(
+        `INSERT INTO ${this.rotatedTokensTable()} (token_hash, session_id, rotated_at)
+         VALUES ($1, $2, $3) ON CONFLICT (token_hash) DO NOTHING`,
+        [previousHash, id, now],
+      );
+      // Nothing else erases them while the session lives: keep a week of them to notice reuse.
+      await manager.query(
+        `DELETE FROM ${this.rotatedTokensTable()} WHERE session_id = $1 AND rotated_at < $2`,
+        [id, new Date(now.getTime() - ROTATED_TOKEN_MEMORY_MS)],
+      );
+      return true;
+    });
+  }
+
+  async findRotatedRefreshToken(
+    refreshTokenHash: string,
+  ): Promise<{ sessionId: string; rotatedAt: Date } | null> {
+    const rows: { session_id: string; rotated_at: Date }[] = await this.db
+      .manager()
+      .query(
+        `SELECT session_id, rotated_at FROM ${this.rotatedTokensTable()} WHERE token_hash = $1`,
+        [refreshTokenHash],
+      );
+    return rows[0]
+      ? { sessionId: rows[0].session_id, rotatedAt: rows[0].rotated_at }
+      : null;
+  }
+
+  private rotatedTokensTable(): string {
+    const { connection } = this.db.manager();
+    const schema =
+      (connection.options as { schema?: string }).schema ?? 'corvo';
+    return `${connection.driver.escape(schema)}."auth_rotated_refresh_tokens"`;
   }
 
   async revokeOAuthSession(
@@ -247,6 +294,52 @@ export class TypeOrmAuthSessionRepository implements IAuthSessionRepository {
     return result.affected ?? 0;
   }
 
+  async revokeById(id: string): Promise<void> {
+    const now = new Date();
+    await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ revokedAt: now, updatedAt: now })
+      .where('id = :id AND revoked_at IS NULL', { id })
+      .execute();
+  }
+
+  async setActiveTenantIfOpen(id: string, tenantId: string): Promise<boolean> {
+    const result = await this.repository()
+      .createQueryBuilder()
+      .update(AuthSessionOrmEntity)
+      .set({ activeTenantId: tenantId, updatedAt: new Date() })
+      .where('id = :id AND revoked_at IS NULL', { id })
+      .execute();
+    return (result.affected ?? 0) === 1;
+  }
+
+  async revokeMcpAccess(authUserId: string, tenantId: string): Promise<void> {
+    requireTenantId(tenantId);
+    await runWithTenant(tenantId, async () => {
+      const { connection } = this.db.manager();
+      const metadata = connection.getMetadata(AuthSessionOrmEntity);
+      const { driver } = connection;
+      // Raw SQL names the configured schema: the database role's search_path may not include it.
+      const table = (name: string) =>
+        metadata.schema
+          ? `${driver.escape(metadata.schema)}.${driver.escape(name)}`
+          : driver.escape(name);
+      // One statement: the connections and the sessions behind them end together.
+      await this.repository().query(
+        `WITH revoked AS (
+           UPDATE ${table('mcp_connections')} SET revoked_at = now()
+           WHERE auth_user_id = $1 AND tenant_id = $2 AND revoked_at IS NULL
+           RETURNING session_id
+         )
+         UPDATE ${table(metadata.tableName)} SET revoked_at = now(), updated_at = now()
+         WHERE kind = 'oauth_refresh' AND revoked_at IS NULL
+           AND id IN (SELECT session_id FROM revoked)`,
+        [authUserId, tenantId],
+      );
+    });
+  }
+
   async save(session: AuthSession): Promise<AuthSession> {
     const saved = await this.repository().save(toAuthSessionRow(session));
     return toAuthSession(saved);
@@ -350,15 +443,22 @@ function toAuthUser(row: AuthUserOrmEntity): AuthUser {
     primaryIdentityType:
       (row.primaryIdentityType as AuthUser['primaryIdentityType']) ?? null,
     lastLoginAt: row.lastLoginAt ?? null,
+    weeklySummaryEnabled: row.weeklySummaryEnabled ?? true,
+    deletionScheduledAt: row.deletionScheduledAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
 function toAuthUserRow(user: AuthUser): AuthUserOrmEntity {
-  // last_login_at is written only by updateLastLoginAt, so a save() built from a
-  // stale read can never overwrite a newer login.
-  const { lastLoginAt: _lastLoginAt, ...rest } = user;
+  // last_login_at and weekly_summary_enabled are written only by their own methods, so a save()
+  // built from a stale read can never overwrite a newer login or an opt-out.
+  const {
+    lastLoginAt: _lastLoginAt,
+    weeklySummaryEnabled: _weeklySummaryEnabled,
+    deletionScheduledAt: _deletionScheduledAt,
+    ...rest
+  } = user;
   return Object.assign(new AuthUserOrmEntity(), rest);
 }
 
@@ -373,6 +473,7 @@ function toAuthSession(row: AuthSessionOrmEntity): AuthSession {
     activeTenantId: row.activeTenantId,
     revokedAt: row.revokedAt,
     expiresAt: row.expiresAt,
+    absoluteExpiresAt: row.absoluteExpiresAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

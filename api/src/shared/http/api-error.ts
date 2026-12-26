@@ -96,6 +96,12 @@ export const DOMAIN_ERRORS: Record<
     code: 'ERROR_CERTIFICATE_NOT_FOUND',
     message: 'Certificate not found',
   },
+  ActiveCertificateMissingError: {
+    status: 404,
+    code: 'ERROR_CERTIFICATE_NOT_FOUND',
+    message:
+      'A empresa ainda não tem certificado digital A1 ativo. Envie o certificado (certificate_upload ou no painel) antes de emitir, inclusive no ambiente de teste.',
+  },
   CertificateInvalidError: {
     status: 422,
     code: 'ERROR_CERTIFICATE_INVALID',
@@ -145,6 +151,11 @@ export const DOMAIN_ERRORS: Record<
     status: 409,
     code: 'ERROR_LAST_TENANT_ADMIN',
     message: 'Cannot remove the last active tenant admin',
+  },
+  WorkspaceOwnerProtectedError: {
+    status: 409,
+    code: 'ERROR_WORKSPACE_OWNER_PROTECTED',
+    message: 'The workspace owner cannot be removed or demoted',
   },
   DuplicatePendingInvitationError: {
     status: 409,
@@ -237,7 +248,24 @@ export function apiErrorBody(
           ? input
           : defaults.message;
   let details: unknown;
-  if (statusCode < 500 && Array.isArray(body.details)) {
+  if (
+    statusCode < 500 &&
+    body.code === 'EXTERNAL_ID_AMBIGUOUS' &&
+    Array.isArray(body.details)
+  ) {
+    // One entry per note that carries the externalId (the same fields as the invoice).
+    details = body.details
+      .filter((item: unknown) => item && typeof item === 'object')
+      .map((item: Record<string, unknown>) => ({
+        id: item.id,
+        type: item.type,
+        status: item.status,
+        createdAt:
+          item.createdAt instanceof Date
+            ? item.createdAt.toISOString()
+            : item.createdAt,
+      }));
+  } else if (statusCode < 500 && Array.isArray(body.details)) {
     details = body.details
       .filter((item: unknown) => item && typeof item === 'object')
       .map((item: Record<string, unknown>) => ({
@@ -253,10 +281,19 @@ export function apiErrorBody(
   ) {
     details = body.details;
   }
+  // NF-e answers tell the customer who has to act: `communication`, `validation` or `configuration`.
+  const type =
+    statusCode < 500 &&
+    (body.type === 'communication' ||
+      body.type === 'validation' ||
+      body.type === 'configuration')
+      ? body.type
+      : undefined;
   return {
     statusCode,
     code,
     message,
+    ...(type ? { type } : {}),
     ...(details ? { details } : {}),
     requestId,
   };

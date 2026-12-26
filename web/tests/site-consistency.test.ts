@@ -9,9 +9,9 @@ const WEB = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 
 /** Every corvo.tech URL that the site actually serves. */
-const knownUrls = () =>
+const knownUrls = async () =>
   new Set([
-    ...sitemap().map((entry) => entry.url),
+    ...(await sitemap()).map((entry) => entry.url),
     "https://www.corvo.tech/llms.txt",
     "https://www.corvo.tech/llms-full.txt",
     "https://www.corvo.tech/pt/llms.txt",
@@ -27,8 +27,8 @@ const siteLinks = (text: string) =>
 
 describe("links in the generated llms.txt and llms-full.txt", () => {
   for (const locale of ["en", "pt"] as const) {
-    it(`only point to pages that exist in ${locale}`, () => {
-      const known = knownUrls();
+    it(`only point to pages that exist in ${locale}`, async () => {
+      const known = await knownUrls();
       const text = buildLlmsTxt(locale) + buildLlmsFull(locale);
       const dead = [...new Set(siteLinks(text))].filter((url) => !known.has(url));
       expect(dead).toEqual([]);
@@ -38,9 +38,8 @@ describe("links in the generated llms.txt and llms-full.txt", () => {
 
 describe("issuance status code", () => {
   it("never shows 201 for POST /v1/invoices on the landing: issuance is asynchronous (202)", () => {
-    const landing = readdirSync(join(__dirname, "..", "components/landing"))
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => read(`components/landing/${file}`))
+    const landing = ["components/site", "components/home"]
+      .flatMap((dir) => readdirSync(join(__dirname, "..", dir)).map((file) => read(`${dir}/${file}`)))
       .join("\n");
     expect(landing).not.toMatch(/POST \/v1\/invoices\s*<span[^>]*>201</);
   });

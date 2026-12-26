@@ -35,9 +35,12 @@ export async function legalMetadata(
 export async function LegalDocument({
   locale,
   namespace,
+  related,
 }: {
   locale: string;
   namespace: LegalNamespace;
+  /** Another document that complements this one. */
+  related?: { href: string; label: string };
 }) {
   const t = await getTranslations({ locale, namespace });
   const legal = await getTranslations({ locale, namespace: "Legal" });
@@ -74,6 +77,11 @@ export async function LegalDocument({
           <Link href={`/${locale}/security`} className="text-accent hover:underline">
             {legal("security")}
           </Link>
+          {related && (
+            <Link href={related.href} className="text-accent hover:underline">
+              {related.label}
+            </Link>
+          )}
         </nav>
         <div className="flex flex-col gap-8">
           {Object.entries(sections).map(([key, section]) => (

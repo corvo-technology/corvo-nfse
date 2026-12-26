@@ -84,9 +84,11 @@ describe('Invoice overview HTTP contract', () => {
       new DocumentBuilder().build(),
     );
     expect(doc.paths['/invoices/overview'].get?.responses['200']).toBeDefined();
+    const overviewSchema = doc.components?.schemas?.InvoiceOverviewResponseDto;
     expect(
-      doc.components?.schemas?.InvoiceOverviewResponseDto.properties
-        ?.recentInvoices,
+      overviewSchema && 'properties' in overviewSchema
+        ? overviewSchema.properties?.recentInvoices
+        : undefined,
     ).toMatchObject({ maxItems: 5 });
   });
 });

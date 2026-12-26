@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { installRlsConnectionScope } from '@/infra/database/rls-connection-scope';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
@@ -100,7 +101,7 @@ describePostgres('month package against PostgreSQL', () => {
       documentsReadyAt: new Date('2026-11-10T12:01:00Z'),
       nfseNumber: Math.floor(Math.random() * 1e9),
       ...over,
-    });
+    } as QueryDeepPartialEntity<InvoiceOrmEntity>);
     return id;
   }
 

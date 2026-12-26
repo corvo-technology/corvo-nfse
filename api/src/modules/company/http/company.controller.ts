@@ -16,6 +16,7 @@ import {
   Body,
   Param,
   ParseUUIDPipe,
+  HttpCode,
   Query,
   Req,
   Inject,
@@ -23,20 +24,29 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { todayInEstablishmentTimezone } from '@/shared/dates/date-time';
 import { CompanyService } from '../application/company.service';
+import { CompanyBatchService } from '../application/company-batch.service';
+import { CertificateService } from '@/modules/certificate/application/certificate.service';
+import { RoutePermissionService } from '@/modules/auth/application/route-permission.service';
 import type { CurrentCompanyRegime } from '../application/company.service';
 import { CompanyFiscalProfileService } from '../application/company-fiscal-profile.service';
+import {
+  mergeServiceTaxProfile,
+  serviceTaxProfileInputFromDto,
+} from './service-tax-profile-input';
 import { CompanyServiceTaxProfileService } from '../application/company-service-tax-profile.service';
 import { MunicipalityAgreementService } from '../application/municipality-agreement.service';
 import type { MunicipalityAgreementView } from '../domain/municipality-agreement';
 import { ICompanyCertificateReader } from '../domain/i-company-certificate-reader';
 import {
   CreateCompanyDto,
+  CreateCompaniesBatchDto,
   UpdateCompanyDto,
   ListCompaniesQuery,
   UpsertFiscalProfileDto,
@@ -52,7 +62,10 @@ import type {
 import type { CompanyFiscalProfile } from '../domain/fiscal-profile';
 import type { NewFiscalProfile } from '../domain/fiscal-profile.repository';
 import type { CompanyServiceTaxProfile } from '../domain/service-tax-profile';
-import type { NewServiceTaxProfile } from '../domain/service-tax-profile.repository';
+
+import { maskTaxIdsInText } from '@/shared/http/sensitive-presenters';
+
+const routePermissions = new RoutePermissionService();
 
 function toView(
   company: Company,
@@ -63,6 +76,8 @@ function toView(
   const snapshot = company.toSnapshot();
   return {
     ...snapshot,
+    // The refusal text may name people: never let a tax id out.
+    proxyLastError: maskTaxIdsInText(snapshot.proxyLastError ?? null),
     setupGaps: company.getSetupGapsWithCert(hasActiveCert),
     taxRegime: regime?.taxRegime ?? null,
     simpleNational: regime?.simpleNational ?? false,
@@ -93,6 +108,8 @@ function dtoToCreateInput(dto: CreateCompanyDto): CreateCompanyInput {
   if (dto.simplesRate !== undefined) result.simplesRate = dto.simplesRate;
   if (dto.simplesIssRate !== undefined)
     result.simplesIssRate = dto.simplesIssRate;
+  if (dto.openingDate != null) result.openingDate = dto.openingDate;
+  if (dto.dpsSeries !== undefined) result.dpsSeries = dto.dpsSeries;
   if (dto.address != null) {
     const a = dto.address;
     result.address = {
@@ -128,6 +145,8 @@ function dtoToUpdateInput(dto: UpdateCompanyDto): UpdateCompanyInput {
   if (dto.simplesRate !== undefined) input.simplesRate = dto.simplesRate;
   if (dto.simplesIssRate !== undefined)
     input.simplesIssRate = dto.simplesIssRate;
+  // null removes it, undefined leaves it
+  if (dto.openingDate !== undefined) input.openingDate = dto.openingDate;
   if (dto.address !== undefined) {
     if (dto.address === null) {
       input.address = null;
@@ -165,95 +184,6 @@ function fiscalProfileMatches(
   );
 }
 
-/** Flattens the validated DTO rates into a plain percent-string record. */
-function withholdingRatesFromDto(
-  rates: Record<string, string> | undefined,
-): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(rates ?? {})) {
-    if (value !== undefined) result[key] = value;
-  }
-  return result;
-}
-
-function mergeServiceTaxProfile(
-  existing: CompanyServiceTaxProfile,
-  dto: UpdateServiceTaxProfileDto,
-): NewServiceTaxProfile {
-  const keep = <T>(patched: T | undefined, current: T): T =>
-    patched !== undefined ? patched : current;
-  return {
-    name: keep(dto.name, existing.name),
-    serviceCode: keep(dto.serviceCode, existing.serviceCode),
-    municipalServiceCode: keep(
-      dto.municipalServiceCode,
-      existing.municipalServiceCode,
-    ),
-    nbsCode: keep(dto.nbsCode, existing.nbsCode),
-    cst: keep(dto.cst, existing.cst),
-    classCode: keep(dto.classCode, existing.classCode),
-    operationIndicator: keep(
-      dto.operationIndicator,
-      existing.operationIndicator,
-    ),
-    operationNature: keep(dto.operationNature, existing.operationNature),
-    regimeApplicability:
-      dto.regimeApplicability !== undefined
-        ? [...dto.regimeApplicability]
-        : existing.regimeApplicability,
-    incidenceMunicipalityCode: keep(
-      dto.incidenceMunicipalityCode,
-      existing.incidenceMunicipalityCode,
-    ),
-    issTaxation: keep(dto.issTaxation, existing.issTaxation),
-    issRate: keep(dto.issRate, existing.issRate),
-    issWithholdingDefault: keep(
-      dto.issWithholdingDefault,
-      existing.issWithholdingDefault,
-    ),
-    withholdingPolicy: keep(dto.withholdingPolicy, existing.withholdingPolicy),
-    withholdingRates:
-      dto.withholdingRates !== undefined
-        ? withholdingRatesFromDto(dto.withholdingRates)
-        : { ...existing.withholdingRates },
-    effectiveFrom: keep(dto.effectiveFrom, existing.effectiveFrom),
-    effectiveUntil: keep(dto.effectiveUntil, existing.effectiveUntil),
-    classificationSource: keep(
-      dto.classificationSource,
-      existing.classificationSource,
-    ),
-    reviewStatus: existing.reviewStatus,
-    catalogVersion: keep(dto.catalogVersion, existing.catalogVersion),
-  };
-}
-
-function serviceTaxProfileInputFromDto(
-  dto: CreateServiceTaxProfileDto,
-): NewServiceTaxProfile {
-  return {
-    name: dto.name,
-    serviceCode: dto.serviceCode,
-    municipalServiceCode: dto.municipalServiceCode ?? null,
-    nbsCode: dto.nbsCode ?? null,
-    cst: dto.cst ?? null,
-    classCode: dto.classCode ?? null,
-    operationIndicator: dto.operationIndicator ?? null,
-    operationNature: dto.operationNature ?? 'SERVICE',
-    regimeApplicability: [...(dto.regimeApplicability ?? [])],
-    incidenceMunicipalityCode: dto.incidenceMunicipalityCode ?? null,
-    issTaxation: dto.issTaxation ?? null,
-    issRate: dto.issRate ?? null,
-    issWithholdingDefault: dto.issWithholdingDefault ?? false,
-    withholdingPolicy: dto.withholdingPolicy ?? 'UNKNOWN',
-    withholdingRates: withholdingRatesFromDto(dto.withholdingRates),
-    effectiveFrom: dto.effectiveFrom,
-    effectiveUntil: dto.effectiveUntil ?? null,
-    classificationSource: dto.classificationSource ?? 'manual',
-    reviewStatus: 'unreviewed',
-    catalogVersion: dto.catalogVersion ?? null,
-  };
-}
-
 @UseGuards(ExecutionEnvironmentGuard)
 @ApiTags('companies')
 @Controller('companies')
@@ -265,6 +195,8 @@ export class CompanyController {
     private readonly fiscalProfiles: CompanyFiscalProfileService,
     private readonly serviceTaxProfiles: CompanyServiceTaxProfileService,
     private readonly municipalityAgreements: MunicipalityAgreementService,
+    private readonly certificates: CertificateService,
+    private readonly batch: CompanyBatchService,
   ) {}
 
   private requireAuthContext(req: RequestWithAuthContext): AuthContext {
@@ -304,6 +236,38 @@ export class CompanyController {
       ...toView(company, false, regime),
       ...(warnings.length > 0 ? { warnings } : {}),
     });
+  }
+
+  // Declared before the ":id" routes. Tighter than the CNPJ lookup: each row costs one lookup.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('batch')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission('nfse.companies.manage')
+  @ApiOperation({
+    summary: 'Register many companies from their CNPJ',
+    description:
+      'Each row is handled on its own and answered as created, exists or error; a bad row never stops the others.',
+  })
+  async createBatch(
+    @Body() dto: CreateCompaniesBatchDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    // Pointing to a certificate also needs the right to see certificates.
+    if (dto.certificateId !== undefined)
+      routePermissions.assertPermission(
+        req.authContext!,
+        'nfse.certificates.view',
+      );
+    return data(
+      await this.batch.create(
+        dto.items,
+        dto.certificateId,
+        req.authContext!.activeTenantId,
+        executionEnvironment(req.authContext!),
+        req.authContext!.authUserId,
+      ),
+    );
   }
 
   @Get()
@@ -372,6 +336,22 @@ export class CompanyController {
   ) {
     const tenantId = req.authContext!.activeTenantId;
     const env = executionEnvironment(req.authContext!);
+    // Pointing to a certificate also needs the right to see certificates (the route only checks
+    // that the caller manages companies). Checked first: nothing is saved for a refused caller.
+    if (dto.certificateId !== undefined)
+      routePermissions.assertPermission(
+        req.authContext!,
+        'nfse.certificates.view',
+      );
+    // The certificate is checked before anything is saved: a refused one must not leave the other
+    // fields of the request half-applied.
+    if (dto.certificateId !== undefined)
+      await this.certificates.assertAssignable(
+        id,
+        dto.certificateId,
+        tenantId,
+        env,
+      );
     await this.companyService.update(
       id,
       dtoToUpdateInput(dto),
@@ -379,6 +359,13 @@ export class CompanyController {
       env,
       req.authContext!.authUserId,
     );
+    if (dto.certificateId !== undefined)
+      await this.certificates.assignToCompany(
+        id,
+        dto.certificateId,
+        tenantId,
+        env,
+      );
     const hasCert = await this.certReader.hasActiveCertificate(
       id,
       env,

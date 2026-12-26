@@ -36,8 +36,9 @@ describe('nfse_repeat tool', () => {
   const findByIdAndTenantId = jest.fn();
   const findByAccessKeyAndTenantId = jest.fn();
   const handler = createNfseRepeatHandler(
-    { emit },
+    { emit, preview: jest.fn() },
     { findByIdAndTenantId, findByAccessKeyAndTenantId },
+    { findById: jest.fn() },
   );
   beforeEach(() => {
     jest.resetAllMocks();
@@ -47,6 +48,78 @@ describe('nfse_repeat tool', () => {
       kind: 'invoice',
       invoice: { id: 'new-1', accessKey: 'key-1', status: 'queued' },
     });
+  });
+
+  it('keeps the whole customer address of the previous note', async () => {
+    const address = {
+      zip: '01310100',
+      city: 'São Paulo',
+      state: 'SP',
+      number: '1000',
+      street: 'Av. Paulista',
+      cityCode: '3550308',
+      district: 'Bela Vista',
+      complement: 'Sala 2',
+    };
+    findByIdAndTenantId.mockResolvedValue({
+      id: invoiceId,
+      toSnapshot: () => ({
+        ...source.toSnapshot(),
+        customerSnapshot: { taxId: '11222333000181', name: 'Cliente', address },
+      }),
+    });
+    await handler({ invoice_id: invoiceId }, ctx);
+    expect(firstDto()).toMatchObject({ customer: { address } });
+  });
+
+  it('repeats a note to a customer abroad with only customer.foreign and the foreign trade block', async () => {
+    const foreign = {
+      taxId: '12-3456789',
+      country: 'US',
+      postalCode: '94105',
+      city: 'San Francisco',
+      region: 'CA',
+      street: '1 Market St',
+      number: '100',
+      district: 'SoMa',
+    };
+    const foreignTrade = {
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 300,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '1',
+    };
+    findByIdAndTenantId.mockResolvedValue({
+      id: invoiceId,
+      toSnapshot: () => ({
+        ...source.toSnapshot(),
+        customerSnapshot: {
+          name: 'Acme Inc.',
+          foreign,
+          address: { city: 'San Francisco', state: 'EX' },
+        },
+        serviceSnapshot: {
+          ...source.toSnapshot().serviceSnapshot,
+          foreignTrade,
+        },
+      }),
+    });
+    await handler({ invoice_id: invoiceId }, ctx);
+    const dto = firstDto() as {
+      customer: Record<string, unknown>;
+      service: Record<string, unknown>;
+    };
+    expect(dto.customer).toEqual({
+      name: 'Acme Inc.',
+      email: undefined,
+      foreign,
+    });
+    expect(dto.customer).not.toHaveProperty('address');
+    expect(dto.customer).not.toHaveProperty('taxId');
+    expect(dto.service.foreignTrade).toEqual(foreignTrade);
   });
 
   it('copies the previous note and lets the overrides win', async () => {

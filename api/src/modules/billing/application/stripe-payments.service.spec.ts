@@ -1,5 +1,8 @@
 import { ConflictException } from '@nestjs/common';
-import { StripePaymentsService } from './stripe-payments.service';
+import {
+  MIN_ANNUAL_PAID_PERCENT,
+  StripePaymentsService,
+} from './stripe-payments.service';
 import { PaymentFulfillmentService } from './payment-fulfillment.service';
 import { MemoryPaymentIntentStore } from './memory-payment-intent-store.testing';
 import { FakeAccountAudit } from '@/modules/account-audit/testing/fake-account-audit';
@@ -16,6 +19,7 @@ function setup(customerId: string | null = null) {
       .mockResolvedValue({ id: 'cs_1', url: 'https://stripe.test/pay' }),
   };
   const credits = { grantAvulso: jest.fn().mockResolvedValue({}) };
+  const ops = { notify: jest.fn().mockResolvedValue(undefined) };
   const billing = {
     billing: jest.fn().mockResolvedValue({
       stripeCustomerId: customerId,
@@ -38,8 +42,9 @@ function setup(customerId: string | null = null) {
       new FakeAccountAudit(),
     ),
     new PricingService(),
+    ops,
   );
-  return { service, store, provider, credits, billing };
+  return { service, store, provider, credits, billing, ops };
 }
 
 describe('StripePaymentsService.start', () => {
@@ -153,13 +158,18 @@ describe('StripePaymentsService.start', () => {
   });
 });
 
+const charged = (amountCents: number, currency = 'brl') => ({
+  amountCents,
+  currency,
+});
+
 describe('StripePaymentsService.complete', () => {
   it('credits the notes once even if the event is delivered twice', async () => {
     const f = setup('cus_1');
     await f.service.start(tenant, { kind: 'avulso', units: 10 }, 'k');
     const ref = f.store.rows[0].providerRef;
-    await f.service.complete(ref);
-    await f.service.complete(ref);
+    await f.service.complete(ref, charged(990));
+    await f.service.complete(ref, charged(990));
     expect(f.credits.grantAvulso).toHaveBeenCalledTimes(1);
     expect(f.credits.grantAvulso).toHaveBeenCalledWith(
       tenant,
@@ -167,20 +177,98 @@ describe('StripePaymentsService.complete', () => {
       `stripe:${ref}`,
     );
   });
-  it('puts the intent back to pending when delivery fails, so the redelivered event retries', async () => {
+  it('leaves the payment unpaid when delivery fails inside the webhook transaction, so the redelivered event retries', async () => {
     const f = setup('cus_1');
     await f.service.start(tenant, { kind: 'avulso', units: 10 }, 'k');
     const ref = f.store.rows[0].providerRef;
     f.credits.grantAvulso.mockRejectedValueOnce(new Error('db blip'));
-    await expect(f.service.complete(ref)).rejects.toThrow('db blip');
+    await expect(
+      f.store.transaction(() => f.service.complete(ref, charged(990))),
+    ).rejects.toThrow('db blip');
     expect(f.store.rows[0].status).toBe('pending');
-    await f.service.complete(ref);
+    await f.store.transaction(() => f.service.complete(ref, charged(990)));
     expect(f.store.rows[0].status).toBe('paid');
   });
   it('ignores unknown intents', async () => {
     const f = setup('cus_1');
-    await expect(f.service.complete('nope')).resolves.toBeUndefined();
+    await expect(
+      f.service.complete('nope', charged(990)),
+    ).resolves.toBeUndefined();
     expect(f.credits.grantAvulso).not.toHaveBeenCalled();
+  });
+
+  describe('what Stripe really charged', () => {
+    const avulso = async () => {
+      const f = setup('cus_1');
+      await f.service.start(tenant, { kind: 'avulso', units: 10 }, 'k');
+      return { f, ref: f.store.rows[0].providerRef };
+    };
+    const annual = async () => {
+      const f = setup('cus_1');
+      await f.service.start(
+        tenant,
+        { kind: 'plan', planSlug: 'solo', cycle: 'annual' },
+        'k',
+      );
+      return { f, ref: f.store.rows[0].providerRef, row: f.store.rows[0] };
+    };
+    const held = (f: Awaited<ReturnType<typeof avulso>>['f']) => {
+      expect(f.store.rows[0].status).toBe('mismatch');
+      expect(f.credits.grantAvulso).not.toHaveBeenCalled();
+      expect(f.billing.setPlan).not.toHaveBeenCalled();
+      expect(f.ops.notify).toHaveBeenCalledTimes(1);
+    };
+
+    it('holds avulso notes charged below the price, delivering nothing and alerting ops', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, charged(100));
+      held(f);
+    });
+    it('holds avulso notes charged above the price too: they take no coupon and no tax', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, charged(5000));
+      held(f);
+    });
+    it('holds a payment in another currency even with the right number', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, charged(990, 'usd'));
+      held(f);
+    });
+    it('holds a payment when Stripe did not say the amount or the currency', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, { amountCents: null, currency: 'brl' });
+      held(f);
+    });
+    it('alerts ops once when the same session is delivered again', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, charged(100));
+      await f.service.complete(ref, charged(100));
+      expect(f.ops.notify).toHaveBeenCalledTimes(1);
+    });
+    it('honors the annual plan with a coupon down to the floor', async () => {
+      const { f, ref, row } = await annual();
+      const floor = Math.ceil(
+        (row.amountCents * MIN_ANNUAL_PAID_PERCENT) / 100,
+      );
+      await f.service.complete(ref, charged(floor));
+      expect(f.store.rows[0].status).toBe('paid');
+      expect(f.billing.setPlan).toHaveBeenCalled();
+    });
+    it('holds an annual plan discounted below the floor', async () => {
+      const { f, ref, row } = await annual();
+      const floor = Math.ceil(
+        (row.amountCents * MIN_ANNUAL_PAID_PERCENT) / 100,
+      );
+      await f.service.complete(ref, charged(floor - 1));
+      held(f);
+    });
+    it('does not touch a payment that was already delivered', async () => {
+      const { f, ref } = await avulso();
+      await f.service.complete(ref, charged(990));
+      await f.service.complete(ref, charged(100));
+      expect(f.store.rows[0].status).toBe('paid');
+      expect(f.ops.notify).not.toHaveBeenCalled();
+    });
   });
 });
 

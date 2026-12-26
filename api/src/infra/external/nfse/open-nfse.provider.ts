@@ -4,6 +4,7 @@ import {
   type ConfiguredDpsLayout,
   type DpsLayoutPolicy,
 } from '@/modules/invoice/domain/fiscal/dps/dps-layout';
+import { wasDpsXmlValidated } from '@/modules/invoice/domain/fiscal/dps/validated-dps-xml';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import type {
   MunicipalityAgreementAnswer,
@@ -15,16 +16,21 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import type { Dispatcher } from 'undici';
+import { GovRouteSelector } from '@/modules/portal-reachability/gov-route.selector';
 import {
   NfseClient,
   Ambiente,
   TipoAmbiente,
   TipoAmbienteDps,
   buildDpsId,
+  buildDpsXml,
   pendingEmissionId,
   ReceitaRejectionError,
   ValidationError,
   NotFoundError,
+  HttpStatusError,
+  fetchDpsStatus,
   JustificativaCancelamento,
   parseNfseXml,
   type PendingEvent,
@@ -47,7 +53,9 @@ import type {
 import { issueParams, type SefinEnvironment } from './issue-params';
 import { explainRejection, rejectionCode } from './rejection-guidance';
 import { failureMessage } from './connection-failure';
+import { sefinRefusalFacts } from './sefin-refusal';
 import { GovRateLimiter } from './gov-rate-limiter';
+import { ParsedCertificateCache } from './parsed-certificate.cache';
 
 const CANCELLATION_REASON: Record<
   FiscalCancellationReason,
@@ -58,6 +66,26 @@ const CANCELLATION_REASON: Record<
   other: JustificativaCancelamento.Outros,
 };
 
+/** The portal says the DPS id is malformed (400, E2400): the form of the id is wrong, not the DPS. */
+function isMalformedDpsId(error: unknown): boolean {
+  return (
+    error instanceof HttpStatusError &&
+    error.status === 400 &&
+    (error.body ?? '').includes('E2400')
+  );
+}
+
+/**
+ * The emission is sent as a replay of the signed DPS, so a repeated number is refused here: it keeps
+ * our own code, which makes the invoice take the next free number.
+ */
+function replayedRejectionCode(error: Error): string {
+  return error instanceof ReceitaRejectionError &&
+    rejectionCode(error.codigo) === 'DPS_NUMBER_ALREADY_USED'
+    ? 'DPS_NUMBER_ALREADY_USED'
+    : 'FISCAL_REJECTED';
+}
+
 @Injectable()
 export class OpenNfseProvider
   implements FiscalProvider, MunicipalityAgreementPort
@@ -67,10 +95,16 @@ export class OpenNfseProvider
   private readonly homologationOnly: boolean;
   private readonly configuredLayout: ConfiguredDpsLayout;
   private readonly layoutPolicy: DpsLayoutPolicy;
+  /** Sefin environments whose DPS lookup takes the 42 digits without the "DPS" prefix (see `dpsStatus`). */
+  private readonly dpsIdWithoutPrefix = new Set<SefinEnvironment>();
+  /** Opened A1 certificates, kept in memory only (see `ParsedCertificateCache`). */
+  private readonly certificates = new ParsedCertificateCache();
 
   constructor(
     @InjectDataSource() private readonly database: DataSource,
     config: ConfigService,
+    /** Backup route: absent (tests) means every government call goes direct. */
+    @Optional() private readonly routes?: GovRouteSelector,
     @Optional() private readonly limiter?: GovRateLimiter,
   ) {
     this.homologationOnly =
@@ -192,25 +226,69 @@ export class OpenNfseProvider
       delete: async () => {},
     };
   }
+  /**
+   * The backup route for this call: a CONNECT-proxy dispatcher while our network cannot reach the
+   * government, `undefined` (direct) otherwise. The client keeps mTLS end to end through the tunnel.
+   */
+  private async routeFor(
+    payload: Pick<
+      IIssuePayload,
+      'environment' | 'pfxBuffer' | 'p12Password' | 'tenantId'
+    >,
+  ): Promise<Dispatcher | undefined> {
+    if (!this.routes || !(await this.routes.useProxy())) return undefined;
+    try {
+      const host =
+        this.sefinFor(payload.environment) === 'restricted'
+          ? 'sefin.producaorestrita.nfse.gov.br'
+          : 'sefin.nfse.gov.br';
+      const pem = this.certificates.get(
+        payload.tenantId,
+        payload.pfxBuffer,
+        payload.p12Password,
+      );
+      return await this.routes.dispatcherFor(host, 'nfse', pem);
+    } catch {
+      return undefined;
+    }
+  }
+
   private client(
-    payload: Pick<IIssuePayload, 'environment' | 'pfxBuffer' | 'p12Password'>,
+    payload: Pick<
+      IIssuePayload,
+      'environment' | 'pfxBuffer' | 'p12Password' | 'tenantId'
+    >,
     retryStore?: RetryStore,
     at: Date = new Date(),
+    dispatcher?: Dispatcher,
   ): NfseClient {
     return new NfseClient({
       ambiente: this.ambienteFor(payload.environment),
-      certificado: { pfx: payload.pfxBuffer, password: payload.p12Password },
+      // The client opens the certificate once per note; the cache makes that a lookup.
+      certificado: this.certificates.provider(
+        payload.tenantId,
+        payload.pfxBuffer,
+        payload.p12Password,
+      ),
       retryStore,
-      dpsLayout:
-        XML_LAYOUT[
-          resolveDpsLayout({
-            ...this.layoutPolicy,
-            configured: this.configuredLayout,
-            sefinEnvironment: this.sefinFor(payload.environment),
-            at,
-          })
-        ],
+      // Every endpoint of the client is Sefin/ADN, so the proxy only ever sees allowlisted hosts.
+      ...(dispatcher ? { dispatcher } : {}),
+      dpsLayout: this.xmlLayoutFor(payload.environment, at),
     });
+  }
+
+  private xmlLayoutFor(
+    environment: 'test' | 'live',
+    at: Date,
+  ): 'v1.01' | 'nt009-r1' {
+    return XML_LAYOUT[
+      resolveDpsLayout({
+        ...this.layoutPolicy,
+        configured: this.configuredLayout,
+        sefinEnvironment: this.sefinFor(environment),
+        at,
+      })
+    ];
   }
   /** Municipality agreement with the Sefin (`consultarConvenio`). Always fresh: the caller stores the answer. */
   async lookup(input: {
@@ -219,11 +297,17 @@ export class OpenNfseProvider
     pfxBuffer: Buffer;
     password: string;
   }): Promise<MunicipalityAgreementAnswer> {
-    const client = this.client({
+    const route = {
       environment: input.environment,
       pfxBuffer: input.pfxBuffer,
       p12Password: input.password,
-    });
+    };
+    const client = this.client(
+      route,
+      undefined,
+      undefined,
+      await this.routeFor(route),
+    );
     try {
       const result = await this.gov(input.environment, 'adn', () =>
         client.consultarConvenio(input.municipalityCode, {
@@ -263,7 +347,12 @@ export class OpenNfseProvider
   /** Event 101101. The pending_emission slot (free once authorized) holds the signed event for replay. */
   async cancel(payload: ICancelPayload): Promise<FiscalCancelResult> {
     const store = this.store(payload);
-    const client = this.client(payload, store);
+    const client = this.client(
+      payload,
+      store,
+      undefined,
+      await this.routeFor(payload),
+    );
     try {
       const [pending] = await store.list();
       if (pending?.kind === 'cancelamento_simples') {
@@ -285,7 +374,10 @@ export class OpenNfseProvider
       const result = await this.gov(payload.environment, 'sefin', () =>
         client.cancelar({
           chaveAcesso: payload.accessKey,
-          autor: { CNPJ: payload.emitenteCnpj },
+          autor:
+            'cpf' in payload.eventAuthor
+              ? { CPF: payload.eventAuthor.cpf }
+              : { CNPJ: payload.eventAuthor.cnpj },
           cMotivo: CANCELLATION_REASON[payload.reason],
           xMotivo: payload.description,
           // The library defaults the event's tpAmb to 2: a production note's event must say 1 (E0803).
@@ -318,6 +410,7 @@ export class OpenNfseProvider
           ? error.codigo
           : 'INVALID_FISCAL_INPUT',
       errorMessage: error.message,
+      refusal: sefinRefusalFacts(error),
     };
   }
 
@@ -336,7 +429,20 @@ export class OpenNfseProvider
     let signed: DpsDryRunResult;
     let idDps: string;
     if (prepared) {
-      signed = await client.emitirDpsPronta(prepared, { dryRun: true });
+      // The DpsBuilder just validated this exact XML; the XSD (the costliest step of an emission)
+      // is skipped only when the bytes and the layout are the ones it validated.
+      const xmlLayout = this.xmlLayoutFor(
+        payload.environment,
+        new Date(prepared.infDPS.dhEmi ?? payload.issuedAt!),
+      );
+      const alreadyValidated = wasDpsXmlValidated(
+        buildDpsXml(prepared, { layout: xmlLayout }),
+        xmlLayout,
+      );
+      signed = await client.emitirDpsPronta(prepared, {
+        dryRun: true,
+        ...(alreadyValidated ? { skipValidation: true } : {}),
+      });
       idDps = prepared.infDPS.Id;
     } else {
       signed = await client.emitir({
@@ -381,14 +487,17 @@ export class OpenNfseProvider
       payload,
       store,
       new Date(payload.preparedDps?.infDPS.dhEmi ?? payload.issuedAt!),
+      await this.routeFor(payload),
     );
     try {
       let [pending] = await store.list();
       if (pending?.kind === 'emission') {
         const { idDps } = pending;
         try {
-          const status = await this.gov(payload.environment, 'sefin', () =>
-            client.fetchDpsStatus(idDps),
+          const status = await this.dpsStatus(
+            client,
+            idDps,
+            payload.environment,
           );
           return this.result(
             await this.gov(payload.environment, 'sefin', () =>
@@ -413,8 +522,9 @@ export class OpenNfseProvider
         return {
           success: false,
           requiresReconciliation: false,
-          errorCode: 'FISCAL_REJECTED',
+          errorCode: replayedRejectionCode(replayed.error),
           errorMessage: explainRejection(replayed.error.message),
+          refusal: sefinRefusalFacts(replayed.error),
         };
       return {
         success: false,
@@ -437,6 +547,7 @@ export class OpenNfseProvider
               ? rejectionCode(error.codigo)
               : 'INVALID_FISCAL_INPUT',
           errorMessage: explainRejection(error.message),
+          refusal: sefinRefusalFacts(error),
         };
       throw error;
     } finally {
@@ -451,11 +562,20 @@ export class OpenNfseProvider
     credentials: Pick<IIssuePayload, 'pfxBuffer' | 'p12Password'>,
     environment: 'test' | 'live',
     lastNsu: number,
+    cnpjConsulta?: string,
   ): Promise<NsuQueryResult> {
-    const client = this.client({ ...credentials, environment });
+    const client = this.client(
+      { ...credentials, environment },
+      undefined,
+      undefined,
+      await this.routeFor({ ...credentials, environment }),
+    );
     try {
       return await this.gov(environment, 'adn', () =>
-        client.fetchByNsu({ ultimoNsu: lastNsu }),
+        client.fetchByNsu({
+          ultimoNsu: lastNsu,
+          ...(cnpjConsulta ? { cnpjConsulta } : {}),
+        }),
       );
     } finally {
       await client.close();
@@ -468,7 +588,12 @@ export class OpenNfseProvider
     credentials?: IIssuePayload,
   ): Promise<FiscalQueryResult> {
     if (!credentials) throw new Error('Certificate credentials are required');
-    const client = this.client({ ...credentials, environment });
+    const client = this.client(
+      { ...credentials, environment },
+      undefined,
+      undefined,
+      await this.routeFor({ ...credentials, environment }),
+    );
     try {
       return {
         ...this.result(
@@ -483,14 +608,68 @@ export class OpenNfseProvider
       await client.close();
     }
   }
+  /**
+   * The DPS lookup (`GET /dps/{id}`). The Sefin of the Produção Restrita (1.6.0) refuses the id with
+   * the "DPS" prefix (400 E2400 "O ID da DPS deve conter 42 números") and wants only the 42 digits,
+   * while the production one may still take the prefix. The form that works is remembered per
+   * environment; when the portal answers E2400 the other form is asked once. Nothing is guessed:
+   * a 404 still means "no note" and any other failure is raised as before.
+   */
+  private async dpsStatus(
+    client: NfseClient,
+    idDps: string,
+    environment: 'test' | 'live',
+  ) {
+    const sefin = this.sefinFor(environment);
+    const digitsFirst = this.dpsIdWithoutPrefix.has(sefin);
+    const ask = (digits: boolean) =>
+      this.gov(environment, 'sefin', () =>
+        digits
+          ? this.fetchDpsStatusDigits(client, idDps)
+          : client.fetchDpsStatus(idDps),
+      );
+    try {
+      return await ask(digitsFirst);
+    } catch (error) {
+      if (!isMalformedDpsId(error)) throw error;
+    }
+    const status = await ask(!digitsFirst);
+    if (digitsFirst) this.dpsIdWithoutPrefix.delete(sefin);
+    else this.dpsIdWithoutPrefix.add(sefin);
+    return status;
+  }
+
+  /** Same lookup with the 42 digits only (the lib's own client always sends the "DPS" prefix). */
+  private async fetchDpsStatusDigits(client: NfseClient, idDps: string) {
+    const { sefin } = await (
+      client as unknown as {
+        ensureState(): Promise<{ sefin: { get<T>(path: string): Promise<T> } }>;
+      }
+    ).ensureState();
+    return fetchDpsStatus(
+      {
+        get: <T>(path: string) =>
+          sefin.get<T>(path.replace('/dps/DPS', '/dps/')),
+      } as never,
+      idDps,
+    );
+  }
+
   async queryByDps(
     idDps: string,
     credentials: IIssuePayload,
   ): Promise<FiscalQueryResult> {
-    const client = this.client(credentials);
+    const client = this.client(
+      credentials,
+      undefined,
+      undefined,
+      await this.routeFor(credentials),
+    );
     try {
-      const status = await this.gov(credentials.environment, 'sefin', () =>
-        client.fetchDpsStatus(idDps),
+      const status = await this.dpsStatus(
+        client,
+        idDps,
+        credentials.environment,
       );
       const note = await this.gov(credentials.environment, 'sefin', () =>
         client.fetchByChave(status.chaveAcesso),

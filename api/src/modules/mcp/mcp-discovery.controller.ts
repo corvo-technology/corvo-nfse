@@ -1,10 +1,12 @@
 import { RawResponse } from '@/shared/http/response.interceptor';
-import { Controller, Get, Req } from '@nestjs/common';
+import { Controller, Get, Optional, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { PublicRoute } from '../auth/application/public-route.decorator';
 import { supportedScopes } from './mcp-client-policy';
 import { McpUrlService } from './mcp-urls.service';
+import { referralsEnabled } from './referrals-enabled';
 
 /**
  * Discovery documents, served at the domain root via the global-prefix
@@ -18,7 +20,10 @@ import { McpUrlService } from './mcp-urls.service';
 @Controller()
 @RawResponse()
 export class McpDiscoveryController {
-  constructor(private readonly urls: McpUrlService) {}
+  constructor(
+    private readonly urls: McpUrlService,
+    @Optional() private readonly config?: ConfigService,
+  ) {}
 
   @Get('/.well-known/mcp.json')
   wellKnown(): Record<string, unknown> {
@@ -35,7 +40,10 @@ export class McpDiscoveryController {
     return {
       resource: this.urls.mcpResource(req),
       authorization_servers: [this.urls.apiOrigin(req)],
-      scopes_supported: supportedScopes(),
+      scopes_supported: supportedScopes(
+        undefined,
+        referralsEnabled(this.config),
+      ),
       bearer_methods_supported: ['header'],
       resource_name: 'Corvo NFS-e',
     };
@@ -64,7 +72,10 @@ export class McpDiscoveryController {
       grant_types_supported: ['authorization_code', 'refresh_token'],
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: ['none'],
-      scopes_supported: supportedScopes(),
+      scopes_supported: supportedScopes(
+        undefined,
+        referralsEnabled(this.config),
+      ),
     };
   }
 }

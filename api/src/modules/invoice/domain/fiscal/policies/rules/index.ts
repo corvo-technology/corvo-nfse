@@ -15,9 +15,11 @@ export const RULES_VERSION = '2026.11-r1';
  *   alíneas "a" to "c" (digital platforms, subitens 1.03, 1.05, 1.09 and 16.01)
  *   01/03/2027. specificCategoriesFrom holds the latest of these dates
  *   (01/03/2027), the one that applies to the categories listed by subitem.
- *   The tolerance date comes from the SE/CGNFS-e orientation of 07/08/2026
- *   (non-rejection until 31/12/2026), a secondary source for the date itself:
- *   the validation planned for 03/08/2026 was postponed with no new date;
+ *   Ato 7 source: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs
+ *   The tolerance date (non-rejection of a NFS-e without IBS/CBS until
+ *   31/12/2026) is OFFICIAL, from the CGNFS-e guidance:
+ *   https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico
+ *   The committee has not defined any rule for after 31/12/2026;
  *   specificCategoryServiceCodes stays empty because the official act defines
  *   the specific categories by LC 116 subitem numbers and operation nature,
  *   not by 6-digit service codes (see the verification document);

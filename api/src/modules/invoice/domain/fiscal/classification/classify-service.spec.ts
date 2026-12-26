@@ -573,4 +573,28 @@ describe('classifyService', () => {
       operationNature: 'GOODS',
     });
   });
+
+  it('accepts the NBS alone when it has several CST x cClassTrib in the catalog', async () => {
+    const classification = valueOf(
+      await classify({
+        inv: invoice({ fiscal: { nbsCode: SYNTHETIC_NBS } }),
+        catalog: fakeCatalog({
+          known: KNOWN_CODES,
+          validation: {
+            status: 'ambiguous',
+            candidates: [
+              { cst: SYNTHETIC_CST, classCode: SYNTHETIC_CLASS },
+              { cst: '901', classCode: '900002' },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(classification).toMatchObject({
+      nbsCode: SYNTHETIC_NBS,
+      cst: null,
+      classCode: null,
+      catalogValidated: false,
+    });
+  });
 });

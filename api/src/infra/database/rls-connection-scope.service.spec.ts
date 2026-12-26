@@ -68,7 +68,8 @@ describe('RlsConnectionScopeService waiting for migrations', () => {
     } as unknown as DataSource);
     const warn = jest
       .spyOn(
-        (svc as unknown as { logger: { warn: () => void } }).logger,
+        (svc as unknown as { logger: { warn: (message: string) => void } })
+          .logger,
         'warn',
       )
       .mockImplementation();

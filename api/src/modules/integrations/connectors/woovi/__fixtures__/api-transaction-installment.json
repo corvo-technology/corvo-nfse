@@ -1,0 +1,20 @@
+{
+  "transaction": {
+    "value": 5990,
+    "time": "2026-11-29T12:00:01.000Z",
+    "endToEndId": "E00000000202611291200INSTALLMENT01",
+    "endToEndID": "E00000000202611291200INSTALLMENT01",
+    "transactionID": "transaction-installment-1",
+    "type": "PAYMENT",
+    "customer": {
+      "name": "Cliente Exemplo da Assinatura",
+      "email": "cliente.exemplo@example.test",
+      "taxID": "52998224725"
+    },
+    "payer": {
+      "name": "Pagador Exemplo",
+      "email": "pagador.exemplo@example.test",
+      "taxID": "11144477735"
+    }
+  }
+}

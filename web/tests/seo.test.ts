@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { DOC_SLUGS } from "@/lib/docs/registry";
 import { getDocsTree } from "@/lib/docs/registry";
 import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { SITE_COPY, fitDescription, fitTitle, localizedAlternates, pageMetadata, pageUrl } from "@/lib/seo";
+
+// Every public page is listed with the referral program on; referral-public.test.tsx covers it off.
+vi.mock("@/lib/referral-rules", () => ({ fetchReferralRules: async () => ({ enabled: true }) }));
 
 describe("page metadata", () => {
   it("leaves the image to the page's own file when sharedImage is false, and uses the site card otherwise", () => {
@@ -39,11 +42,34 @@ describe("page metadata", () => {
       expect(copy.description.length).toBeLessThanOrEqual(160);
     }
   });
+
+  it("says Corvo is open source and names the three invoice types in both languages", () => {
+    for (const locale of ["pt", "en"] as const) {
+      const { title, description, ogAlt, tagline } = SITE_COPY[locale];
+      for (const text of [title, description, ogAlt, tagline]) {
+        expect(text).toMatch(/open source/i);
+        for (const type of ["NFS-e", "NF-e", "NFC-e"]) expect(text).toContain(type);
+      }
+      for (const text of [description, tagline]) {
+        expect(text).toContain("AGPL-3.0");
+        expect(text).toMatch(/self-host/i);
+      }
+      expect(description.length).toBeLessThanOrEqual(155);
+      // The home metadata uses the copy as written: no tail added, nothing cut.
+      expect(fitTitle(title, locale, true)).toBe(title);
+      expect(fitDescription(description, locale)).toBe(description);
+    }
+  });
 });
 
 describe("title and description fit", () => {
   it("gives short titles a product tail and leaves long ones alone", () => {
-    expect(fitTitle("Webhooks", "en")).toBe("Webhooks — NFS-e API");
+    expect(fitTitle("Webhooks", "en")).toBe("Webhooks (open source NFS-e, NF-e, NFC-e)");
+    // Too long for "open source" within 60 with " | Corvo": the shorter tail is used.
+    expect(fitTitle("Status do serviço API", "pt")).toBe("Status do serviço API (NFS-e, NF-e, NFC-e)");
+    for (const locale of ["pt", "en"] as const) {
+      for (let length = 1; length <= 40; length++) expect(`${fitTitle("x".repeat(length), locale)} | Corvo`.length).toBeLessThanOrEqual(60);
+    }
     expect(fitTitle("Referência da API de NFS-e", "pt")).toBe("Referência da API de NFS-e");
   });
 
@@ -51,6 +77,19 @@ describe("title and description fit", () => {
     for (const locale of ["pt", "en"] as const) {
       expect(fitDescription("Webhooks.", locale).length).toBeGreaterThanOrEqual(100);
       expect(fitDescription("palavra ".repeat(40), locale).length).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("completes short descriptions with open source and the three invoice types", () => {
+    for (const locale of ["pt", "en"] as const) {
+      for (let length = 1; length <= 160; length++) {
+        const text = fitDescription("x".repeat(length), locale);
+        expect(text.length).toBeLessThanOrEqual(160);
+        // Above this there is no room left for a product sentence.
+        if (length > 110) continue;
+        expect(text).toMatch(/open source/);
+        for (const type of ["NFS-e", "NF-e", "NFC-e"]) expect(text).toContain(type);
+      }
     }
   });
 
@@ -191,8 +230,8 @@ describe("robots and sitemap", () => {
     `);
   });
 
-  it("publishes only https://www.corvo.tech, with no query string", () => {
-    for (const entry of sitemap()) {
+  it("publishes only https://www.corvo.tech, with no query string", async () => {
+    for (const entry of (await sitemap())) {
       expect(entry.url.startsWith("https://www.corvo.tech/")).toBe(true);
       expect(entry.url.includes("://corvo.tech/")).toBe(false);
       expect(entry.url.includes("?")).toBe(false);
@@ -200,8 +239,8 @@ describe("robots and sitemap", () => {
     expect(robots().sitemap).toBe("https://www.corvo.tech/sitemap.xml");
   });
 
-  it("lists every page in both languages with hreflang alternates", () => {
-    const entries = sitemap();
+  it("lists every page in both languages with hreflang alternates", async () => {
+    const entries = (await sitemap());
     const urls = entries.map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/en");
     expect(urls).toContain("https://www.corvo.tech/pt");
@@ -229,8 +268,8 @@ describe("llms-full", () => {
 });
 
 describe("start page", () => {
-  it("is in the sitemap in both languages, and /login stays blocked", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("is in the sitemap in both languages, and /login stays blocked", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain("https://www.corvo.tech/pt/start");
     expect(urls).toContain("https://www.corvo.tech/en/start");
     for (const rule of [robots().rules].flat() as { disallow: string[] }[]) expect(rule.disallow).toContain("/login");
@@ -243,8 +282,8 @@ describe("sitemap coverage", () => {
     const { join } = await import("node:path");
     const dir = join(__dirname, "..", "app", "[locale]");
     const pages = readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory() && existsSync(join(dir, name, "page.tsx")));
-    const urls = sitemap().map((entry) => entry.url);
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const name of pages) expect(urls).toContain(`https://www.corvo.tech/pt/${name}`);
-    for (const entry of sitemap()) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const entry of (await sitemap())) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

@@ -1,6 +1,7 @@
 import { HttpStatusError, NetworkError, ServerError } from 'open-nfse';
 import {
   FiscalPortalBreaker,
+  isCertificateFailure,
   isPortalOutage,
   PortalUnavailableError,
 } from './fiscal-portal-breaker';
@@ -41,8 +42,19 @@ class MemoryRedis {
     this.values.set(key, { value, expiresAt: this.now() + ms });
     return 'OK';
   };
+  sets = new Map<string, Set<string>>();
+  sadd = async (key: string, member: string) => {
+    const set = this.sets.get(key) ?? new Set<string>();
+    set.add(member);
+    this.sets.set(key, set);
+    return 1;
+  };
+  scard = async (key: string) => this.sets.get(key)?.size ?? 0;
   del = async (...keys: string[]) => {
-    keys.forEach((k) => this.values.delete(k));
+    keys.forEach((k) => {
+      this.values.delete(k);
+      this.sets.delete(k);
+    });
     return keys.length;
   };
   multi = () => {
@@ -77,7 +89,11 @@ describe('FiscalPortalBreaker', () => {
     breaker = new FiscalPortalBreaker(
       redis as never,
       {
-        get: () => ({ breakerThreshold: 3, breakerCooldownMs: 60_000 }),
+        get: () => ({
+          breakerThreshold: 3,
+          breakerCooldownMs: 60_000,
+          breakerMinTenants: 1,
+        }),
       } as never,
     );
   });
@@ -166,6 +182,76 @@ describe('FiscalPortalBreaker', () => {
     await failTimes(3);
     clock += 2 * 60_000 + 1;
     expect((await breaker.status('live')).available).toBe(true);
+  });
+
+  describe('several tenants', () => {
+    const shared = () =>
+      new FiscalPortalBreaker(
+        redis as never,
+        {
+          get: () => ({
+            breakerThreshold: 3,
+            breakerCooldownMs: 60_000,
+            breakerMinTenants: 2,
+          }),
+        } as never,
+      );
+
+    it('one tenant failing again and again never opens the breaker', async () => {
+      breaker = shared();
+      for (let i = 0; i < 10; i++)
+        await breaker.recordFailure('live', undefined, 'tenant-a');
+      expect((await breaker.status('live')).available).toBe(true);
+      expect(await breaker.failingTenants('live')).toBe(1);
+    });
+
+    it('opens once a second tenant fails too', async () => {
+      breaker = shared();
+      for (let i = 0; i < 3; i++)
+        await breaker.recordFailure('live', undefined, 'tenant-a');
+      await breaker.recordFailure('live', undefined, 'tenant-b');
+      expect((await breaker.status('live')).available).toBe(false);
+      expect(await breaker.failingTenants('live')).toBe(2);
+    });
+
+    it('a refused client certificate counts for the company, not for the portal', async () => {
+      breaker = shared();
+      const refused = Object.assign(new Error('write EPROTO'), {
+        code: 'ERR_SSL_TLSV1_ALERT_UNKNOWN_CA',
+      });
+      for (let i = 0; i < 6; i++) {
+        await breaker.recordOutage(refused, 'live', 'tenant-a');
+        await breaker.recordOutage(refused, 'live', 'tenant-b');
+      }
+      expect((await breaker.status('live')).available).toBe(true);
+      expect(await breaker.recentFailures('live', 10 * 60_000)).toBe(0);
+    });
+
+    it('a gateway outcome marked as tenant fault is not counted either', async () => {
+      breaker = shared();
+      for (const tenant of ['a', 'b', 'c'])
+        await breaker.recordCommunication(
+          { kind: 'unavailable', tenantFault: true },
+          'live',
+          'nfe-sp-2',
+          tenant,
+        );
+      expect((await breaker.status('live', 'nfe-sp-2')).available).toBe(true);
+    });
+  });
+
+  it('recognizes TLS alerts caused by the client certificate', () => {
+    expect(
+      isCertificateFailure(
+        new NetworkError('x', {
+          cause: Object.assign(new Error('tlsv1 alert unknown ca'), {
+            code: 'ERR_SSL_TLSV1_ALERT_UNKNOWN_CA',
+          }),
+        }),
+      ),
+    ).toBe(true);
+    expect(isCertificateFailure(new Error('ECONNREFUSED'))).toBe(false);
+    expect(isCertificateFailure(new ServerError(502, ''))).toBe(false);
   });
 
   it('only a real non-answer counts as an outage', () => {

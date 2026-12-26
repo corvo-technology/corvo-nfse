@@ -12,7 +12,10 @@ import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-t
 import { TypeOrmUnitOfWork } from '@/infra/persistence/typeorm/typeorm-unit-of-work';
 import { TypeOrmTenantInvitationRepository } from '@/infra/persistence/typeorm/repositories/tenant-invitation.repository';
 import { TypeOrmTenantMembershipRepository } from '@/infra/persistence/typeorm/repositories/tenant-membership.repository';
-import { TypeOrmAuthUserRepository } from '@/infra/persistence/typeorm/repositories/auth.repositories';
+import {
+  TypeOrmAuthSessionRepository,
+  TypeOrmAuthUserRepository,
+} from '@/infra/persistence/typeorm/repositories/auth.repositories';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import {
@@ -122,10 +125,13 @@ describePostgres('invitation links with strict RLS', () => {
         new TypeOrmTenantMembershipRepository(helper),
         bus,
         new FakeAccountAudit(),
+        new TypeOrmUnitOfWork(runtime, context),
       ),
       bus,
       new TypeOrmUnitOfWork(runtime, context),
       new FakeAccountAudit(),
+      new TypeOrmAuthSessionRepository(helper),
+      { assertMayInvite: async () => undefined } as never,
     );
   }, 180000);
 
@@ -182,11 +188,40 @@ describePostgres('invitation links with strict RLS', () => {
       [userId],
     );
 
+  it('an invitation ends when who sent it is no longer an admin', async () => {
+    const token = await invite('tarde@example.invalid');
+    const userId = await signUp('tarde@example.invalid');
+    const setRole = (value: string) =>
+      admin.query(
+        `UPDATE ${table('tenant_memberships')} SET role=$1 WHERE tenant_id=$2 AND auth_user_id=$2`,
+        [value, ownerId],
+      );
+    await setRole('developer');
+    await expect(
+      asUser(userId, () => service.accept(userId, token)),
+    ).rejects.toThrow('invalid');
+    await setRole('admin');
+    await asUser(ownerId, () =>
+      new TypeOrmTenantInvitationRepository(
+        new TypeOrmRepositoryHelper(runtime, new TypeOrmTransactionContext()),
+      ).revokePendingByInviter(ownerId, ownerId),
+    );
+    await expect(
+      asUser(userId, () => service.accept(userId, token)),
+    ).rejects.toThrow('invalid');
+    expect(await memberships(userId)).toHaveLength(1);
+  });
+
   it('new user with only their own workspace: preview shows who invited, accept joins the inviter workspace with the invited role', async () => {
     const token = await invite('novo@example.invalid');
     const userId = await signUp('novo@example.invalid');
     const preview = await asUser(userId, () => service.preview(userId, token));
-    expect(preview).toEqual({ role: 'admin', invitedBy: 'Dona Maria' });
+    // Nothing else about the workspace; unnamed, the panel shows its own default.
+    expect(preview).toEqual({
+      role: 'admin',
+      invitedBy: 'Dona Maria',
+      workspaceName: '',
+    });
     const result = await asUser(userId, () => service.accept(userId, token));
     expect(result).toEqual({ tenantId: ownerId, role: 'admin' });
     expect(await memberships(userId)).toEqual([
@@ -321,7 +356,7 @@ describePostgres('invitation links with strict RLS', () => {
     );
     const token = randomBytes(16).toString('hex');
     await admin.query(
-      `INSERT INTO ${table('tenant_invitations')} (id,tenant_id,email,name,role,status,token_hash,expires_at) VALUES ($1,$2,'jamembro@example.invalid','X','admin','pending',$3,now()+interval '1 day')`,
+      `INSERT INTO ${table('tenant_invitations')} (id,tenant_id,email,name,role,status,token_hash,expires_at,invited_by_user_id) VALUES ($1,$2,'jamembro@example.invalid','X','admin','pending',$3,now()+interval '1 day',$2)`,
       [randomUUID(), ownerId, hashInvitationToken(token)],
     );
     await expect(

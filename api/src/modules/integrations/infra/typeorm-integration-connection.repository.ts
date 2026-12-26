@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   runAsSystem,
   runWithTenant,
 } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { persistTenantEntity } from '@/infra/persistence/typeorm/tenant-scope';
-import type { IntegrationConnection } from '../domain/integration-connection';
-import { IIntegrationConnectionRepository } from '../domain/integration-connection.repository';
+import type {
+  ConnectionState,
+  IntegrationConnection,
+} from '../domain/integration-connection';
+import {
+  IIntegrationConnectionRepository,
+  type ConnectionChanges,
+} from '../domain/integration-connection.repository';
 import { IntegrationConnectionOrmEntity } from './integration-connection.orm-entity';
 
 @Injectable()
@@ -37,6 +43,31 @@ export class TypeOrmIntegrationConnectionRepository extends IIntegrationConnecti
         ),
       ),
     );
+  }
+
+  updateIf(
+    id: string,
+    tenantId: string,
+    expected: ConnectionState[],
+    changes: ConnectionChanges,
+    expectedCredentialsEnc?: string,
+  ): Promise<IntegrationConnection | null> {
+    return runWithTenant(tenantId, async () => {
+      const result = await this.repo.update(
+        {
+          id,
+          tenantId,
+          state: In(expected),
+          ...(expectedCredentialsEnc === undefined
+            ? {}
+            : { credentialsEnc: expectedCredentialsEnc }),
+        },
+        changes,
+      );
+      if (!result.affected) return null;
+      const row = await this.repo.findOne({ where: { id, tenantId } });
+      return row ? this.toDomain(row) : null;
+    });
   }
 
   findById(

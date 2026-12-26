@@ -193,4 +193,85 @@ describe('validateServiceTaxProfile', () => {
       }),
     );
   });
+
+  it('accepts CST, cClassTrib and cIndOp all filled', () => {
+    expect(
+      validateServiceTaxProfile(
+        makeInput({
+          cst: '000',
+          classCode: '000001',
+          operationIndicator: '100301',
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects CST and cClassTrib without cIndOp, naming the missing field', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({ cst: '000', classCode: '000001' }),
+    );
+    expect(issues).toEqual([
+      {
+        field: 'operationIndicator',
+        code: 'incomplete_classification',
+        message:
+          'Perfil de serviço incompleto: falta o indicador de operação (cIndOp). Preencha CST, cClassTrib e cIndOp juntos ou deixe os três vazios.',
+      },
+    ]);
+  });
+
+  it('names every missing field when only one of the three is filled', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({ classCode: '000001' }),
+    );
+    expect(issues.map((issue) => issue.field)).toEqual([
+      'cst',
+      'operationIndicator',
+    ]);
+  });
+
+  it('treats blank text as empty', () => {
+    expect(
+      validateServiceTaxProfile(makeInput({ cst: '  ', classCode: '' })),
+    ).toEqual([]);
+  });
+
+  it('accepts a PIS/Cofins CST without base and the approximate tax load', () => {
+    expect(
+      validateServiceTaxProfile(
+        makeInput({
+          pisCofinsCst: '99',
+          approximateTaxRates: { federal: '13.45', municipal: '4.91' },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses a CST that needs a tax base and an incomplete tax load', () => {
+    const issues = validateServiceTaxProfile(
+      makeInput({
+        pisCofinsCst: '01',
+        approximateTaxRates: { federal: '101', municipal: '' },
+      }),
+    );
+    expect(issues.map((issue) => [issue.field, issue.code])).toEqual([
+      ['pisCofinsCst', 'invalid_option'],
+      ['approximateTaxRates.federal', 'out_of_range'],
+      ['approximateTaxRates.municipal', 'required'],
+    ]);
+  });
+
+  it.each(['', '  '])(
+    'refuses a blank approximate state rate "%s"',
+    (state) => {
+      const issues = validateServiceTaxProfile(
+        makeInput({
+          approximateTaxRates: { federal: '13.45', state, municipal: '4.91' },
+        }),
+      );
+      expect(issues.map((issue) => [issue.field, issue.code])).toEqual([
+        ['approximateTaxRates.state', 'required'],
+      ]);
+    },
+  );
 });

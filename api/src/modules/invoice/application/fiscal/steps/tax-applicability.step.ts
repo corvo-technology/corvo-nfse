@@ -134,6 +134,30 @@ export class TaxApplicabilityStep implements FiscalStep {
       });
     }
 
+    // The Sefin refuses a DPS with retained ISS and no national address of the tomador (E0237).
+    if (
+      plan.issWithheld.status === 'REQUIRED' &&
+      customer !== null &&
+      customer.hasNationalAddress === false
+    ) {
+      return fiscalError({
+        code: 'FISCAL_VALIDATION_FAILED',
+        message:
+          'O ISS é retido pelo tomador: informe o endereço do tomador em customer.address (street, number, district, zip e cityCode), exigido pela Sefin (E0237)',
+        category: 'VALIDATION',
+        step: this.name,
+        details: {
+          fields: [
+            'customer.address.street',
+            'customer.address.number',
+            'customer.address.district',
+            'customer.address.zip',
+            'customer.address.cityCode',
+          ],
+        },
+      });
+    }
+
     const unsupported = this.firstObligation(
       plan,
       (obligation) => obligation.status === 'UNSUPPORTED',

@@ -21,7 +21,19 @@ import type { FiscalCalculationResult } from '../fiscal-calculation-result';
 import type { FiscalError } from '../fiscal-error';
 import type { Result } from '../result';
 import forge from 'node-forge';
+import {
+  closeDpsXsdValidator,
+  validateDpsXmlShared,
+} from '@/infra/xsd/dps-xsd-validator';
 import { DpsBuilder, type DpsBuildInput } from './dps-builder';
+import { XML_LAYOUT } from './dps-layout';
+import { clearValidatedDpsXml, wasDpsXmlValidated } from './validated-dps-xml';
+
+// Delegates to the real SDK; one test makes it throw to check the reason is kept.
+jest.mock('open-nfse', () => {
+  const actual = jest.requireActual<typeof import('open-nfse')>('open-nfse');
+  return { ...actual, buildDpsXml: jest.fn(actual.buildDpsXml) };
+});
 
 const RTC_V1_01 = 'rtc-v1.01';
 const MUNICIPIO_SP = '3550308';
@@ -138,6 +150,20 @@ function throwawayCertificate() {
   };
 }
 /* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+
+/** A tomador with the national address the Sefin asks for when the ISS is withheld (E0237). */
+const CUSTOMER_WITH_ADDRESS = {
+  kind: 'CNPJ' as const,
+  taxId: '12345678000195',
+  name: 'Cliente Teste LTDA',
+  address: {
+    cityCode: '3548500',
+    zip: '11010000',
+    street: 'Rua Principal',
+    number: '100',
+    district: 'Centro',
+  },
+};
 
 const input = (overrides: DpsInputOverrides = {}): DpsBuildInput => ({
   result: fiscalResult(overrides.result),
@@ -275,6 +301,7 @@ describe('DpsBuilder', () => {
               taxes: {},
               applicability: applicability({ issWithheld: REQUIRED }),
             },
+            invoice: { customer: CUSTOMER_WITH_ADDRESS },
             emitente: { simplesIssRate: '2.01' },
           }),
           RTC_V1_01,
@@ -295,6 +322,7 @@ describe('DpsBuilder', () => {
               taxes: {},
               applicability: applicability({ issWithheld: REQUIRED }),
             },
+            invoice: { customer: CUSTOMER_WITH_ADDRESS },
             emitente: { simplesIssRate: null },
           }),
           RTC_V1_01,
@@ -326,6 +354,97 @@ describe('DpsBuilder', () => {
         ),
       );
       expect(dps.infDPS.valores.trib.tribMun.pAliq).toBe(3);
+    });
+  });
+
+  describe('national address of the tomador (E0237)', () => {
+    const address = {
+      cityCode: '3548500',
+      zip: '11010000',
+      street: 'Rua Principal',
+      number: '100',
+      district: 'Centro',
+      complement: 'Sala 2',
+    };
+    const withAddress = {
+      customer: {
+        kind: 'CNPJ' as const,
+        taxId: '12345678000195',
+        name: 'Cliente Teste LTDA',
+        address,
+      },
+    };
+
+    it.each([
+      ['rtc-v1.01', RTC_V1_01, { environment: 'test' as const }],
+      [
+        'nt009-r1',
+        'nt009-r1',
+        { environment: 'live' as const, sefin: 'restricted' as const },
+      ],
+    ])(
+      'sends toma/end/endNac with the address in layout %s',
+      async (_name, layout, invoice) => {
+        const dps = dpsFrom(
+          await new DpsBuilder().build(
+            input({
+              invoice: { ...invoice, ...withAddress },
+              result: {
+                taxRegime: 'SIMPLES_NACIONAL',
+                taxes: {},
+                applicability: applicability({ issWithheld: REQUIRED }),
+              },
+              emitente: { simplesIssRate: '2.41' },
+            }),
+            layout,
+          ),
+        );
+        expect(dps.infDPS.toma?.end).toEqual({
+          localidade: { endNac: { cMun: '3548500', CEP: '11010000' } },
+          xLgr: 'Rua Principal',
+          nro: '100',
+          xCpl: 'Sala 2',
+          xBairro: 'Centro',
+        });
+      },
+    );
+
+    it('sends the address even when the ISS is not withheld', async () => {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({ invoice: { ...withAddress } }),
+          RTC_V1_01,
+        ),
+      );
+      expect(dps.infDPS.toma?.end?.localidade).toEqual({
+        endNac: { cMun: '3548500', CEP: '11010000' },
+      });
+    });
+
+    it('sends no address when there is none and the ISS is not withheld', async () => {
+      const dps = dpsFrom(await new DpsBuilder().build(input(), RTC_V1_01));
+      expect(dps.infDPS.toma?.end).toBeUndefined();
+    });
+
+    it('refuses retained ISS without the tomador address, before the Sefin', async () => {
+      const error = errorFrom(
+        await new DpsBuilder().build(
+          input({
+            result: {
+              taxRegime: 'SIMPLES_NACIONAL',
+              taxes: {},
+              applicability: applicability({ issWithheld: REQUIRED }),
+            },
+            emitente: { simplesIssRate: '2.41' },
+          }),
+          RTC_V1_01,
+        ),
+      );
+      expect(error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+      expect(error.details).toMatchObject({
+        reason: 'tomador_address_required',
+      });
+      expect(error.message).toContain('endereço do tomador');
     });
   });
 
@@ -449,6 +568,33 @@ describe('DpsBuilder', () => {
     });
   });
 
+  it('remembers the XML it validated, so the fiscal client does not validate it again', async () => {
+    clearValidatedDpsXml();
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          result: {
+            taxes: {},
+            classification: classification({
+              nbsCode: REAL_NBS,
+              cst: REAL_CST,
+              classCode: REAL_CLASS_CODE,
+              operationIndicator: REAL_OPERATION_INDICATOR,
+            }),
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    const layout = XML_LAYOUT[RTC_V1_01];
+
+    expect(wasDpsXmlValidated(buildDpsXml(dps, { layout }), layout)).toBe(true);
+    const changed = { ...dps, infDPS: { ...dps.infDPS, nDPS: '999999' } };
+    expect(wasDpsXmlValidated(buildDpsXml(changed, { layout }), layout)).toBe(
+      false,
+    );
+  });
+
   it('builds the declarative IBSCBS group with real catalog codes and passes XSD validation', async () => {
     const dps = dpsFrom(
       await new DpsBuilder().build(
@@ -479,6 +625,25 @@ describe('DpsBuilder', () => {
       throwOnInvalid: false,
     });
     expect(validation).toMatchObject({ valid: true });
+  });
+
+  it('emits versao="1.02" in nt009-r1 (Sefin 1.8.0, E1235) and keeps "1.01" in production, both schema valid', async () => {
+    const cases = [
+      ['rtc-v1.01', 'v1.01', '1.01'],
+      ['nt009-r1', 'nt009-r1', '1.02'],
+    ] as const;
+    for (const [id, layout, versao] of cases) {
+      const dps = dpsFrom(await new DpsBuilder().build(input(), id));
+      const xml = buildDpsXml(dps, { layout });
+      expect(xml).toContain(`versao="${versao}"`);
+      expect(xml).not.toContain(
+        `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="${versao === '1.01' ? '1.02' : '1.01'}"`,
+      );
+      await expect(validateDpsXmlShared(xml, layout)).resolves.toMatchObject({
+        valid: true,
+      });
+    }
+    await closeDpsXsdValidator();
   });
 
   it('omits the tomador when the invoice has no customer and it is not required', async () => {
@@ -563,6 +728,42 @@ describe('DpsBuilder', () => {
     const absent = dpsFrom(await new DpsBuilder().build(input(), RTC_V1_01));
     expect(zero.infDPS.valores.vDedRed).toBeUndefined();
     expect(absent.infDPS.valores.vDedRed).toBeUndefined();
+  });
+
+  it('sends cTribMun when the classification has a 3-digit municipal code, in both layouts', async () => {
+    for (const layout of ['rtc-v1.01', 'nt009-r1'] as const) {
+      const withCode = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            result: {
+              classification: classification({ municipalServiceCode: '010' }),
+            },
+          }),
+          layout,
+        ),
+      );
+      expect(withCode.infDPS.serv.cServ.cTribMun).toBe('010');
+      const xml = buildDpsXml(withCode, {
+        layout: layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01',
+      });
+      expect(xml).toContain('<cTribMun>010</cTribMun>');
+    }
+  });
+
+  it('omits cTribMun when the municipal code is empty or not 3 digits', async () => {
+    for (const code of [null, '', '10', '0100', '000']) {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            result: {
+              classification: classification({ municipalServiceCode: code }),
+            },
+          }),
+          RTC_V1_01,
+        ),
+      );
+      expect(dps.infDPS.serv.cServ.cTribMun).toBeUndefined();
+    }
   });
 
   it('adds serv/infoCompl with the purchase order and the notes, changing nothing else', async () => {
@@ -715,6 +916,198 @@ describe('DpsBuilder', () => {
     expect(dps.infDPS.serv).toEqual(base.infDPS.serv);
   });
 
+  const foreignTrade = {
+    serviceMode: '1',
+    relationship: '0',
+    currency: '220',
+    amountInCurrency: 1500.5,
+    supportMechanismProvider: '01',
+    supportMechanismTaker: '01',
+    temporaryGoodsMovement: '1',
+  };
+  const abroadCustomer = {
+    kind: 'FOREIGN' as const,
+    name: 'Acme Inc.',
+    foreign: { ...abroad, taxId: '12-3456789' },
+  };
+
+  it('sends serv/comExt of the v1.01 layout for a customer abroad, schema valid (E0330)', async () => {
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: {
+              ...foreignTrade,
+              temporaryGoodsMovement: '2',
+              importDeclarationNumber: '123456789012',
+              sendToMdic: '1',
+            },
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    expect(dps.infDPS.serv.comExt).toEqual({
+      mdPrestacao: '1',
+      vincPrest: '0',
+      tpMoeda: '220',
+      vServMoeda: 1500.5,
+      mecAFComexP: '01',
+      mecAFComexT: '01',
+      movTempBens: '2',
+      nDI: '123456789012',
+      mdic: '1',
+    });
+    const xml = buildDpsXml(dps);
+    expect(xml).toContain('<comExt><mdPrestacao>1</mdPrestacao>');
+    const validation = await validateDpsXml(xml, { throwOnInvalid: false });
+    expect(validation.violations).toEqual([]);
+  });
+
+  it('sends serv/comExt of the NT 009 layout with vFatura, nDUIMP, nDUE, nFatura and nContCambio, schema valid', async () => {
+    const dps = dpsFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: {
+              ...foreignTrade,
+              serviceMode: '5',
+              temporaryGoodsMovement: '3',
+              exportRegistrationNumber: '12345678901234',
+              invoiceNumber: '2026001',
+              exchangeContractNumber: '987654',
+            },
+          },
+        }),
+        'nt009-r1',
+      ),
+    );
+    expect(dps.infDPS.serv.comExt).toEqual({
+      mdPrestacao: '5',
+      vincPrest: '0',
+      tpMoeda: '220',
+      vFatura: 1500.5,
+      nFatura: '2026001',
+      mecAFComexP: '01',
+      mecAFComexT: '01',
+      movTempBens: '3',
+      nDUE: '12345678901234',
+      mdic: '0',
+      nContCambio: '987654',
+    });
+    const xml = buildDpsXml(dps, { layout: 'nt009-r1' });
+    expect(xml).toMatch(
+      /<comExt><mdPrestacao>5<\/mdPrestacao><vincPrest>0<\/vincPrest><tpMoeda>220<\/tpMoeda><nFatura>2026001<\/nFatura><vFatura>1500.50<\/vFatura>/,
+    );
+    const validation = await validateDpsXml(xml, {
+      layout: 'nt009-r1',
+      throwOnInvalid: false,
+    });
+    expect(validation.violations).toEqual([]);
+  });
+
+  it.each([
+    ['rtc-v1.01', RTC_V1_01, 'v1.01', 'vServMoeda'],
+    ['nt009-r1', 'nt009-r1', 'nt009-r1', 'vFatura'],
+  ] as const)(
+    'accepts the minimal foreign trade group (no invoice, contract, DI or RE) on %s, schema valid',
+    async (_name, layout, xmlLayout, amountTag) => {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            invoice: {
+              customer: abroadCustomer,
+              foreignTrade: { ...foreignTrade, amountInCurrency: 0.2 },
+            },
+          }),
+          layout,
+        ),
+      );
+      const xml = buildDpsXml(dps, { layout: xmlLayout });
+      expect(xml).toContain(`<${amountTag}>0.20</${amountTag}>`);
+      expect(xml).not.toContain('<nFatura>');
+      const validation = await validateDpsXml(xml, {
+        layout: xmlLayout,
+        throwOnInvalid: false,
+      });
+      expect(validation.violations).toEqual([]);
+    },
+  );
+
+  it('keeps the SDK reason in lastErrorMessage and details when the XML build throws', async () => {
+    jest.mocked(buildDpsXml).mockImplementationOnce(() => {
+      throw new Error(
+        "comExt: campo 'nFatura' inválido para 12345678901234 no leiaute nt009-r1",
+      );
+    });
+    const result = await new DpsBuilder().build(input(), RTC_V1_01);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe('DPS_SCHEMA_VALIDATION_FAILED');
+    expect(result.error.message).toBe(
+      "The DPS XML could not be validated against layout rtc-v1.01: comExt: campo 'nFatura' inválido para [redacted] no leiaute nt009-r1",
+    );
+    expect(result.error.details).toMatchObject({
+      reason: 'schema_validation_failed',
+      errorName: 'Error',
+      message: expect.stringContaining('nFatura') as unknown,
+    });
+  });
+
+  it.each([
+    ['rtc-v1.01', RTC_V1_01],
+    ['nt009-r1', 'nt009-r1'],
+  ])(
+    'sends cPaisResult in tribMun right after tribISSQN in layout %s',
+    async (_name, layout) => {
+      const dps = dpsFrom(
+        await new DpsBuilder().build(
+          input({
+            invoice: {
+              customer: abroadCustomer,
+              foreignTrade: { ...foreignTrade, resultCountry: 'US' },
+            },
+          }),
+          layout,
+        ),
+      );
+      expect(dps.infDPS.valores.trib.tribMun.cPaisResult).toBe('US');
+      const xmlLayout = layout === 'nt009-r1' ? 'nt009-r1' : 'v1.01';
+      const xml = buildDpsXml(dps, { layout: xmlLayout });
+      expect(xml).toMatch(
+        /<tribISSQN>1<\/tribISSQN><cPaisResult>US<\/cPaisResult>/,
+      );
+      const validation = await validateDpsXml(xml, {
+        layout: xmlLayout,
+        throwOnInvalid: false,
+      });
+      expect(validation.violations).toEqual([]);
+    },
+  );
+
+  it('does not add comExt or cPaisResult without foreign trade data', async () => {
+    const dps = dpsFrom(await new DpsBuilder().build(input(), RTC_V1_01));
+    expect(dps.infDPS.serv.comExt).toBeUndefined();
+    expect(dps.infDPS.valores.trib.tribMun.cPaisResult).toBeUndefined();
+  });
+
+  it('refuses invoiceNumber and exchangeContractNumber in the v1.01 layout', async () => {
+    const error = errorFrom(
+      await new DpsBuilder().build(
+        input({
+          invoice: {
+            customer: abroadCustomer,
+            foreignTrade: { ...foreignTrade, invoiceNumber: '2026001' },
+          },
+        }),
+        RTC_V1_01,
+      ),
+    );
+    expect(error.code).toBe('DPS_LAYOUT_UNSUPPORTED');
+  });
+
   const ORIGINAL_KEY = '43144000000000000000000000000000000000000000000000';
 
   it('adds the subst group that makes the DPS a substitute, schema valid', async () => {
@@ -755,6 +1148,7 @@ describe('DpsBuilder', () => {
       await new DpsBuilder().build(
         input({
           result: { applicability: applicability({ issWithheld: REQUIRED }) },
+          invoice: { customer: CUSTOMER_WITH_ADDRESS },
         }),
         RTC_V1_01,
       ),
@@ -805,6 +1199,36 @@ describe('DpsBuilder', () => {
       });
       expect(xml).not.toContain('<IBSCBS>');
       if (layout === 'nt009-r1') expect(xml).toContain('<finNFSe>0</finNFSe>');
+    }
+  });
+
+  it('sends the PIS/Cofins CST and the approximate tax load of the service profile', async () => {
+    const simples = input({
+      result: {
+        taxRegime: 'SIMPLES_NACIONAL',
+        classification: classification({
+          pisCofinsCst: '99',
+          approximateTaxRates: { federal: '13.45', municipal: '4.91' },
+        }),
+        applicability: applicability({
+          strategy: 'simples',
+          customerRequired: false,
+          cbs: na('Simples sem opção pelo regime regular'),
+          ibs: na('Simples sem opção pelo regime regular'),
+        }),
+      },
+      invoice: { customer: null },
+      emitente: { simplesTotTrib: { regApTribSN: 1, totalRate: '6.54' } },
+    });
+    for (const layout of ['rtc-v1.01', 'nt009-r1'] as const) {
+      const dps = dpsFrom(await new DpsBuilder().build(simples, layout));
+      const { tribFed, totTrib } = dps.infDPS.valores.trib;
+      expect(tribFed).toEqual({
+        piscofins: { CST: '99', vPis: 0, vCofins: 0, tpRetPisCofins: '0' },
+      });
+      expect(totTrib).toEqual({
+        vTotTrib: { vTotTribFed: 134.5, vTotTribEst: 0, vTotTribMun: 49.1 },
+      });
     }
   });
 
@@ -1143,8 +1567,8 @@ describe('DpsBuilder — NT 009 release 1 (XSD 20261124, Produção Restrita)', 
 
 describe('DpsBuilder auto layout per emission', () => {
   it.each([
-    ['production', '2026-11-30T23:59:59-03:00', 'v1.01'],
-    ['production', '2026-12-01T00:00:00-03:00', 'nt009-r1'],
+    ['production', '2026-12-31T23:59:59-03:00', 'v1.01'],
+    ['production', '2027-01-01T00:00:00-03:00', 'nt009-r1'],
     ['restricted', '2026-11-30T23:59:59-03:00', 'nt009-r1'],
   ] as const)('%s at %s validates as %s', async (sefin, issuedAt, layout) => {
     const dps = dpsFrom(

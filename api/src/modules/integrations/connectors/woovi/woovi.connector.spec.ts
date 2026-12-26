@@ -2,6 +2,11 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WooviConnector } from './woovi.connector';
+import { WooviClient } from './woovi.client';
+import {
+  ConnectorAuthError,
+  ConnectorTransientError,
+} from '../../domain/connector';
 import type { WooviPublicKeyProvider } from './woovi-public-key.provider';
 import { planEmission } from '../../domain/emission-planner';
 import {
@@ -188,6 +193,7 @@ describe('WooviConnector.authenticate with the webhook token', () => {
         generate: true,
         revealOnce: true,
       }),
+      expect.objectContaining({ key: 'appId', secret: true, optional: true }),
     ]);
     expect(connector.manifest.webhookInstructions.pt).toContain(
       'Authorization',
@@ -234,6 +240,24 @@ describe('WooviConnector.parse', () => {
       connector.parse(req(JSON.stringify({ evento: 'teste_webhook' }))),
     ).toEqual({ kind: 'test' });
     expect(connector.parse(req('{}'))).toEqual({ kind: 'test' });
+  });
+  it.each([
+    'PIX_TRANSACTION_REFUND_SENT_CONFIRMED',
+    'OPENPIX:CHARGE_COMPLETED',
+    'PIX_AUTOMATIC_COBR_COMPLETED',
+  ])('the registration test of %s is a test, not an operation', (event) => {
+    const body = {
+      ...(JSON.parse(fixture('webhook-test.json')) as object),
+      event,
+    };
+    expect(connector.parse(req(JSON.stringify(body)))).toEqual({
+      kind: 'test',
+    });
+  });
+  it('the real registration test body is a test', () => {
+    expect(connector.parse(req(fixture('webhook-test.json')))).toEqual({
+      kind: 'test',
+    });
   });
   it('a completed event without a charge is unreadable', () => {
     expect(() =>
@@ -571,5 +595,293 @@ describe('A paid Woovi sale from a company with a CNPJ and no e-mail', () => {
       expect(plan.request.email).toBe(false);
       expect(plan.request.amount).toBe(9.9);
     }
+  });
+});
+
+describe('WooviConnector Pix Automático installments', () => {
+  const { connector } = setup();
+  const file = 'pix-automatic-cobr-completed.json';
+  const delivery: OperationDelivery = {
+    kind: 'operation',
+    deliveryId: 'd',
+    externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+  };
+  const normalize = (body: string) =>
+    connector.normalize({ connection, payload: body, delivery });
+  const plan = (op: Awaited<ReturnType<typeof normalize>>) =>
+    planEmission({
+      tenantId: 't',
+      provider: 'woovi',
+      connection: {
+        id: 'c',
+        companyId: 'co',
+        state: 'active',
+        activeFrom: null,
+        environment: 'live',
+        externalAccountId: 'woovi:abc',
+      },
+      operation: { snapshot: op, commercialState: op.commercialState },
+      rules: [
+        {
+          id: 'r',
+          tenantId: 't',
+          connectionId: 'c',
+          externalProductId: null,
+          service: {},
+          sendEmail: false,
+          allowAnonymousCustomer: false,
+          cancelOnRefund: true,
+        },
+      ],
+    });
+
+  it('a paid installment is an operation with a stable id, so a redelivery is the same delivery', () => {
+    const parsed = connector.parse(req(fixture(file)));
+    expect(parsed).toEqual({
+      kind: 'operation',
+      deliveryId:
+        'PIX_AUTOMATIC_COBR_COMPLETED:UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+      externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+    });
+    expect(connector.parse(req(fixture(file)))).toEqual(parsed);
+  });
+
+  it('each installment has its own operation key (one installment, one invoice)', async () => {
+    const next = JSON.parse(fixture(file)) as { globalID: string };
+    next.globalID = 'another-installment';
+    const first = await normalize(fixture(file));
+    const second = await normalize(JSON.stringify(next));
+    expect(first.operationKey).not.toBe(second.operationKey);
+    expect((await normalize(fixture(file))).operationKey).toBe(
+      first.operationKey,
+    );
+  });
+
+  it('falls back to the cobr identifier when the payload has no globalID', () => {
+    const body = JSON.parse(fixture(file)) as Record<string, unknown>;
+    delete body.globalID;
+    expect(connector.parse(req(JSON.stringify(body)))).toMatchObject({
+      deliveryId: 'PIX_AUTOMATIC_COBR_COMPLETED:cobr-identifier-1',
+    });
+  });
+
+  it('an installment with no identifier is unreadable', () => {
+    expect(() =>
+      connector.parse(
+        req(
+          JSON.stringify({ event: 'PIX_AUTOMATIC_COBR_COMPLETED', value: 1 }),
+        ),
+      ),
+    ).toThrow(ConnectorDataError);
+  });
+
+  it('maps value, date and references; the payload names no payer, so no customer is invented', async () => {
+    await expect(normalize(fixture(file))).resolves.toMatchObject({
+      operationKey: 'installment:UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+      commercialState: 'paid',
+      amountCents: 5990,
+      currency: 'BRL',
+      paidAt: new Date('2026-11-29T12:00:00.000Z'),
+      customer: null,
+      externalRefs: {
+        installmentId: 'UGl4QXV0b21hdGljQ29icjppbnN0LTE=',
+        subscriptionId: 'UGF5bWVudFN1YnNjcmlwdGlvbjpzdWItMQ==',
+        pixEndToEndId: 'E00000000202611291200INSTALLMENT01',
+      },
+    });
+  });
+
+  it('reads the installment nested under `installment`', async () => {
+    const op = await normalize(
+      JSON.stringify({
+        event: 'PIX_AUTOMATIC_COBR_COMPLETED',
+        installment: { globalID: 'inst-9', value: 1500 },
+        cobr: { endToEndId: 'E1' },
+      }),
+    );
+    expect(op).toMatchObject({
+      operationKey: 'installment:inst-9',
+      amountCents: 1500,
+    });
+  });
+
+  it('a value that is not whole cents is unreadable', async () => {
+    const body = JSON.parse(fixture(file)) as { value: unknown };
+    body.value = '59,90';
+    await expect(normalize(JSON.stringify(body))).rejects.toThrow(
+      ConnectorDataError,
+    );
+  });
+
+  it('with the buyer data it issues; without CPF/CNPJ it goes to the pending path', async () => {
+    expect(plan(await normalize(fixture(file)))).toMatchObject({
+      kind: 'needs_attention',
+    });
+    const body = JSON.parse(fixture(file)) as Record<string, unknown>;
+    body.customer = {
+      name: 'Joao Pagador',
+      email: 'joao@example.com',
+      taxID: { taxID: '11144477735', type: 'BR:CPF' },
+    };
+    const full = plan(await normalize(JSON.stringify(body)));
+    expect(full.kind).toBe('issue');
+    if (full.kind === 'issue') expect(full.request.amount).toBe(59.9);
+  });
+
+  it('the refund of the installment finds the sale through the Pix end-to-end id', async () => {
+    const sale = await normalize(fixture(file));
+    const refund = JSON.parse(fixture('refund-sent-confirmed.json')) as {
+      originalTransaction: { endToEndId: string };
+    };
+    refund.originalTransaction.endToEndId =
+      'E00000000202611291200INSTALLMENT01';
+    const op = await connector.normalize({
+      connection,
+      payload: JSON.stringify(refund),
+      delivery: {
+        ...delivery,
+        externalType: 'PIX_TRANSACTION_REFUND_SENT_CONFIRMED',
+      },
+    });
+    expect(op.refersTo).toEqual({
+      ref: 'pixEndToEndId',
+      value: sale.externalRefs.pixEndToEndId,
+    });
+  });
+
+  it.each([
+    'PIX_AUTOMATIC_COBR_CREATED',
+    'PIX_AUTOMATIC_COBR_APPROVED',
+    'PIX_AUTOMATIC_COBR_REJECTED',
+    'PIX_AUTOMATIC_APPROVED',
+    'PIX_AUTOMATIC_REJECTED',
+  ])('%s stays ignored', (event) => {
+    expect(connector.parse(req(JSON.stringify({ event, value: 1 })))).toEqual({
+      kind: 'ignored',
+      externalType: event,
+    });
+  });
+
+  it('the setup instructions list the installment event in both languages', () => {
+    for (const lang of ['pt', 'en'] as const)
+      expect(connector.manifest.webhookInstructions[lang]).toContain(
+        'PIX_AUTOMATIC_COBR_COMPLETED',
+      );
+  });
+});
+
+describe('WooviConnector reading the payer of a Pix Automático installment', () => {
+  const file = 'pix-automatic-cobr-completed.json';
+  const delivery: OperationDelivery = {
+    kind: 'operation',
+    deliveryId: 'd',
+    externalType: 'PIX_AUTOMATIC_COBR_COMPLETED',
+  };
+  const withKey = (appId?: string): ConnectionView => ({
+    ...connection,
+    credentials: appId ? { appId } : {},
+  });
+  function build(answer: jest.Mock) {
+    const client = {
+      getPayerByEndToEndId: answer,
+    } as unknown as WooviClient;
+    const keys = {
+      getKeys: jest.fn().mockResolvedValue([]),
+    } as unknown as WooviPublicKeyProvider;
+    return new WooviConnector(keys, client);
+  }
+  const run = (
+    connector: WooviConnector,
+    conn: ConnectionView,
+    body = fixture(file),
+  ) => connector.normalize({ connection: conn, payload: body, delivery });
+  const payer = {
+    name: 'Cliente Exemplo da Assinatura',
+    email: 'cliente.exemplo@example.test',
+    taxId: '52998224725',
+  };
+
+  it('has an optional secret AppID credential, apart from the generated webhook token', () => {
+    const fields = build(jest.fn()).manifest.credentialFields;
+    expect(fields.find((f) => f.key === 'appId')).toMatchObject({
+      secret: true,
+      optional: true,
+    });
+    expect(fields.find((f) => f.key === 'webhookToken')).toMatchObject({
+      generate: true,
+    });
+  });
+
+  it('with the AppID, the payer of that Pix becomes the customer of the sale', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    const op = await run(build(answer), withKey('app-id-1'));
+    expect(answer).toHaveBeenCalledWith(
+      'app-id-1',
+      'test',
+      'E00000000202611291200INSTALLMENT01',
+    );
+    expect(op.customer).toEqual({ ...payer, taxIdMasked: false });
+    // The subscription reference is untouched, so the memory still keys on it.
+    expect(op.externalRefs.subscriptionId).toBeDefined();
+  });
+
+  it('without an AppID (or a blank one) nothing is asked and the sale is as the notice made it', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    for (const conn of [withKey(), withKey('   ')]) {
+      const op = await run(build(answer), conn);
+      expect(op.customer).toBeNull();
+    }
+    expect(answer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a refused AppID (401)', new ConnectorAuthError('refused')],
+    ['a timeout', new ConnectorTransientError('timeout')],
+    ['an unexpected failure', new Error('boom')],
+  ])('%s never breaks the sale', async (_name, failure) => {
+    const op = await run(
+      build(jest.fn().mockRejectedValue(failure)),
+      withKey('app-id-1'),
+    );
+    expect(op.customer).toBeNull();
+    expect(op.operationKey).toMatch(/^installment:/);
+  });
+
+  it('a payer without a document, an unknown Pix or an invalid document leave the sale as it was', async () => {
+    for (const answer of [
+      null,
+      { ...payer, taxId: null },
+      { ...payer, taxId: '12345678900' },
+    ]) {
+      const op = await run(
+        build(jest.fn().mockResolvedValue(answer)),
+        withKey('app-id-1'),
+      );
+      expect(op.customer).toBeNull();
+    }
+  });
+
+  it('a notice without the Pix end to end id asks nothing', async () => {
+    const body = JSON.parse(fixture(file)) as { cobr: { endToEndId?: string } };
+    delete body.cobr.endToEndId;
+    const answer = jest.fn().mockResolvedValue(payer);
+    const op = await run(
+      build(answer),
+      withKey('app-id-1'),
+      JSON.stringify(body),
+    );
+    expect(answer).not.toHaveBeenCalled();
+    expect(op.customer).toBeNull();
+  });
+
+  it('only installments look the payer up: a paid charge or a refund never does', async () => {
+    const answer = jest.fn().mockResolvedValue(payer);
+    const connector = build(answer);
+    for (const name of [
+      'charge-completed-no-customer.json',
+      'refund-sent-confirmed.json',
+    ])
+      await run(connector, withKey('app-id-1'), fixture(name));
+    expect(answer).not.toHaveBeenCalled();
   });
 });

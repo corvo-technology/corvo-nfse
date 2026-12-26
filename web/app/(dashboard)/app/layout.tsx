@@ -11,6 +11,8 @@ import { NoAccess } from "@/components/dashboard/no-access";
 import { ProfileNamePrompt } from "@/components/profile/name-prompt";
 import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permissions";
 import { Topbar } from "@/components/dashboard/topbar";
+import { BottomBar } from "@/components/dashboard/bottom-bar";
+import { sectionRoot } from "@/lib/workspaces";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
 
@@ -31,19 +33,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathToPage: Record<string, string> = {
     "/app": t("Overview.title"),
     "/app/companies": t("Companies.title"),
-    "/app/invoices": t("Invoices.title"),
+    "/app/invoices": t("Notes.title"),
+    "/app/invoices/choose": t("Notes.choose.title"),
     "/app/invoices/new": t("Invoices.newTitle"),
+    "/app/nfe": t("Notes.title"),
+    "/app/nfe/new": t("Nfe.new.title"),
+    "/app/nfe/number-gaps": t("Nfe.gaps.title"),
+    "/app/customers": t("Customers.title"),
+    "/app/products": t("Products.title"),
     "/app/integrations": t("Integrations.title"),
+    "/app/schedules": t("Schedules.title"),
     "/app/webhooks": t("Webhooks.title"),
     "/app/api-keys": t("ApiKeys.title"),
     "/app/agents": t("Agents.title"),
     "/app/billing": t("Billing.title"),
     "/app/members": t("Members.title"),
+    "/app/referrals": t("Referrals.title"),
     "/app/settings": t("Settings.title"),
+    "/app/roadmap": t("Roadmap.title"),
     "/app/admin": t("Admin.title"),
     "/app/admin/users": `${t("Admin.title")} / ${t("Admin.users.title")}`,
     "/app/admin/attention": `${t("Admin.title")} / ${t("Admin.attention.title")}`,
     "/app/admin/audit": `${t("Admin.title")} / ${t("Admin.audit.title")}`,
+    "/app/admin/roadmap": `${t("Admin.title")} / ${t("Admin.roadmap.title")}`,
+    "/app/admin/referrals": `${t("Admin.title")} / ${t("Admin.referrals.title")}`,
   };
   // A page inside a section (a company, a note) shows the section it belongs to: the longest known prefix.
   const section = parentSection(pathname, Object.keys(pathToPage));
@@ -63,11 +76,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const onEnvironmentChange = () => {
       const path = window.location.pathname;
       if (/^\/app\/companies\/[^/]+$/.test(path)) router.replace("/app/companies");
-      else if (/^\/app\/invoices\/(?!new$)[^/]+$/.test(path)) router.replace("/app/invoices");
+      else if (/^\/app\/invoices\/(?!(?:new|choose|import)$)[^/]+$/.test(path)) router.replace("/app/invoices");
+      else if (/^\/app\/nfe\/(?!new$|number-gaps$)[^/]+$/.test(path)) router.replace("/app/invoices?type=nfe");
     };
     window.addEventListener("fiscal-environment-change", onEnvironmentChange);
     return () => window.removeEventListener("fiscal-environment-change", onEnvironmentChange);
   }, [router]);
+
+  // Records on screen belong to one workspace: when it changes (here or in another tab), a page
+  // about one record, or filtered by one, goes back to its list.
+  const [shownTenant, setShownTenant] = useState(tenantId);
+  const changedWorkspace = Boolean(shownTenant && tenantId && shownTenant !== tenantId);
+  // The window only has an address in the browser, where a workspace can change.
+  const filtered = changedWorkspace && window.location.search !== "";
+  const leaving = filtered || (changedWorkspace && pathname !== sectionRoot(pathname));
+  if (tenantId && shownTenant !== tenantId && !leaving) setShownTenant(tenantId);
+  useEffect(() => {
+    if (!changedWorkspace) return;
+    const path = window.location.pathname;
+    if (path !== sectionRoot(path)) router.replace(sectionRoot(path));
+    else {
+      // Already on the list: only the filters go, then the page mounts for the new workspace.
+      window.history.replaceState(null, "", path);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only clean from here
+      setShownTenant(tenantId);
+    }
+  }, [changedWorkspace, router, tenantId]);
 
   // Auth gate
   useEffect(() => {
@@ -112,7 +146,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const permission = permissionForPath(pathname);
   return (
-    <div key={tenantId} className="flex min-h-dvh flex-row bg-bg font-sans text-text">
+    <div key={tenantId} className="has-bottom-bar flex min-h-dvh flex-row bg-bg font-sans text-text">
       {/* Mobile scrim */}
       {sidebarOpen && (
         <div aria-hidden className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={closeSidebar} />
@@ -123,18 +157,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Sidebar activePath={pathname} open={sidebarOpen} onClose={closeSidebar} closeButtonRef={closeButtonRef} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar page={page} menuOpen={sidebarOpen} onMenuToggle={() => setOpenAt(pathname)} />
+        <Topbar />
         <main
           id="main"
           tabIndex={-1}
           className="relative flex-1 outline-none"
         >
-          <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+          <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[calc(var(--bottom-bar,0px)+max(2.5rem,env(safe-area-inset-bottom)))] sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>
+
+      <BottomBar pathname={pathname} menuOpen={sidebarOpen} onMenu={() => setOpenAt(pathname)} />
     </div>
   );
 }

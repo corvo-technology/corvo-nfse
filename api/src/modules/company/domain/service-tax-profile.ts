@@ -13,6 +13,13 @@ export interface WithholdingRates {
   inss?: string;
 }
 
+/** Approximate tax load of the service (Lei 12.741/2012, e.g. IBPT), percent strings. */
+export interface ApproximateTaxRates {
+  federal: string;
+  state?: string;
+  municipal: string;
+}
+
 export interface CompanyServiceTaxProfile {
   id: string;
   tenantId: string;
@@ -32,6 +39,10 @@ export interface CompanyServiceTaxProfile {
   issWithholdingDefault: boolean;
   withholdingPolicy: WithholdingPolicy;
   withholdingRates: WithholdingRates;
+  /** PIS/Cofins CST sent in the DPS with zeroed amounts; only codes without a tax base. */
+  pisCofinsCst?: string | null;
+  /** When set, the DPS carries `vTotTrib` computed from it instead of `pTotTribSN`. */
+  approximateTaxRates?: ApproximateTaxRates | null;
   effectiveFrom: string;
   effectiveUntil: string | null;
   classificationSource: string;

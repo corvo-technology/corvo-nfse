@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { MeiLimitNotice } from "@/components/companies/mei-limit-notice";
 import type { InvoiceCalculation } from "@/lib/types";
 
 const TAX_ORDER = ["iss", "cbs", "ibsState", "ibsCity", "ibsTotal"] as const;
@@ -33,6 +34,7 @@ export function InvoiceCalculationPanel({ result, format }: { result: InvoiceCal
       {result.netReceivableAmount !== null && (
         <div className="flex items-baseline justify-between gap-3 border-t border-border-soft pt-2.5"><p className="text-text-3">{t("net")}</p><p className="font-mono tabular-nums text-text">{format(result.netReceivableAmount)}</p></div>
       )}
+      <MeiLimitNotice warnings={result.warnings} />
       {result.blocking && (
         <div role="alert" className="flex flex-col gap-1">
           <p className="text-text-2">{result.blocking.message}</p>

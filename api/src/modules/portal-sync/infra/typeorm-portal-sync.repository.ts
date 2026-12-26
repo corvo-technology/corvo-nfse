@@ -38,7 +38,7 @@ export class TypeOrmPortalSyncRepository extends IPortalSyncRepository {
         .innerJoin(
           CertificateOrmEntity,
           'cert',
-          "cert.company_id = company.id AND cert.status = 'active' AND cert.deleted_at IS NULL AND cert.valid_until > now()",
+          "cert.id = company.certificate_id AND cert.status = 'active' AND cert.deleted_at IS NULL AND cert.valid_until > now()",
         )
         .where('company.tenant_id = :tenantId AND company.deleted_at IS NULL', {
           tenantId,
