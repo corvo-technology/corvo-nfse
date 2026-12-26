@@ -45,7 +45,7 @@ export const post: BlogPost = {
       rows: [
         ["Mercado Pago (em breve)", "Pagamentos", "O pagamento é aprovado"],
         ["Stripe", "Cobranças", "A cobrança é paga"],
-        ["Asaas (em breve)", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
+        ["Asaas", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
         ["Pagar.me (em breve)", "Pedidos", "O pedido é pago"],
         ["Woovi", "Cobranças Pix", "A cobrança é paga"],
         ["AbacatePay", "Pix, cartão e boleto", "O pagamento é concluído"],
@@ -58,7 +58,7 @@ export const post: BlogPost = {
       items: [
         "**Mercado Pago (em breve):** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
         "**Stripe:** você pode criar uma chave restrita, só de leitura, para a Corvo buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
-        "**Asaas (em breve):** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
+        "**Asaas:** venda parcelada gera uma nota por parcela paga. Desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
         "**Pagar.me (em breve):** o reembolso parcial é ignorado.",
         "**Woovi:** se a cobrança não traz CPF ou CNPJ, a Corvo usa os dados de quem pagou o Pix. A devolução parcial é ignorada.",
         "**AbacatePay:** com a chave de API, a Corvo busca o CPF ou CNPJ completo e o nome dos produtos.",

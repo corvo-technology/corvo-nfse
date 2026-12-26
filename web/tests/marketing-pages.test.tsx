@@ -38,20 +38,20 @@ import { IntegrationsCatalog, type CatalogGroup } from "@/components/marketing/i
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 afterEach(cleanup);
 
-const LIVE_NAMES = ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify"];
-const SOON_NAMES = ["Mercado Pago", "Asaas", "Pagar.me", "Eduzz", "Monetizze"];
+const LIVE_NAMES = ["Stripe", "Asaas", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify"];
+const SOON_NAMES = ["Mercado Pago", "Pagar.me", "Eduzz", "Monetizze"];
 
 describe("integrations page", () => {
-  it("lists the 11 platforms: the 6 live ones link to sign up and to their page, the 5 others say Em breve", async () => {
+  it("lists the 11 platforms: the 7 live ones link to sign up and to their page, the 4 others say Em breve", async () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("pt")));
     for (const name of LIVE_NAMES) expect(html).toContain(`Conectar ${name}`);
     for (const name of SOON_NAMES) {
       expect(html).toContain(name);
       expect(html).not.toContain(`Conectar ${name}`);
     }
-    expect(html.match(/Em breve<\/p>/g)).toHaveLength(5);
-    for (const id of ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
-    expect(html).toContain("Integrações · 6 no ar, 5 em breve");
+    expect(html.match(/Em breve<\/p>/g)).toHaveLength(4);
+    for (const id of ["stripe", "asaas", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
+    expect(html).toContain("Integrações · 7 no ar, 4 em breve");
     expect(html).toContain('href="/login?mode=signup"');
     expect(html).toContain("pela sua parte");
     expect(html).toContain('href="/pt/api-docs"');
@@ -62,7 +62,7 @@ describe("integrations page", () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("en")));
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("Connect Kiwify");
-    expect(html).not.toContain("Connect Asaas");
+    expect(html).not.toContain("Connect Pagar.me");
     expect(html).toContain("Coming soon");
   });
 

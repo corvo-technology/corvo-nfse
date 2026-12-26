@@ -56,7 +56,7 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
   },
   customer_memory_mismatch: {
     title:
-      'O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura.',
+      'O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura ou este cadastro na plataforma.',
     action:
       'Confira quem pagou e informe o CPF ou CNPJ do cliente para emitir a nota.',
   },

@@ -2889,7 +2889,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("pt"),
     "payment-integrations": {
       title: "Integrações de pagamento",
-      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart ou Kiwify e emita a NFS-e automaticamente a cada pagamento confirmado.",
+      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify ou Asaas e emita a NFS-e automaticamente a cada pagamento confirmado.",
       blocks: [
         {
           kind: "text",
@@ -2904,7 +2904,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A Corvo confere a autenticação do aviso, guarda o evento e responde na hora. O processamento acontece em segundo plano.",
             "Se o pagamento está confirmado e existe uma regra de serviço, a nota é emitida. A competência é a data da confirmação (fuso de São Paulo).",
             "O mesmo pagamento nunca gera duas notas, mesmo que a plataforma reenvie o aviso.",
-            "Quando o aviso não traz o CPF/CNPJ (como as parcelas do Pix Automático na Woovi), a venda espera os dados uma única vez: ao emitir, a Corvo lembra o cliente daquela assinatura e as próximas cobranças saem sozinhas. Se o e-mail de uma cobrança for diferente do e-mail lembrado, a venda para em `customer_memory_mismatch`. Sem lembrança, a Corvo ainda procura no cadastro de clientes um único cliente com o mesmo e-mail; havendo zero ou mais de um, a venda continua esperando os dados.",
+            "Quando o aviso não traz o CPF/CNPJ (como as parcelas do Pix Automático na Woovi), a venda espera os dados uma única vez: ao emitir, a Corvo lembra o cliente daquela assinatura (no Asaas, daquele cliente) e as próximas cobranças saem sozinhas. Se o e-mail de uma cobrança for diferente do e-mail lembrado, a venda para em `customer_memory_mismatch`. Sem lembrança, a Corvo ainda procura no cadastro de clientes um único cliente com o mesmo e-mail; havendo zero ou mais de um, a venda continua esperando os dados.",
           ],
         },
         { kind: "heading", level: 2, body: "Por plataforma" },
@@ -2987,6 +2987,23 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A Hotmart não informa o ambiente no aviso: vale o ambiente escolhido na conexão. Os campos dos avisos ainda precisam ser confirmados com um aviso real.",
           ],
         },
+        { kind: "heading", level: 3, body: "Asaas" },
+        {
+          kind: "list",
+          items: [
+            "Credencial: `access_token`, a chave de API do Asaas (opcional, mas recomendada; em Integrações > Chaves de API). A Corvo usa a chave só para consultar o cliente da cobrança (`GET /v3/customers/{id}`): nome, CPF/CNPJ, e-mail e endereço. A Corvo gera o `webhookToken`, exibido uma única vez ao criar a conexão. Copie e guarde esse token e o `webhookUrl`.",
+            "Passo a passo: (1) no Asaas, em Integrações > Webhooks, crie um webhook de Cobranças com o `webhookUrl`; (2) cole o `webhookToken` em \"Token de autenticação\"; (3) marque os eventos `PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`, `PAYMENT_REFUNDED` e `PAYMENT_CHARGEBACK_REQUESTED`; (4) faça uma cobrança de teste no sandbox (use uma conexão `test`, que consulta `api-sandbox.asaas.com`).",
+            "O Asaas não assina o aviso: a Corvo confere o cabeçalho `asaas-access-token` com o `webhookToken` em tempo constante. O token que a Corvo gera tem 32 caracteres, dentro do que o Asaas exige (de 32 a 255 caracteres, sem espaços e sem sequências simples).",
+            "Mantenha desligada a emissão de nota fiscal do próprio Asaas, senão a nota sai duas vezes.",
+            "Cada cobrança paga vira uma nota, identificada por `asaas:<id da cobrança>`. `PAYMENT_CONFIRMED` (pago, saldo ainda não disponível) e `PAYMENT_RECEIVED` (saldo disponível) são a mesma venda e nunca geram nota dobrada. Funciona com Pix, boleto, cartão e recebimento em dinheiro (`PAYMENT_RECEIVED` com `billingType` `RECEIVED_IN_CASH`). O valor da nota é o `value` da cobrança.",
+            "O aviso só traz o código do cliente. Com a chave, a Corvo busca nome, CPF/CNPJ, e-mail e endereço. Sem a chave, ou se o cliente não tiver CPF/CNPJ, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`. Sem e-mail, a nota sai sem envio.",
+            "Venda parcelada: no Asaas cada parcela é uma cobrança própria, então sai uma nota para cada parcela paga, no valor da parcela. Uma venda em 12 vezes gera 12 notas, e não uma nota com o total.",
+            "Sem a chave, você informa o CPF/CNPJ uma vez em Vendas pendentes: a Corvo lembra esse cliente do Asaas (`cus_...`) e as próximas cobranças dele saem sozinhas, inclusive as que já estavam esperando. Isso vale para regras sem `allowAnonymousCustomer`. Se uma cobrança vier com um e-mail diferente do lembrado, a venda para em `customer_memory_mismatch`.",
+            "A descrição do serviço na nota é a `description` da cobrança; sem ela, vale a da regra ou o padrão da empresa. Só BRL.",
+            "Reembolso: `PAYMENT_REFUNDED` (total) liga à venda pelo código da cobrança e cancela a nota só se a regra tiver o cancelamento automático ligado; `PAYMENT_PARTIALLY_REFUNDED` é ignorado. `PAYMENT_CHARGEBACK_REQUESTED` só sinaliza a venda, sem cancelar. Recebimento em dinheiro desfeito (`PAYMENT_RECEIVED_IN_CASH_UNDONE`) não é tratado: se a nota já saiu, cancele na Corvo; se a venda ainda está pendente, ignore a venda. Os demais eventos são ignorados.",
+            "Os avisos foram montados dos exemplos da documentação do Asaas e ainda precisam ser confirmados com uma venda real.",
+          ],
+        },
         { kind: "heading", level: 2, body: "Vendas que precisam de atenção" },
         {
           kind: "text",
@@ -2996,8 +3013,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "O que fazer"],
           rows: [
-            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura, a Corvo lembra o cliente para as próximas cobranças."],
-            ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
+            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura ou com id de cliente, a Corvo lembra o cliente para as próximas cobranças."],
+            ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura ou esse cadastro na plataforma. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
             ["`no_rule` / `ambiguous_rule`", "Crie ou ajuste as regras e tente novamente pelo painel."],
             ["`invoice_rejected`", "A validação fiscal recusou o pedido. A mensagem explica o campo; corrija e tente novamente pelo painel."],
             ["`quota_exceeded`", "Sem créditos ou limite do plano. Depois de resolver, tente novamente pelo painel."],

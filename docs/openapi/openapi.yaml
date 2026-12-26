@@ -11112,9 +11112,9 @@ components:
           type: string
         remembersCustomer:
           description: >-
-            True when the platform names a subscription that always bills the same customer: once an
-            invoice goes out for this sale, Corvo remembers the customer for the next charges of
-            that subscription.
+            True when the platform names a subscription or customer id that always bills the same
+            customer: once an invoice goes out for this sale, Corvo remembers the customer for the
+            next charges with that id.
           type: boolean
         sendEmail:
           description: Whether the invoice would be e-mailed to the customer.
