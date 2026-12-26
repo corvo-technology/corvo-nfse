@@ -68,6 +68,7 @@ export class InvoiceWebhookPublisher {
         context.environment,
       );
       const event = {
+        workspaceId: context.tenantId,
         id: `evt_${crypto.randomUUID()}`,
         type,
         environment: context.environment,
@@ -86,6 +87,7 @@ export class InvoiceWebhookPublisher {
             payload: event,
             secret: config.secret,
           });
+      await this.outbox.publishToPayer(event);
     } catch (error: unknown) {
       this.logger.error(
         { err: error, invoiceId: context.invoiceId },

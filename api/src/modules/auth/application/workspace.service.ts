@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -25,6 +25,7 @@ import {
   authorizationContextChanged,
   authorizationTenantMetadataChanged,
 } from './authorization.events';
+import { AuthUserService } from './auth-user.service';
 
 export type Workspace = { id: string; name: string };
 
@@ -47,6 +48,8 @@ export class WorkspaceService {
     @Optional()
     @Inject(DEPLOYMENT_MODE)
     private readonly mode: DeploymentMode = 'cloud',
+    /** Only to create with an API key, where no signed-in person is at hand. */
+    @Optional() private readonly users?: AuthUserService,
   ) {}
 
   /**
@@ -105,26 +108,10 @@ export class WorkspaceService {
         if (billing === 'shared')
           payerId = await this.assertMayShare(user.id, input.currentTenantId);
         else if (!selfHosted) await this.assertMayCreate(user.id);
-        const id = randomUUID();
-        const period = calendarPeriod();
-        await this.workspaces.create({
-          tenantId: id,
-          authUserId: user.id,
-          ownerUserId: user.id,
+        const id = await this.insert(user, {
           name: input.name,
           creationKey: input.creationKey,
-          planId: selfHosted
-            ? await this.workspaces.selfHostedPlanId()
-            : await this.workspaces.freePlanId(),
-          billingEmail: user.email,
-          currentPeriodStart: period.start,
-          currentPeriodEnd: period.end,
-          role: 'admin',
-          permissions: permissionsForTenantRole('admin'),
-          grantWelcomeNotes: false,
-          ...(payerId
-            ? { billingTenantId: payerId, monthlyNoteLimit: monthlyLimit }
-            : {}),
+          ...(payerId ? { payerId, monthlyLimit } : {}),
         });
         return { workspace: { id, name: input.name }, created: true };
       }),
@@ -138,6 +125,113 @@ export class WorkspaceService {
       });
     }
     return result.workspace;
+  }
+
+  /**
+   * A workspace created with the payer's API key. It always shares that plan and belongs to the
+   * payer's owner. The same `externalId` or idempotency key answers with the workspace already
+   * created, unchanged.
+   */
+  async createForPayer(
+    payerId: string,
+    input: {
+      name: string;
+      externalId?: string;
+      monthlyLimit: number | null;
+      idempotencyKey?: string;
+    },
+  ): Promise<{ id: string; created: boolean }> {
+    if (this.mode === 'self_hosted')
+      throw new BadRequestException({
+        code: 'WORKSPACE_SHARING_UNAVAILABLE',
+        message: 'A self-hosted instance has no plan to share',
+      });
+    // Hashed with the payer: the same value sent with another payer's key is another request.
+    const creationKey = input.idempotencyKey
+      ? `api:${createHash('sha256').update(`${payerId}:${input.idempotencyKey}`).digest('hex').slice(0, 60)}`
+      : undefined;
+    const result = await runAsSystem('workspace-bootstrap', () =>
+      this.unitOfWork.execute(async () => {
+        const ownerId = await this.workspaces.ownerOf(payerId);
+        // Serializes the creations of this owner, so one externalId makes one workspace.
+        await this.workspaces.lockUser(ownerId);
+        const existing =
+          (creationKey
+            ? await this.workspaces.findByCreationKey(ownerId, creationKey)
+            : null) ??
+          (input.externalId !== undefined
+            ? await this.workspaces.findShared(payerId, input.externalId)
+            : null);
+        if (existing) return { id: existing.id, ownerId, created: false };
+
+        const user = await this.users?.findById(ownerId);
+        if (!user) throw planRequired();
+        if (user.deletionScheduledAt)
+          throw new ConflictException({
+            code: 'ACCOUNT_DELETION_PENDING',
+            message: 'The account is waiting to be deleted; undo that first',
+          });
+        await this.assertMayShare(ownerId, payerId);
+        const id = await this.insert(user, {
+          name: input.name,
+          creationKey,
+          externalId: input.externalId,
+          payerId,
+          monthlyLimit: input.monthlyLimit,
+        });
+        return { id, ownerId, created: true };
+      }),
+    );
+    if (result.created) {
+      await runWithoutDatabaseScope(() =>
+        this.events.publishAndWait(authorizationContextChanged(result.ownerId)),
+      );
+      await this.record(
+        'workspace.created',
+        { id: result.id, name: input.name },
+        { billing: 'shared', monthlyLimit: input.monthlyLimit },
+      );
+    }
+    return { id: result.id, created: result.created };
+  }
+
+  private async insert(
+    user: AuthUser,
+    input: {
+      name: string;
+      creationKey?: string;
+      externalId?: string;
+      payerId?: string;
+      monthlyLimit?: number | null;
+    },
+  ): Promise<string> {
+    const selfHosted = this.mode === 'self_hosted';
+    const id = randomUUID();
+    const period = calendarPeriod();
+    await this.workspaces.create({
+      tenantId: id,
+      authUserId: user.id,
+      ownerUserId: user.id,
+      name: input.name,
+      creationKey: input.creationKey,
+      externalId: input.externalId,
+      planId: selfHosted
+        ? await this.workspaces.selfHostedPlanId()
+        : await this.workspaces.freePlanId(),
+      billingEmail: user.email,
+      currentPeriodStart: period.start,
+      currentPeriodEnd: period.end,
+      role: 'admin',
+      permissions: permissionsForTenantRole('admin'),
+      grantWelcomeNotes: false,
+      ...(input.payerId
+        ? {
+            billingTenantId: input.payerId,
+            monthlyNoteLimit: input.monthlyLimit ?? null,
+          }
+        : {}),
+    });
+    return id;
   }
 
   /**
@@ -197,9 +291,14 @@ export class WorkspaceService {
 
   async rename(tenantId: string, name: string): Promise<Workspace> {
     await this.workspaces.rename(tenantId, name);
+    return this.renamed(tenantId, name);
+  }
+
+  /** What follows a new name, however it was written. */
+  async renamed(tenantId: string, name: string): Promise<Workspace> {
     // Every member sees the name in their selector.
-    await this.events.publishAndWait(
-      authorizationTenantMetadataChanged(tenantId),
+    await runWithoutDatabaseScope(() =>
+      this.events.publishAndWait(authorizationTenantMetadataChanged(tenantId)),
     );
     const workspace = { id: tenantId, name };
     await this.record('workspace.renamed', workspace);

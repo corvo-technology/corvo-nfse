@@ -40,6 +40,11 @@ export type AuthContext = {
   /** Set for MCP bearer tokens: the connection that issued the call. */
   mcpConnectionId?: string;
   scope?: string;
+  /**
+   * The workspace of the API key. It differs from `tenantId` when the request names, in
+   * `Corvo-Workspace`, a workspace that uses the key's plan.
+   */
+  apiKeyTenantId?: string;
   /** The API credential determines the execution environment. */
   apiKeyEnvironment?: ExecutionEnvironment;
   executionEnvironment?: ExecutionEnvironment;

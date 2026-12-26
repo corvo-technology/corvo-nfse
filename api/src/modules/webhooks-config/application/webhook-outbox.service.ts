@@ -1,5 +1,6 @@
 import { TenantWorkDiscovery } from '@/infra/persistence/typeorm/tenant-work-discovery';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { runWithoutDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { IWebhookDeliveryRepository } from '../domain/webhook-delivery.repository';
@@ -17,6 +18,7 @@ import {
   WEBHOOK_SECRETS,
   WebhookSecrets,
 } from '../domain/webhook-secrets.port';
+import { IWebhookConfigRepository } from '../domain/webhook-config.repository';
 
 const RETRY_DELAYS = [0, 60_000, 160_000, 900_000, 1_800_000]; // 0s, 60s, 160s, 15min, 30min
 const MAX_RETRIES = 5;
@@ -53,6 +55,8 @@ export type EnqueueWebhookInput = {
   url: string;
   payload: WebhookEvent;
   secret: string;
+  /** Only on a payer's copy. */
+  workspaceId?: string;
 };
 
 @Injectable()
@@ -66,13 +70,52 @@ export class WebhookOutboxService {
     @Inject(WEBHOOK_SECRETS)
     private readonly webhookSecrets: WebhookSecrets,
     private readonly eventBus: ApplicationEventBus,
+    private readonly configs: IWebhookConfigRepository,
   ) {}
+
+  /**
+   * Queues an event of a workspace that uses another one's plan to the payer's endpoints too. The
+   * copies belong to the payer. Call it once per event, after building it; it never throws, so it
+   * cannot fail the operation that raised the event.
+   */
+  async publishToPayer(event: WebhookEvent): Promise<void> {
+    try {
+      // Out of the caller's scope: each side is read under its own row-level security.
+      await runWithoutDatabaseScope(async () => {
+        const payerId = await this.configs.payerOf(event.workspaceId);
+        if (!payerId) return;
+        const configs = await this.configs.findByTenantIdAndEvent(
+          payerId,
+          event.type,
+          event.environment,
+        );
+        for (const config of configs)
+          if (config.active)
+            await this.enqueue({
+              tenantId: payerId,
+              workspaceId: event.workspaceId,
+              webhookConfigId: config.id,
+              eventType: event.type,
+              environment: event.environment,
+              url: config.url,
+              payload: event,
+              secret: config.secret,
+            });
+      });
+    } catch (error: unknown) {
+      this.logger.error(
+        { err: error, workspaceId: event.workspaceId, type: event.type },
+        'Payer webhook enqueue failed',
+      );
+    }
+  }
 
   async enqueue(delivery: EnqueueWebhookInput): Promise<WebhookDelivery> {
     const record: WebhookDelivery = {
       id: crypto.randomUUID(),
       tenantId: delivery.tenantId,
       webhookConfigId: delivery.webhookConfigId,
+      workspaceId: delivery.workspaceId,
       invoiceId: invoiceIdOf(delivery.payload),
       documentId: documentIdOf(delivery.payload),
       eventType: delivery.eventType,

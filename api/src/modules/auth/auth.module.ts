@@ -59,6 +59,7 @@ import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
 import { WorkspaceService } from './application/workspace.service';
+import { WorkspaceApiService } from './application/workspace-api.service';
 import { WorkspacePlanService } from './application/workspace-plan.service';
 import { SharedPlanDirectory } from './infra/shared-plan.directory';
 import { BillingUsageModule } from '@/modules/billing/billing-usage.module';
@@ -133,6 +134,7 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     MagicLinkService,
     PasswordlessWorkspaceService,
     WorkspaceService,
+    WorkspaceApiService,
     WorkspacePlanService,
     SharedPlanDirectory,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },

@@ -56,13 +56,27 @@ export class HttpApiRateLimitGuard implements CanActivate {
       this.config.get<number>(
         authenticated ? 'RATE_LIMIT_AUTHENTICATED' : 'RATE_LIMIT_PUBLIC',
       ) ?? (authenticated ? 300 : 120);
+    const tenantId = request.authContext?.tenantId;
+    // A key has one budget per workspace it acts in, under a ceiling of its own.
+    const perWorkspace =
+      request.validatedApiKeyId && tenantId ? `:${tenantId}` : '';
     await this.enforce(
       context,
-      `${authenticated ? 'authenticated' : 'public'}:${identity}`,
+      `${authenticated ? 'authenticated' : 'public'}:${identity}${perWorkspace}`,
       max,
       60000,
     );
-    const tenantId = request.authContext?.tenantId;
+    if (request.validatedApiKeyId)
+      await this.enforce(
+        context,
+        `api-key-total:${request.validatedApiKeyId}`,
+        // Never below the budget of one workspace, whatever was configured.
+        Math.max(
+          this.config.get<number>('RATE_LIMIT_API_KEY_TOTAL') ?? 1200,
+          max,
+        ),
+        60000,
+      );
     if (tenantId)
       await this.enforce(
         context,

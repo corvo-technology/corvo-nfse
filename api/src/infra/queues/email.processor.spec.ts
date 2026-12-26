@@ -17,6 +17,7 @@ describe('EmailProcessor', () => {
 
   const mockOutbox = {
     enqueue: jest.fn().mockResolvedValue(undefined),
+    publishToPayer: jest.fn().mockResolvedValue(undefined),
   } as unknown as jest.Mocked<WebhookOutboxService>;
 
   const mockConfigRepo = {

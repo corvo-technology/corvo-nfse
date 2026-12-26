@@ -11,7 +11,7 @@ const ref: DocumentRef & { companyId: string } = {
 
 describe('FiscalWebhookPublisher', () => {
   it('enqueues one delivery per active subscription, with documentType and documentId', async () => {
-    const outbox = { enqueue: jest.fn() };
+    const outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
     const webhooks = {
       findByTenantIdAndEvent: jest.fn().mockResolvedValue([
         { id: 'cfg-1', active: true, url: 'https://a.test', secret: 's1' },
@@ -36,6 +36,9 @@ describe('FiscalWebhookPublisher', () => {
       'test',
     );
     expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+    expect(outbox.publishToPayer).toHaveBeenCalledWith(
+      expect.objectContaining({ workspaceId: ref.tenantId }),
+    );
     const sent = (outbox.enqueue.mock.calls as unknown[][])[0][0];
     expect(sent).toMatchObject({
       webhookConfigId: 'cfg-1',
@@ -61,7 +64,7 @@ describe('FiscalWebhookPublisher', () => {
       {
         findByTenantIdAndEvent: jest.fn().mockRejectedValue(new Error('down')),
       } as never,
-      { enqueue: jest.fn() } as never,
+      { enqueue: jest.fn(), publishToPayer: jest.fn() } as never,
     );
     await expect(
       publisher.publish(ref, 'nfe.document.denied', {}),
@@ -69,7 +72,7 @@ describe('FiscalWebhookPublisher', () => {
   });
 
   it('publishes an event that belongs to no document, to the active subscriptions only', async () => {
-    const outbox = { enqueue: jest.fn() };
+    const outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
     const webhooks = {
       findByTenantIdAndEvent: jest.fn().mockResolvedValue([
         { id: 'cfg-1', active: true, url: 'https://a.test', secret: 's1' },
@@ -110,7 +113,7 @@ describe('FiscalWebhookPublisher', () => {
       {
         findByTenantIdAndEvent: jest.fn().mockRejectedValue(new Error('x')),
       } as never,
-      { enqueue: jest.fn() } as never,
+      { enqueue: jest.fn(), publishToPayer: jest.fn() } as never,
     );
     await expect(
       publisher.publishTenantEvent(

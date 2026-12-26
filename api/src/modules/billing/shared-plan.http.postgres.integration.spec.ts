@@ -487,7 +487,7 @@ describeReal('shared plan over HTTP', () => {
       expect(own.body.code).toBe('ERROR_WORKSPACE_NOT_SHARED');
     });
 
-    it('refuses API keys', async () => {
+    it('gives the API key of a shared workspace only its own numbers', async () => {
       const key = (
         await app.get(ApiKeyService).create(
           {
@@ -499,12 +499,14 @@ describeReal('shared plan over HTTP', () => {
           { name: 'k', environment: 'test', scope: 'full_access' },
         )
       ).plaintext;
-      for (const path of ['workspaces/usage']) {
-        const answer = await request(server())
-          .get(`/v1/${path}`)
-          .set('x-api-key', key);
-        expect([401, 403]).toContain(answer.status);
-      }
+      const answer = await request(server())
+        .get('/v1/workspaces/usage')
+        .set('x-api-key', key)
+        .expect(200);
+      expect(answer.body.data.included).toBeNull();
+      expect(
+        answer.body.data.workspaces.map((row: { id: string }) => row.id),
+      ).toEqual([child]);
     });
   });
 

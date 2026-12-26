@@ -4,6 +4,7 @@ import { getDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.sto
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { CachePort } from '@/infra/redis/cache.port';
 import { AddSharedWorkspacePlan1797500000000 } from '@/infra/database/migrations/1797500000000-AddSharedWorkspacePlan';
+import { AddWorkspaceExternalIdAndDeliveryWorkspace1797600000000 } from '@/infra/database/migrations/1797600000000-AddWorkspaceExternalIdAndDeliveryWorkspace';
 import { entityDrift } from '@/infra/database/testing/entity-drift';
 import { TypeOrmCreditTransactionRepository } from '@/modules/credits/infra/typeorm-credit-transaction.repository';
 import { InvoiceLifecycleService } from '@/modules/invoice/application/invoice-lifecycle.service';
@@ -461,6 +462,8 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
 
   it('migrates down and up again', async () => {
     const migration = new AddSharedWorkspacePlan1797500000000();
+    // The later migration indexes the payer column: it comes down first and goes back up last.
+    const later = new AddWorkspaceExternalIdAndDeliveryWorkspace1797600000000();
     const runner = h.admin.createQueryRunner();
     const columns = async () =>
       Number(
@@ -473,10 +476,12 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
         )[0].n,
       );
     try {
+      await later.down(runner);
       await migration.down(runner);
       expect(await columns()).toBe(0);
       await migration.up(runner);
       expect(await columns()).toBe(5);
+      await later.up(runner);
       expect(await entityDrift(h.admin)).toEqual([]);
     } finally {
       await runner.release();

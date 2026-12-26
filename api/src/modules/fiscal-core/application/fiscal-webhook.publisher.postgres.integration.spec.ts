@@ -34,6 +34,7 @@ describePostgres('FiscalWebhookPublisher on PostgreSQL', () => {
       {} as never,
       {} as never,
       {} as never,
+      { payerOf: () => Promise.resolve(null) } as never,
     );
     publisher = new FiscalWebhookPublisher(
       {
@@ -98,6 +99,7 @@ describePostgres('FiscalWebhookPublisher on PostgreSQL', () => {
             type: 'nfse.invoice.authorized',
             environment: 'test',
             createdAt: new Date().toISOString(),
+            workspaceId: h.tenantId,
             data: { invoiceId },
           },
           status: 'pending',

@@ -26,6 +26,20 @@ info:
     `nfse.invoices.issue`) that the key must carry; without it the answer is 403.
 
 
+    ## Workspaces
+
+    A workspace keeps its own companies, notes, customers and webhooks. With a `full_access` key you
+    can create workspaces that use your plan (`POST /workspaces`) and act in one of them by sending
+    its id in the `Corvo-Workspace` header of any other route; without the header the workspace of
+    the key is used. The key's environment still decides test or live. Asking in one workspace for
+    something of another answers 404. Every answer carries `Corvo-Workspace` with the workspace
+    used.
+
+
+    The webhooks of your own workspace also receive the events of the workspaces that use your plan;
+    the top-level `workspaceId` of each event says which one.
+
+
     ## Responses
 
     Successful answers are wrapped: `{ "data": ... }`. Lists are `{ "data": [...], "pagination": {
@@ -49,13 +63,14 @@ info:
 
     ## Rate limits
 
-    Every answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch
+    A key has 300 requests per minute in each workspace and 1200 in all of them together. Every
+    answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch
     seconds). When exceeded the API answers 429 with `Retry-After` (seconds).
   license:
     name: AGPL-3.0-only
     url: https://www.gnu.org/licenses/agpl-3.0.html
   title: Corvo API
-  version: 0.6.0
+  version: 0.7.0
 servers:
   - description: Production (corvo.tech)
     url: https://api.corvo.tech/v1
@@ -85,6 +100,11 @@ tags:
       Services (to fill the NFS-e) and products (to fill the NF-e and NFC-e items) a company uses
       often, saved to reuse.
     name: Service favorites
+  - description: >-
+      Workspaces that use your plan, one per company or client of your system. Each keeps its own
+      companies, notes, customers and webhooks. These routes need a `full_access` key and do not
+      take the `Corvo-Workspace` header.
+    name: Workspaces
   - description: Scheduled and recurring invoices.
     name: Schedules
   - description: Bulk issuing from a CSV or Excel spreadsheet.
@@ -113,6 +133,8 @@ paths:
 
         Permission: `billing.view`.
       operationId: billing_getPlan
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -138,6 +160,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -156,6 +180,8 @@ paths:
 
         Permission: `billing.view`.
       operationId: billing_getUsage
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -181,6 +207,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -217,6 +245,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -249,6 +278,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -273,6 +304,8 @@ paths:
 
         Permission: `nfse.certificates.manage`.
       operationId: certificates_uploadOffice
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           multipart/form-data:
@@ -318,6 +351,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
         '413':
@@ -353,6 +388,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '204':
           description: No content
@@ -404,6 +440,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           multipart/form-data:
@@ -486,6 +523,7 @@ paths:
           required: true
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -563,6 +601,7 @@ paths:
               - ok
               - problem
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -595,6 +634,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -615,6 +656,8 @@ paths:
 
         Permission: `nfse.companies.manage`.
       operationId: companies_create
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -648,6 +691,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
         '422':
@@ -678,6 +723,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -732,6 +778,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -795,6 +842,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -858,6 +906,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -930,6 +979,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -992,6 +1042,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           multipart/form-data:
@@ -1079,6 +1130,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '204':
           description: No content
@@ -1139,6 +1191,7 @@ paths:
           name: include
           required: false
           schema: {}
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1208,6 +1261,7 @@ paths:
             example: 2026-10
             pattern: ^\d{4}-(0[1-9]|1[0-2])$
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1266,6 +1320,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1324,6 +1379,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -1392,6 +1448,7 @@ paths:
           required: true
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1456,6 +1513,7 @@ paths:
               - service
               - product
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1518,6 +1576,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -1587,6 +1646,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1641,6 +1701,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1696,6 +1757,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1763,6 +1825,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -1830,6 +1893,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -1891,6 +1955,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -1957,6 +2022,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2015,6 +2081,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2080,6 +2147,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2137,6 +2205,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2207,6 +2276,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '201':
           content:
@@ -2281,6 +2351,7 @@ paths:
           schema:
             example: 2026
             type: number
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2339,6 +2410,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2424,6 +2496,7 @@ paths:
             enum:
               - sefaz
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2486,6 +2559,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2558,6 +2632,7 @@ paths:
           schema:
             example: '2027-01-01'
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2616,6 +2691,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2686,6 +2762,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2748,6 +2825,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2818,6 +2896,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '201':
           content:
@@ -2884,6 +2963,8 @@ paths:
 
         Permission: `nfse.companies.manage`.
       operationId: companies_createBatch
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -2917,6 +2998,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -2939,6 +3022,8 @@ paths:
 
         Permission: `credits.view`.
       operationId: credits_getBalance
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -2964,6 +3049,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -2997,6 +3084,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3029,6 +3117,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3062,6 +3152,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3094,6 +3185,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3122,6 +3215,7 @@ paths:
           schema:
             minimum: 3
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3149,6 +3243,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3195,6 +3291,7 @@ paths:
           schema:
             maxLength: 100
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3227,6 +3324,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3255,6 +3354,7 @@ paths:
           schema:
             pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3312,6 +3412,7 @@ paths:
           schema:
             pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3371,6 +3472,7 @@ paths:
           schema:
             pattern: ^(\d{11}|[0-9A-Za-z]{12}\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -3426,6 +3528,8 @@ paths:
 
         Permission: `nfse.invoices.view`.
       operationId: fiscalPortal_status
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3451,6 +3555,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3510,6 +3616,7 @@ paths:
             maximum: 20
             minimum: 1
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3539,6 +3646,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3558,6 +3667,8 @@ paths:
 
         Permission: `nfse.invoices.issue`.
       operationId: imports_start
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           multipart/form-data:
@@ -3604,6 +3715,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '413':
           $ref: '#/components/responses/Error413'
         '422':
@@ -3634,6 +3747,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '204':
           description: No content
@@ -3681,6 +3795,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3737,6 +3852,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -3802,6 +3918,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3883,6 +4000,7 @@ paths:
             maximum: 200
             minimum: 1
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -3949,6 +4067,7 @@ paths:
           schema:
             minimum: 1
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4004,6 +4123,8 @@ paths:
 
         Permission: `nfse.invoices.view`.
       operationId: imports_downloadTemplate
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4028,6 +4149,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -4046,6 +4169,8 @@ paths:
 
         Permission: `integrations.view`.
       operationId: integrationConnections_list
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4073,6 +4198,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -4093,6 +4220,8 @@ paths:
 
         Permission: `integrations.manage`.
       operationId: integrationConnections_create
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4126,6 +4255,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -4154,6 +4285,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4209,6 +4341,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4264,6 +4397,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4325,6 +4459,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4386,6 +4521,7 @@ paths:
           required: false
           schema:
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4449,6 +4585,7 @@ paths:
           required: false
           schema:
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4508,6 +4645,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4565,6 +4703,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4621,6 +4760,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4684,6 +4824,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4744,6 +4885,7 @@ paths:
           required: false
           schema:
             type: integer
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4773,6 +4915,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -4799,6 +4943,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -4854,6 +4999,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4917,6 +5063,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -4985,6 +5132,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -5050,6 +5198,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -5099,6 +5248,8 @@ paths:
 
         Permission: `integrations.view`.
       operationId: integrations_listProviders
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -5126,6 +5277,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -5257,6 +5410,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -5395,6 +5549,7 @@ paths:
       operationId: invoices_create
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -5485,6 +5640,8 @@ paths:
           $ref: '#/components/responses/Error402'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
         '422':
@@ -5537,6 +5694,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -5596,6 +5754,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -5704,6 +5863,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -5805,6 +5965,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -5871,6 +6032,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -5939,6 +6101,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6006,6 +6169,7 @@ paths:
             format: uuid
             type: string
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6092,6 +6256,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6187,6 +6352,7 @@ paths:
               - 80mm
               - a4
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6251,6 +6417,7 @@ paths:
             format: uuid
             type: string
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6321,6 +6488,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6385,6 +6553,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6441,6 +6610,8 @@ paths:
 
         Permission: `nfse.invoices.issue`.
       operationId: invoices_createBatch
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6478,6 +6649,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           content:
             application/json:
@@ -6507,6 +6680,8 @@ paths:
 
         Permission: `nfse.invoices.issue` or `nfe.documents.issue`.
       operationId: invoices_calculate
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6609,6 +6784,7 @@ paths:
           required: true
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6705,6 +6881,7 @@ paths:
               - homologada
               - rejected
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6737,6 +6914,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -6776,6 +6955,7 @@ paths:
       operationId: invoices_createInutilization
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -6839,6 +7019,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
         '422':
@@ -6883,6 +7065,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6912,6 +7095,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -6947,6 +7132,7 @@ paths:
               - 7d
               - 30d
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -6974,6 +7160,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -6997,6 +7185,8 @@ paths:
 
         Permission: `nfse.invoices.issue`.
       operationId: invoices_review
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -7030,6 +7220,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -7077,6 +7269,7 @@ paths:
           required: false
           schema:
             type: boolean
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -7117,6 +7310,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '422':
           $ref: '#/components/responses/Error422'
         '429':
@@ -7300,6 +7495,7 @@ paths:
               - nfse
               - nfe
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7332,6 +7528,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -7359,6 +7557,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7415,6 +7614,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -7479,6 +7679,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7533,6 +7734,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7587,6 +7789,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7665,6 +7868,7 @@ paths:
               - nfse
               - nfe
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7720,6 +7924,8 @@ paths:
 
         Permission: `nfse.companies.view`.
       operationId: settings_get
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7745,6 +7951,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -7767,6 +7975,8 @@ paths:
 
         Permission: `settings.manage`.
       operationId: settings_update
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -7800,6 +8010,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
         '422':
@@ -7837,6 +8049,7 @@ paths:
           required: false
           schema:
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -7869,6 +8082,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -7888,6 +8103,8 @@ paths:
 
         Permission: `webhooks.manage`.
       operationId: webhooks_create
+      parameters:
+        - $ref: '#/components/parameters/CorvoWorkspace'
       requestBody:
         content:
           application/json:
@@ -7921,6 +8138,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -7947,6 +8166,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -8000,6 +8220,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -8114,6 +8335,7 @@ paths:
               - failed
               - manual_retry
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -8146,6 +8368,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -8172,6 +8396,7 @@ paths:
           schema:
             format: uuid
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -8236,6 +8461,7 @@ paths:
               - live
               - test
             type: string
+        - $ref: '#/components/parameters/CorvoWorkspace'
       responses:
         '200':
           content:
@@ -8263,6 +8489,8 @@ paths:
           $ref: '#/components/responses/Error401'
         '403':
           $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -8274,6 +8502,313 @@ paths:
         - Webhooks
       x-required-permissions:
         - webhooks.view
+  /workspaces:
+    get:
+      description: >-
+        The workspaces that use the plan of the key, newest first. The workspace of the plan itself
+        is not listed.
+      operationId: workspaces_list
+      parameters:
+        - in: query
+          name: limit
+          required: false
+          schema:
+            default: 50
+            maximum: 1000
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from the previous page
+          in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - description: Only the workspace with this reference
+          in: query
+          name: externalId
+          required: false
+          schema:
+            maxLength: 100
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+                    type: array
+                  pagination:
+                    $ref: '#/components/schemas/CursorPagination'
+                required:
+                  - data
+                  - pagination
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: List the workspaces that use your plan
+      tags:
+        - Workspaces
+    post:
+      description: >-
+        Creates a workspace that uses the plan of the key. Needs a `full_access` key and an active
+        paid plan, with a test key too. No API key is created: keep using yours, with the
+        `Corvo-Workspace` header. Answers 201 with the new workspace; the same `externalId` (or
+        `Idempotency-Key`) again answers 200 with the existing one, unchanged. Up to 60 creations
+        per minute per key.
+      operationId: workspaces_create
+      parameters:
+        - description: Optional. The same value again answers with the workspace it already created.
+          in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkspace'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Workspace'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '201':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Workspace'
+                required:
+                  - data
+                type: object
+          description: Created
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Create a workspace that uses your plan
+      tags:
+        - Workspaces
+  /workspaces/{id}:
+    get:
+      description: One workspace that uses the plan of the key. The key of such a workspace finds only its own.
+      operationId: workspaces_get
+      parameters:
+        - description: Identifier (UUID) of the workspace.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Workspace'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Get a workspace
+      tags:
+        - Workspaces
+    patch:
+      description: >-
+        Changes the name, the monthly limit or the `externalId`. An absent field is unchanged;
+        `monthlyLimit: null` removes the limit.
+
+
+        Permission: `settings.manage`.
+      operationId: workspaces_update
+      parameters:
+        - description: Identifier (UUID) of the workspace.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkspace'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Workspace'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Change a workspace
+      tags:
+        - Workspaces
+      x-required-permissions:
+        - settings.manage
+  /workspaces/usage:
+    get:
+      description: >-
+        Notes used in the billing period: the totals of the plan and one row per workspace. With the
+        key of a workspace that uses another one, only its own numbers.
+
+
+        Permission: `billing.view`.
+      operationId: workspaces_usage
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkspaceUsageReport'
+                required:
+                  - data
+                type: object
+          description: OK
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/X-RateLimit-Reset'
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security:
+        - ApiKeyAuth: []
+      summary: Notes used by your plan and by each workspace
+      tags:
+        - Workspaces
+      x-required-permissions:
+        - billing.view
 components:
   headers:
     Retry-After:
@@ -8299,6 +8834,18 @@ components:
         format: uuid
         type: string
   parameters:
+    CorvoWorkspace:
+      description: >-
+        Id of a workspace that uses your plan (see Workspaces): the request is about it. Needs a
+        `full_access` key (403 `ERROR_WORKSPACE_KEY_NOT_ALLOWED`). Any other value than your own
+        workspace or one of those answers 404 `ERROR_WORKSPACE_NOT_FOUND`. Absent: the workspace of
+        the key.
+      in: header
+      name: Corvo-Workspace
+      required: false
+      schema:
+        format: uuid
+        type: string
     IdempotencyKey:
       description: >-
         Makes the request safe to repeat: the same key with the same body returns the first result;
@@ -8577,6 +9124,15 @@ components:
             - ERROR_DPS_SERIES_LOCKED
             - ERROR_DPS_SERIES_INVALID
             - ERROR_BATCH_TOO_LARGE
+            - ERROR_WORKSPACE_NOT_FOUND
+            - ERROR_WORKSPACE_KEY_NOT_ALLOWED
+            - ERROR_WORKSPACE_HEADER_NOT_ALLOWED
+            - ERROR_WORKSPACE_PLAN_REQUIRED
+            - ERROR_WORKSPACE_PLAN_SHARED
+            - ERROR_WORKSPACE_EXTERNAL_ID_TAKEN
+            - ERROR_WORKSPACE_PENDING_DELETION
+            - ERROR_WORKSPACE_SHARING_UNAVAILABLE
+            - ERROR_ACCOUNT_DELETION_PENDING
         details:
           description: >-
             Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For
@@ -10081,6 +10637,28 @@ components:
       required:
         - url
         - events
+      type: object
+    CreateWorkspace:
+      properties:
+        externalId:
+          description: >-
+            Your own reference for the workspace (printable characters), unique among the workspaces
+            of your plan
+          maxLength: 100
+          minLength: 1
+          type: string
+        monthlyLimit:
+          description: Notes per billing period; absent or null = no limit
+          maximum: 999999
+          minimum: 1
+          nullable: true
+          type: integer
+        name:
+          maxLength: 60
+          minLength: 2
+          type: string
+      required:
+        - name
       type: object
     CreditBalance:
       properties:
@@ -15601,6 +16179,26 @@ components:
             companies still issue with an office certificate (PROXY_MODE_IN_USE).
           type: boolean
       type: object
+    UpdateWorkspace:
+      properties:
+        externalId:
+          description: >-
+            Your own reference for the workspace (printable characters), unique among the workspaces
+            of your plan
+          maxLength: 100
+          minLength: 1
+          type: string
+        monthlyLimit:
+          description: Notes per billing period; absent = unchanged, null removes the limit
+          maximum: 999999
+          minimum: 1
+          nullable: true
+          type: integer
+        name:
+          maxLength: 60
+          minLength: 2
+          type: string
+      type: object
     UpsertFiscalProfile:
       properties:
         confirm:
@@ -15730,8 +16328,7 @@ components:
           format: date-time
           type: string
         payload:
-          additionalProperties: true
-          type: object
+          $ref: '#/components/schemas/WebhookEvent'
         responseBody:
           type: string
         retryCount:
@@ -15755,6 +16352,12 @@ components:
         webhookConfigId:
           format: uuid
           type: string
+        workspaceId:
+          description: >-
+            Only on a delivery to your webhooks for an event of a workspace that uses your plan:
+            that workspace.
+          format: uuid
+          type: string
       required:
         - id
         - tenantId
@@ -15765,6 +16368,37 @@ components:
         - status
         - retryCount
         - createdAt
+      type: object
+    WebhookEvent:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        data:
+          additionalProperties: true
+          type: object
+        environment:
+          enum:
+            - test
+            - live
+          type: string
+        id:
+          type: string
+        type:
+          description: One of `WebhookEventType`, or `webhook.test`.
+          type: string
+        workspaceId:
+          description: >-
+            The workspace where the event happened. Always sent; absent only on events stored before
+            contract 0.7.0.
+          format: uuid
+          type: string
+      required:
+        - id
+        - type
+        - environment
+        - createdAt
+        - data
       type: object
     WebhookEventType:
       enum:
@@ -15914,6 +16548,101 @@ components:
         pis:
           type: string
       required: []
+      type: object
+    Workspace:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        externalId:
+          description: Your own reference.
+          nullable: true
+          type: string
+        id:
+          description: Send it in the `Corvo-Workspace` header.
+          format: uuid
+          type: string
+        monthlyLimit:
+          description: Notes per billing period; null = no limit.
+          nullable: true
+          type: integer
+        name:
+          type: string
+        remaining:
+          description: Notes left under `monthlyLimit`; null without a limit.
+          nullable: true
+          type: integer
+        used:
+          description: Notes used in the current billing period.
+          type: integer
+      required:
+        - id
+        - name
+        - externalId
+        - monthlyLimit
+        - used
+        - remaining
+        - createdAt
+      type: object
+    WorkspaceUsageReport:
+      properties:
+        included:
+          description: Notes of the plan in the period; null with the key of a workspace that uses another one.
+          nullable: true
+          type: integer
+        periodEnd:
+          format: date-time
+          type: string
+        periodStart:
+          format: date-time
+          type: string
+        remaining:
+          nullable: true
+          type: integer
+        used:
+          description: Notes used in the period, all rows together.
+          type: integer
+        workspaces:
+          items:
+            $ref: '#/components/schemas/WorkspaceUsageRow'
+          type: array
+      required:
+        - periodStart
+        - periodEnd
+        - included
+        - used
+        - remaining
+        - workspaces
+      type: object
+    WorkspaceUsageRow:
+      properties:
+        externalId:
+          nullable: true
+          type: string
+        id:
+          format: uuid
+          type: string
+        isPrincipal:
+          description: True for the workspace of the plan itself.
+          type: boolean
+        monthlyLimit:
+          nullable: true
+          type: integer
+        name:
+          type: string
+        remaining:
+          nullable: true
+          type: integer
+        used:
+          type: integer
+      required:
+        - id
+        - name
+        - externalId
+        - monthlyLimit
+        - used
+        - remaining
+        - isPrincipal
       type: object
   securitySchemes:
     ApiKeyAuth:

@@ -4,7 +4,7 @@
 
 - Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
 - Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
-- Version of the contract: `0.6.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
+- Version of the contract: `0.7.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
 
 ## How to use it
 
@@ -16,12 +16,13 @@
 
 | Topic | Rule |
 | --- | --- |
+| Workspaces | The optional `Corvo-Workspace: <uuid>` header of every operation (except `/workspaces*`, `/plans` and `/health/live`) names a workspace that uses the plan of the key; only a `full_access` key may send it. Offer it as a client-level and a per-request option. The answer carries the same header with the workspace used. Webhook events carry `workspaceId`. |
 | Success | `{ "data": ... }`. Binary routes (PDF, XML, ZIP, CSV) answer the file itself. `204` has no body. |
 | Lists | `{ "data": [...], "pagination": { "limit", "hasMore", "nextCursor" } }`. Pass `nextCursor` as `cursor`. `limit` is 1 to 1000 (50 by default); a few routes have a lower maximum, stated on the parameter. |
 | Errors | `{ "statusCode", "code", "message", "details"?, "requestId" }`. Branch on `code` (it starts with `ERROR_`; the list grows, so an unknown code is its HTTP status). Quote `requestId` to support. |
 | Field names | `camelCase`, except billing (`/billing/plan`), schedules and imports, which answer in `snake_case`. Both are kept as they are. |
-| Idempotency | `Idempotency-Key` header on `POST /invoices`, `POST /invoices/{id}/email` and `POST /invoices/{id}/substitute`. The batch takes an `idempotencyKey` per item instead. |
-| Rate limit | `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds) on every answer; on 429, `Retry-After` in seconds. |
+| Idempotency | `Idempotency-Key` header on `POST /invoices`, `POST /invoices/{id}/email`, `POST /invoices/{id}/substitute` and (optional) `POST /workspaces`, which also is safe to repeat with the same `externalId`. The batch takes an `idempotencyKey` per item instead. |
+| Rate limit | `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch seconds) on every answer; on 429, `Retry-After` in seconds. 300 per minute per key and workspace, 1200 per minute per key. |
 | Asynchronous | `POST /invoices` answers `202` with the invoice `queued`; follow it by `GET /invoices/{id}` or webhook until `status` is final. |
 | Permissions | Each operation lists the permission the key needs in `x-required-permissions` (one of them is enough). |
 
@@ -147,6 +148,12 @@ Where each part lives:
 | `serviceFavorites_create` | POST | `/companies/{companyId}/service-favorites` | 0.3.0 | Save a favorite service for the company, or a product with `kind: "product"` |
 | `serviceFavorites_delete` | DELETE | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.3.0 | Remove a favorite (service or product) |
 | `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company (`?kind=product` lists the products) |
+| **Workspaces** | | | | |
+| `workspaces_create` | POST | `/workspaces` | 0.7.0 | Create a workspace that uses your plan |
+| `workspaces_get` | GET | `/workspaces/{id}` | 0.7.0 | Get a workspace |
+| `workspaces_list` | GET | `/workspaces` | 0.7.0 | List the workspaces that use your plan |
+| `workspaces_update` | PATCH | `/workspaces/{id}` | 0.7.0 | Change a workspace |
+| `workspaces_usage` | GET | `/workspaces/usage` | 0.7.0 | Notes used by your plan and by each workspace |
 | **Schedules** | | | | |
 | `schedules_cancel` | POST | `/schedules/{id}/cancel` | 0.3.0 | Cancel a schedule (final) |
 | `schedules_get` | GET | `/schedules/{id}` | 0.3.0 | Get a schedule |
