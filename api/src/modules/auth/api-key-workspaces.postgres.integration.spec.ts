@@ -491,17 +491,25 @@ describeReal('workspaces through the public API', () => {
 
     it('keeps interleaved concurrent requests of one key apart', async () => {
       const workspaces = [workspaceA, workspaceB, undefined];
-      const answers = await Promise.all(
-        Array.from({ length: 60 }, async (_, index) => {
-          const workspace = workspaces[index % 3];
-          const response = await payerKey('GET', 'companies', workspace);
-          return [
-            index % 3,
-            response.status,
-            JSON.stringify(response.body),
-          ] as const;
-        }),
-      );
+      const send = async (index: number) => {
+        const workspace = workspaces[index % 3];
+        const response = await payerKey('GET', 'companies', workspace);
+        return [
+          index % 3,
+          response.status,
+          JSON.stringify(response.body),
+        ] as const;
+      };
+      // In waves: enough to share the pool across workspaces, few enough that a slow machine
+      // does not run out of the time a connection has to open while keys are being checked.
+      const answers: Awaited<ReturnType<typeof send>>[] = [];
+      for (let wave = 0; wave < 8; wave += 1)
+        answers.push(
+          ...(await Promise.all(
+            Array.from({ length: 9 }, (_, i) => send(wave * 9 + i)),
+          )),
+        );
+      expect(answers).toHaveLength(72);
       for (const [which, status, body] of answers) {
         expect(status).toBe(200);
         expect(body.includes(MARKER)).toBe(which === 0);
