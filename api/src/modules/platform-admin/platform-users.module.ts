@@ -7,5 +7,6 @@ import { PlatformAdminCoreModule } from './platform-admin-core.module';
   imports: [PlatformAdminCoreModule],
   controllers: [PlatformUsersController],
   providers: [PlatformUsersReadRepository],
+  exports: [PlatformUsersReadRepository],
 })
 export class PlatformUsersModule {}
