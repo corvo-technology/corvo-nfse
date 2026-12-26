@@ -213,7 +213,16 @@ const enWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
+        },
+        { kind: "heading", level: 3, body: "Own plan or shared plan" },
+        {
+          kind: "list",
+          items: [
+            "**With its own plan:** the workspace is billed separately, with its own plan and single invoices. It starts with no paid plan.",
+            "**On another workspace's plan:** the owner of the main workspace can create one that uses the invoices of its plan, on a single bill. You can set a monthly invoice limit, change it later and follow the usage in Settings, under the Usage tab.",
+            "Either way, companies, invoices, customers and team stay separate. A workspace on another one's plan shows no prices and no plan total. When the limit runs out, you can ask whoever pays for the plan for more invoices.",
+          ],
         },
         { kind: "heading", level: 2, body: "Scopes" },
         {

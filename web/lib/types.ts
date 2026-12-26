@@ -12,7 +12,7 @@ export type MemberRole = "Owner" | "Admin" | "Developer" | "Billing";
 /** `free` is the internal "no plan" placeholder. */
 export type PlanSlug = "free" | "solo" | "equipe" | "empresa" | "escala";
 export type CreditTransactionType = "purchase" | "message_sent" | "refund" | "adjustment" | "bonus";
-export type CreditSource = "avulso" | "subscription" | "bonus";
+export type CreditSource = "avulso" | "subscription" | "bonus" | "shared";
 
 // Auth types
 export interface User {
@@ -573,6 +573,8 @@ export interface BillingSubscription {
 }
 
 export interface BillingPlan {
+  /** This workspace uses the plan of another one: no price, purchase or plan name is shown. */
+  shared?: boolean;
   slug: string;
   name: string;
   monthlyPriceCents: number;

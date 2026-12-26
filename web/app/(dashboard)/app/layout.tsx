@@ -13,6 +13,7 @@ import { canOpenPath, parentSection, permissionForPath } from "@/lib/route-permi
 import { Topbar } from "@/components/dashboard/topbar";
 import { BottomBar } from "@/components/dashboard/bottom-bar";
 import { sectionRoot } from "@/lib/workspaces";
+import { activeTenant, SharedPlanProvider } from "@/lib/shared-plan";
 import { CorvoLogo } from "@/components/ui/corvo-logo";
 import { PortalStatusBanner } from "@/components/dashboard/portal-status-banner";
 
@@ -20,7 +21,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations();
-  const { isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment } = useAuth();
+  const { session, isAuthenticated, isLoading, status, refreshSession, tenantId, can, fiscalEnvironment } = useAuth();
   useCompleteRegistration();
 
   // The drawer is tied to the path it was opened on, so navigating closes it
@@ -103,6 +104,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [changedWorkspace, router, tenantId]);
 
+  // A workspace on another one's plan has no plan or checkout pages: they lead to "Uso".
+  const shared = activeTenant(session)?.sharesPlan === true;
+  const toUsage = shared && (pathname === "/app/billing" || pathname.startsWith("/app/billing/"));
+  useEffect(() => {
+    if (toUsage) router.replace("/app/settings/usage");
+  }, [toUsage, router]);
+
   // Auth gate
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -146,6 +154,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const permission = permissionForPath(pathname);
   return (
+    <SharedPlanProvider value={shared}>
     <div key={tenantId} className="has-bottom-bar flex min-h-dvh flex-row bg-bg font-sans text-text">
       {/* Mobile scrim */}
       {sidebarOpen && (
@@ -165,12 +174,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         >
           <div className="mx-auto w-full max-w-[1120px] px-4 py-6 pb-[calc(var(--bottom-bar,0px)+max(2.5rem,env(safe-area-inset-bottom)))] sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
             {can("nfse.invoices.view") && <PortalStatusBanner environment={`${tenantId}:${fiscalEnvironment}`} />}
-            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
+            <div key={`${tenantId}:${fiscalEnvironment}:${permission ?? "overview"}`}>{leaving || toUsage ? null : canOpenPath(pathname, can) ? children : <NoAccess />}</div>
           </div>
         </main>
       </div>
 
       <BottomBar pathname={pathname} menuOpen={sidebarOpen} onMenu={() => setOpenAt(pathname)} />
     </div>
+    </SharedPlanProvider>
   );
 }

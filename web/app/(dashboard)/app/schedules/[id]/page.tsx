@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { companies as companiesApi, schedules as schedulesApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useSharedPlan } from "@/lib/shared-plan";
 import { maskTaxId } from "@/lib/masks";
 import type { InvoiceSchedule } from "@/lib/types";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -39,6 +40,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export default function ScheduleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("Schedules");
+  const shared = useSharedPlan();
   const d = useTranslations("Schedules.detail");
   const locale = useLocale();
   const { can } = useAuth();
@@ -112,7 +114,7 @@ export default function ScheduleDetailPage() {
           </>
         }
       />
-      {schedule.status === "paused" && <p className="banner banner-warn">{schedule.pauseReason === "failures" ? t("pausedByFailures") : t("pausedByYou")}</p>}
+      {schedule.status === "paused" && <p className="banner banner-warn">{schedule.pauseReason === "failures" ? t(shared ? "pausedByFailuresShared" : "pausedByFailures") : t("pausedByYou")}</p>}
       {isNfe && open && <p role="note" className="banner">{t("stockWarning")}</p>}
       {schedule.status === "active" && schedule.attempts > 0 && <p className="banner banner-warn">{t("failures", { count: schedule.attempts })}</p>}
 

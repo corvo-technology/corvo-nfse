@@ -139,7 +139,8 @@
     "planLine": "Plan: {left} of {total}",
     "avulsoLine": "Single: {count}",
     "buyNotes": "Buy invoices",
-    "developers": "For developers"
+    "developers": "For developers",
+    "limitLine": "{left} of {total} left in the limit"
   },
   "Support": {
     "help": "Help",
@@ -784,7 +785,8 @@
     "tabs": {
       "label": "Settings sections",
       "general": "General",
-      "audit": "Audit"
+      "audit": "Audit",
+      "usage": "Usage"
     },
     "title": "Settings",
     "subtitle": "Environment and billing settings.",
@@ -862,7 +864,8 @@
         "created": "Created the workspace",
         "renamed": "Renamed the workspace",
         "deletion_requested": "Requested workspace deletion",
-        "deletion_cancelled": "Undid workspace deletion"
+        "deletion_cancelled": "Undid workspace deletion",
+        "limit_changed": "Changed the invoice limit of a workspace"
       },
       "account": {"deletion_requested": "Requested account deletion", "deletion_cancelled": "Undid account deletion"}
     }
@@ -2313,7 +2316,8 @@
     "rateInvalid": "Enter a number, for example 6.54.",
     "rateRange": "The rate must be between 0 and 100.",
     "rateDecimals": "Use at most 2 decimal places.",
-    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies."
+    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies.",
+    "companyLimitShared": "This workspace has reached the number of companies allowed. Talk to whoever manages the plan."
   },
   "Onboarding": {
     "note": {
@@ -3093,7 +3097,14 @@
     "deletion_already_requested": "The deletion was already requested.",
     "deletion_not_reversible": "There is no deletion that can still be undone.",
     "account_deletion_pending": "Your account is scheduled for deletion. Undo that first.",
-    "deletion_session_required": "Only a person signed in to the dashboard can do this."
+    "deletion_session_required": "Only a person signed in to the dashboard can do this.",
+    "workspace_limit_reached": "This workspace's invoice limit for the month is used up.",
+    "workspace_plan_shared": "This workspace uses the plan of another workspace, so this cannot be done here.",
+    "workspace_pays_for_others": "Other workspaces use this one's plan, so this cannot be done now.",
+    "shared_no_notes": "The plan's invoices have run out. Talk to whoever manages the plan.",
+    "workspace_not_shared": "This workspace has its own plan.",
+    "workspace_limit_not_allowed": "Only a workspace that uses another one's plan has a monthly limit.",
+    "workspace_sharing_unavailable": "This installation cannot share a plan."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3970,7 +3981,8 @@
       "noPermission": "To complete the sale, ask for the permission to manage integrations.",
       "anonymousTip": "Prefer to always issue without the customer's document? Turn on \"Issue even without the customer's CPF/CNPJ\" in the integration settings. It is faster, but the invoice has no identified customer.",
       "settingsLink": "Open the integration settings"
-    }
+    },
+    "sharedQuotaAction": "Talk to whoever manages the plan and try again."
   },
   "LandingFaq": {
     "title": "Frequently asked questions",
@@ -4132,7 +4144,8 @@
       "history": "History",
       "purchaseOrder": "Purchase order",
       "notes": "Notes on the invoice"
-    }
+    },
+    "pausedByFailuresShared": "Paused after 3 failed attempts. Solve the cause and resume."
   },
   "Imports": {
     "title": "Import spreadsheet",
@@ -4255,7 +4268,8 @@
       "amountsLabel": "Amounts",
       "authorizedAmount": "Authorized amount",
       "pendingAmount": "Amount in progress",
-      "failedAmount": "Amount with errors"
+      "failedAmount": "Amount with errors",
+      "bodyPausedShared": "The other invoices have been issued. Once invoices are available, issue the rest without sending the spreadsheet again."
     },
     "rowError": {
       "ERROR_IMPORT_COMPANY_MISMATCH": "This row's CNPJ is not the chosen company's.",
@@ -4267,7 +4281,9 @@
       "ERROR_INSUFFICIENT_CREDITS": "Waiting for credits: top up and issue again.",
       "ERROR_QUOTA_EXCEEDED": "Waiting for credits: top up and issue again.",
       "ERROR_VALIDATION": "A field in this row is invalid.",
-      "fallback": "This row has a problem."
+      "fallback": "This row has a problem.",
+      "shared": "Waiting for invoices to be available. Issue again later.",
+      "ERROR_WORKSPACE_LIMIT_REACHED": "Waiting: this month's invoice limit is used up."
     },
     "recent": {
       "title": "Recent imports",
@@ -4288,7 +4304,8 @@
       "loadError": "Could not load the imports.",
       "retry": "Try again",
       "pendingBanner": "{count, plural, one {# import is waiting for credits} other {# imports are waiting for credits}}",
-      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off."
+      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off.",
+      "pendingHintShared": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Continue once invoices are available."
     },
     "live": {
       "live": "Live",
@@ -6681,7 +6698,7 @@
     "unnamed": "My workspace",
     "create": "Create workspace",
     "rename": "Rename workspace",
-    "createTitle": "New workspace",
+    "createTitle": "Create workspace",
     "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
     "ownPlanHint": "Each workspace has its own plan: subscribe to a plan or buy loose invoices.",
     "owner": "You own it",
@@ -6689,7 +6706,7 @@
     "ownerWithoutPlan": "You own it · No plan",
     "guest": "Guest · {role}",
     "nameLabel": "Workspace name",
-    "submit": "Create",
+    "submit": "Create workspace",
     "createFailed": "Could not create the workspace.",
     "planRequired": "To create another workspace, one of yours needs an active paid plan.",
     "seePlans": "See plans",
@@ -6697,7 +6714,8 @@
     "cardSubtitle": "Shown in the switcher to the whole team.",
     "save": "Save",
     "saved": "Name saved.",
-    "renameFailed": "Could not rename the workspace."
+    "renameFailed": "Could not rename the workspace.",
+    "separateHint": "Each workspace has its own companies, invoices and team."
   },
   "Deletion": {
     "workspace": {
@@ -6972,7 +6990,11 @@
       "planRenews": "The plan renews on {date}.",
       "planEnds": "The plan ends on {date}.",
       "planBlocked": "The plan is paused and cannot issue invoices.",
-      "buy": "Buy invoices"
+      "buy": "Buy invoices",
+      "limit": "{name} has used {used} of its {total} invoices.",
+      "changeLimit": "Change limit",
+      "changeLimitName": "Change limit: {name}",
+      "unnamedWorkspace": "My workspace"
     },
     "authorized": {
       "title": "Authorized invoices",
@@ -7117,6 +7139,92 @@
         "examples": "Shop, café. The customer takes it right away.",
         "note": "Consumer receipt, NFC-e"
       }
+    }
+  },
+  "SharedPlan": {
+    "create": {
+      "source": "Where the invoices come from",
+      "sharedTitle": "From the {name} plan",
+      "sharedText": "One single bill.",
+      "sharedTextRemaining": "One single bill. {count, plural, =0 {No invoices left} one {# invoice left} other {# invoices left}} this month.",
+      "ownTitle": "From its own plan",
+      "ownText": "Billed separately. Starts with no paid plan.",
+      "separate": "Either way, companies, invoices, customers and team stay separate from your other workspaces."
+    },
+    "limit": {
+      "optionalLabel": "Monthly limit (optional)",
+      "label": "Monthly limit",
+      "suffix": "invoices",
+      "createHint": "With no limit, this workspace can use every invoice of the plan.",
+      "changeHint": "Applies from now on. Leave empty for no limit.",
+      "invalid": "Type a whole number from 1 to 999,999, or leave it empty.",
+      "title": "Invoice limit: {name}",
+      "used": "{count, plural, =0 {No invoices used} one {# invoice used} other {# invoices used}} this month.",
+      "save": "Save limit",
+      "saveFailed": "The limit could not be saved."
+    },
+    "switcher": {
+      "plan": "{plan} plan",
+      "planLeft": "{plan} plan, {count, plural, =0 {no invoices left} one {# invoice left} other {# invoices left}}",
+      "sharedPlan": "Shared plan",
+      "principal": "Main",
+      "untilLimit": "{count, plural, =0 {No invoices before the limit} one {# invoice before the limit} other {# invoices before the limit}}",
+      "noLimit": "No limit",
+      "usesPlanOf": "Uses the {name} plan",
+      "ownPlan": "With their own plan",
+      "guests": "As a guest"
+    },
+    "usage": {
+      "title": "Usage",
+      "loadFailed": "Usage could not be loaded.",
+      "planTitle": "Plan invoices this month",
+      "monthTitle": "Invoices this month",
+      "ofTotal": "of {total} used",
+      "usedNoLimit": "used",
+      "barLabel": "{used} of {total} invoices used",
+      "left": "{count, plural, =0 {No invoices left.} one {# left.} other {# left.}}",
+      "leftForAll": "{count, plural, =0 {No invoices left for the plan's workspaces.} one {# left for all the plan's workspaces.} other {# left for all the plan's workspaces.}}",
+      "renews": "Renews on {date}.",
+      "limitRenews": "The limit renews on {date}.",
+      "buy": "Buy invoices",
+      "changePlan": "Change plan",
+      "whoUses": "Who uses this plan",
+      "columns": {
+        "workspace": "Workspace",
+        "used": "Used",
+        "limit": "Monthly limit",
+        "action": "Action"
+      },
+      "isPrincipal": "The main one",
+      "usedOfLimit": "{used} of {total}",
+      "usedCount": "{count} used",
+      "noLimit": "No limit",
+      "rowBar": "{name}: {used} of {total} invoices of the limit",
+      "changeLimit": "Change limit",
+      "setLimit": "Set limit",
+      "changeLimitOf": "Change limit: {name}",
+      "setLimitOf": "Set limit: {name}",
+      "avulsas": "Single invoices",
+      "avulsasText": "Used by everyone once the plan's invoices run out.",
+      "inviteTitle": "Use this plan in another workspace",
+      "inviteText": "Create a workspace with its own companies, invoices and team, on the same bill.",
+      "whoPays": "Who pays for the plan",
+      "whoPaysText": "This workspace uses the plan of another workspace. For more invoices, talk to {name}.",
+      "whoPaysUnknown": "This workspace uses the plan of another workspace. For more invoices, talk to whoever manages the plan."
+    },
+    "reached": {
+      "title": "This month's limit is used up",
+      "used": "The {name} workspace has used the {count} invoices of its limit.",
+      "usedUnknown": "The {name} workspace has used every invoice of its limit.",
+      "renews": "The limit renews on {date}.",
+      "ask": "To issue before then, ask {payer} to raise the limit.",
+      "askUnknown": "To issue before then, ask whoever manages the plan to raise the limit.",
+      "button": "Ask for more invoices",
+      "sent": "Request sent.",
+      "requestFailed": "The request could not be sent. Try again.",
+      "planTitle": "No invoices available",
+      "planText": "The plan's invoices have run out. To issue, talk to {payer}.",
+      "planTextUnknown": "The plan's invoices have run out. To issue, talk to whoever manages the plan."
     }
   }
 }
