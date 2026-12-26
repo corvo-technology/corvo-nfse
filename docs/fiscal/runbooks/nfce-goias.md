@@ -13,12 +13,16 @@ reaproveitadas das linhas modelo 55, com homologação e produção separadas. O
 - [SEFAZ-GO: NFC-e em homologação](https://goias.gov.br/economia/nota-fiscal-de-consumidor-eletronica-nfc-e-disponivel-em-ambiente-de-homologacao/):
   confirma que os serviços são os mesmos do modelo 55 e exige contribuinte ICMS, certificado e credenciamento.
 - [SEFAZ-GO: URLs do QR Code](https://goias.gov.br/economia/sefaz-disponibiliza-consulta-da-nota-fiscal-eletronica-do-consumidor-por-qr-code/):
-  publica os hosts `homolog.sefaz.go.gov.br` e `nfe.sefaz.go.gov.br` com caminho `/nfeweb/sites/nfce/danfeNFCe`.
-- Consulta pública por chave: `https://www.sefaz.go.gov.br/nfce/consulta`, que em 03/12/2026
-  respondeu 200 após redirecionar para o portal público `nfeweb.sefaz.go.gov.br`.
+  publica os hosts antigos `homolog.sefaz.go.gov.br` (válido até 30/06/2025) e `nfe.sefaz.go.gov.br`
+  (válido até 30/08/2025).
+- [ENCAT: URLs do QR Code](https://nfce.encat.org/desenvolvedor/qrcode/) (26/12/2026): vigentes
+  `https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe` (produção) e
+  `https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe` (homologação).
+- [ENCAT: consulta por chave](https://nfce.encat.org/consulte-sua-nota-qr-code-versao-2-0/) (26/12/2026):
+  `www.sefaz.go.gov.br/nfce/consulta`, nos dois ambientes, gravado sem esquema como publicado.
 
 As publicações históricas não demonstram sozinhas aceitação do leiaute QR Code v3 atual.
-As URLs HTTPS de homologação não responderam dentro do prazo na investigação de 03/12/2026.
+Os endereços novos não foram abertos nem testados por nós.
 Não foi apresentado certificado de contribuinte GO, portanto nenhum aceite SEFAZ é afirmado.
 
 ## Aceite pendente com contribuinte autorizado
@@ -38,5 +42,5 @@ Não foi apresentado certificado de contribuinte GO, portanto nenhum aceite SEFA
 ## Testes locais
 
 `endpoints.spec.ts` verifica os seis serviços, as ações SOAP, o autorizador GO e a separação
-de ambientes. `nfce-urls.spec.ts` verifica os links por UF, HTTPS e o tamanho de `urlChave`.
+de ambientes. `nfce-urls.spec.ts` verifica o texto exato dos links por UF e o tamanho de `urlChave`.
 Esses testes não acessam a SEFAZ e não substituem o aceite acima.
