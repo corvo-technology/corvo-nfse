@@ -2020,7 +2020,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     remembersCustomer: bool({
       description:
-        'True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.',
+        'True when the platform names a subscription or customer id that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges with that id.',
     }),
   }),
   IntegrationOperationResolved: obj({

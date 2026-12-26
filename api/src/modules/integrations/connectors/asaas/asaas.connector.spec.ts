@@ -126,6 +126,52 @@ describe('AsaasConnector.authenticate', () => {
   });
 });
 
+describe('AsaasConnector installments, cash and customer memory', () => {
+  const { connector } = build();
+
+  it('declares the Asaas customer id as a stable customer reference', () => {
+    expect(connector.customerRefs).toEqual(['customerId']);
+  });
+
+  it('keeps the installment plan id and the installment as its own sale', async () => {
+    const op = await normalize(connector, 'payment-confirmed-installment');
+    expect(op).toMatchObject({
+      operationKey: 'asaas:pay_6600000000001',
+      amountCents: 10000,
+      externalRefs: {
+        installmentId: '2f7ea4a9-0000-4000-8000-000000000012',
+      },
+    });
+  });
+
+  it('a charge outside an installment plan has no installment id', async () => {
+    const op = await normalize(connector, 'payment-received-pix');
+    expect(op.externalRefs).not.toHaveProperty('installmentId');
+  });
+
+  it('a cash receipt is a paid sale', async () => {
+    const op = await normalize(connector, 'payment-received-in-cash');
+    expect(op.commercialState).toBe('paid');
+  });
+
+  it('an undone cash receipt is ignored', () => {
+    expect(
+      connector.parse(request(read('payment-received-in-cash-undone'))),
+    ).toEqual({
+      kind: 'ignored',
+      externalType: 'PAYMENT_RECEIVED_IN_CASH_UNDONE',
+    });
+  });
+
+  it('explains installments and the undone cash receipt in both languages', () => {
+    const { pt, en } = connector.manifest.webhookInstructions;
+    expect(pt).toContain('uma nota para cada parcela paga');
+    expect(en).toContain('one invoice is issued for each paid installment');
+    expect(pt).toContain('dinheiro desfeito não é tratado');
+    expect(en).toContain('undone cash receipt is not handled');
+  });
+});
+
 describe('AsaasConnector.parse', () => {
   const { connector } = build();
   it.each([

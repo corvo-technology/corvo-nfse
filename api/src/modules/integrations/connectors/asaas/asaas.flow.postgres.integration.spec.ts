@@ -13,12 +13,15 @@ import { EventHandlerService } from '../../application/event-handler.service';
 import { EventProcessorService } from '../../application/event-processor.service';
 import { InboundReceiverService } from '../../application/inbound-receiver.service';
 import { OperationEmitter } from '../../application/operation-emitter.service';
+import { OperationService } from '../../application/operation.service';
 import { ConnectorRegistry } from '../../domain/connector-registry';
 import {
   InvoiceIssuancePort,
   type IssueInvoiceCommand,
 } from '../../domain/invoice-issuance.port';
 import { IntegrationConnectionOrmEntity } from '../../infra/integration-connection.orm-entity';
+import { IntegrationCustomerLinkOrmEntity } from '../../infra/integration-customer-link.orm-entity';
+import { TypeOrmCustomerMemoryRepository } from '../../infra/typeorm-customer-memory.repository';
 import { IntegrationEventOrmEntity } from '../../infra/integration-event.orm-entity';
 import { IntegrationOperationOrmEntity } from '../../infra/integration-operation.orm-entity';
 import { IntegrationRuleOrmEntity } from '../../infra/integration-rule.orm-entity';
@@ -79,6 +82,7 @@ describePostgres('Asaas connector through the real pipeline', () => {
   let connections: ConnectionService;
   let receiver: InboundReceiverService;
   let processor: EventProcessorService;
+  let sales: OperationService;
   const t = (name: string) => `"${schema}"."${name}"`;
 
   /** The token the client would copy from the create response and paste into Asaas. */
@@ -181,7 +185,16 @@ describePostgres('Asaas connector through the real pipeline', () => {
       issuance,
       events,
       cancellation,
+      undefined,
+      undefined,
+      new TypeOrmCustomerMemoryRepository(
+        db.getRepository(IntegrationCustomerLinkOrmEntity),
+      ),
+      registry,
     );
+    sales = new OperationService(operations, emitter, events, rules, {
+      record: () => Promise.resolve(),
+    });
     processor = new EventProcessorService(
       events,
       new EventHandlerService(
@@ -200,6 +213,7 @@ describePostgres('Asaas connector through the real pipeline', () => {
   beforeEach(async () => {
     await db.query(`DELETE FROM ${t('integration_events')}`);
     await db.query(`DELETE FROM ${t('integration_operations')}`);
+    await db.query(`DELETE FROM ${t('integration_customer_links')}`);
     issuance.invoices.clear();
     issuance.commands = [];
     cancellation.calls = [];
@@ -388,5 +402,138 @@ describePostgres('Asaas connector through the real pipeline', () => {
       }),
     ).rejects.toThrow(UnauthorizedException);
     expect(await count('integration_events')).toBe(0);
+  });
+  /** A charge of the documentation's shape with its own payment, event and customer ids. */
+  const charge = (
+    paymentId: string,
+    over: { event?: string; customer?: string } = {},
+  ) => {
+    const body = JSON.parse(fixture('payment-received')) as {
+      payment: Record<string, unknown>;
+    };
+    const event = over.event ?? 'PAYMENT_RECEIVED';
+    return JSON.stringify({
+      ...body,
+      id: `evt_${paymentId}_${event}`,
+      event,
+      payment: {
+        ...body.payment,
+        id: paymentId,
+        ...(over.customer ? { customer: over.customer } : {}),
+      },
+    });
+  };
+  const receive = async (
+    auth: { publicId: string; webhookToken: string },
+    body: string,
+  ) => {
+    await receiver.receive(auth.publicId, delivery(body, auth));
+    await drain();
+  };
+  const salesByKey = async () => {
+    const rows: Array<{
+      id: string;
+      operation_key: string;
+      block_reason: string | null;
+      invoice_id: string | null;
+    }> = await db.query(
+      `SELECT id, operation_key, block_reason, invoice_id FROM ${t('integration_operations')}`,
+    );
+    return new Map(rows.map((row) => [row.operation_key, row]));
+  };
+
+  it('each paid installment of a sale gets its own invoice', async () => {
+    const auth = await activeConnection();
+    const first = fixture('payment-confirmed-installment');
+    const second = JSON.parse(first) as { payment: object };
+    await receive(auth, first);
+    await receive(
+      auth,
+      JSON.stringify({
+        ...second,
+        id: 'evt_parcela0002&2',
+        payment: { ...second.payment, id: 'pay_6600000000002' },
+      }),
+    );
+    expect(issuance.invoices.size).toBe(2);
+    expect(issuance.commands.map((c) => c.request.amount)).toEqual([100, 100]);
+  });
+
+  it('without an API key the CPF/CNPJ is typed once and remembered for that Asaas customer', async () => {
+    const auth = await activeConnection(false, false, {});
+    await receive(auth, charge('pay_a'));
+    await receive(auth, charge('pay_b'));
+    await receive(auth, charge('pay_other', { customer: 'cus_other' }));
+    expect(issuance.commands).toHaveLength(0);
+
+    const waiting = (await salesByKey()).get('asaas:pay_a')!;
+    await sales.resolve(tenant, waiting.id, {
+      customer: { name: 'John Doe', taxId: '529.982.247-25' },
+    });
+    // The sale that was already waiting leaves too, and so does the next one.
+    await receive(auth, charge('pay_c'));
+
+    const after = await salesByKey();
+    for (const key of ['asaas:pay_a', 'asaas:pay_b', 'asaas:pay_c'])
+      expect(after.get(key)!.invoice_id).not.toBeNull();
+    expect(after.get('asaas:pay_other')).toMatchObject({
+      invoice_id: null,
+      block_reason: 'customer_tax_id_missing',
+    });
+    expect(issuance.invoices.size).toBe(3);
+    expect(issuance.commands.at(-1)!.request).toMatchObject({
+      customer: { taxId: '52998224725' },
+    });
+  });
+
+  it('a cash receipt issues, undoing it changes nothing and receiving again does not double it', async () => {
+    const auth = await activeConnection(true, true);
+    const received = fixture('payment-received-in-cash');
+    await receive(auth, received);
+    await expect(
+      receiver.receive(
+        auth.publicId,
+        delivery(fixture('payment-received-in-cash-undone'), auth),
+      ),
+    ).resolves.toEqual({ status: 'ignored' });
+    // The same charge paid again, by Pix, as received and as confirmed.
+    for (const event of ['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED'])
+      await receive(auth, charge('pay_5500000000001', { event }));
+    expect(issuance.invoices.size).toBe(1);
+    expect(cancellation.calls).toHaveLength(0);
+    expect(await count('integration_operations')).toBe(1);
+  });
+
+  it('a sale waiting for its document when the cash receipt is undone still issues later', async () => {
+    const auth = await activeConnection(false, false, {});
+    await receive(auth, fixture('payment-received-in-cash'));
+    await receive(auth, fixture('payment-received-in-cash-undone'));
+    await receive(
+      auth,
+      charge('pay_5500000000001', { event: 'PAYMENT_CONFIRMED' }),
+    );
+    const waiting = (await salesByKey()).get('asaas:pay_5500000000001')!;
+    expect(waiting.block_reason).toBe('customer_tax_id_missing');
+    await sales.resolve(tenant, waiting.id, {
+      customer: { name: 'John Doe', taxId: '529.982.247-25' },
+    });
+    expect(issuance.invoices.size).toBe(1);
+  });
+
+  it('the generated webhook token follows the Asaas rules', async () => {
+    const { webhookToken } = await activeConnection();
+    // 32 to 255 characters, no spaces, no simple sequence such as 'aaaaaa' or '123456'.
+    expect(webhookToken.length).toBeGreaterThanOrEqual(32);
+    expect(webhookToken.length).toBeLessThanOrEqual(255);
+    expect(webhookToken).not.toMatch(/\s/);
+    for (let i = 0; i + 6 <= webhookToken.length; i++) {
+      const codes = [...webhookToken.slice(i, i + 6)].map((c) =>
+        c.charCodeAt(0),
+      );
+      const steps = new Set(codes.slice(1).map((c, j) => c - codes[j]));
+      expect(steps.size === 1 && [-1, 0, 1].includes([...steps][0])).toBe(
+        false,
+      );
+    }
   });
 });

@@ -35,6 +35,7 @@ interface Payment {
   description?: unknown;
   externalReference?: unknown;
   billingType?: unknown;
+  installment?: unknown;
 }
 interface Envelope {
   id?: unknown;
@@ -73,12 +74,17 @@ const cents = (value: unknown): number | null =>
     : null;
 
 /**
- * Pix, boleto and card charges on an Asaas account. The webhook only names the customer, so with the
- * client's read-only key (optional) the connector looks the customer up for name, CPF/CNPJ, e-mail and address.
+ * Pix, boleto, card and cash charges on an Asaas account. The webhook only names the customer, so with the
+ * client's API key (optional, used only for reads) the connector looks up name, CPF/CNPJ, e-mail and address.
+ * An installment sale is one charge per installment, so each paid installment has its own invoice.
+ * `PAYMENT_RECEIVED_IN_CASH_UNDONE` is deliberately ignored: a 'disputed' sale never goes back to 'paid',
+ * so a charge undone while still waiting for its CPF/CNPJ would never get an invoice when paid again.
  * Asaas signs nothing: the token the merchant sets on the webhook (`asaas-access-token`) authenticates the call.
  */
 @Injectable()
 export class AsaasConnector implements Connector {
+  /** The Asaas customer id (`cus_...`) always names the same customer. */
+  readonly customerRefs = ['customerId'] as const;
   readonly manifest = {
     id: 'asaas',
     name: 'Asaas',
@@ -100,8 +106,8 @@ export class AsaasConnector implements Connector {
       },
     ],
     webhookInstructions: {
-      pt: `Passo 1 (opcional, recomendado): no Asaas, em Integrações > Chaves de API, gere uma chave e cole em "Chave de API". A Corvo só consulta o cliente da cobrança (nome, CPF/CNPJ, e-mail e endereço); não cria nem altera nada. Sem a chave, as vendas ficam sem CPF/CNPJ e vão para "Vendas pendentes". Passo 2: copie o endereço do webhook e o token mostrados aqui. Passo 3: no Asaas, em Integrações > Webhooks, crie um webhook de Cobranças com esse endereço, cole o token em "Token de autenticação" e marque os eventos PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED e PAYMENT_CHARGEBACK_REQUESTED. Importante: mantenha desligada a emissão de nota fiscal do próprio Asaas, para a nota não sair duas vezes.`,
-      en: `Step 1 (optional, recommended): in Asaas, under Integrations > API keys, generate a key and paste it in "API key". Corvo only looks up the charge's customer (name, tax ID, e-mail and address); it does not create or change anything. Without the key, sales have no tax ID and go to "Pending sales". Step 2: copy the webhook address and the token shown here. Step 3: in Asaas, under Integrations > Webhooks, create a Charges webhook with that address, paste the token in "Authentication token" and select the events PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED and PAYMENT_CHARGEBACK_REQUESTED. Important: keep Asaas's own invoice issuing turned off, so the invoice is not issued twice.`,
+      pt: `Passo 1 (opcional, recomendado): no Asaas, em Integrações > Chaves de API, gere uma chave e cole em "Chave de API". A Corvo só consulta o cliente da cobrança (nome, CPF/CNPJ, e-mail e endereço); não cria nem altera nada. Sem a chave, a venda espera o CPF/CNPJ em "Vendas pendentes"; ao emitir, a Corvo lembra o cliente para as próximas cobranças dele. Passo 2: copie o endereço do webhook e o token mostrados aqui. Passo 3: no Asaas, em Integrações > Webhooks, crie um webhook de Cobranças com esse endereço, cole o token em "Token de autenticação" e marque os eventos PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED e PAYMENT_CHARGEBACK_REQUESTED. Venda parcelada: sai uma nota para cada parcela paga, no valor da parcela. Recebimento em dinheiro desfeito não é tratado: se a nota já saiu, cancele na Corvo; se a venda ainda está pendente, ignore a venda. Importante: mantenha desligada a emissão de nota fiscal do próprio Asaas, para a nota não sair duas vezes.`,
+      en: `Step 1 (optional, recommended): in Asaas, under Integrations > API keys, generate a key and paste it in "API key". Corvo only looks up the charge's customer (name, tax ID, e-mail and address); it does not create or change anything. Without the key, the sale waits for the tax ID in "Pending sales"; once issued, Corvo remembers the customer for their next charges. Step 2: copy the webhook address and the token shown here. Step 3: in Asaas, under Integrations > Webhooks, create a Charges webhook with that address, paste the token in "Authentication token" and select the events PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED and PAYMENT_CHARGEBACK_REQUESTED. Installment sales: one invoice is issued for each paid installment, for the installment amount. An undone cash receipt is not handled: if the invoice was already issued, cancel it in Corvo; if the sale is still pending, ignore it. Important: keep Asaas's own invoice issuing turned off, so the invoice is not issued twice.`,
     },
     webhookEvents: [
       'PAYMENT_RECEIVED',
@@ -172,6 +178,7 @@ export class AsaasConnector implements Connector {
     const at = eventDate(body.dateCreated) ?? new Date();
     const customerId = text(payment.customer);
     const externalReference = text(payment.externalReference);
+    const installmentId = text(payment.installment);
     const paid = state === 'paid';
     return {
       operationKey: `asaas:${paymentId}`,
@@ -180,6 +187,7 @@ export class AsaasConnector implements Connector {
         paymentId,
         ...(customerId ? { customerId } : {}),
         ...(externalReference ? { externalReference } : {}),
+        ...(installmentId ? { installmentId } : {}),
       },
       ...(paid ? {} : { refersTo: { ref: 'paymentId', value: paymentId } }),
       occurredAt: at,

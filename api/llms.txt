@@ -17,7 +17,7 @@
 - DEPLOYMENT_MODE=cloud (paid service) or self_hosted (no billing, credits or plan limits; the billing routes
   answer 404 BILLING_DISABLED).
 - Sales and payment connectors live in `src/modules/integrations/connectors` (stripe, abacatepay, woovi,
-  pushinpay, hotmart, kiwify). See docs/integrations/new-connector.md.
+  pushinpay, hotmart, kiwify, asaas). See docs/integrations/new-connector.md.
 
 ## Commands (run in `api/`)
 
