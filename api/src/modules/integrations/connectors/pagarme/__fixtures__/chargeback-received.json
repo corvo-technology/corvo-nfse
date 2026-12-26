@@ -1,0 +1,15 @@
+{
+  "id": "hook_Cbr1Received2Ex",
+  "account": {
+    "id": "acc_jZkdN857et650oNv",
+    "name": "Lojinha"
+  },
+  "type": "chargeback.received",
+  "created_at": "2026-11-23T09:00:00Z",
+  "data": {
+    "id": "cb_Ex1Fake2Id",
+    "charge": {
+      "id": "ch_w3oN9YVsJbfr7NM1"
+    }
+  }
+}

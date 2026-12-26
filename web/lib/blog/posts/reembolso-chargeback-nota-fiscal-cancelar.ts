@@ -50,7 +50,7 @@ export const post: BlogPost = {
         ["Mercado Pago (em breve)", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["Stripe", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["Asaas (em breve)", "Cancela a nota", "Pedido de chargeback: a venda fica marcada"],
-        ["Pagar.me (em breve)", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada"],
+        ["Pagar.me", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada"],
         ["Woovi", "Devolução total do Pix cancela a nota (parcial é ignorada)", "Não se aplica"],
         ["AbacatePay", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["PushinPay", "Cobrança cancelada depois de paga cancela a nota", "Não se aplica"],
@@ -67,7 +67,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso parcial" },
     {
       kind: "p",
-      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi e na Hotmart (e no Pagar.me, quando ele chegar): o aviso é ignorado. A nota continua com o valor original. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
+      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi, na Hotmart e no Pagar.me: o aviso é ignorado. A nota continua com o valor original. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
     },
     { kind: "h2", text: "Cancelar a nota ou deixar valer?" },
     {
@@ -109,7 +109,7 @@ export const post: BlogPost = {
     },
     {
       q: "E se o reembolso for parcial?",
-      a: "Na Woovi e na Hotmart (e no Pagar.me, quando ele chegar), o reembolso parcial é ignorado e a nota não é cancelada. Fale com o contador sobre como tratar a diferença.",
+      a: "Na Woovi, na Hotmart e no Pagar.me, o reembolso parcial é ignorado e a nota não é cancelada. Fale com o contador sobre como tratar a diferença.",
     },
     {
       q: "Preciso cancelar a nota quando devolvo o dinheiro?",
