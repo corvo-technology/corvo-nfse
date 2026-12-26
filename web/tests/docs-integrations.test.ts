@@ -55,7 +55,7 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
   });
 
   it("documents how to connect Mercado Pago", () => {
-    for (const term of ["x-signature", "HMAC-SHA256", "accessToken", "webhookSigningSecret", "mercadopago:<", "/v1/payments/{id}", "refunded", "charged_back", "payer.identification"])
+    for (const term of ["x-signature", "HMAC-SHA256", "accessToken", "webhookSigningSecret", "mercadopago:<", "/v1/payments/{id}", "refunded", "charged_back", "payer.identification", "operation_type", "money_transfer", "collector_id", "partially_refunded", "in_mediation"])
       expect(text.toLowerCase()).toContain(term.toLowerCase());
   });
 

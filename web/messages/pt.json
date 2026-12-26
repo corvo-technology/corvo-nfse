@@ -5414,8 +5414,8 @@
       "mercadopago": {
         "pays": "Pagamentos",
         "emit": "Pagamento aprovado: emite a nota",
-        "cancel": "Reembolso: cancela a nota. Chargeback: a venda fica marcada para você decidir",
-        "extra": "Com o Access Token, busca CPF/CNPJ, e-mail e itens do pagamento (só consulta)",
+        "cancel": "Reembolso: cancela a nota. Chargeback ou reclamação: a venda fica marcada para você decidir",
+        "extra": "Com o Access Token, lê CPF/CNPJ, e-mail e itens do pagamento (só consulta). Transferências e depósitos não geram nota",
         "note": "Assinatura x-signature"
       },
       "stripe": {
@@ -5676,6 +5676,14 @@
         "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "mercadopago": {
+        "title": "Nota fiscal automática no Mercado Pago",
+        "desc": "Conecte o Mercado Pago à Corvo e emita a NFS-e de cada pagamento aprovado, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples.",
+        "lead": "Conecte o Mercado Pago e a Corvo emite a NFS-e de cada pagamento aprovado. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem vende e recebe pelo Mercado Pago e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha o Mercado Pago e a empresa e cole o Access Token de produção. Copie o endereço do webhook, cadastre em Webhooks > Configurar notificações da sua aplicação e marque o evento Pagamentos. Cole na Corvo a assinatura secreta que o Mercado Pago mostra. A Corvo só lê o pagamento; não cobra, não estorna e não altera nada.",
+        "verify": "A Corvo confere a assinatura do Mercado Pago (cabeçalho x-signature, com a assinatura secreta) e o segredo que vai no endereço do webhook. Aviso sem assinatura válida é recusado."
       }
     }
   },
@@ -6792,6 +6800,11 @@
           "when": "Cobrança paga, por Pix ou boleto.",
           "quit": "Cobrança cancelada depois de paga cancela a nota.",
           "know": "A plataforma não manda o e-mail do comprador, então a nota não segue sozinha por e-mail."
+        },
+        "mercadopago": {
+          "when": "Pagamento aprovado.",
+          "quit": "Reembolso total cancela a nota. Chargeback ou reclamação marca a venda para você decidir.",
+          "know": "Transferências e depósitos na conta não geram nota."
         }
       },
       "rule": "O cancelamento automático é uma regra que você liga em cada conexão.",

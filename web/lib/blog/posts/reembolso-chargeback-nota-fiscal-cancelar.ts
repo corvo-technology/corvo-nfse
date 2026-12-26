@@ -47,7 +47,7 @@ export const post: BlogPost = {
       kind: "table",
       head: ["Plataforma", "Reembolso", "Chargeback ou disputa"],
       rows: [
-        ["Mercado Pago (em breve)", "Cancela a nota", "A venda fica marcada para você decidir"],
+        ["Mercado Pago", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada para você decidir"],
         ["Stripe", "Cancela a nota", "A venda fica marcada para você decidir"],
         ["Asaas (em breve)", "Cancela a nota", "Pedido de chargeback: a venda fica marcada"],
         ["Pagar.me (em breve)", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada"],

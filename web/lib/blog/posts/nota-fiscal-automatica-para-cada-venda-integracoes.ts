@@ -43,7 +43,7 @@ export const post: BlogPost = {
       kind: "table",
       head: ["Plataforma", "O que paga", "A nota sai quando"],
       rows: [
-        ["Mercado Pago (em breve)", "Pagamentos", "O pagamento é aprovado"],
+        ["Mercado Pago", "Pagamentos", "O pagamento é aprovado"],
         ["Stripe", "Cobranças", "A cobrança é paga"],
         ["Asaas (em breve)", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
         ["Pagar.me (em breve)", "Pedidos", "O pedido é pago"],
@@ -56,7 +56,7 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Mercado Pago (em breve):** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
+        "**Mercado Pago:** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta. Transferências e depósitos na conta não geram nota.",
         "**Stripe:** você pode criar uma chave restrita, só de leitura, para a Corvo buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
         "**Asaas (em breve):** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
         "**Pagar.me (em breve):** o reembolso parcial é ignorado.",
