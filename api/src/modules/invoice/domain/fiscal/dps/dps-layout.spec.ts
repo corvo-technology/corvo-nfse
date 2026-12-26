@@ -1,4 +1,8 @@
-import { resolveDpsLayout, DEFAULT_NT009_CUTOVER_AT } from './dps-layout';
+import {
+  resolveDpsLayout,
+  layoutPolicyAt,
+  DEFAULT_NT009_CUTOVER_AT,
+} from './dps-layout';
 
 describe('resolveDpsLayout', () => {
   it.each([
@@ -32,5 +36,31 @@ describe('resolveDpsLayout', () => {
         at: new Date(DEFAULT_NT009_CUTOVER_AT),
       }),
     ).toBe('rtc-v1.01');
+  });
+});
+
+describe('layoutPolicyAt: a note created before the cutover and sent after it', () => {
+  const cutoverAt = '2027-01-01T00:00:00-03:00';
+  const dhEmi = new Date('2026-12-31T23:59:00-03:00');
+  const layoutOf = (now: string) =>
+    resolveDpsLayout({
+      ...layoutPolicyAt({ cutoverAt }, new Date(now)),
+      configured: 'auto',
+      sefinEnvironment: 'production',
+      at: dhEmi,
+    });
+
+  it('keeps the old layout while the cutover has not come', () => {
+    expect(layoutOf('2026-12-31T23:59:30-03:00')).toBe('rtc-v1.01');
+  });
+  it('uses the new layout from the cutover on, whatever the dhEmi', () => {
+    expect(layoutOf('2027-01-01T00:00:00-03:00')).toBe('nt009-r1');
+    expect(layoutOf('2027-01-01T00:05:00-03:00')).toBe('nt009-r1');
+  });
+  it('does not change the policy when no cutover was configured and it has not come', () => {
+    const policy = {};
+    expect(layoutPolicyAt(policy, new Date('2026-12-01T00:00:00-03:00'))).toBe(
+      policy,
+    );
   });
 });
