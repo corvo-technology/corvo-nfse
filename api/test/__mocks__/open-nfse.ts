@@ -107,6 +107,7 @@ export const FinalidadeNFSe = sdk.FinalidadeNFSe;
 export const IndicadorDestinatario = sdk.IndicadorDestinatario;
 export const IndicadorFinal = sdk.IndicadorFinal;
 export const TipoRetISSQN = sdk.TipoRetISSQN;
+export const TipoRetPisCofins = sdk.TipoRetPisCofins;
 export const TipoTribISSQN = sdk.TipoTribISSQN;
 export const parseNfseXml = sdk.parseNfseXml;
 export const gerarDanfse = sdk.gerarDanfse;

@@ -11,6 +11,19 @@ export const WITHHOLDING_RATE_KEYS = [
   'inss',
 ] as const;
 
+/** PIS/Cofins CSTs that carry no tax base, so the DPS can send them with zeroed amounts. */
+export const PIS_COFINS_CSTS_WITHOUT_BASE = [
+  '04',
+  '06',
+  '07',
+  '08',
+  '09',
+  '49',
+  '99',
+] as const;
+
+const APPROXIMATE_TAX_KEYS = ['federal', 'state', 'municipal'] as const;
+
 const MAX_NAME_LENGTH = 120;
 
 function isConfiguredRate(value: string | undefined): boolean {
@@ -117,6 +130,42 @@ export function validateServiceTaxProfile(
     if (isConfiguredRate(value)) {
       configuredRates += 1;
       issues.push(...rateIssues(`withholdingRates.${key}`, value));
+    }
+  }
+
+  if (
+    input.pisCofinsCst !== null &&
+    input.pisCofinsCst !== undefined &&
+    !(PIS_COFINS_CSTS_WITHOUT_BASE as readonly string[]).includes(
+      input.pisCofinsCst,
+    )
+  ) {
+    issues.push({
+      field: 'pisCofinsCst',
+      code: 'invalid_option',
+      message: `pisCofinsCst must be one of ${PIS_COFINS_CSTS_WITHOUT_BASE.join(', ')}`,
+    });
+  }
+
+  if (
+    input.approximateTaxRates !== null &&
+    input.approximateTaxRates !== undefined
+  ) {
+    for (const key of APPROXIMATE_TAX_KEYS) {
+      const field = `approximateTaxRates.${key}`;
+      const value = input.approximateTaxRates[key];
+      if (isConfiguredRate(value))
+        issues.push(...rateIssues(field, value as string));
+      // state is optional, but a blank one would only fail later, in the DPS.
+      else if (key !== 'state' || (value !== undefined && value !== null))
+        issues.push({
+          field,
+          code: 'required',
+          message:
+            key === 'state'
+              ? `${field} must be a percentage; omit it when there is no state tax`
+              : `${field} is required when approximateTaxRates is sent`,
+        });
     }
   }
 

@@ -43,6 +43,16 @@ describe('parseRetConsCad', () => {
     });
   });
 
+  it('puts back the leading zeros of the IE when the UF has a single length', () => {
+    const answer = ret(head('111', 'ok') + infCad('123456789', '1'));
+    expect(parseRetConsCad(answer, 'RS')).toMatchObject({
+      registrations: [{ stateRegistration: '0123456789' }],
+    });
+    expect(parseRetConsCad(answer, 'BA')).toMatchObject({
+      registrations: [{ stateRegistration: '123456789' }],
+    });
+  });
+
   it('cStat 112: several registrations, one not enabled and one not credentialed', () => {
     expect(
       parseRetConsCad(

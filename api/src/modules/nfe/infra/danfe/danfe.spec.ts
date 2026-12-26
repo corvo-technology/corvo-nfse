@@ -96,6 +96,7 @@ describe('toDanfeView', () => {
   it('formats the issuer and the recipient (CPF, CEP, address)', () => {
     expect(view.emitter).toMatchObject({
       name: 'Empresa Teste LTDA',
+      tradeName: 'Empresa Teste',
       taxId: '11.222.333/0001-81',
       ie: '110042490114',
     });
@@ -154,6 +155,46 @@ describe('DanfeRenderer', () => {
     expect(text).toContain('Folha 1/1');
     expect(text).toContain('135260000000001 - 26/11/2026 10:00:05');
     expect(text).not.toContain('CANCELADA');
+  });
+
+  it('prints the nome fantasia with the razão social below it, and only the razão social without one', async () => {
+    const lines = (text: string) => text.split('\n');
+    const withTrade = lines((await render(xml)).text);
+    const trade = withTrade.indexOf('Empresa Teste');
+    expect(trade).toBeGreaterThan(-1);
+    expect(withTrade[trade + 1]).toBe('Empresa Teste LTDA');
+
+    const noTrade = xml.replace(/<xFant>[^<]*<\/xFant>/, '');
+    expect(toDanfeView(noTrade).emitter.tradeName).toBeNull();
+    const without = lines((await render(noTrade)).text);
+    expect(without).not.toContain('Empresa Teste');
+    expect(without).toContain('Empresa Teste LTDA');
+
+    // A nome fantasia equal to the razão social is printed once.
+    const same = xml.replace(
+      /<xFant>[^<]*<\/xFant>/,
+      '<xFant>Empresa Teste LTDA</xFant>',
+    );
+    const once = lines((await render(same)).text);
+    const header = once.slice(0, once.indexOf('Empresa Teste LTDA') + 2);
+    expect(header.filter((l) => l === 'Empresa Teste LTDA')).toHaveLength(1);
+  });
+
+  it('keeps a long razão social whole under a long nome fantasia, on one page, with a four-line address', async () => {
+    const legal = 'MARIA APARECIDA DOS SANTOS OLIVEIRA DE SOUZA 11222333000181';
+    const trade = 'Perfumaria e Cosméticos Importados Exemplo';
+    const long = xml
+      .replace(/<xNome>Empresa Teste LTDA<\/xNome>/, `<xNome>${legal}</xNome>`)
+      .replace(/<xFant>[^<]*<\/xFant>/, `<xFant>${trade}</xFant>`)
+      .replace(/<\/enderEmit>/, '<fone>1133334444</fone></enderEmit>');
+    const view = toDanfeView(long);
+    expect(view.emitter.addressLines).toHaveLength(4);
+    const { pdf, text } = await render(long);
+    expect(pages(pdf)).toBe(1);
+    const lines = text.split('\n');
+    // Handed whole to the renderer, which wraps it in two lines instead of cutting it at one.
+    expect(lines[lines.indexOf(trade) + 1]).toBe(legal);
+    expect(text).toContain(view.emitter.addressLines.join('\n'));
   });
 
   it('prints the protocol with its date and time, as the SEFAZ answers', async () => {

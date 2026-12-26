@@ -31,6 +31,7 @@ describe('NfseWorkflowService first-emission numbering check', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
     },
     sequences: { reserveNext: jest.fn() },
     companies: { findById: jest.fn() },

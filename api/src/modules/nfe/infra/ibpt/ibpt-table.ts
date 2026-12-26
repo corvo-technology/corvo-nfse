@@ -1,5 +1,11 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { readFile } from 'node:fs/promises';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
@@ -52,13 +58,28 @@ const UF_PATTERN = /^[A-Z]{2}$/;
  * answers `unavailable`: the emission never reaches out to the network and never guesses a rate.
  */
 @Injectable()
-export class IbptTable implements IIbptTable {
+export class IbptTable implements IIbptTable, OnModuleInit {
   private readonly logger = new Logger(IbptTable.name);
   private readonly tables = new Map<string, Promise<LoadedTable | null>>();
   private readonly dir: string;
 
   constructor(@Optional() @Inject(IBPT_DATA_DIR) dir?: string) {
     this.dir = dir ?? process.env.IBPT_DATA_DIR ?? join(__dirname, 'data');
+  }
+
+  /**
+   * Says it loud, once, when the folder has no table at all. Without this the only symptom of a missing
+   * `data/*.json.gz` (the files are committed by hand, see SELF_HOSTING.md) was the per-note warning
+   * `IBPT_TABLE_UNAVAILABLE`, and a production without `vTotTrib` went unnoticed.
+   */
+  async onModuleInit(): Promise<void> {
+    // With the IBPT API configured the rates are fetched on demand; files are optional.
+    if (process.env.IBPT_API_TOKEN && process.env.IBPT_CNPJ) return;
+    const files = await readdir(this.dir).catch(() => [] as string[]);
+    if (!files.some((name) => /^ibpt-[A-Z]{2}\.json\.gz$/.test(name)))
+      this.logger.warn(
+        `No IBPT table in ${this.dir}: NF-e and NFC-e go out without vTotTrib (IBPT_TABLE_UNAVAILABLE). Generate the files with scripts/update-ibpt.mjs and commit them to api/src/modules/nfe/infra/ibpt/data.`,
+      );
   }
 
   async lookup(uf: string, ncm: string): Promise<IbptLookupResult> {

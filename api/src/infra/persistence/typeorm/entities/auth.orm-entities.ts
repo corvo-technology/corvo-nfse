@@ -30,6 +30,21 @@ export class AuthUserOrmEntity {
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null;
 
+  /** Set while the account waits to be erased. */
+  @Column({
+    name: 'deletion_requested_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  deletionRequestedAt?: Date | null;
+
+  @Column({
+    name: 'deletion_scheduled_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  deletionScheduledAt?: Date | null;
+
   /** Whether this person gets the weekly summary e-mail. On until they turn it off. */
   @Column({ name: 'weekly_summary_enabled', type: 'boolean', default: true })
   weeklySummaryEnabled!: boolean;
@@ -95,6 +110,13 @@ export class AuthSessionOrmEntity {
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt!: Date;
+
+  @Column({
+    name: 'absolute_expires_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  absoluteExpiresAt!: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

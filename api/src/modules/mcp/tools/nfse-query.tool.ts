@@ -6,6 +6,7 @@ import { executionEnvironment } from '@/modules/auth/execution-environment.guard
 import type { Invoice } from '@/modules/invoice/domain/invoice';
 import { NfseQueryInput } from '../dto/tool-input.dto';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const NFSE_QUERY_TOOL = {
   name: 'nfse_query',
@@ -41,7 +42,7 @@ const GOODS_ACCESS_KEY = /^\d{44}$/;
 
 export function rejectGoodsAccessKey(accessKey: string): void {
   if (GOODS_ACCESS_KEY.test(accessKey.trim()))
-    throw new Error(
+    throw new McpToolError(
       'This is the access key of an NF-e or NFC-e (44 digits). This tool is for NFS-e: use nfse_get with type "nfe" or "nfce" and the invoice_id (nfse_list with the same type finds it).',
     );
 }
@@ -65,11 +66,12 @@ export async function resolveNfseInvoice(
       ctx.activeTenantId,
       executionEnvironment(ctx),
     );
-    if (!invoice) throw new Error(`Invoice not found: ${input.invoice_id}`);
+    if (!invoice)
+      throw new McpToolError(`Invoice not found: ${input.invoice_id}`);
     return invoice;
   }
   if (!input.access_key)
-    throw new Error('Invalid input: send invoice_id or access_key');
+    throw new McpToolError('Invalid input: send invoice_id or access_key');
   rejectGoodsAccessKey(input.access_key);
   const invoice = await findInvoiceByAccessKey(
     invoiceRepo,
@@ -77,7 +79,9 @@ export async function resolveNfseInvoice(
     ctx,
   );
   if (!invoice)
-    throw new Error(`Invoice not found for access key: ${input.access_key}`);
+    throw new McpToolError(
+      `Invoice not found for access key: ${input.access_key}`,
+    );
   return invoice;
 }
 
@@ -110,7 +114,9 @@ export function createNfseQueryHandler(
       ctx,
     );
     if (!invoice) {
-      throw new Error(`Invoice not found for access key: ${params.access_key}`);
+      throw new McpToolError(
+        `Invoice not found for access key: ${params.access_key}`,
+      );
     }
 
     // Invoice exposes getters for status/nfseNumber but not for

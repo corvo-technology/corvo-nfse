@@ -31,8 +31,16 @@ export const TENANT_RLS_TABLES = [
   'integration_rules',
   'integration_operations',
   'integration_events',
+  'integration_customer_links',
   'accountant_package_sends',
   'account_audit_events',
   'lifecycle_email_sends',
   'invoice_download_links',
+  'nfe_marketplaces',
+  'retained_payments',
+  // Person data (not workspace data): RLS by signed-in user, writes by system context.
+  'referral_participants',
+  'referrals',
+  'referral_commissions',
+  'referral_payouts',
 ] as const;

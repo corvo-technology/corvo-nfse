@@ -122,6 +122,7 @@ describe('NfseWorkflowService payload — tomador opcional', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
     },
     sequences: {
       reserveNext: jest.fn().mockResolvedValue({ series: '1', number: 7 }),
@@ -360,6 +361,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
       findByIdAndTenantId: jest.fn(),
       save: jest.fn(),
       saveDpsInfo: jest.fn(),
+      isAccessKeyHeldByAnother: jest.fn(),
     },
     sequences: {
       reserveNext: jest.fn(),

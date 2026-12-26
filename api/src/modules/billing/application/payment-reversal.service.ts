@@ -16,10 +16,24 @@ export interface PaymentReversal {
   reference: string;
   /** Our payment id (checkout `intent_id`), when the charge is one of our one-time payments. */
   intentId: string | null;
+  /** Stripe invoice behind the charge, when it is a subscription one. */
+  invoiceId?: string | null;
   /** Workspace known from the Stripe customer, used when the payment itself is not found. */
   tenantId: string | null;
   refundedCents: number;
   chargedCents: number;
+}
+
+/** How much of what was paid went back: everything on a dispute or a full refund. */
+function returnedCents(
+  reversal: PaymentReversal,
+  intent: PaymentIntent,
+): number {
+  const paid = intent.paidCents ?? intent.amountCents;
+  return reversal.kind === 'dispute' ||
+    reversal.refundedCents >= reversal.chargedCents
+    ? paid
+    : Math.min(reversal.refundedCents, paid);
 }
 
 const brl = (cents: number) =>
@@ -53,6 +67,15 @@ export class PaymentReversalService {
       : null;
     if (!intent) {
       // Not an avulso/annual payment of ours: most likely a monthly subscription invoice.
+      // The plan stays for a person to decide; only what was returned is noted on the payment.
+      const invoice = reversal.invoiceId
+        ? await this.intents.findByRef('stripe', reversal.invoiceId)
+        : null;
+      if (invoice)
+        await this.intents.recordRefund(
+          invoice.id,
+          returnedCents(reversal, invoice),
+        );
       this.logger.warn({
         event: 'stripe_reversal_without_payment',
         reference: reversal.reference,
@@ -82,6 +105,7 @@ export class PaymentReversalService {
     const full =
       reversal.kind === 'dispute' ||
       reversal.refundedCents >= reversal.chargedCents;
+    await this.intents.recordRefund(intent.id, returnedCents(reversal, intent));
     const taken =
       intent.kind === 'avulso'
         ? await this.credits.revokeAvulso(

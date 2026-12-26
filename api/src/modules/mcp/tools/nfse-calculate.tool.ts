@@ -12,6 +12,7 @@ import {
   toCustomer,
   toForeignTrade,
 } from './nfse-issue.tool';
+import { McpToolError } from './tool-error';
 
 export const NFSE_CALCULATE_TOOL = {
   name: 'nfse_calculate',
@@ -65,7 +66,7 @@ export function createNfseCalculateHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     if (params.services !== undefined || params.amount === undefined)
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: nfse_calculate currently requires amount, not services',
       );
     const dto: CreateInvoiceDto = {
@@ -93,7 +94,8 @@ export function createNfseCalculateHandler(
       ctx.tenantId,
       executionEnvironment(ctx),
     );
-    if ('httpError' in outcome) throw new Error(outcome.httpError.message);
+    if ('httpError' in outcome)
+      throw new McpToolError(outcome.httpError.message);
     return outcome.response;
   };
 }

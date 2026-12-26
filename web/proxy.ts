@@ -62,12 +62,25 @@ const publicPaths = new Set([
   "/accept-invite",
   "/unsubscribe",
   "/docs",
+  "/about",
+  "/accountants",
+  "/ai",
+  "/online-sales",
+  "/developers",
   "/api-docs",
   "/brand",
   "/dpa",
+  "/faq",
   "/integrations",
   "/nf-e",
   "/nfc-e",
+  "/nfs-e",
+  "/open-source",
+  "/pricing",
+  // 404 on their own while the referral program is off.
+  "/referrals",
+  "/referral-terms",
+  "/roadmap",
   "/privacy",
   "/security",
   "/start",
@@ -106,8 +119,11 @@ const notFound = (request: NextRequest, locale: string) => {
 const isPublicPath = (logicalPath: string) =>
   publicPaths.has(logicalPath) ||
   logicalPath.startsWith("/app") ||
+  // Referral links.
+  logicalPath.startsWith("/r/") ||
   logicalPath === "/docs" ||
   logicalPath.startsWith("/docs/") ||
+  logicalPath.startsWith("/integrations/") ||
   logicalPath === "/blog" ||
   logicalPath.startsWith("/blog/");
 

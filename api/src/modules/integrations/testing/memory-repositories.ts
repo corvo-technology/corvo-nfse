@@ -13,6 +13,13 @@ import {
   IIntegrationEventRepository,
   type IntegrationEventSummary,
 } from '../domain/integration-event.repository';
+import { ICustomerMemoryRepository } from '../domain/customer-memory.repository';
+import type {
+  CustomerMemoryScope,
+  CustomerRef,
+  RememberedCustomer,
+} from '../domain/customer-memory';
+import { normalizeEmail } from '../domain/customer-memory';
 import { IIntegrationRuleRepository } from '../domain/integration-rule.repository';
 import type { IntegrationRule } from '../domain/integration-rule';
 
@@ -86,6 +93,28 @@ export class MemoryOperations extends IIntegrationOperationRepository {
         r.snapshot.externalRefs[input.ref] === input.value,
     );
     return Promise.resolve(found ?? null);
+  }
+  listWaitingForCustomer(input: {
+    tenantId: string;
+    connectionId: string;
+    ref: string;
+    value: string;
+    limit: number;
+  }) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (r) =>
+            r.tenantId === input.tenantId &&
+            r.connectionId === input.connectionId &&
+            r.fiscalStatus === 'needs_attention' &&
+            r.blockReason === 'customer_tax_id_missing' &&
+            !r.invoiceId &&
+            !r.emissionRequest &&
+            r.snapshot.externalRefs[input.ref] === input.value,
+        )
+        .slice(0, input.limit),
+    );
   }
   listByConnection() {
     return Promise.resolve([...this.rows.values()]);
@@ -239,5 +268,45 @@ export class MemoryEvents extends IIntegrationEventRepository {
   }
   listByConnection() {
     return Promise.resolve([]);
+  }
+}
+
+/** In-memory customer memory with the semantics of the Postgres one (unique per tenant, connection, environment and reference). */
+export class MemoryCustomerLinks extends ICustomerMemoryRepository {
+  rows = new Map<string, RememberedCustomer>();
+  /** Makes the next calls fail, to prove a broken memory never holds a sale back. */
+  failing = false;
+  private key(scope: CustomerMemoryScope, ref: CustomerRef) {
+    return [
+      scope.tenantId,
+      scope.connectionId,
+      scope.environment,
+      ref.kind,
+      ref.value,
+    ].join('|');
+  }
+  find(scope: CustomerMemoryScope, refs: CustomerRef[]) {
+    if (this.failing) return Promise.reject(new Error('db down'));
+    return Promise.resolve(
+      refs.flatMap((ref) => this.rows.get(this.key(scope, ref)) ?? []),
+    );
+  }
+  remember(
+    scope: CustomerMemoryScope,
+    refs: CustomerRef[],
+    customer: { taxId: string; email: string | null },
+  ) {
+    if (this.failing) return Promise.reject(new Error('db down'));
+    const changed: CustomerRef[] = [];
+    for (const ref of refs) {
+      const key = this.key(scope, ref);
+      if (this.rows.get(key)?.taxId !== customer.taxId) changed.push(ref);
+      this.rows.set(key, {
+        taxId: customer.taxId,
+        email: normalizeEmail(customer.email),
+        confirmedAt: new Date(),
+      });
+    }
+    return Promise.resolve(changed);
   }
 }

@@ -64,7 +64,7 @@ Data: 2026-10-15 · Escopo: `feat/rtc-dps-reconciliation`.
 ### 5.3 DPS (`DpsBuilder`)
 - Só o layout `rtc-v1.01` está em produção (o `nt009-r1` fica restrito à Produção Restrita até o corte). Desde 01/12/2026 a Produção Restrita **rejeita** o `rtc-v1.01` (`E1235`): para emitir notas de teste na Sefin use `FISCAL_DPS_LAYOUT=auto` (a Produção Restrita usa `nt009-r1`; a produção troca em `FISCAL_NT009_CUTOVER_AT`, padrão `2027-01-01T00:00:00-03:00`). O padrão do código é `auto`: sem configurar nada, a produção troca para `nt009-r1` em `FISCAL_NT009_CUTOVER_AT`. Layout não registrado ⇒ `DPS_LAYOUT_UNSUPPORTED`. **A NT 009 release 1 (leiaute V1.04.01) só roda no layout `nt009-r1`; ver [`nt-009-prontidao.md`](./nt-009-prontidao.md). Releases 2 e 3 não são suportadas.**
 - O grupo `IBSCBS` é apenas declaratório (`finNFSe`, `cIndOp`, `indDest`, CST e cClassTrib). `indFinal`, `tpOper`, `dest`, `imovel`, `gRefNFSe` e `tpEnteGov` **não** são preenchidos sem dado confirmado; se o XSD exigir algum deles em um cenário, a DPS falha por `DPS_SCHEMA_VALIDATION_FAILED` em vez de ser preenchida por suposição.
-- `vTotTrib` (total aproximado de tributos) da NFS-e segue zerado para todos os regimes (comportamento herdado; na NF-e/NFC-e ele vem da tabela IBPT, seção 7); `regApTribSN` segue `1` (tributos federais e municipais pelo Simples) por padrão e não é configurável por empresa.
+- `vTotTrib` (total aproximado de tributos) da NFS-e sai do `approximateTaxRates` do perfil de serviço (percentuais federal, estadual e municipal, ex.: IBPT); sem ele, vale o comportamento herdado (`pTotTribSN` no Simples, zerado no regime regular; na NF-e/NFC-e ele vem da tabela IBPT, seção 7); `regApTribSN` é `1` por padrão e vira `2` com `simplesApuracao: ISS_MUNICIPAL` no perfil fiscal (ISS pela alíquota do município, que precisa estar no `issRate` do perfil de serviço). A DPS com `2` nunca leva `pAliq`: funciona com convênio municipal ativo (E0635); município sem convênio ativo exige `pAliq` (E0640) e não é atendido. ISS retido pelo tomador com `2` é recusado (`TAX_CALCULATION_UNSUPPORTED`) até ser provado na Sefin. O `3` é recusado.
 - A numeração DPS é reservada antes da montagem; quando o builder rejeita (layout/schema) o número fica consumido e associado à invoice, nunca devolvido à sequência.
 
 ### 5.4 Conciliação
@@ -73,7 +73,7 @@ Data: 2026-10-15 · Escopo: `feat/rtc-dps-reconciliation`.
 - Divergência não altera a nota (status, XML e snapshot ficam intactos); o encaminhamento é humano (`runbooks/reconciliation-divergence.md`).
 
 ### 5.5 Fora do alcance deste plano (ver `docs/fiscal/mvp-mei-simples-pendencias.md`)
-Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município ao Emissor Nacional, `regApTribSN` configurável, roteiro de teste na Produção Restrita, validação com contador (totais aproximados, retenção de ISS, serviços permitidos ao MEI).
+Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município ao Emissor Nacional, roteiro de teste na Produção Restrita, validação com contador (totais aproximados, retenção de ISS, serviços permitidos ao MEI).
 
 ## 6. Cálculo pré-emissão (Plano 4)
 
@@ -110,6 +110,7 @@ Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município a
 - **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos.
 - **15/12/2026:** prazo do Senado para fixar a alíquota da CBS de 2027. Fonte secundária, a confirmar. Depois disso, ver se a RTC publicou alíquotas.
 - **Calculadora RTC 1.7.3/V0074: não adotar.** Ela aplica alíquotas de 2027 desde 01/11/2026 (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28>). Seguimos na 1.7.2/V0073.
+- **Acordo no STF (19/12/2026, a confirmar, ainda não homologado):** a Fazenda, a AGU e o Comitê Gestor do IBS propuseram adiar o início da **cobrança** da CBS, do IBS e do Imposto Seletivo de 01/01/2027 para 01/03/2027, com a fase de teste até 28/02/2027 e PIS/Cofins/IPI/IOF-Seguros até 28/02/2027 (fontes secundárias, ver `fiscal-dates.json`). Não confundir data de **cobrança** com data de **campos nas notas**: o calendário dos Atos Conjuntos nº 4/2026 e nº 7/2026 (01/01/2027 e 01/03/2027), a tolerância do portal (31/12/2026) e o corte do leiaute 1.02 (`FISCAL_NT009_CUTOVER_AT`) não aparecem no acordo e seguem como estão. Sem homologação vale 01/01/2027. O código ainda usa o calendário original.
 - **2027 em diante (fonte secundária, LC 214, a confirmar):** em 2027 vale a CBS cheia e acabam PIS e COFINS; de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 ICMS e ISS são extintos.
 
 ## 7. NF-e (modelo 55) e NFC-e (modelo 65)
@@ -119,9 +120,9 @@ Elas usam as mesmas rotas `/v1/invoices` (`type: "nfe"` ou `type: "nfce"`). Os r
 | Tema | Situação |
 | --- | --- |
 | Ambiente | **Teste (homologação) e produção** para toda conta. Na Corvo gerenciada (corvo.tech) a produção está liberada (`NFE_PRODUCTION_ENABLED=true` na API, no worker e no site). Numa instalação própria o padrão é desligado, e a produção responde `422 NFE_PRODUCTION_DISABLED` até `NFE_PRODUCTION_ENABLED=true` (interruptor único, lido pela API, pelo worker e pelo site). Nenhuma nota emitida em teste tem valor fiscal. |
-| Quem emite | Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Outros regimes e outros CSOSN ficam fora. |
+| Quem emite | Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Outros regimes e outros CSOSN ficam fora. MEI emite só com CSOSN 102 ou 400 na NF-e e 102 na NFC-e: a SEFAZ recusa os outros (rejeição 782), e o Corvo barra antes do envio (`CSOSN_INVALID_FOR_MEI`). |
 | Impostos | Quem emite informa CFOP, NCM e CSOSN de cada item, como o contador orientou. Não há cálculo de ICMS/PIS/COFINS próprios; o Corvo calcula o crédito do CSOSN 101 (`pCredSN`, da empresa ou do item) e o total aproximado de tributos `vTotTrib` pela tabela IBPT da UF do emitente (Lei 12.741/2012). Se a tabela não existe para a UF ou não tem o NCM, a nota segue **sem** `vTotTrib` e com aviso (`IBPT_TABLE_UNAVAILABLE` ou `IBPT_NCM_NOT_FOUND`); um `vTotTrib` informado pelo cliente prevalece. |
-| Estados | NF-e: todos, pela SEFAZ do estado ou pela SVRS. NFC-e: só os estados que têm endereço cadastrado no código, hoje **SP**; outro estado responde `422 UF_NOT_ENABLED`. |
+| Estados | NF-e: todos, pela SEFAZ do estado ou pela SVRS. NFC-e: endereços cadastrados para **SP, GO e RJ**; outro estado responde `422 UF_NOT_ENABLED`. GO usa a própria SEFAZ e RJ usa a SVRS. Os roteiros de aceite de [Goiás](runbooks/nfce-goias.md) e [Rio de Janeiro](runbooks/nfce-rio-janeiro.md) dependem de A1/IE e validação do QR v3. Configuração e testes locais não comprovam emissão autorizada. |
 | NFC-e | Sem CSC (usa o QR Code v3 online). A IE da empresa precisa estar credenciada na SEFAZ para emitir NFC-e. Não existe carta de correção. Contingência off-line existe (`tpEmis` 9; estado sem endereço de QR Code off-line responde `422 NFCE_OFFLINE_NOT_AVAILABLE`). O teste vai à SEFAZ de homologação (`NFE_TEST_PROVIDER=sefaz`, padrão) ou é simulado (`fake`). |
 | Homologação | O spike contra a SEFAZ depende de um certificado A1 de uma empresa com Inscrição Estadual e deve ser rodado pelo dono do projeto: veja [`nfe-spike.md`](nfe-spike.md). Numa instalação própria, antes de ligar a produção, o roteiro de aceite dos runbooks precisa estar preenchido. |
 

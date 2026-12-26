@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import type { AuthContext } from '@/modules/auth/auth-context';
+import type { NewServiceTaxProfile } from '@/modules/company/domain/service-tax-profile.repository';
+import { validateServiceTaxProfile } from '@/modules/company/domain/service-tax-profile.validator';
 import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import {
   createServiceProfileCreateHandler,
@@ -120,6 +122,38 @@ describe('service profile tools', () => {
         ctx,
       ),
     ).rejects.toThrow('falta o indicador de operação (cIndOp)');
+  });
+
+  it('refuses a blank approximate state rate, which skips the REST DTO', async () => {
+    upsert.mockImplementation(
+      (
+        _company: string,
+        _tenant: string,
+        _id: string | null,
+        input: NewServiceTaxProfile,
+      ) => {
+        const issues = validateServiceTaxProfile(input);
+        return issues.length > 0
+          ? Promise.reject(new FiscalValidationError(issues))
+          : Promise.resolve(profile);
+      },
+    );
+    await expect(
+      createServiceProfileCreateHandler({ upsert }, { findById })(
+        {
+          company_id: companyId,
+          name: 'Consultoria',
+          service_code: '010101',
+          approximate_tax_rates: {
+            federal: '13.45',
+            state: '',
+            municipal: '4.91',
+          },
+          effective_from: '2026-01-01',
+        },
+        ctx,
+      ),
+    ).rejects.toThrow('approximateTaxRates.state');
   });
 
   it('requires name, service_code and effective_from on create', async () => {

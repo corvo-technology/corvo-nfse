@@ -44,6 +44,12 @@ export const AUDIT_ACTIONS = [
   "integration.connection_paused",
   "integration.connection_disconnected",
   "integration.credentials_changed",
+  "workspace.created",
+  "workspace.renamed",
+  "workspace.deletion_requested",
+  "workspace.deletion_cancelled",
+  "account.deletion_requested",
+  "account.deletion_cancelled",
 ] as const;
 
 export type AuditActorFilter = "all" | "user" | "agent" | "api_key" | "schedule" | "system";

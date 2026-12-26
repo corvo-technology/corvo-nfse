@@ -8,6 +8,7 @@ export type TenantPermission =
   | 'api_keys.manage'
   | 'settings.manage'
   | 'billing.view'
+  | 'billing.payments.view'
   | 'billing.manage'
   | 'nfse.companies.view'
   | 'nfse.companies.manage'
@@ -20,7 +21,13 @@ export type TenantPermission =
   | 'nfe.documents.manage';
 
 /** Roles supported for tenant memberships. */
-export type TenantMembershipRole = 'admin' | 'developer' | 'billing';
+export type TenantMembershipRole = 'admin' | 'developer' | 'billing' | 'viewer';
+export const TENANT_MEMBERSHIP_ROLES: readonly TenantMembershipRole[] = [
+  'admin',
+  'developer',
+  'billing',
+  'viewer',
+];
 
 export interface PermissionCatalogItem {
   id: TenantPermission;
@@ -44,6 +51,7 @@ export const TENANT_ADMIN_PERMISSIONS: TenantPermission[] = [
   'api_keys.manage',
   'settings.manage',
   'billing.view',
+  'billing.payments.view',
   'billing.manage',
   'nfse.companies.view',
   'nfse.companies.manage',
@@ -64,6 +72,7 @@ const DEVELOPER_PERMISSIONS: TenantPermission[] = [
   'integrations.manage',
   'api_keys.manage',
   'billing.view',
+  'billing.payments.view',
   'nfse.companies.view',
   'nfse.companies.manage',
   'nfse.certificates.view',
@@ -79,7 +88,17 @@ const BILLING_PERMISSIONS: TenantPermission[] = [
   'credits.manage',
   'webhooks.view',
   'billing.view',
+  'billing.payments.view',
   'billing.manage',
+  'nfse.companies.view',
+  'nfse.invoices.view',
+  'nfe.documents.view',
+];
+
+/** Read only: companies, invoices, documents and credits. Changes nothing. */
+const VIEWER_PERMISSIONS: TenantPermission[] = [
+  'credits.view',
+  'billing.view',
   'nfse.companies.view',
   'nfse.invoices.view',
   'nfe.documents.view',
@@ -91,6 +110,7 @@ export const TENANT_ROLE_PERMISSIONS: Readonly<
   admin: TENANT_ADMIN_PERMISSIONS,
   developer: DEVELOPER_PERMISSIONS,
   billing: BILLING_PERMISSIONS,
+  viewer: VIEWER_PERMISSIONS,
 };
 
 export function permissionsForTenantRole(
@@ -158,6 +178,11 @@ const PERMISSION_LABELS: Record<
   'billing.manage': {
     name: 'Manage billing',
     description: 'Can manage billing and subscriptions',
+    category: 'billing',
+  },
+  'billing.payments.view': {
+    name: 'View payments',
+    description: 'Can view payment history and billing details',
     category: 'billing',
   },
   'billing.view': {

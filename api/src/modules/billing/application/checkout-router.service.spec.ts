@@ -22,6 +22,7 @@ function setup(wooviEnabled = true) {
     checkout: jest.fn().mockResolvedValue({ url: 'https://s/sub' }),
     hasLiveEntitlement: jest.fn().mockResolvedValue(false),
   };
+  const failures = { record: jest.fn().mockResolvedValue(undefined) };
   const service = new CheckoutRouterService(
     woovi as never,
     stripe as never,
@@ -33,8 +34,9 @@ function setup(wooviEnabled = true) {
       apiUrl: 'x',
     },
     audit,
+    failures as never,
   );
-  return { service, woovi, stripe, billing, audit };
+  return { service, woovi, stripe, billing, audit, failures };
 }
 
 describe('CheckoutRouterService audit', () => {
@@ -197,4 +199,63 @@ describe('CheckoutRouterService', () => {
       expect(f.woovi.startAvulso).not.toHaveBeenCalled();
     });
   }
+});
+
+describe('CheckoutRouterService failures', () => {
+  const pix = { kind: 'avulso', units: 50, method: 'pix' } as const;
+
+  it('registra a falha do provedor e repassa o erro', async () => {
+    const f = setup();
+    f.woovi.startAvulso.mockRejectedValue(new Error('boom: dados do cliente'));
+    await expect(f.service.start(tenant, pix, 'k')).rejects.toThrow('boom');
+    expect(f.failures.record).toHaveBeenCalledWith({
+      tenantId: tenant,
+      provider: 'woovi',
+      kind: 'avulso',
+      reason: 'Error',
+    });
+  });
+
+  it('registra o Pix desligado (503) com o código', async () => {
+    const f = setup(false);
+    await expect(f.service.start(tenant, pix, 'k')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(f.failures.record).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'woovi', reason: 'PIX_UNAVAILABLE' }),
+    );
+  });
+
+  it('não registra recusa do pedido (4xx)', async () => {
+    const f = setup();
+    f.billing.hasLiveEntitlement.mockResolvedValue(true);
+    await expect(
+      f.service.start(
+        tenant,
+        {
+          kind: 'plan',
+          planSlug: 'pro' as never,
+          cycle: 'monthly',
+          method: 'card',
+        },
+        'k',
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(f.failures.record).not.toHaveBeenCalled();
+  });
+
+  it('falha do cartão (Stripe) é registrada como stripe', async () => {
+    const f = setup();
+    f.stripe.start.mockRejectedValue(new Error('stripe down'));
+    await expect(
+      f.service.start(
+        tenant,
+        { kind: 'avulso', units: 10, method: 'card' },
+        'k',
+      ),
+    ).rejects.toThrow();
+    expect(f.failures.record).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'stripe' }),
+    );
+  });
 });

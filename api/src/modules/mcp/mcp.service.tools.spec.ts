@@ -7,6 +7,8 @@ import {
 import { McpServer, type ToolAnnotations } from './mcp.server';
 import { TOOL_ANNOTATIONS } from './tool-annotations';
 import { McpService } from './mcp.service';
+import { CONFIRMATION_POLICIES } from './tools/confirmation-gate';
+import { allToolsDeps } from './testing/all-tools-deps';
 
 describe('McpService tool registration', () => {
   it('registers every tool exactly once (no duplicate names)', () => {
@@ -16,7 +18,7 @@ describe('McpService tool registration', () => {
       .mockImplementation((definition) => {
         names.push(definition.name);
       });
-    const deps = Array.from({ length: 40 }, () => ({}));
+    const deps = allToolsDeps();
     new (McpService as unknown as new (...args: unknown[]) => McpService)(
       ...deps,
     );
@@ -49,6 +51,7 @@ describe('McpService tool registration', () => {
         'nfe_correct',
         'nfe_inutilize',
         'nfe_number_gaps',
+        'nfe_marketplace_list',
         'nfe_settings_get',
         'nfe_settings_update',
       ]),
@@ -101,6 +104,11 @@ describe('McpService tool registration', () => {
 });
 
 const READ_ONLY = [
+  'referral_list',
+  'referral_summary',
+  'team_list',
+  'workspace_list',
+  'roadmap_list',
   'billing_usage',
   'certificate_list',
   'cnpj_lookup',
@@ -115,6 +123,7 @@ const READ_ONLY = [
   'import_rows',
   'invoices_overview',
   'mei_limit_get',
+  'nfe_marketplace_list',
   'nfe_number_gaps',
   'nfe_settings_get',
   'nfe_validate',
@@ -153,12 +162,19 @@ const DESTRUCTIVE = [
   'nfse_review',
   'nfse_substitute',
   'schedule_cancel',
+  'schedule_resume',
+  'schedule_update',
   'service_favorite_delete',
+  'referral_payout_request',
+  'team_invitation_cancel',
+  'team_invite',
+  'team_member_remove',
+  'team_member_role_update',
 ];
 
 describe('McpService tool annotations', () => {
   async function listed() {
-    const deps = Array.from({ length: 40 }, () => ({}));
+    const deps = allToolsDeps();
     const service = new (
       McpService as unknown as new (...args: unknown[]) => McpService
     )(...deps);
@@ -194,25 +210,39 @@ describe('McpService tool annotations', () => {
         expect(tool.annotations.destructiveHint).toBe(false);
   });
 
-  it('the tools that need a confirm offer the confirm argument', async () => {
+  it('every tool behind the confirmation offers its arguments, and no other one does', async () => {
     const tools = await listed();
-    for (const name of [
-      'import_emit',
-      'nfse_issue_batch',
-      'nfse_cancel',
-      'nfse_substitute',
-      'nfe_inutilize',
-      'customer_delete',
-      'credits_purchase',
-      'certificate_replace',
-      'company_create_batch',
-      'workspace_settings_update',
-    ]) {
-      const tool = tools.find((t) => t.name === name);
-      expect(
-        (tool?.inputSchema.properties as Record<string, unknown>).confirm,
-      ).toBeDefined();
-      expect(tool?.description).toContain('confirm: true');
+    const asking = tools.filter((tool) => {
+      const properties = tool.inputSchema.properties as Record<string, unknown>;
+      return 'confirm' in properties || 'confirmation_token' in properties;
+    });
+    expect(asking.map((tool) => tool.name).sort()).toEqual(
+      Object.keys(CONFIRMATION_POLICIES).sort(),
+    );
+    for (const tool of asking) {
+      expect(tool.inputSchema.properties).toMatchObject({
+        confirm: expect.anything(),
+        confirmation_token: expect.anything(),
+      });
+      expect(tool.description).toContain('confirm: true');
+      expect(tool.description).toContain('confirmation_token');
     }
+  });
+});
+
+describe('McpService with the referral program off', () => {
+  it('neither registers the referral tools nor mentions them', async () => {
+    const deps = allToolsDeps().map((dep) =>
+      dep && typeof dep === 'object' && 'rules' in dep
+        ? { referrals: {}, rules: { current: () => ({ enabled: false }) } }
+        : dep,
+    );
+    const server = new (
+      McpService as unknown as new (...args: unknown[]) => McpService
+    )(...deps).getServer();
+
+    const names = (await server.getToolDefinitions()).map((tool) => tool.name);
+    expect(names.filter((name) => name.startsWith('referral_'))).toEqual([]);
+    expect(names).toContain('workspace_list');
   });
 });

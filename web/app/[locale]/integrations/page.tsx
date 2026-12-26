@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CtaLink, MarketingShell, PageHero, SECONDARY_LINK } from "@/components/marketing/blocks";
 import { IntegrationsCatalog, type CatalogGroup } from "@/components/marketing/integrations-catalog";
-import { INTEGRATION_GROUPS, INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
+import { INTEGRATION_GROUPS, INTEGRATION_PLATFORMS, LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { SITE_NAME, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { REPO_URL } from "@/lib/repo";
 import { CONTACT_EMAIL, breadcrumbList } from "@/lib/structured-data";
@@ -28,6 +28,7 @@ export default async function IntegrationsPage({ params }: Props) {
   const t = await getTranslations({ locale, namespace: "IntegrationsPage" });
 
   const total = INTEGRATION_PLATFORMS.length;
+  const live = LIVE_INTEGRATIONS.length;
   const groups: CatalogGroup[] = INTEGRATION_GROUPS.map((group) => {
     const platforms = INTEGRATION_PLATFORMS.filter((platform) => platform.group === group);
     return {
@@ -44,6 +45,9 @@ export default async function IntegrationsPage({ params }: Props) {
         extra: t(`platforms.${platform.id}.extra`),
         note: t(`platforms.${platform.id}.note`),
         connect: t("list.connect", { name: platform.name }),
+        ...(platform.status === "live"
+          ? { detailsHref: `/${locale}${INTEGRATIONS_PATH}/${platform.id}`, detailsLabel: t("list.details") }
+          : { soon: t("list.soon") }),
       })),
     };
   });
@@ -57,7 +61,7 @@ export default async function IntegrationsPage({ params }: Props) {
   return (
     <MarketingShell jsonLd={breadcrumbList([{ name: SITE_NAME, url: pageUrl(locale) }, { name: t("crumb"), url: pageUrl(locale, INTEGRATIONS_PATH) }])}>
       <PageHero
-        eyebrow={t("hero.eyebrow", { count: total })}
+        eyebrow={t("hero.eyebrow", { count: live, soon: total - live })}
         title={t("hero.title")}
         lead={t("hero.lead")}
         actions={

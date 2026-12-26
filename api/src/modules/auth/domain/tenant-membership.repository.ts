@@ -51,6 +51,12 @@ export abstract class ITenantMembershipRepository {
   ): Promise<TenantMembership | null>;
   abstract listActiveByTenant(tenantId: string): Promise<TenantMembership[]>;
   abstract listByTenant(tenantId: string): Promise<TenantMembership[]>;
+  /** Requires an active unit of work: membership changes of one workspace happen one at a time. */
+  abstract lockMembers(tenantId: string): Promise<void>;
+  /** The name given to the workspace; null when nobody named it. */
+  abstract workspaceName(tenantId: string): Promise<string | null>;
+  /** The person who owns the workspace; null when there is no such workspace. */
+  abstract ownerUserId(tenantId: string): Promise<string | null>;
   abstract save(
     membership: TenantMembership,
     tenantId: string,

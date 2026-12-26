@@ -1,0 +1,17 @@
+{
+  "event": "PIX_AUTOMATIC_COBR_COMPLETED",
+  "globalID": "UGl4QXV0b21hdGljQ29icjppbnN0LTE=",
+  "paymentSubscriptionGlobalID": "UGF5bWVudFN1YnNjcmlwdGlvbjpzdWItMQ==",
+  "installmentNumber": 2,
+  "dateGenerateCharge": "2026-11-29",
+  "value": 5990,
+  "status": "COMPLETED",
+  "createdAt": "2026-11-25T12:00:00.000Z",
+  "cobr": {
+    "identifierId": "cobr-identifier-1",
+    "recurrencyId": "RR0000000020261101abcdef",
+    "status": "COMPLETED",
+    "endToEndId": "E00000000202611291200INSTALLMENT01",
+    "paymentDate": "2026-11-29T12:00:00.000Z"
+  }
+}

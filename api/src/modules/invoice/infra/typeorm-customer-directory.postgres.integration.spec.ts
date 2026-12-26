@@ -181,7 +181,7 @@ describePostgres('customer directory with restricted role', () => {
     expect((await directory.find(live(tenantA), CNPJ))?.name).toBe('Acme Ltda');
   });
 
-  it('searches by part of the name or the start of the document, most recent first', async () => {
+  it('searches by part of the name or e-mail or the start of the document, most recent first', async () => {
     await directory.remember(live(tenantA), {
       taxId: CPF,
       name: 'Maria da Silva',
@@ -198,6 +198,13 @@ describePostgres('customer directory with restricted role', () => {
       { limit: 50, offset: 0 },
     );
     expect(byDocument.items.map((c) => c.taxId)).toEqual([CNPJ]);
+    // The e-mail is searched too, in any part and without caring about case.
+    const byEmail = await directory.list(
+      live(tenantA),
+      { search: 'FINANCEIRO@' },
+      { limit: 50, offset: 0 },
+    );
+    expect(byEmail.items.map((c) => c.taxId)).toEqual([CNPJ]);
     const all = await directory.list(
       live(tenantA),
       {},

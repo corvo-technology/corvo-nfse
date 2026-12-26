@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { BusinessNumbers } from "@/components/admin/business-numbers";
 import { SvcContingency } from "@/components/admin/svc-contingency";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -70,6 +71,7 @@ export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("title")} />
+      <BusinessNumbers />
       {error && <p role="alert" className="text-[14px] text-danger">{error}</p>}
       {!error && !data && <p className="text-[14px] text-text-3">…</p>}
       {data && (

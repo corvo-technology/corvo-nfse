@@ -3,6 +3,22 @@ export const ACCOUNT_NOTICE = 'account.notice';
 /** Something the workspace's admins should hear about by e-mail. Live only: callers never publish test activity. */
 export type AccountNotice =
   | { kind: 'credits-added'; units: number }
+  // A paid plan started or changed. Sent once per change, never on a renewal of the same plan.
+  | {
+      kind: 'plan-activated';
+      planSlug: string;
+      planName: string;
+      monthlyAllowance: number;
+      /** Null when the plan has no limit of companies. */
+      maxActiveCompanies: number | null;
+      /** Price of one note above the allowance, in cents; 0 when the plan has none. */
+      extraNoteCents: number;
+      cycle: 'monthly' | 'annual';
+      /** Null when the provider did not tell what was charged. */
+      amountCents: number | null;
+      renewsAt: Date;
+      method: 'pix' | 'pix-automatico' | 'card';
+    }
   | {
       kind: 'invoice-rejected';
       invoiceId: string;
@@ -46,6 +62,8 @@ export type AccountNotice =
       /** Single-use secret for the accept link. Lives only in this in-process event. */
       token: string;
       inviterName?: string;
+      /** Null when nobody named the workspace. */
+      workspaceName: string | null;
     }
   | { kind: 'member-joined'; name: string; email: string; role: string }
   | {

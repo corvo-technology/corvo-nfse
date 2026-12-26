@@ -1,3 +1,5 @@
+import { ORIGIN_KEY_PREFIX } from '../domain/invoice-origin';
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import { Throttle } from '@nestjs/throttler';
 import { InvoiceCalculationService } from '../application/fiscal/invoice-calculation.service';
 import { calculationHttpFailure } from './fiscal-error-http';
@@ -62,7 +64,8 @@ import {
 import { InvoiceBatchSummaryDto } from './invoice-batch-response.dto';
 import {
   UntypedBody,
-  rejectNfseOnlyFilters,
+  rejectFiltersOfAll,
+  type AllTypesOrigin,
   type InvoiceCall,
   type InvoiceRoutes,
 } from '@/modules/fiscal-core/application/invoice-routes';
@@ -373,12 +376,14 @@ export class InvoiceController {
       const raw = { ...query } as Record<string, unknown>;
       if (query.type === 'nfe' || query.type === 'nfce')
         return this.types.forType(query.type, call, VIEW.nfe).list(raw, call);
-      rejectNfseOnlyFilters(raw, 'all');
+      rejectFiltersOfAll(raw);
       return this.types.summaries(
         {
           companyId: query.companyId,
           status: query.status,
           externalId: query.externalId,
+          keyPrefix:
+            query.origin && ORIGIN_KEY_PREFIX[query.origin as AllTypesOrigin],
           limit: query.limit,
           cursor: query.cursor,
         },
@@ -595,6 +600,7 @@ export class InvoiceController {
     );
   }
 
+  @AllowedWhileDeleting()
   @Post(':id/download-url')
   @HttpCode(200)
   @ApiKeyEndpoint()

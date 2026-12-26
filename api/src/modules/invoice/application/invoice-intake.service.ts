@@ -8,6 +8,7 @@ import { CompanyService } from '@/modules/company/application/company.service';
 import { CompanyFiscalProfileService } from '@/modules/company/application/company-fiscal-profile.service';
 import {
   effectiveProfilesOn,
+  regApTribSNFor,
   type CompanyFiscalProfile,
 } from '@/modules/company/domain/fiscal-profile';
 import { deductionAllowed } from '../domain/fiscal/validation/deduction-policy';
@@ -259,7 +260,7 @@ export class InvoiceIntakeService {
     const decision = deductionAllowed({
       taxRegime: profile.taxRegime,
       cTribNac: normalized.service.code,
-      regApTribSN: profile.taxRegime === 'SIMPLES_NACIONAL' ? 1 : null,
+      regApTribSN: regApTribSNFor(profile),
     });
     if (!decision.allowed)
       throw new FiscalValidationError([

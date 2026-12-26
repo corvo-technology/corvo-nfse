@@ -2,6 +2,7 @@ import { CHECKOUT_BRANDING } from './stripe-branding';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type Stripe from 'stripe';
@@ -23,6 +24,7 @@ export const SUBSCRIPTION_EXPAND = [
 
 @Injectable()
 export class StripeBillingAdapter extends BillingProvider {
+  private readonly logger = new Logger(StripeBillingAdapter.name);
   constructor(
     private readonly gateway: StripeGateway,
     private readonly pricing: PricingService,
@@ -124,10 +126,6 @@ export class StripeBillingAdapter extends BillingProvider {
         mode: 'subscription',
         ui_mode: 'hosted_page',
         customer: customerId,
-        // Collect CPF/CNPJ so the NFS-e Corvo issues on this sale has the taker's document.
-        tax_id_collection: { enabled: true, required: 'if_supported' },
-        // Stripe requires this when tax_id_collection is used with an existing customer.
-        customer_update: { name: 'auto' },
         client_reference_id: tenantId,
         metadata: { tenant_id: tenantId, intent_id: intentId },
         subscription_data: { metadata: { tenant_id: tenantId } },
@@ -162,10 +160,6 @@ export class StripeBillingAdapter extends BillingProvider {
         mode: 'payment',
         ui_mode: 'hosted_page',
         customer: customerId,
-        // Collect CPF/CNPJ so the NFS-e Corvo issues on this sale has the taker's document.
-        tax_id_collection: { enabled: true, required: 'if_supported' },
-        // Stripe requires this when tax_id_collection is used with an existing customer.
-        customer_update: { name: 'auto' },
         client_reference_id: tenantId,
         metadata: { tenant_id: tenantId, intent_id: input.intentId },
         allowed_payment_method_types: ['card'],
@@ -198,6 +192,24 @@ export class StripeBillingAdapter extends BillingProvider {
       limit: 1,
     });
     return data[0]?.metadata?.intent_id ?? null;
+  }
+  async invoiceOfPayment(providerPaymentId: string) {
+    try {
+      const { data } = await this.stripe.invoicePayments.list({
+        payment: {
+          type: 'payment_intent',
+          payment_intent: providerPaymentId,
+        },
+        limit: 1,
+      });
+      return stripeId(data[0]?.invoice ?? null);
+    } catch (error) {
+      // A restricted key without access to invoice payments is an expected setup, not an error.
+      if ((error as { type?: string } | null)?.type !== 'StripePermissionError')
+        throw error;
+      this.logger.warn({ event: 'stripe_invoice_of_payment_denied' });
+      return null;
+    }
   }
   async subscription(id: string): Promise<ProviderSubscription> {
     const sub = await this.stripe.subscriptions.retrieve(id, {
@@ -262,6 +274,10 @@ export class StripeBillingAdapter extends BillingProvider {
       pendingPlanSlug: pending !== slug ? pending : null,
     };
   }
+  async cancelNow(subscriptionId: string): Promise<void> {
+    await this.stripe.subscriptions.cancel(subscriptionId);
+  }
+
   async scheduleChange(subscriptionId: string, planSlug: string) {
     const sub = await this.stripe.subscriptions.retrieve(subscriptionId, {
       expand: SUBSCRIPTION_EXPAND,

@@ -6,6 +6,7 @@ import {
   monthlySummaryEmail,
   paymentPendingEmail,
   emailLayout,
+  planActivatedEmail,
   nfceAuthorizedEmail,
   nfeAuthorizedEmail,
   formatFromHeader,
@@ -392,6 +393,32 @@ describe('email templates', () => {
     expect(test.text).toContain('não tem valor fiscal');
   });
 
+  it('says the files are attached, with no download buttons, when there are no links', () => {
+    const note = {
+      companyName: 'Acme',
+      customerName: 'Ana',
+      amount: 'R$ 20,00',
+      number: '31',
+      series: '1',
+      issueDate: '26/11/2026',
+      accessKey: '35261111222333000181650010000000311123456780',
+      links: null,
+      isTest: false,
+    };
+    const emails = [
+      nfseDocumentsReadyEmail({ ...nfse, links: null, isTest: false }),
+      nfeAuthorizedEmail(note),
+      nfceAuthorizedEmail(note),
+    ];
+    for (const email of emails) {
+      expect(email.text).toContain('em anexo neste e-mail');
+      expect(email.html).toContain('em anexo neste e-mail');
+      expect(email.text).not.toContain('Baixar PDF');
+      expect(email.html).not.toContain('Baixar PDF');
+      expect(email.text).not.toContain('pelos botões');
+    }
+  });
+
   it('keeps the NF-e and NFC-e subjects on one line, whatever the company name has', () => {
     const base = {
       companyName: 'Acme\r\nBcc: x@y.com',
@@ -497,5 +524,123 @@ describe('accountantPackageEmail CNPJ', () => {
   it('formats a numeric and an alphanumeric CNPJ', () => {
     expect(email('11222333000181')).toContain('11.222.333/0001-81');
     expect(email('12ABC34501DE35')).toContain('12.ABC.345/01DE-35');
+  });
+});
+
+describe('planActivatedEmail', () => {
+  const base = {
+    planName: 'Solo',
+    monthlyAllowance: 100,
+    maxActiveCompanies: null,
+    extraNoteCents: 99,
+    cycle: 'monthly' as const,
+    amountCents: 5990,
+    renewsAt: new Date('2026-07-10T15:00:00Z'),
+    method: 'pix-automatico' as const,
+    billingUrl: 'https://corvo.tech/app/billing',
+  };
+
+  it('tells it as flowing text: plan, limits, extra note, next charge and method', () => {
+    const email = planActivatedEmail(base);
+    expect(email.subject).toBe('Seu plano Solo já está ativo');
+    expect(email.text).toContain(
+      'Recebemos seu pagamento e o plano Solo já está ativo na sua conta. Pode seguir emitindo normalmente.',
+    );
+    expect(email.text).toContain(
+      'No Solo você tem 100 notas por mês e pode cadastrar quantas empresas precisar. Se passar das 100, cada nota a mais sai por R$ 0,99.',
+    );
+    expect(email.text).toContain(
+      'A próxima cobrança, de R$ 59,90, cai em 10/07/2026 no Pix Automático. Você não precisa fazer nada, ela acontece sozinha.',
+    );
+    expect(email.html).toContain('href="https://corvo.tech/app/billing"');
+    expect(email.text).not.toContain('!');
+    expect(email.text).not.toContain('Qualquer dúvida');
+  });
+
+  it('names the limit of companies and drops the extra note when there is none', () => {
+    const email = planActivatedEmail({
+      ...base,
+      maxActiveCompanies: 3,
+      extraNoteCents: 0,
+    });
+    expect(email.text).toContain(
+      'No Solo você tem 100 notas por mês e pode ter até 3 empresas ativas.',
+    );
+    expect(email.text).not.toContain('Se passar das');
+  });
+
+  it('says card for a monthly card subscription', () => {
+    const email = planActivatedEmail({ ...base, method: 'card' });
+    expect(email.text).toContain('cai em 10/07/2026 no cartão.');
+  });
+
+  it('keeps the reassurance but drops the amount when it is unknown', () => {
+    const email = planActivatedEmail({ ...base, amountCents: null });
+    expect(email.text).toContain(
+      'A próxima renovação é em 10/07/2026. Você não precisa fazer nada, ela acontece sozinha.',
+    );
+  });
+
+  it('does not promise an automatic charge for a single Pix or a prepaid year', () => {
+    for (const method of ['pix', 'card'] as const) {
+      const email = planActivatedEmail({
+        ...base,
+        method,
+        cycle: 'annual',
+      });
+      expect(email.text).toContain('O plano vale até 10/07/2026.');
+      expect(email.text).not.toContain('ela acontece sozinha');
+    }
+  });
+});
+
+describe('EMAIL_BRAND_NAME', () => {
+  const original = process.env.EMAIL_BRAND_NAME;
+  afterEach(() => {
+    if (original === undefined) delete process.env.EMAIL_BRAND_NAME;
+    else process.env.EMAIL_BRAND_NAME = original;
+  });
+
+  it('keeps "Corvo" when the variable is absent or empty', () => {
+    delete process.env.EMAIL_BRAND_NAME;
+    const email = otpEmail({ code: '123456', expiresInMinutes: 10 });
+    expect(email.subject).toBe('Seu código de acesso ao Corvo');
+    expect(email.text).toContain('entrar no Corvo');
+    expect(email.html).toContain('>Corvo</span>');
+    process.env.EMAIL_BRAND_NAME = '   ';
+    expect(otpEmail({ code: '123456', expiresInMinutes: 10 }).subject).toBe(
+      'Seu código de acesso ao Corvo',
+    );
+  });
+
+  it('shows the configured name in the header and the text', () => {
+    process.env.EMAIL_BRAND_NAME = 'Acme Notas';
+    const email = welcomeEmail({ name: 'Ana', dashboardUrl: 'https://x.test' });
+    expect(email.subject).toBe('Sua conta no Acme Notas está pronta');
+    expect(email.text).toContain('Sua conta no Acme Notas está pronta.');
+    expect(email.text).toContain('Abrir o Acme Notas');
+    expect(email.html).toContain('>Acme Notas</span>');
+    expect(email.html).not.toContain('>Corvo</span>');
+    expect(email.html).toContain('alt="Corvo"');
+  });
+
+  it('escapes the name in the HTML', () => {
+    process.env.EMAIL_BRAND_NAME = 'A&B <script>';
+    const email = otpEmail({ code: '123456', expiresInMinutes: 10 });
+    expect(email.html).toContain('>A&amp;B &lt;script&gt;</span>');
+    expect(email.html).not.toContain('<script>');
+  });
+});
+
+describe('otpEmail for a Pix key', () => {
+  it('shows the masked key being confirmed instead of talking about sign-in', () => {
+    const email = otpEmail({
+      code: '123456',
+      expiresInMinutes: 10,
+      pixKeyMask: '•••• 4321',
+    });
+    expect(email.text).toContain('chave Pix •••• 4321');
+    expect(email.text).not.toContain('entrar');
+    expect(email.subject).toContain('chave Pix');
   });
 });

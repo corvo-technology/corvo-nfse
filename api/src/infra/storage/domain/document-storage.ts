@@ -73,6 +73,12 @@ export interface IDocumentStorage {
   ): Promise<SignedDocumentUrl>;
 
   /**
+   * Deletes every file of a workspace, in all its environments. Throws when any file could not be
+   * deleted, so the caller keeps the workspace and tries again. Returns how many were deleted.
+   */
+  deleteWorkspaceFiles(tenantId: string): Promise<number>;
+
+  /**
    * Deletes every stored file of one document (NFS-e: PDF and XML, also under the old key without the
    * environment; NF-e and NFC-e: the whole folder). A file that is already gone is not an error.
    * Returns how many files were deleted.

@@ -1,4 +1,5 @@
 import type { ValidationError } from 'class-validator';
+import { McpToolError } from './tool-error';
 
 /** Flattens nested class-validator errors into "path: message" lines an agent can act on. */
 export function describeValidationErrors(
@@ -15,8 +16,9 @@ export function describeValidationErrors(
 }
 
 export function invalidInput(errors: ValidationError[]): Error {
-  return new Error(
+  return new McpToolError(
     `Invalid input: ${describeValidationErrors(errors).join('; ')}`,
+    { nothingDone: true },
   );
 }
 

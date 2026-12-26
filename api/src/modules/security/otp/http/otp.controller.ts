@@ -1,3 +1,4 @@
+import { AllowedWhileDeleting } from '@/modules/auth/allowed-while-deleting.decorator';
 import {
   Body,
   Controller,
@@ -121,6 +122,7 @@ export class PublicOtpController {
   }
 }
 
+@AllowedWhileDeleting()
 @Controller('security/otp')
 @ApiTags('Security')
 @ApiErrorResponses()

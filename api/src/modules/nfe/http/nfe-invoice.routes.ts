@@ -251,6 +251,16 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
     call: InvoiceCall,
     res: ResponseLike,
   ) {
+    // The copy goes through the same DTO and checks as a note typed by hand.
+    return this.create(
+      await this.repeatDraft(id, body, call),
+      idempotencyKey,
+      call,
+      res,
+    );
+  }
+
+  async repeatDraft(id: string, body: unknown, call: InvoiceCall) {
     const dto = await validateDto(RepeatNfeDto, body ?? {});
     const doc = await this.documents.findById(
       id,
@@ -259,13 +269,7 @@ export class NfeInvoiceRoutes implements InvoiceRoutes, OnModuleInit {
       { model: 55 },
     );
     if (!doc) throw nfeNotFound();
-    // The copy goes through the same DTO and checks as a note typed by hand.
-    return this.create(
-      repeatRequest(doc, dto.additionalInfo),
-      idempotencyKey,
-      call,
-      res,
-    );
+    return repeatRequest(doc, dto.additionalInfo);
   }
 
   async email(

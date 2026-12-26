@@ -44,6 +44,21 @@ describe('nfse_cancel tool', () => {
     });
   });
 
+  it('the preview refuses a note that cannot be cancelled, as the confirmation would', async () => {
+    const cancel = jest.fn();
+    const rejected = {
+      toJSON: () => ({ id: invoiceId, status: 'rejected', amount: 150 }),
+    };
+    const findById = jest.fn().mockResolvedValue(rejected);
+    await expect(
+      createNfseCancelHandler({ cancel, findById })(
+        { invoice_id: invoiceId, reason: 'issue_error' },
+        ctx,
+      ),
+    ).rejects.toThrow("Invoice in status 'rejected' cannot be cancelled");
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it('delegates to InvoiceService.cancel in the caller tenant and environment', async () => {
     const cancel = jest.fn().mockResolvedValue({
       id: invoiceId,

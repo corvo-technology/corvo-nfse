@@ -5,6 +5,7 @@ import type { BillingService } from '@/modules/billing/application/billing.servi
 import type { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import type { WooviPaymentsService } from '@/modules/billing/application/woovi-payments.service';
 import { invalidInput } from './tool-input-errors';
+import { McpToolError } from './tool-error';
 
 export const PAYMENT_STATUS_TOOL = {
   name: 'payment_status',
@@ -64,14 +65,14 @@ export function createPaymentStatusHandler(
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
     if (Boolean(params.payment_id) === Boolean(params.session_id))
-      throw new Error(
+      throw new McpToolError(
         'Invalid input: send exactly one of payment_id or session_id',
       );
     const tenantId = ctx.activeTenantId;
 
     if (params.payment_id) {
       const view = await pix.paymentStatus(tenantId, params.payment_id);
-      if (!view) throw new Error(NOT_FOUND);
+      if (!view) throw new McpToolError(NOT_FOUND);
       const status = view.status === 'failed' ? 'cancelled' : view.status;
       return {
         payment_id: view.id,
@@ -88,7 +89,7 @@ export function createPaymentStatusHandler(
     } catch (error) {
       const code = (error as { code?: string }).code;
       if (code === 'checkout_not_found' || code === 'resource_missing')
-        throw new Error(NOT_FOUND);
+        throw new McpToolError(NOT_FOUND);
       throw error;
     }
     const status: PaymentStatusResult['status'] = session.activated

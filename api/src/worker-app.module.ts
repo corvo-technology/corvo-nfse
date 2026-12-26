@@ -1,4 +1,8 @@
+import { AccountDeletionJobsModule } from '@/modules/account-deletion/account-deletion-jobs.module';
 import { OutboxRelay } from '@/modules/invoice/application/outbox-relay';
+import { ReferralAttributionModule } from '@/modules/referrals/referral-attribution.module';
+import { ReferralCommissionService } from '@/modules/referrals/application/referral-commission.service';
+import { ReferralCommissionScheduler } from '@/modules/referrals/jobs/referral-commission.scheduler';
 import { BillingCoreModule } from '@/modules/billing/billing-core.module';
 import { BillingScheduler } from '@/modules/billing/jobs/billing.scheduler';
 import { NfseWorkflowService } from '@/modules/invoice/application/nfse-workflow.service';
@@ -64,6 +68,7 @@ import {
   ImportEmitTestProcessor,
 } from '@/modules/import/jobs/import-emit.processor';
 import { ImportReadProcessor } from '@/modules/import/jobs/import-read.processor';
+import { MonitoringModule } from '@/modules/monitoring/monitoring.module';
 import { PortalReachabilityModule } from '@/modules/portal-reachability/portal-reachability.module';
 import { PortalSyncModule } from '@/modules/portal-sync/portal-sync.module';
 import { NfceModule } from '@/modules/nfce/nfce.module';
@@ -120,14 +125,23 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     NfceModule,
     DownloadLinksModule,
     PortalReachabilityModule,
+    MonitoringModule,
     LifecycleEmailsModule,
     ManualReviewWarningsModule,
     MeiLimitNoticesModule,
+    ReferralAttributionModule,
+    AccountDeletionJobsModule,
   ],
   providers: [
     EventProcessorScheduler,
     OutboxRelay,
-    ...(IS_SELF_HOSTED ? [] : [BillingScheduler]),
+    ...(IS_SELF_HOSTED
+      ? []
+      : [
+          BillingScheduler,
+          ReferralCommissionService,
+          ReferralCommissionScheduler,
+        ]),
     NfseWorkflowService,
     EmailProcessor,
     NfseEmissionProcessor,

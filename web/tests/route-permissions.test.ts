@@ -19,7 +19,7 @@ describe("permissionForPath", () => {
     ["/app/companies/abc", "nfse.companies.view"],
     ["/app/integrations/new", "integrations.manage"],
     ["/app/integrations/abc", "integrations.view"],
-    ["/app/billing/success", "billing.view"],
+    ["/app/billing/success", "billing.payments.view"],
     ["/app/members", "settings.manage"],
     ["/app/settings/audit", "settings.manage"],
     ["/app/settings", "billing.view"],
@@ -41,7 +41,7 @@ describe("permissionForPath", () => {
 
 describe("the table agrees with the API", () => {
   it("only names permissions the API defines", () => {
-    for (const [, permission] of ROUTE_PERMISSION_RULES) expect(TENANT_ADMIN_PERMISSIONS).toContain(permission);
+    for (const [, permission] of ROUTE_PERMISSION_RULES) for (const name of [permission].flat()) expect(TENANT_ADMIN_PERMISSIONS).toContain(name);
   });
 
   it("gives an admin every page", () => {
@@ -67,7 +67,7 @@ describe("the table agrees with the API", () => {
 });
 
 /** A new page must either get a rule or be added to this short list on purpose. */
-const OPEN_TO_ALL = new Set(["/app", "/app/agents"]);
+const OPEN_TO_ALL = new Set(["/app", "/app/agents", "/app/roadmap", "/app/referrals", "/app/referrals/terms"]);
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

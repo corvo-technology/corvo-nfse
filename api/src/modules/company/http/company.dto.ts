@@ -313,10 +313,10 @@ export class UpsertFiscalProfileDto {
   @IsOptional() @IsDateString() ibsCbsRegularFrom?: string | null;
 
   @ApiPropertyOptional({
-    enum: ['SN'],
+    enum: ['SN', 'ISS_MUNICIPAL'],
     example: 'SN',
     description:
-      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). Only SN (1) is supported; omit it for MEI. ISS_MUNICIPAL and REGULAR (above a sublimit) are refused.',
+      'How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). SN (1): everything in the DAS. ISS_MUNICIPAL (2): above the ISS sublimit, the ISS follows the municipal rate, so the service tax profile needs issRate. REGULAR (3) is refused. Omit it for MEI.',
   })
   @IsOptional()
   @IsIn(['SN', 'ISS_MUNICIPAL', 'REGULAR'])
@@ -361,6 +361,12 @@ class WithholdingRatesDto {
   @IsOptional() @IsString() @MaxLength(10) cofins?: string;
   @IsOptional() @IsString() @MaxLength(10) csll?: string;
   @IsOptional() @IsString() @MaxLength(10) inss?: string;
+}
+
+class ApproximateTaxRatesDto {
+  @IsString() @MaxLength(10) federal!: string;
+  @IsOptional() @IsString() @MaxLength(10) state?: string;
+  @IsString() @MaxLength(10) municipal!: string;
 }
 
 export class CreateServiceTaxProfileDto {
@@ -442,6 +448,27 @@ export class CreateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
 
   @ApiProperty({ type: String, example: '2027-01-01' })
   @IsDateString()
@@ -523,6 +550,27 @@ export class UpdateServiceTaxProfileDto {
   @ValidateNested()
   @Type(() => WithholdingRatesDto)
   withholdingRates?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'PIS/Cofins CST sent in the DPS with zeroed amounts: 04, 06, 07, 08, 09, 49 or 99.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2)
+  pisCofinsCst?: string | null;
+  @ApiPropertyOptional({
+    type: () => ApproximateTaxRatesDto,
+    nullable: true,
+    description:
+      'Approximate tax load in percent (Lei 12.741/2012, e.g. IBPT). When set, the note carries the amounts per level (`vTotTrib`) instead of `simplesRate`.',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApproximateTaxRatesDto)
+  approximateTaxRates?: ApproximateTaxRatesDto | null;
   @IsOptional() @IsDateString() effectiveFrom?: string;
   @IsOptional() @IsDateString() effectiveUntil?: string | null;
   @IsOptional() @IsString() @MaxLength(30) classificationSource?: string;
