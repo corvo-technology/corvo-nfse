@@ -2903,6 +2903,8 @@
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
+    "mcp_invalid_client": "O aplicativo que pediu acesso não foi reconhecido.",
+    "mcp_invalid_redirect_uri": "O endereço de retorno do aplicativo não é permitido.",
     "customer_already_exists": "Já existe outro cliente salvo com esse país e esse nome. Informe o NIF ou mude o nome.",
     "member_already_exists": "Esta pessoa já faz parte do espaço de trabalho.",
     "member_not_found": "Membro não encontrado.",
