@@ -184,9 +184,7 @@ export class WorkspaceService {
     );
     if (result.created) {
       await runWithoutDatabaseScope(() =>
-        this.events.publishAndWait(
-          authorizationContextChanged(result.ownerId),
-        ),
+        this.events.publishAndWait(authorizationContextChanged(result.ownerId)),
       );
       await this.record(
         'workspace.created',

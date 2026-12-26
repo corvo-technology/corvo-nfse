@@ -51,7 +51,7 @@ describe('HTTP rate limit policies', () => {
       max: 300,
       windowMs: 60000,
     });
-    expect(check).toHaveBeenNthCalledWith(2, 'authenticated:key:key-1', {
+    expect(check).toHaveBeenNthCalledWith(3, 'authenticated:key:key-1', {
       max: 300,
       windowMs: 60000,
     });
@@ -77,6 +77,11 @@ describe('HTTP rate limit policies', () => {
       })
       .mockResolvedValueOnce({
         allowed: true,
+        remaining: 1199,
+        resetAt: Date.now() + 60000,
+      })
+      .mockResolvedValueOnce({
+        allowed: true,
         remaining: 599,
         resetAt: Date.now() + 60000,
       });
@@ -98,6 +103,35 @@ describe('HTTP rate limit policies', () => {
     );
     expect(check).toHaveBeenCalledWith('tenant:tenant-1', {
       max: 600,
+      windowMs: 60000,
+    });
+  });
+
+  it('gives a key one budget per workspace under a ceiling of its own', async () => {
+    const guard = new HttpApiRateLimitGuard(limiter, new Reflector(), config);
+    for (const tenantId of ['workspace-1', 'workspace-2'])
+      await guard.canActivate(
+        context({ validatedApiKeyId: 'key-4', authContext: { tenantId } }).ctx,
+      );
+    for (const key of [
+      'authenticated:key:key-4:workspace-1',
+      'authenticated:key:key-4:workspace-2',
+    ])
+      expect(check).toHaveBeenCalledWith(key, { max: 300, windowMs: 60000 });
+    expect(check).toHaveBeenCalledWith('api-key-total:key-4', {
+      max: 1200,
+      windowMs: 60000,
+    });
+  });
+
+  it('never puts the ceiling of a key below the budget of one workspace', async () => {
+    await new HttpApiRateLimitGuard(
+      limiter,
+      new Reflector(),
+      new ConfigService({ RATE_LIMIT_AUTHENTICATED: 5000 }),
+    ).canActivate(context({ validatedApiKeyId: 'key-5' }).ctx);
+    expect(check).toHaveBeenCalledWith('api-key-total:key-5', {
+      max: 5000,
       windowMs: 60000,
     });
   });

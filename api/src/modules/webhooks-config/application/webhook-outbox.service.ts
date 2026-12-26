@@ -1,12 +1,6 @@
 import { TenantWorkDiscovery } from '@/infra/persistence/typeorm/tenant-work-discovery';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
-import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
-import {
-  runWithoutDatabaseScope,
-  runWithTenant,
-} from '@/infra/persistence/typeorm/tenant-context.storage';
+import { runWithoutDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { IWebhookDeliveryRepository } from '../domain/webhook-delivery.repository';
@@ -77,7 +71,6 @@ export class WebhookOutboxService {
     private readonly webhookSecrets: WebhookSecrets,
     private readonly eventBus: ApplicationEventBus,
     private readonly configs: IWebhookConfigRepository,
-    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   /**
@@ -89,13 +82,7 @@ export class WebhookOutboxService {
     try {
       // Out of the caller's scope: each side is read under its own row-level security.
       await runWithoutDatabaseScope(async () => {
-        const workspace = await runWithTenant(event.workspaceId, () =>
-          this.dataSource.getRepository(TenantOrmEntity).findOne({
-            select: { id: true, billingTenantId: true },
-            where: { id: event.workspaceId },
-          }),
-        );
-        const payerId = workspace?.billingTenantId;
+        const payerId = await this.configs.payerOf(event.workspaceId);
         if (!payerId) return;
         const configs = await this.configs.findByTenantIdAndEvent(
           payerId,

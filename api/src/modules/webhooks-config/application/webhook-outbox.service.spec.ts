@@ -21,6 +21,7 @@ describe('WebhookOutboxService', () => {
     type: 'webhook.test',
     environment: 'test',
     createdAt: new Date().toISOString(),
+    workspaceId: 'tenant-1',
     data: { message: 'hello' },
   };
 
@@ -56,6 +57,7 @@ describe('WebhookOutboxService', () => {
       adapter as never,
       secrets,
       bus as never,
+      {} as never,
     );
     return { service, repo, adapter, secrets, bus };
   }

@@ -191,6 +191,25 @@ describePostgres('test invoice retention', () => {
     expect(deleteFiles).toHaveBeenCalledWith(tenant, 'test', 'nfse', id);
   });
 
+  it('deletes the copies a payer holds of the events of a purged invoice', async () => {
+    const id = await addInvoice();
+    const configId = randomUUID();
+    await db.query(
+      `INSERT INTO ${q}.webhook_configs (id, tenant_id, url, events, secret, environment) VALUES ($1,$2,'https://example.com',ARRAY['invoice.authorized'],'s','test')`,
+      [configId, otherTenant],
+    );
+    await db.query(
+      `INSERT INTO ${q}.webhook_deliveries (id, tenant_id, webhook_config_id, workspace_id, invoice_id, event_type, url, payload, status, environment)
+       VALUES ($1,$2,$3,$4,$5,'invoice.authorized','https://example.com','{}','sent','test')`,
+      [randomUUID(), otherTenant, configId, tenant, id],
+    );
+
+    await purge(true);
+
+    expect(await invoiceExists(id)).toBe(false);
+    expect(await count('webhook_deliveries', 'invoice_id = $1', id)).toBe(0);
+  });
+
   it('deletes an old final test NFC-e with its events, history and items', async () => {
     const id = await addNfe();
     await db.query(

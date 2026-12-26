@@ -29,10 +29,7 @@ export function PublicApiEndpoint() {
  */
 export const API_KEY_WORKSPACE_ROUTE = 'apiKeyWorkspaceRoute';
 export const ApiKeyWorkspaceRoute = () =>
-  applyDecorators(
-    ApiKeyEndpoint(),
-    SetMetadata(API_KEY_WORKSPACE_ROUTE, true),
-  );
+  applyDecorators(ApiKeyEndpoint(), SetMetadata(API_KEY_WORKSPACE_ROUTE, true));
 
 /** Header of an API-key request naming the workspace it is about. */
 export const WORKSPACE_HEADER = 'Corvo-Workspace';

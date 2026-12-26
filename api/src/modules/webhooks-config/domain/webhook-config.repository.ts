@@ -2,6 +2,8 @@ import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { WebhookConfig } from './webhook-config';
 
 export abstract class IWebhookConfigRepository {
+  /** The workspace whose plan this one uses; its endpoints get the events too. */
+  abstract payerOf(tenantId: string): Promise<string | null>;
   abstract listPage(
     tenantId: string,
     options: CursorQuery,

@@ -20,8 +20,7 @@ import { SharedPlanDirectory } from './infra/shared-plan.directory';
 import type { Response } from 'express';
 import { PLATFORM_ADMIN_ONLY } from './platform-admin-only.decorator';
 
-const UUID =
-  /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
 
 const headerNotAllowed = () =>
   new BadRequestException({

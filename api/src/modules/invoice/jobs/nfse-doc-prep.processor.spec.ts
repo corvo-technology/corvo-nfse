@@ -78,6 +78,7 @@ const fakeWebhookConfigRepo: Partial<IWebhookConfigRepository> = {
 
 const fakeOutboxService: Partial<WebhookOutboxService> = {
   enqueue: jest.fn(),
+  publishToPayer: jest.fn(),
 };
 
 function buildInvoice(

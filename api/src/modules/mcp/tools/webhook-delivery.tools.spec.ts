@@ -36,6 +36,7 @@ const delivery = (extra: Partial<WebhookDelivery> = {}): WebhookDelivery => ({
     type: 'nfse.invoice.authorized',
     environment: 'live',
     createdAt: '2026-11-25T10:00:00.000Z',
+    workspaceId: 'tenant-1',
     data: { invoiceId: INVOICE, customer: 'Maria' },
   },
   statusCode: 500,

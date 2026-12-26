@@ -2352,6 +2352,37 @@ describe('OpenAPI contract against the real API (e2e)', () => {
     });
   });
 
+  describe('workspaces', () => {
+    it('create 201 and 200, list, get, update, usage', async () => {
+      // The workspace of the key becomes a paying one with a known owner.
+      await dataSource.query(
+        `UPDATE "${schema}".tenants SET owner_user_id = $2,
+           plan_id = (SELECT id FROM "${schema}".plans WHERE slug = 'equipe') WHERE id = $1`,
+        [tenantId, ctx.authUserId],
+      );
+      await dataSource.query(
+        `UPDATE "${schema}".tenant_billing SET stripe_status = 'active',
+           paid_until = now() + interval '30 days' WHERE tenant_id = $1`,
+        [tenantId],
+      );
+      const body = { name: 'Cliente', externalId: 'cliente-1' };
+      const created = await call('POST /workspaces', { body, status: 201 });
+      await call('POST /workspaces', { body, status: 200 });
+      const id = created.body.data.id as string;
+      await call('GET /workspaces', { status: 200 });
+      await call('GET /workspaces/{id}', {
+        path: `/workspaces/${id}`,
+        status: 200,
+      });
+      await call('PATCH /workspaces/{id}', {
+        path: `/workspaces/${id}`,
+        body: { monthlyLimit: 10 },
+        status: 200,
+      });
+      await call('GET /workspaces/usage', { status: 200 });
+    });
+  });
+
   it('covers every operation, except the ones that need an outside service or a payment event', () => {
     // These need a live Woovi/AbacatePay event, a delivery to a real URL or an outbound e-mail.
     // Their controllers return plain objects (wrapped in { data } by the interceptor) and are

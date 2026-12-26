@@ -129,7 +129,9 @@ export class UpdateWorkspaceDto {
 }
 
 export class ListWorkspacesQuery extends CursorQuery {
-  @ApiPropertyOptional({ description: 'Only the workspace with this reference' })
+  @ApiPropertyOptional({
+    description: 'Only the workspace with this reference',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(WORKSPACE_EXTERNAL_ID_MAX)

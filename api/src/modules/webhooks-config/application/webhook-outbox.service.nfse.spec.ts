@@ -21,6 +21,7 @@ describe('WebhookOutboxService - NFS-e Events', () => {
     type: 'nfse.invoice.authorized',
     environment: 'live',
     createdAt: new Date().toISOString(),
+    workspaceId: 'tenant-1',
     data: {
       accessKey: 'NFSE123456',
       nfseNumber: 100,
@@ -34,6 +35,7 @@ describe('WebhookOutboxService - NFS-e Events', () => {
     type: 'nfse.invoice.rejected',
     environment: 'live',
     createdAt: new Date().toISOString(),
+    workspaceId: 'tenant-1',
     data: {
       accessKey: 'NFSE123456',
       errorCode: 'E001',
@@ -46,6 +48,7 @@ describe('WebhookOutboxService - NFS-e Events', () => {
     type: 'nfse.invoice.reconciliation_required',
     environment: 'live',
     createdAt: new Date().toISOString(),
+    workspaceId: 'tenant-1',
     data: {
       accessKey: 'NFSE123456',
       pendingId: 'pending-123',
@@ -91,6 +94,7 @@ describe('WebhookOutboxService - NFS-e Events', () => {
       adapter as never,
       secrets,
       { publishBestEffort: jest.fn() } as never,
+      {} as never,
     );
     return { service, repo, adapter, secrets };
   }

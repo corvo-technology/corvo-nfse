@@ -8,10 +8,7 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { TenantMembershipOrmEntity } from '@/infra/persistence/typeorm/entities/tenant-membership.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
-import {
-  ownedWorkspaceSql,
-  workspaceOwnerId,
-} from '../domain/workspace-owner';
+import { ownedWorkspaceSql, workspaceOwnerId } from '../domain/workspace-owner';
 import { hashedEmailKey } from '../domain/email-key';
 import { WELCOME_FREE_NOTES } from '../domain/welcome-notes';
 import { FreeNoteClaimOrmEntity } from './free-note-claim.orm-entity';
