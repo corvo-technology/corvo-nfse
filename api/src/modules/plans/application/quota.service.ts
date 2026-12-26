@@ -9,6 +9,7 @@ export enum QuotaExceededReason {
   DAILY_LIMIT = 'daily_limit_exceeded',
   COMPANY_LIMIT = 'company_limit_exceeded',
   PLAN_BLOCKED = 'plan_blocked',
+  WORKSPACE_LIMIT = 'workspace_limit_reached',
 }
 
 export class QuotaExceededError extends Error {
@@ -36,6 +37,8 @@ export interface QuotaStatus {
   maxActiveCompanies: number;
   periodStart: Date | null;
   periodEnd: Date | null;
+  /** Present when the notes come from another workspace's plan: the figures are this one's own. */
+  shared?: true;
 }
 
 @Injectable()
@@ -55,26 +58,36 @@ export class QuotaService {
       await this.companyRepo.countActiveByTenantId(tenantId);
 
     const dailyUsage = usage.dailyUsage;
+    const shared = usage.shared;
+    // Everything gated by plan uses the payer's plan.
+    const plan = shared ? usage.plan : assignment.plan;
     // Same rule as BillingUsageService.reserve: an exhausted plan allowance is covered by avulso notes.
     const planExhausted =
       usage.period.authorized + usage.period.reserved >= usage.hard_limit;
     // A lapsed plan with avulso notes still emits (only the avulso pays); without them it stays blocked.
     const hasAvulso = usage.avulsoBalance > 0;
-    const reason = usage.blocked
+    const ownReason = usage.blocked
       ? hasAvulso
         ? undefined
         : QuotaExceededReason.PLAN_BLOCKED
       : planExhausted && !hasAvulso
         ? QuotaExceededReason.NO_CREDITS
         : undefined;
+    const sharedReason = shared?.limitReached
+      ? QuotaExceededReason.WORKSPACE_LIMIT
+      : shared && !shared.available
+        ? shared.lapsed
+          ? QuotaExceededReason.PLAN_BLOCKED
+          : QuotaExceededReason.NO_CREDITS
+        : undefined;
+    const reason = shared ? sharedReason : ownReason;
     const dailyExceeded =
-      assignment.plan.dailyLimit !== null &&
-      dailyUsage >= assignment.plan.dailyLimit;
+      plan.dailyLimit !== null && dailyUsage >= plan.dailyLimit;
     const finalReason =
       reason ?? (dailyExceeded ? QuotaExceededReason.DAILY_LIMIT : undefined);
     // A lapsed plan never grants more companies than the free plan; existing ones stay usable.
-    let maxActiveCompanies = assignment.plan.maxActiveCompanies;
-    if (usage.blocked && hasAvulso) {
+    let maxActiveCompanies = plan.maxActiveCompanies;
+    if (shared ? shared.lapsed : usage.blocked && hasAvulso) {
       const free = await this.planRepo.findBySlug('free');
       if (free)
         maxActiveCompanies = Math.min(
@@ -91,11 +104,12 @@ export class QuotaService {
       creditsReserved: usage.period.reserved,
       monthlyAllowance: usage.period.included,
       dailyUsage,
-      dailyLimit: assignment.plan.dailyLimit,
+      dailyLimit: plan.dailyLimit,
       activeCompanies,
       maxActiveCompanies,
       periodStart: usage.period.periodStart,
       periodEnd: usage.period.periodEnd,
+      ...(shared ? { shared: true as const } : {}),
     };
   }
 

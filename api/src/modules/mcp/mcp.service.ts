@@ -1195,6 +1195,7 @@ export class McpService {
           createCreditsPurchaseHandler(
             this.checkoutRouter,
             this.companyService,
+            this.billingUsage,
           ),
         ),
         'billing:purchase',

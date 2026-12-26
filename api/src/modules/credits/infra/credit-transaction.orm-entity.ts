@@ -115,6 +115,16 @@ export class CreditTransactionOrmEntity {
   @Column({ name: 'related_transaction_id', type: 'uuid', nullable: true })
   relatedTransactionId?: string;
 
+  /** On a shared workspace's reservation: who paid, and from which period or avulso debit. */
+  @Column({ name: 'paid_by_tenant_id', type: 'uuid', nullable: true })
+  paidByTenantId?: string;
+
+  @Column({ name: 'paid_period_id', type: 'uuid', nullable: true })
+  paidPeriodId?: string;
+
+  @Column({ name: 'paid_transaction_id', type: 'uuid', nullable: true })
+  paidTransactionId?: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

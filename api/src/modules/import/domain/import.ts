@@ -91,6 +91,7 @@ export const LIMIT_CODES = [
   'ERROR_DAILY_LIMIT_EXCEEDED',
   'ERROR_INSUFFICIENT_CREDITS',
   'ERROR_QUOTA_EXCEEDED',
+  'ERROR_WORKSPACE_LIMIT_REACHED',
   // The job gave up after every attempt: nothing wrong with the row itself.
   'ERROR_IMPORT_EMIT_FAILED',
 ];

@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import type { LockPort } from '@/infra/redis/lock.port';
-import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import {
+  runWithoutDatabaseScope,
+  runWithTenant,
+} from '@/infra/persistence/typeorm/tenant-context.storage';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import {
   CREDITS_USAGE_CHANGED,
@@ -42,6 +45,14 @@ export class CreditsLowNotifier {
 
   async notify(tenantId: string): Promise<void> {
     const status = await this.usage.status(tenantId);
+    // A shared workspace never hears about credits: the warning is about the payer, and goes there.
+    if (status.shared) {
+      const payerId = status.shared.payerTenantId;
+      await runWithoutDatabaseScope(() =>
+        runWithTenant(payerId, () => this.notify(payerId)),
+      );
+      return;
+    }
     const { included, authorized, reserved } = status.period;
     if (included <= 0) return;
     const used = authorized + reserved;

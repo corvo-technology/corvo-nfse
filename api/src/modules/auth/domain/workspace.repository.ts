@@ -15,6 +15,9 @@ export interface NewWorkspace {
   name?: string;
   /** Idempotency key of the creation request. */
   creationKey?: string;
+  /** Set for a workspace that spends another one's plan. */
+  billingTenantId?: string;
+  monthlyNoteLimit?: number | null;
   /** Credit the one-time welcome notes together with the workspace. */
   grantWelcomeNotes: boolean;
 }
@@ -24,6 +27,14 @@ export interface OwnedPlan {
   planSlug: string;
   status: string | null;
   paidUntil: Date | null;
+  planName?: string;
+}
+
+/** Where a workspace's notes come from. */
+export interface WorkspacePayer {
+  tenantId: string;
+  /** Set when the payer is waiting to be erased. */
+  deletionScheduledAt: Date | null;
 }
 
 export abstract class IWorkspaceRepository {
@@ -48,6 +59,13 @@ export abstract class IWorkspaceRepository {
   ): Promise<{ id: string; name: string | null } | null>;
   /** Plan and payment state of every workspace the person owns and still belongs to. */
   abstract ownedPlans(ownerUserId: string): Promise<OwnedPlan[]>;
+  /**
+   * The workspace that pays for this one: itself, or its payer when it is shared. Locks the payer's
+   * row until the transaction ends, so a deletion request waits. Needs a system scope.
+   */
+  abstract lockPayer(tenantId: string): Promise<WorkspacePayer>;
+  /** The payer of each of these workspaces that is shared. Needs a system scope. */
+  abstract payersOf(tenantIds: string[]): Promise<Map<string, string>>;
   /** Renames the workspace in scope. */
   abstract rename(tenantId: string, name: string): Promise<void>;
 }

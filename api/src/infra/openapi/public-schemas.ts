@@ -107,6 +107,7 @@ export const API_ERROR_CODES = [
   'ERROR_CERTIFICATE_TAX_ID_MISMATCH',
   'ERROR_INSUFFICIENT_CREDITS',
   'ERROR_QUOTA_EXCEEDED',
+  'ERROR_WORKSPACE_LIMIT_REACHED',
   'ERROR_MONTHLY_LIMIT_EXCEEDED',
   'ERROR_DAILY_LIMIT_EXCEEDED',
   'ERROR_PLAN_BLOCKED',
@@ -1691,7 +1692,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       amountBrlCents: int(),
       unitPriceCentsApplied: int(),
       planIdSnapshot: str(),
-      source: str({ enum: ['subscription', 'avulso', 'bonus'] }),
+      source: str({ enum: ['subscription', 'avulso', 'bonus', 'shared'] }),
       reservedInvoiceId: uuid(),
       periodId: str(),
       isReservation: bool(),
@@ -1823,6 +1824,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
           'daily_limit_exceeded',
           'company_limit_exceeded',
           'plan_blocked',
+          'workspace_limit_reached',
         ],
         description: 'Why `canEmit` is false.',
       }),
@@ -1843,8 +1845,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       }),
       periodStart: nullable(dateTime()),
       periodEnd: nullable(dateTime()),
+      shared: bool({
+        description:
+          'Present when the workspace spends the notes of another workspace; the figures are its own.',
+      }),
     },
-    ['reason'],
+    ['reason', 'shared'],
   ),
 
   // --- Integrations --------------------------------------------------------

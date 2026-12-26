@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { reserveNote } from '@/modules/billing/application/note-reservation';
 import { ICreditTransactionRepository } from '@/modules/credits/domain/credit-transaction.repository';
 import {
   CREDIT_PRICE_READER,
@@ -37,24 +38,22 @@ export class DocumentCreditLedger {
   /** Spends one quota note (or avulso credit) and records the debit. Throws the billing rule when none is left. */
   async reserve(ref: DocumentRef): Promise<void> {
     if (ref.environment !== 'live') return;
-    const periodId = await this.usage.reserve(ref.tenantId);
-    await this.credits.save(
-      {
-        tenantId: ref.tenantId,
+    await reserveNote(
+      this.usage,
+      this.credits,
+      ref.tenantId,
+      ref.type,
+      async () => ({
         amount: -(await this.prices.priceOf(ref.type)),
         type: 'invoice_authorized',
         ...(ref.type === 'nfse'
           ? { reservedInvoiceId: ref.id }
           : { reservedNfeDocumentId: ref.id }),
         reservedDocumentType: ref.type,
-        // null period = the avulso balance paid for this document.
-        periodId: periodId ?? undefined,
-        source: periodId === null ? 'avulso' : undefined,
         isReservation: true,
         description: `Reservation for ${ref.type} ${ref.id}`,
         createdAt: new Date(),
-      },
-      ref.tenantId,
+      }),
     );
   }
 

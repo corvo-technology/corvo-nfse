@@ -5,6 +5,7 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { BillingRepository } from '@/modules/billing/domain/billing.repository';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { reserveNote } from '@/modules/billing/application/note-reservation';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
@@ -188,22 +189,20 @@ export class InvoiceLifecycleService {
   }
 
   private async reserveCredit(invoice: Invoice): Promise<void> {
-    const periodId = await this.usage.reserve(invoice.tenantId);
-    await this.credits.save(
-      {
-        tenantId: invoice.tenantId,
+    await reserveNote(
+      this.usage,
+      this.credits,
+      invoice.tenantId,
+      'nfse',
+      async () => ({
         amount: -((await this.prices?.priceOf('nfse')) ?? 1),
         type: 'invoice_authorized',
         reservedInvoiceId: invoice.id,
         reservedDocumentType: 'nfse',
-        // null period = the avulso balance paid for this note.
-        periodId: periodId ?? undefined,
-        source: periodId === null ? 'avulso' : undefined,
         isReservation: true,
         description: `Reservation for invoice ${invoice.id}`,
         createdAt: new Date(),
-      },
-      invoice.tenantId,
+      }),
     );
   }
 

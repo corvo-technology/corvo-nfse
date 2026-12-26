@@ -155,6 +155,8 @@ function reasonText(item: FailedScheduleItem): string {
     return 'o certificado digital não é válido para esta empresa. Envie um novo certificado';
   if (/PLAN_BLOCKED/i.test(item.code))
     return 'o plano está bloqueado (assinatura pendente ou carência vencida)';
+  if (/WORKSPACE_LIMIT/i.test(item.code))
+    return 'o limite mensal de notas deste workspace foi atingido';
   if (/DAILY_LIMIT/i.test(item.code))
     return 'o limite diário de emissão foi atingido';
   if (/MONTHLY_LIMIT|QUOTA|CREDIT/i.test(item.code))

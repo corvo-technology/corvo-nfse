@@ -14,6 +14,8 @@ import {
 import QRCode from 'qrcode';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
+import type { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { sharedPlanRefusal } from '@/modules/billing/domain/shared-plan-refusal';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { CheckoutRouterService } from '@/modules/billing/application/checkout-router.service';
 import {
@@ -92,6 +94,7 @@ function errorCode(error: unknown): string | undefined {
 export function createCreditsPurchaseHandler(
   checkout: Pick<CheckoutRouterService, 'start'>,
   companies?: Pick<CompanyService, 'listPage'>,
+  usage?: Pick<BillingUsageService, 'status'>,
 ) {
   /** The buyer who receives the invoice: what was passed, else the workspace's first company. */
   async function buyer(
@@ -126,6 +129,10 @@ export function createCreditsPurchaseHandler(
     );
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
+
+    // Refused before the preview: a shared workspace buys nothing.
+    if ((await usage?.status(ctx.activeTenantId))?.shared)
+      throw sharedPlanRefusal();
 
     const amountCents = params.units * AVULSO_UNIT_CENTS;
     const amount = BRL.format(amountCents / 100).replaceAll(
