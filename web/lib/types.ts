@@ -573,6 +573,8 @@ export interface BillingSubscription {
 }
 
 export interface BillingPlan {
+  /** This workspace uses the plan of another one: no price, purchase or plan name is shown. */
+  shared?: boolean;
   slug: string;
   name: string;
   monthlyPriceCents: number;

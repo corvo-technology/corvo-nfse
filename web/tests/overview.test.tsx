@@ -3,15 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OverviewPage from "@/app/(dashboard)/app/page";
-import { billing, integrations, invoices } from "@/lib/api";
+import { billing, integrations, invoices, workspaces } from "@/lib/api";
 import type { InvoiceOverview, OverviewPeriod } from "@/lib/api";
 import messages from "@/messages/pt.json";
 import { invoice } from "./fixtures";
 
 const ALL = ["nfse.invoices.view", "nfse.invoices.issue", "billing.view", "billing.payments.view", "integrations.view"];
-const auth = vi.hoisted(() => ({ tenantId: "tenant-a", fiscalEnvironment: "test", permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ tenantId: "tenant-a", fiscalEnvironment: "test", permissions: [] as string[], session: undefined as unknown }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ ...auth, can: (permission: string) => auth.permissions.includes(permission) }) }));
-vi.mock("@/lib/api", () => ({ invoices: { overview: vi.fn(), hasAny: vi.fn() }, billing: { plan: vi.fn() }, integrations: { pending: vi.fn() }, companies: { list: vi.fn() }, certificates: { list: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ workspaces: { usage: vi.fn() }, invoices: { overview: vi.fn(), hasAny: vi.fn() }, billing: { plan: vi.fn() }, integrations: { pending: vi.fn() }, companies: { list: vi.fn() }, certificates: { list: vi.fn() } }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 type Note = InvoiceOverview["recentInvoices"][number];
@@ -36,7 +36,8 @@ const loaded = () => screen.findByTestId("authorized-total");
 
 afterEach(cleanup);
 beforeEach(() => {
-  auth.tenantId = "tenant-a"; auth.fiscalEnvironment = "test"; auth.permissions = [...ALL];
+  auth.tenantId = "tenant-a"; auth.fiscalEnvironment = "test"; auth.permissions = [...ALL]; auth.session = undefined;
+  vi.mocked(workspaces.usage).mockReset();
   vi.mocked(invoices.overview).mockReset();
   data({}, [0, 2, 0, 1, 3, 0, 1]);
   vi.mocked(invoices.hasAny).mockReset().mockResolvedValue(true);
@@ -241,5 +242,24 @@ describe("states and permissions", () => {
     auth.tenantId = "tenant-b";
     page.rerender(wrap());
     await waitFor(() => expect(invoices.overview).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe("limit of a workspace on this one's plan", () => {
+  const row = (id: string, used: number, monthlyLimit: number | null) => ({ id, name: id, isPrincipal: false, used, monthlyLimit, remaining: null });
+
+  it("warns from 80% on, with the way to change it", async () => {
+    auth.session = { activeTenantId: "tenant-a", availableTenants: [{ tenantId: "tenant-b", sharesPlan: true, payerTenantId: "tenant-a" }] };
+    vi.mocked(workspaces.usage).mockResolvedValue({ role: "payer", workspaces: [row("Padaria Modelo", 40, 50), row("Loja Amostra", 39, 50), row("Oficina Fictícia", 90, null)] } as unknown as Awaited<ReturnType<typeof workspaces.usage>>);
+    renderPage();
+    expect(await screen.findByText("Padaria Modelo já usou 40 das 50 notas.")).toBeTruthy();
+    expect(screen.queryByText(/Loja Amostra|Oficina Fictícia/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Mudar limite: Padaria Modelo" }).getAttribute("href")).toBe("/app/settings/usage?limit=Padaria%20Modelo");
+  });
+
+  it("reads no usage without a workspace on this plan", async () => {
+    renderPage();
+    await loaded();
+    expect(workspaces.usage).not.toHaveBeenCalled();
   });
 });

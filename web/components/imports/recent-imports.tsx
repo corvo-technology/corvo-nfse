@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PauseCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { useSharedPlan } from "@/lib/shared-plan";
 import { useAuth } from "@/lib/auth";
 import type { ImportJob } from "@/lib/types";
 import type { RecentImportsState } from "@/lib/use-recent-imports";
@@ -17,6 +18,7 @@ export function PendingCreditsBanner({ recent }: { recent: RecentImportsState })
   const t = useTranslations("Imports");
   const locale = useLocale();
   const billingEnabled = useBillingEnabled();
+  const shared = useSharedPlan();
   const waiting = recent.items.filter((job) => job.counters.awaitingCredits > 0);
   if (!billingEnabled || waiting.length === 0) return null;
   const notes = waiting.reduce((sum, job) => sum + job.counters.awaitingCredits, 0);
@@ -28,7 +30,7 @@ export function PendingCreditsBanner({ recent }: { recent: RecentImportsState })
         <PauseCircle size={20} aria-hidden className="mt-0.5 flex-none text-text-3" />
         <div className="min-w-0">
           <p className="text-[15px] font-medium text-text">{t("recent.pendingBanner", { count: waiting.length })}</p>
-          <p className="mt-0.5 text-[13.5px] text-text-3">{t("recent.pendingHint", { notes, amount: money })}</p>
+          <p className="mt-0.5 text-[13.5px] text-text-3">{t(shared ? "recent.pendingHintShared" : "recent.pendingHint", { notes, amount: money })}</p>
         </div>
       </div>
       <Link href={href(waiting[0]!)} className="btn btn-accent">{t("recent.continue")}</Link>

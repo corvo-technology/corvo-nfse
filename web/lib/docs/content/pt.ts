@@ -218,7 +218,16 @@ const ptWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
+        },
+        { kind: "heading", level: 3, body: "Plano próprio ou compartilhado" },
+        {
+          kind: "list",
+          items: [
+            "**Com plano próprio:** o workspace tem fatura separada, com plano e notas avulsas só dele. Começa sem plano pago.",
+            "**No plano de outro workspace:** quem é dono do principal pode criar um workspace que usa as notas do plano dele, em uma fatura só. Dá para definir um limite de notas por mês, mudar o limite depois e acompanhar o uso em Configurações, na aba Uso.",
+            "Nos dois casos, empresas, notas, clientes e equipe ficam separados. No workspace que usa o plano de outro não aparecem preços nem o total do plano. Quando o limite acaba, dá para pedir mais notas a quem paga o plano.",
+          ],
         },
         { kind: "heading", level: 2, body: "Escopos" },
         {

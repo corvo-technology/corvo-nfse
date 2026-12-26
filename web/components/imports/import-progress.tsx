@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { credits, imports } from "@/lib/api";
+import { useSharedPlan } from "@/lib/shared-plan";
 import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { saveBlob } from "@/lib/download";
 import { percentDone } from "@/lib/imports";
@@ -45,7 +46,9 @@ export function ImportProgress({ job, onRefresh, onAnother, live }: { job: Impor
   ];
 
   // The balance is read again whenever the person comes back to this tab (from Billing, after buying credits).
-  const billingEnabled = useBillingEnabled();
+  const shared = useSharedPlan();
+  // On another workspace's plan there is no balance to read and nothing to buy.
+  const billingEnabled = useBillingEnabled() && !shared;
   const readBalance = useCallback(() => { if (!billingEnabled) return; credits.balance().then((b) => setBalance(b.balance)).catch(() => undefined); }, [billingEnabled]);
   useEffect(() => {
     if (waiting === 0) return;
@@ -75,7 +78,7 @@ export function ImportProgress({ job, onRefresh, onAnother, live }: { job: Impor
     ...(waiting > 0 ? [[t("progress.awaiting"), waiting] as [string, number]] : []),
   ];
   const title = done ? t("progress.titleDone") : paused ? t("progress.titlePaused") : t("progress.titleRunning");
-  const body = done ? t("progress.bodyDone") : paused ? t("progress.bodyPaused") : t("progress.bodyRunning");
+  const body = done ? t("progress.bodyDone") : paused ? t(shared ? "progress.bodyPausedShared" : "progress.bodyPaused") : t("progress.bodyRunning");
 
   return (
     <div className="flex max-w-[680px] flex-col gap-8">
