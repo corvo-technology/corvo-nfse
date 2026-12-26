@@ -372,3 +372,72 @@ describe('IntegrationsController API key environment', () => {
     );
   });
 });
+
+describe('IntegrationsController sale detail', () => {
+  const sale = (provider: string, externalRefs: Record<string, string>) => ({
+    operation: {
+      id: 'op1',
+      connectionId: 'c1',
+      provider,
+      environment: 'test',
+      operationKey: 'installment:1',
+      commercialState: 'paid',
+      fiscalStatus: 'needs_attention',
+      blockReason: 'customer_tax_id_missing',
+      invoiceId: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      snapshot: {
+        amountCents: 5990,
+        currency: 'BRL',
+        customer: null,
+        paidAt: null,
+        externalRefs,
+      },
+    },
+    service: { code: null, description: null },
+    lastError: null,
+    sendEmail: false,
+  });
+  function controllerFor(detail: ReturnType<typeof sale>) {
+    const registry = new ConnectorRegistry();
+    const connector = (id: string, customerRefs?: string[]) =>
+      ({
+        manifest: { id },
+        customerRefs,
+      }) as never;
+    registry.register(connector('woovi', ['subscriptionId']));
+    registry.register(connector('stripe'));
+    const operations = {
+      detail: jest.fn().mockResolvedValue(detail),
+    } as unknown as OperationService;
+    return new IntegrationsController(
+      registry,
+      {} as never,
+      operations,
+      {} as never,
+      new ConfigService({
+        app: { publicApiUrl: 'https://x', apiPrefix: 'v1' },
+      }),
+    );
+  }
+
+  it('says the customer will be remembered only when the connector names a reference the sale carries', async () => {
+    const withRef = await controllerFor(
+      sale('woovi', { subscriptionId: 'sub-1' }),
+    ).operation(req, 'op1');
+    expect(withRef.remembersCustomer).toBe(true);
+    const noRef = await controllerFor(
+      sale('woovi', { installmentId: 'i1' }),
+    ).operation(req, 'op1');
+    expect(noRef.remembersCustomer).toBe(false);
+    const otherProvider = await controllerFor(
+      sale('stripe', { subscriptionId: 'sub-1' }),
+    ).operation(req, 'op1');
+    expect(otherProvider.remembersCustomer).toBe(false);
+    const unknown = await controllerFor(
+      sale('gone', { subscriptionId: 'sub-1' }),
+    ).operation(req, 'op1');
+    expect(unknown.remembersCustomer).toBe(false);
+  });
+});

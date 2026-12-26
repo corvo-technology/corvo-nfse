@@ -15,7 +15,7 @@ describe('UpdateProfileDto', () => {
     expect(dto.name).toBe('Pedro Henrique');
   });
 
-  it.each([
+  it.each<[unknown, string]>([
     ['', 'empty'],
     ['    ', 'blank'],
     [undefined, 'missing'],

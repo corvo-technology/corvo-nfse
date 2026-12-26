@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiHideProperty,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import { CursorQuery } from '@/shared/http/pagination';
 import {
   IsBoolean,
@@ -16,9 +20,18 @@ import {
   MaxLength,
   MinLength,
   Matches,
+  Validate,
+  ValidatorConstraint,
+  type ValidationArguments,
+  type ValidatorConstraintInterface,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { INVOICE_STATUSES, type InvoiceStatus } from '../domain/invoice-status';
+import {
+  INVOICE_LIST_TYPES,
+  type InvoiceListType,
+} from '@/modules/fiscal-core/domain/invoice-type';
+import { NFE_STATUSES } from '@/modules/nfe/domain/nfe-status';
 import { INVOICE_ORIGINS, type InvoiceOrigin } from '../domain/invoice-origin';
 import {
   CANCELLATION_DESCRIPTION_MAX,
@@ -26,21 +39,66 @@ import {
   CANCELLATION_REASON_CODES,
   type CancellationReasonCode,
 } from '../domain/cancellation-reason';
+import {
+  MDIC_OPTIONS,
+  RELATIONSHIPS,
+  SERVICE_MODES,
+  SUPPORT_MECHANISMS_PROVIDER,
+  SUPPORT_MECHANISMS_TAKER,
+  TEMPORARY_GOODS_MOVEMENTS,
+} from '../domain/foreign-trade';
+
+/** `1 = Label; 2 = Label` for the OpenAPI description of an official code list. */
+const codeList = (options: Record<string, string>): string =>
+  Object.entries(options)
+    .map(([code, label]) => `${code} = ${label}`)
+    .join('; ');
 
 /**
  * Invoice DTOs — HTTP layer.
  * Structural validation only (required fields, types, lengths).
  * Fiscal validation is handled by InvoiceDomainService.normalizeAndValidate().
  */
-export class CustomerAddressDto {
+export class InvoiceCustomerAddressDto {
   @IsOptional() @IsString() street?: string;
+  @ApiPropertyOptional({
+    example: '100',
+    description: 'Street number (DPS nro). Required when the ISS is withheld.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  number?: string;
+  @ApiPropertyOptional({ nullable: true, maxLength: 156 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(156)
+  complement?: string | null;
+  @ApiPropertyOptional({
+    example: 'Centro',
+    description: 'District (DPS xBairro). Required when the ISS is withheld.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  district?: string;
   @IsOptional() @IsString() city?: string;
   @IsOptional() @IsString() state?: string;
   @IsOptional() @IsString() zip?: string;
   @IsOptional() @IsString() country?: string;
   @ApiPropertyOptional({
     example: '3550308',
-    description: 'Incidence municipality (7 digits, IBGE code), when known.',
+    description:
+      'IBGE code of the customer city, 7 digits (DPS cMun). Required when the ISS is withheld.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{7}$/)
+  cityCode?: string;
+  @ApiPropertyOptional({
+    example: '3550308',
+    description:
+      'Incidence municipality (7 digits, IBGE code), when known. Used as the city code when `cityCode` is not sent.',
   })
   @IsOptional()
   @IsString()
@@ -121,7 +179,7 @@ export class CustomerDto {
   @ApiPropertyOptional({
     example: 'Maria Souza',
     description:
-      'Customer name. May be omitted when the customer was already saved: the name is filled from the CPF/CNPJ.',
+      'Customer name. May be omitted only when the customer was already saved: the name is then filled from the CPF/CNPJ. Otherwise it is required (422 customer.name).',
   })
   @IsOptional()
   @IsString()
@@ -144,8 +202,8 @@ export class CustomerDto {
   email?: string;
   @IsOptional()
   @ValidateNested()
-  @Type(() => CustomerAddressDto)
-  address?: CustomerAddressDto;
+  @Type(() => InvoiceCustomerAddressDto)
+  address?: InvoiceCustomerAddressDto;
 
   @ApiPropertyOptional({
     type: ForeignCustomerDto,
@@ -174,7 +232,8 @@ export class ServiceFiscalDto {
 
   @ApiPropertyOptional({
     example: '001',
-    description: 'Municipal tax code — cTribMun (3 digits, [0-9]{3}).',
+    description:
+      'IBS/CBS tax situation code — CST (3 digits, [0-9]{3}). Send it together with `classCode` and `operationIndicator`.',
   })
   @IsOptional()
   @IsString()
@@ -198,6 +257,116 @@ export class ServiceFiscalDto {
   @IsString()
   @Matches(/^\d{6}$/)
   operationIndicator?: string;
+}
+
+/**
+ * Foreign trade data of the service (DPS `serv/comExt`). Required when the customer is abroad
+ * (Sefin rule E0330). Every code is the official one of the schema, sent as text. Each field is
+ * checked by the domain, which answers 422 in Portuguese naming what is missing.
+ */
+export class ForeignTradeDto {
+  @ApiProperty({
+    enum: Object.keys(SERVICE_MODES),
+    example: '1',
+    description: `Service mode (mdPrestacao). ${codeList(SERVICE_MODES)}. Mode 5 only exists in the NT 009 layout.`,
+  })
+  @IsOptional()
+  serviceMode!: string;
+
+  @ApiProperty({
+    enum: Object.keys(RELATIONSHIPS),
+    example: '0',
+    description: `Relationship between provider and customer (vincPrest). ${codeList(RELATIONSHIPS)}.`,
+  })
+  @IsOptional()
+  relationship!: string;
+
+  @ApiProperty({
+    example: '220',
+    description:
+      'Currency of the transaction (tpMoeda): the 3 digit code of the Banco Central do Brasil table. 220 = USD, 978 = EUR, 540 = GBP.',
+  })
+  @IsOptional()
+  currency!: string;
+
+  @ApiProperty({
+    example: 1500.5,
+    description:
+      'Value of the service in the foreign currency, at most 2 decimals (vServMoeda; vFatura in the NT 009 layout).',
+  })
+  @IsOptional()
+  amountInCurrency!: number;
+
+  @ApiProperty({
+    enum: Object.keys(SUPPORT_MECHANISMS_PROVIDER),
+    example: '01',
+    description: `Foreign trade support mechanism used by the provider (mecAFComexP). ${codeList(SUPPORT_MECHANISMS_PROVIDER)}.`,
+  })
+  @IsOptional()
+  supportMechanismProvider!: string;
+
+  @ApiProperty({
+    enum: Object.keys(SUPPORT_MECHANISMS_TAKER),
+    example: '01',
+    description: `Foreign trade support mechanism used by the customer (mecAFComexT). ${codeList(SUPPORT_MECHANISMS_TAKER)}.`,
+  })
+  @IsOptional()
+  supportMechanismTaker!: string;
+
+  @ApiProperty({
+    enum: Object.keys(TEMPORARY_GOODS_MOVEMENTS),
+    example: '1',
+    description: `Link to a temporary movement of goods (movTempBens). ${codeList(TEMPORARY_GOODS_MOVEMENTS)}.`,
+  })
+  @IsOptional()
+  temporaryGoodsMovement!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 15,
+    description:
+      'Import declaration number (nDI; nDUIMP in the NT 009 layout, 15 characters). Required when temporaryGoodsMovement is 2; not allowed when it is 1.',
+  })
+  @IsOptional()
+  importDeclarationNumber?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 14,
+    description:
+      'Export registration number (nRE; nDUE in the NT 009 layout, 14 characters). Required when temporaryGoodsMovement is 3; not allowed when it is 1.',
+  })
+  @IsOptional()
+  exportRegistrationNumber?: string;
+
+  @ApiPropertyOptional({
+    example: '2026001',
+    description:
+      'Number of the invoice or document that proves the transaction (nFatura, 1 to 20 digits). NT 009 layout only.',
+  })
+  @IsOptional()
+  invoiceNumber?: string;
+
+  @ApiPropertyOptional({
+    example: '123456',
+    description:
+      'Number of the exchange contract or of the document that proves the payment (nContCambio, 1 to 20 digits). NT 009 layout only.',
+  })
+  @IsOptional()
+  exchangeContractNumber?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.keys(MDIC_OPTIONS),
+    description: `Whether the invoice is shared with the MDIC (mdic). ${codeList(MDIC_OPTIONS)}. Sent as 0 when omitted.`,
+  })
+  @IsOptional()
+  sendToMdic?: string;
+
+  @ApiPropertyOptional({
+    example: 'US',
+    description:
+      'Country where the result of the service happened (cPaisResult), ISO 3166-1 alpha-2. Send it only in the export scenarios where the Sefin requires it (rule E0590).',
+  })
+  @IsOptional()
+  resultCountry?: string;
 }
 
 export class ServiceDto {
@@ -234,6 +403,15 @@ export class ServiceDto {
   @IsOptional()
   @IsUUID()
   serviceProfileId?: string;
+  @ApiPropertyOptional({
+    type: ForeignTradeDto,
+    description:
+      'Foreign trade data (DPS serv/comExt). Required when `customer.foreign` is sent: without it the Sefin rejects the invoice with E0330, so the API answers 422 before queueing.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ForeignTradeDto)
+  foreignTrade?: ForeignTradeDto;
 }
 
 export class EmailOptionsDto {
@@ -284,6 +462,19 @@ export class InvoiceOptionsDto {
 }
 
 export class CreateInvoiceDto {
+  /** `POST /invoices` with `type: "nfe"` is an NF-e: its own DTO validates it (see the controller). */
+  static readonly bypassValidation = (value: unknown): boolean =>
+    typeof value === 'object' &&
+    value !== null &&
+    ((value as { type?: unknown }).type === 'nfe' ||
+      (value as { type?: unknown }).type === 'nfce');
+
+  /** Documented on `NfseInvoiceRequest`; the NFS-e is the default, so it can be left out. */
+  @ApiHideProperty()
+  @IsOptional()
+  @IsIn(['nfse'])
+  type?: 'nfse';
+
   @ApiPropertyOptional({
     format: 'uuid',
     description:
@@ -400,22 +591,75 @@ export class GetDownloadUrlDto {
   format!: 'pdf' | 'xml';
 }
 
+/**
+ * `status` of `GET /invoices`: the NFS-e states by default (the answer to a wrong one is what it
+ * always was), the NF-e states with `type=nfe`, the states of both with `type=all`. Reported as
+ * `isIn` so the 400 reads the same.
+ */
+@ValidatorConstraint({ name: 'isIn' })
+class IsStatusOfType implements ValidatorConstraintInterface {
+  private allowed(args: ValidationArguments): readonly string[] {
+    const type = (args.object as { type?: InvoiceListType }).type;
+    if (type === 'nfe' || type === 'nfce') return NFE_STATUSES;
+    if (type === 'all') return [...INVOICE_STATUSES, ...NFE_STATUSES];
+    return INVOICE_STATUSES;
+  }
+  validate(value: unknown, args: ValidationArguments): boolean {
+    return this.allowed(args).includes(value as string);
+  }
+  defaultMessage(args: ValidationArguments): string {
+    return `${args.property} must be one of the following values: ${this.allowed(args).join(', ')}`;
+  }
+}
+
+export class InvoicePdfQuery {
+  @ApiPropertyOptional({
+    enum: ['80mm', 'a4'],
+    default: '80mm',
+    description:
+      'Paper of the NFC-e cupom (DANFCE): `80mm` (default, thermal-printer width) or `a4`. NFS-e and NF-e ignore it.',
+  })
+  @IsOptional()
+  @IsIn(['80mm', 'a4'])
+  layout?: 'a4' | '80mm';
+}
+
 export class ListInvoicesQuery extends CursorQuery {
+  @ApiPropertyOptional({
+    enum: INVOICE_LIST_TYPES,
+    default: 'nfse',
+    description:
+      '`nfse` (default) lists NFS-e. `nfe` lists NF-e and `nfce` lists NFC-e (filters: `companyId`, `status`, `externalId`). `all` lists every type in one summary shape (`companyId`, `status`, `externalId` and `origin` = `integration`, `schedule` or `import` only).',
+  })
+  @IsOptional()
+  @IsIn(INVOICE_LIST_TYPES)
+  type?: InvoiceListType;
+
   @IsOptional() @IsUUID() companyId?: string;
 
   @IsOptional()
-  @IsIn(INVOICE_STATUSES)
+  @Validate(IsStatusOfType)
   status?: InvoiceStatus;
 
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
-  @IsOptional() @IsString() externalId?: string;
-
   @ApiPropertyOptional({
-    description: 'Only invoices issued to this customer CPF/CNPJ (digits).',
+    description:
+      'Only invoices with this externalId (your own reference), exact match, for every type. It is not unique: more than one note can share it.',
   })
   @IsOptional()
-  @Matches(/^\d{11}$|^\d{14}$/)
+  @IsString()
+  externalId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Only invoices issued to this customer CPF (11 digits) or CNPJ (14 characters; letters allowed in the first 12), without punctuation.',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toUpperCase() : value,
+  )
+  @Matches(/^(\d{11}|[0-9A-Z]{12}\d{2})$/)
   customerTaxId?: string;
 
   @ApiPropertyOptional({
@@ -504,4 +748,12 @@ export class RequestInvoiceEmailDto {
   @IsEmail()
   @MaxLength(254)
   email?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Replace the download link of the note: the link of the e-mails already sent stops working and this e-mail carries a new one.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  regenerateLink?: boolean;
 }

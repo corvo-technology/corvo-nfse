@@ -1,3 +1,4 @@
+import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { VALID_CNPJ } from '@/shared/fiscal/fixtures';
 import { Invoice } from '../domain/invoice';
 import { cancellationReason } from '../domain/cancellation-reason';
@@ -81,9 +82,44 @@ describe('InvoiceCancelHandler', () => {
         idempotencyKey: 'cancellation-e1',
         attempts: 8,
         backoffMs: 60000,
-        removeOnComplete: false,
-        removeOnFail: 1000,
+        ...QUEUE_RETENTION['nfse-cancellation'],
       },
+    );
+  });
+
+  it('sends a test cancellation to the test twin, so it never waits behind live ones', async () => {
+    const queue = { add: jest.fn() };
+    const handler = new InvoiceCancelHandler(
+      queue as never,
+      new OutboxHandlerRegistry(),
+    );
+    await handler.handle({
+      id: 'm1',
+      tenantId: 't1',
+      environment: 'test',
+      type: INVOICE_CANCEL,
+      aggregateId: 'i1',
+      dedupeKey: 'cancellation:e1',
+      status: 'claimed',
+      availableAt: new Date(),
+      leaseUntil: null,
+      attempts: 1,
+      lastError: null,
+      payload: {
+        invoiceId: 'i1',
+        companyId: 'c1',
+        tenantId: 't1',
+        requestId: 'e1',
+      },
+    });
+    expect(queue.add).toHaveBeenCalledWith(
+      'nfse-cancellation-test',
+      'cancel',
+      { invoiceId: 'i1', companyId: 'c1', tenantId: 't1' },
+      expect.objectContaining({
+        idempotencyKey: 'cancellation-e1',
+        ...QUEUE_RETENTION['nfse-cancellation-test'],
+      }),
     );
   });
 

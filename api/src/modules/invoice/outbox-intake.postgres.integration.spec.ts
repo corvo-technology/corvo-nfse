@@ -392,7 +392,7 @@ describePostgres('invoice intake with restricted PostgreSQL role', () => {
     const ids = invoices.map((invoice) => invoice.id);
     const outcomes = await lifecycle.submitBatch(
       tenantA,
-      invoices.map(queuedEntry),
+      invoices.map((invoice) => queuedEntry(invoice)),
     );
     expect(outcomes).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
     expect(await countBy('nfse_invoices', 'id', ids)).toBe(3);
@@ -456,7 +456,10 @@ describePostgres('invoice intake with restricted PostgreSQL role', () => {
     const all = [...good, orphan];
     const ids = all.map((invoice) => invoice.id);
     await expect(
-      service.submitBatch(tenantA, all.map(queuedEntry)),
+      service.submitBatch(
+        tenantA,
+        all.map((invoice) => queuedEntry(invoice)),
+      ),
     ).rejects.toBeDefined();
     expect(await countBy('nfse_invoices', 'id', ids)).toBe(0);
     expect(await countBy('nfse_invoice_events', 'invoice_id', ids)).toBe(0);

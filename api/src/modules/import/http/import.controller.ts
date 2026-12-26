@@ -259,11 +259,13 @@ export class ImportController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="erros-importacao.csv"')
   @ApiOperation({ summary: 'CSV with the rows that need attention, streamed' })
-  errors(
+  async errors(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: RequestWithAuthContext,
-  ): StreamableFile {
+  ): Promise<StreamableFile> {
     const auth = req.authContext!;
+    // Answer 404 here: once the stream starts, a missing import can only break it.
+    await this.review.get(auth.activeTenantId, executionEnvironment(auth), id);
     return new StreamableFile(
       Readable.from(
         this.review.errorsCsv(

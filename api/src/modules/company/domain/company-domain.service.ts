@@ -50,6 +50,35 @@ export function simplesRateIssues(
   return issues;
 }
 
+/** The opening date is a real calendar day that is not in the future. */
+export function openingDateIssues(
+  value: string | null | undefined,
+  today: string = new Date().toISOString().slice(0, 10),
+): FiscalIssue[] {
+  if (value === undefined || value === null) return [];
+  const text = value.trim();
+  const real =
+    /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+    new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text;
+  if (!real)
+    return [
+      {
+        field: 'openingDate',
+        code: 'invalid_date',
+        message: 'openingDate must be a valid date (YYYY-MM-DD)',
+      },
+    ];
+  if (text > today)
+    return [
+      {
+        field: 'openingDate',
+        code: 'future_date',
+        message: 'openingDate cannot be in the future',
+      },
+    ];
+  return [];
+}
+
 export interface NormalizedCreateCompanyInput extends Omit<
   CreateCompanyInput,
   'taxId' | 'address'
@@ -104,6 +133,7 @@ export class CompanyDomainService {
           'simplesRate is required for Simples Nacional (the effective rate of your DAS)',
       });
     if (simples) issues.push(...simplesRateIssues(input));
+    issues.push(...openingDateIssues(input.openingDate));
     // municipalReg is optional even in live: the national system rejects the
     // provider's IM (E0120) when the municipality has no complementary data for it.
 
@@ -200,6 +230,7 @@ export class CompanyDomainService {
 
     this.validateFiscalDefaults(input, issues, false);
     issues.push(...simplesRateIssues(input));
+    issues.push(...openingDateIssues(input.openingDate));
 
     if (input.taxId !== undefined) {
       const raw = input.taxId.trim();

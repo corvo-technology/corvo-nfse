@@ -18,6 +18,9 @@ import { ApiError, billing, cnpj as cnpjApi, companies as companiesApi, isCompan
 import type { Company, CompanyFormInput, TaxRegime } from "@/lib/types";
 import { useBillingEnabled } from "@/lib/deployment-config-context";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { Select } from "@/components/ui/select";
+import { NfeFields, NFE_FIELD_DEFAULTS, type NfeFieldValues } from "@/components/companies/nfe-fields";
+import { updateNfeSettings } from "@/lib/nfe";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -68,7 +71,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const canUploadCertificate = can("nfse.certificates.manage");
   const address = company?.address;
   const [values, setValues] = useState<Record<string, string>>({
-    legalName: company?.legalName ?? "", tradeName: company?.tradeName ?? "", taxId: maskCnpj(company?.taxId ?? ""), taxRegime: company?.taxRegime ?? "", municipalReg: company?.municipalReg ?? "", municipalityCode: company?.municipalityCode ?? "", defaultServiceCode: company?.defaultServiceCode ?? "", simplesRate: company?.simplesRate ?? "", simplesIssRate: company?.simplesIssRate ?? "", specialRegime: company?.specialRegime ?? "0",
+    legalName: company?.legalName ?? "", tradeName: company?.tradeName ?? "", taxId: maskCnpj(company?.taxId ?? ""), taxRegime: company?.taxRegime ?? "", municipalReg: company?.municipalReg ?? "", municipalityCode: company?.municipalityCode ?? "", defaultServiceCode: company?.defaultServiceCode ?? "", simplesRate: company?.simplesRate ?? "", simplesIssRate: company?.simplesIssRate ?? "", specialRegime: company?.specialRegime ?? "0", openingDate: company?.openingDate ?? "",
     street: address?.street ?? "", number: address?.number ?? "", complement: address?.complement ?? "", district: address?.district ?? "", city: address?.city ?? "", state: address?.state ?? "", zip: maskZip(address?.zip ?? ""),
   });
   const [sendMunicipalReg, setSendMunicipalReg] = useState(company?.sendMunicipalReg ?? false);
@@ -78,6 +81,10 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const [reached, setReached] = useState(0);
   const [created, setCreated] = useState<Company | null>(null);
   const [uploaded, setUploaded] = useState(false);
+  // Optional: the company will also issue NF-e/NFC-e. Its data is saved right after the company exists.
+  const [nfeOn, setNfeOn] = useState(false);
+  const [nfeValues, setNfeValues] = useState<NfeFieldValues>(NFE_FIELD_DEFAULTS);
+  const [nfeOutcome, setNfeOutcome] = useState<"saved" | "failed" | "needs_ie" | null>(null);
   const step: Step = wizard ? STEPS[stepIndex] : "cnpj";
   // Review step: the summary card, until the person asks to edit the data.
   const [editing, setEditing] = useState(false);
@@ -86,6 +93,8 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const rateValue = (name: string) => values[name].trim().replace(",", ".");
   const showTaxId = !wizard || step === "cnpj";
   const showFiscal = !wizard || step === "fiscal";
+  // NF-e is for Simples Nacional and MEI for now; only who manages NF-e can set it up.
+  const nfeAvailable = wizard && step === "fiscal" && can("nfe.documents.manage") && (values.taxRegime === "Simples Nacional" || values.taxRegime === "MEI");
 
   const set = (name: string, value: string) => {
     setValues((previous) => ({ ...previous, [name]: value }));
@@ -249,6 +258,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
         municipalReg: municipalReg ?? (company?.municipalReg ? null : undefined),
         // Off by default: the Receita rejects the registration when the city has no data for the company.
         sendMunicipalReg: Boolean(municipalReg) && sendMunicipalReg,
+        openingDate: values.openingDate || (company?.openingDate ? null : undefined),
         address: hasAddress ? addressFields : company && Object.values(company.address).some(Boolean) ? null : undefined,
       });
       if (wizard && result) {
@@ -258,11 +268,24 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
             has_default_service_code: Boolean(values.defaultServiceCode),
           });
         }
+        // The company exists now; a failure here never undoes it, the person is sent to the company page.
+        let outcome: typeof nfeOutcome = null;
+        if (nfeOn && nfeAvailable) {
+          const ie = nfeValues.stateRegistration.trim();
+          if (!ie) outcome = "needs_ie";
+          else {
+            try {
+              await updateNfeSettings(result.id, { stateRegistration: ie, defaultSeries: Number(nfeValues.series || 1), nfceDefaultSeries: Number(nfeValues.nfceSeries || 1), defaultNatOp: nfeValues.natOp.trim() || undefined, defaultCsosn: nfeValues.csosn, ...(Number(nfeValues.pCredSN.replace(",", ".")) > 0 ? { pCredSN: Number(nfeValues.pCredSN.replace(",", ".")) } : {}) });
+              outcome = "saved";
+            } catch { outcome = "failed"; }
+          }
+        }
+        setNfeOutcome(outcome);
         setCreated(result); setStepIndex(3); setReached(3);
         if (!canUploadCertificate) onFinish?.(result);
       }
     } catch (cause) {
-      const issues = mapIssues(cause, { legalName: "legalName", tradeName: "tradeName", taxId: "taxId", municipalReg: "municipalReg", municipalityCode: "municipalityCode", defaultServiceCode: "defaultServiceCode", specialRegime: "specialRegime", simplesRate: "simplesRate", simplesIssRate: "simplesIssRate", "address.street": "street", "address.number": "number", "address.complement": "complement", "address.district": "district", "address.city": "city", "address.state": "state", "address.zip": "zip" }, (code, fallback) => (te.has(code) ? te(code) : fallback));
+      const issues = mapIssues(cause, { legalName: "legalName", tradeName: "tradeName", taxId: "taxId", municipalReg: "municipalReg", municipalityCode: "municipalityCode", defaultServiceCode: "defaultServiceCode", specialRegime: "specialRegime", openingDate: "openingDate", simplesRate: "simplesRate", simplesIssRate: "simplesIssRate", "address.street": "street", "address.number": "number", "address.complement": "complement", "address.district": "district", "address.city": "city", "address.state": "state", "address.zip": "zip" }, (code, fallback) => (te.has(code) ? te(code) : fallback));
       const { _form, ...perField } = issues;
       setFieldErrors(perField);
       if (wizard && Object.keys(perField).length > 0) setStepIndex((index) => (perField.taxId ? 0 : perField.legalName || perField.tradeName || perField.street || perField.zip || perField.city || perField.state || perField.number ? 1 : index));
@@ -288,6 +311,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
           <Check size={16} aria-hidden className="mt-0.5 flex-none" />
           <p>{t("created", { name: created.tradeName || created.legalName })}</p>
         </div>
+        {nfeOutcome && <p role={nfeOutcome === "saved" ? "status" : "alert"} className={nfeOutcome === "saved" ? "banner banner-ok" : "banner banner-warn"}><span>{t(`nfe.${nfeOutcome}`)}{nfeOutcome !== "saved" && <>{" "}<Link href={`/app/companies/${created.id}#nfe`} className="underline">{t("nfe.openCompany")}</Link></>}</span></p>}
         {uploaded ? (
           <div className="flex flex-col items-start gap-3 rounded-[12px] border border-accent-border bg-accent-surface px-5 py-8 text-left">
             <ShieldCheck size={28} aria-hidden className="text-accent" />
@@ -379,8 +403,8 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
 
     {showFiscal && <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
       {section(t("sectionFiscal"), wizard ? t("stepHint.fiscal") : undefined)}
-      {wizard && <><Field label={t("taxRegime")} required error={fieldErrors.taxRegime}>{(props) => <select {...props} className="field" value={values.taxRegime} onChange={(event) => { set("taxRegime", event.target.value); if (!allowsSpecialTaxRegime(event.target.value as TaxRegime)) set("specialRegime", "0"); }}><option value="">{t("selectTaxRegime")}</option>{SUPPORTED_TAX_REGIMES.map((regime) => <option key={regime}>{regime}</option>)}</select>}</Field>
-      {allowsSpecialTaxRegime(values.taxRegime as TaxRegime) && <Field label={t("specialRegime")} hint={t("specialRegimeHint")} error={fieldErrors.specialRegime}>{(props) => <select {...props} className="field" value={values.specialRegime} onChange={(event) => set("specialRegime", event.target.value)}>{SPECIAL_TAX_REGIME_CODES.map((code) => <option key={code} value={code}>{t(`specialRegimes.${code}`)}</option>)}</select>}</Field>}
+      {wizard && <><Field label={t("taxRegime")} required error={fieldErrors.taxRegime}>{(props) => <Select {...props} value={values.taxRegime} onChange={(event) => { set("taxRegime", event.target.value); if (!allowsSpecialTaxRegime(event.target.value as TaxRegime)) set("specialRegime", "0"); }}><option value="">{t("selectTaxRegime")}</option>{SUPPORTED_TAX_REGIMES.map((regime) => <option key={regime}>{regime}</option>)}</Select>}</Field>
+      {allowsSpecialTaxRegime(values.taxRegime as TaxRegime) && <Field label={t("specialRegime")} hint={t("specialRegimeHint")} error={fieldErrors.specialRegime}>{(props) => <Select {...props} value={values.specialRegime} onChange={(event) => set("specialRegime", event.target.value)}>{SPECIAL_TAX_REGIME_CODES.map((code) => <option key={code} value={code}>{t(`specialRegimes.${code}`)}</option>)}</Select>}</Field>}
       <p className="text-sm text-text-3 sm:col-span-2">{t("regimeDerived")}</p></>}
       {isSimples && <>
         {field("simplesRate", { required: true, maxLength: 6, mono: true, inputMode: "text", hint: t("hints.simplesRate") })}
@@ -393,6 +417,9 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
           <span>{t("sendMunicipalReg")}<span className="mt-0.5 block text-[12px] text-text-4">{t("hints.sendMunicipalReg")}</span></span>
         </label>
       )}
+      <Field label={t("openingDate")} optionalLabel={t("optional")} error={fieldErrors.openingDate || undefined} hint={t("hints.openingDate")}>
+        {(props) => <input {...props} type="date" className="field" value={values.openingDate} onChange={(event) => set("openingDate", event.target.value)} />}
+      </Field>
       {field("municipalityCode", { required: true, maxLength: 7, mask: maskDigits(7), inputMode: "numeric", mono: true })}
       <MunicipalityAgreementNotice municipalityCode={values.municipalityCode} taxRegime={values.taxRegime} className="sm:col-span-2" />
       <Field label={t("defaultServiceCode")} optionalLabel={t("optional")} error={fieldErrors.defaultServiceCode || undefined} hint={t("hints.defaultServiceCode")} className="sm:col-span-2">
@@ -405,6 +432,15 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
         </div>
       )}
       {!wizard && <p className="field-hint sm:col-span-2">{t("editFiscalHint")}</p>}
+    </fieldset>}
+
+    {nfeAvailable && <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
+      {section(t("nfe.section"))}
+      <label className="flex items-start gap-2.5 text-[14px] text-text sm:col-span-2">
+        <input type="checkbox" className="mt-0.5" checked={nfeOn} onChange={(event) => setNfeOn(event.target.checked)} />
+        <span>{t("nfe.question")}<span className="mt-0.5 block text-[12.5px] text-text-4">{t("nfe.hint")}</span></span>
+      </label>
+      {nfeOn && <NfeFields nfce values={nfeValues} onChange={(patch) => setNfeValues((current) => ({ ...current, ...patch }))} uf={values.state.toUpperCase()} ieOptionalLabel={t("optional")} ieHint={t("nfe.ieHint")} />}
     </fieldset>}
 
     {error && <p role="alert" className="banner banner-danger">{error}</p>}

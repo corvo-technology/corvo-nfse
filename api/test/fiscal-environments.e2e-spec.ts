@@ -21,6 +21,7 @@ import {
   DeleteObjectsCommand,
   DeleteBucketCommand,
 } from '@aws-sdk/client-s3';
+import { configureHttpGlobalPrefix } from '@/bootstrap-http';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { DEFAULT_SERVICE_CODE } from '@/modules/invoice/infra/fiscal/service-defaults';
 import { FiscalPortalBreaker } from '@/modules/invoice/application/fiscal-portal-breaker';
@@ -33,12 +34,12 @@ import { InvoiceEvent } from '@/modules/invoice/domain/invoice-event';
 import { ApiKeyService } from '@/modules/auth/application/api-key.service';
 import { CookieSessionService } from '@/modules/auth/application/cookie-session.service';
 import { AuthUserService } from '@/modules/auth/application/auth-user.service';
-import { MillionSendEmailProvider } from '@/infra/external/email/mmsend-email.provider';
+import { EMAIL_PROVIDER } from '@/infra/external/email/email-provider';
 import { REDIS_CLIENT } from '@/infra/redis/redis.constants';
 import { BullmqQueueService } from '@/infra/redis/bullmq-queue.service';
 import { IWebhookConfigRepository } from '@/modules/webhooks-config/domain/webhook-config.repository';
 import { WebhookDispatcherAdapter } from '@/modules/webhooks-config/infra/webhook-dispatcher.adapter';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { NfseDocPrepProcessor } from '@/modules/invoice/jobs/nfse-doc-prep.processor';
 import { NfseEmissionProcessor } from '@/modules/invoice/jobs/nfse-emission.processor';
 import { ModulesContainer } from '@nestjs/core';
@@ -109,6 +110,10 @@ const FISCAL_QUEUES = [
   'nfse-reconciliation',
   'nfse-doc-prep',
   'nfse-email',
+  'nfse-emission-test',
+  'nfse-reconciliation-test',
+  'nfse-doc-prep-test',
+  'nfse-email-test',
 ];
 const CLEANUP_STEP_MS = 10000;
 const waitFor = async <T>(
@@ -220,7 +225,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
             return provider;
           },
         })
-        .overrideProvider(MillionSendEmailProvider)
+        .overrideProvider(EMAIL_PROVIDER)
         .useValue({
           send: async (message: any) => {
             emails.push(message);
@@ -234,7 +239,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     app = (await builder(AppModule).compile()).createNestApplication({
       logger: false,
     });
-    app.setGlobalPrefix('v1');
+    configureHttpGlobalPrefix(app, 'v1');
     app.useGlobalPipes(
       new ValidationPipe({
         transform: true,
@@ -432,8 +437,10 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     await upgrade.initialize();
     try {
       await upgrade.query(`CREATE SCHEMA "${schema}"`);
+      // TypeORM marks `migrations` read-only; the test narrows the list to replay the upgrade.
+      const mutable = upgrade as { migrations: typeof upgrade.migrations };
       const all = upgrade.migrations;
-      upgrade.migrations = all.filter(
+      mutable.migrations = all.filter(
         (m) =>
           Number((m.name ?? m.constructor.name).slice(-13)) < 1791589200000,
       );
@@ -451,7 +458,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         `INSERT INTO "${schema}".nfse_invoices(id,company_id,tenant_id,status,customer_snapshot,service_snapshot,tax_snapshot,amount,competence_date,idempotency_key) VALUES ($1,$2,$3,'authorized','{}','{}','{}',100,'2026-09-01','legacy-order')`,
         [legacyInvoice, legacyCompany, tenant],
       );
-      upgrade.migrations = all;
+      mutable.migrations = all;
       const applied = await upgrade.runMigrations();
       expect(applied.map((m) => m.name)).toContain(
         'SeparateFiscalEnvironments1791589200000',
@@ -557,7 +564,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .send({ ...companyBody, taxId: '19131243000197' })
       .expect(201);
   });
-  it('simulates an invoice with no certificate, prepares real XML/PDF and sends both attachments', async () => {
+  it('simulates an invoice with no certificate, prepares real XML/PDF and e-mails the download link', async () => {
     await app.get(IWebhookConfigRepository).save(
       {
         id: randomUUID(),
@@ -565,6 +572,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
         url: 'https://example.invalid/webhooks',
         events: ['nfse.invoice.authorized', 'nfse.invoice.documents_ready'],
         secret: 'integration-only-secret',
+        environment: null,
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -609,12 +617,12 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     expect(finished.status).toBe('authorized');
     expect(finished.documentsReadyAt).toBeInstanceOf(Date);
     expect(emails[0].subject).toContain('[TESTE]');
-    expect(emails[0].attachments[0].content.subarray(0, 5).toString()).toBe(
-      '%PDF-',
+    expect(emails[0].attachments).toBeUndefined();
+    expect(emails[0].html).toContain('Baixar PDF');
+    expect(emails[0].text).toMatch(
+      /Baixar PDF: https:\/\/api\.corvo\.test\/d\/[A-Za-z0-9_-]{43}\/pdf/,
     );
-    expect(emails[0].attachments[1].content.toString()).toContain(
-      'SIMULAÇÃO SEM VALIDADE FISCAL',
-    );
+    expect(emails[0].text).not.toContain('Ver a nota');
     expect(
       await db
         .getRepository(CreditTransactionOrmEntity)
@@ -679,6 +687,80 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(emails).toHaveLength(2);
   });
+  it('serves the permanent link of the e-mail from the API address: page, files, replaced link and cancelled note', async () => {
+    const tokenOf = (message: any): string =>
+      /\/d\/([A-Za-z0-9_-]{43})\/pdf/.exec(message.html)![1];
+    const server = () => request(app.getHttpServer());
+    const first = tokenOf(emails[0]);
+    // Sending again reuses the link of the note.
+    expect(tokenOf(emails[1])).toBe(first);
+
+    // The old page address (e-mails already sent) goes straight to the PDF.
+    const old = await server().get(`/d/${first}`).expect(302);
+    expect(old.headers.location).toBe(`/d/${first}/pdf`);
+    // Served at the domain root only.
+    await server().get(`/v1/d/${first}`).expect(404);
+
+    const pdf = await server().get(`/d/${first}/pdf`).expect(302);
+    expect(pdf.headers['x-robots-tag']).toBe('noindex, nofollow');
+    expect(pdf.headers['cache-control']).toBe('no-store');
+    expect(pdf.headers['content-security-policy']).toContain(
+      "default-src 'none'",
+    );
+    expect(pdf.headers['x-ratelimit-limit']).toBeDefined();
+    expect(pdf.headers.location).toContain(
+      `/test/invoices/${invoiceId}/invoice.pdf`,
+    );
+    const file = await fetch(pdf.headers.location);
+    expect(
+      Buffer.from(await file.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
+    const xml = await server().get(`/d/${first}/xml`).expect(302);
+    expect(xml.headers.location).toContain(
+      `/test/invoices/${invoiceId}/invoice.xml`,
+    );
+
+    // An unknown or malformed token is the same "invalid link" answer.
+    await server().get('/d/not-a-token/pdf').expect(404);
+    const unknown = await server()
+      .get(`/d/${'A'.repeat(43)}/pdf`)
+      .expect(404);
+    expect(unknown.text).toContain('Link inválido ou substituído');
+
+    // Regenerating: the new e-mail carries a new link and the old one stops working.
+    await api('post', `/invoices/${invoiceId}/email`)
+      .send({ regenerateLink: true })
+      .expect(202);
+    await waitFor(
+      async () => emails.length,
+      (count) => count === 3,
+    );
+    const second = tokenOf(emails[2]);
+    expect(second).not.toBe(first);
+    const replaced = await server().get(`/d/${first}/pdf`).expect(404);
+    expect(replaced.text).toContain('Link inválido ou substituído');
+    await server().get(`/d/${first}/xml`).expect(404);
+    await server().get(`/d/${second}/pdf`).expect(302);
+
+    // A cancelled note: nothing to download, and the answer says so.
+    const table = `"${process.env.DB_SCHEMA}".nfse_invoices`;
+    await db.query(
+      `UPDATE ${table} SET status = 'cancelled', cancelled_at = now() WHERE id = $1`,
+      [invoiceId],
+    );
+    try {
+      const cancelled = await server().get(`/d/${second}/pdf`).expect(410);
+      expect(cancelled.text).toBe('Esta nota foi cancelada.');
+      await server().get(`/d/${second}/xml`).expect(410);
+    } finally {
+      await db.query(
+        `UPDATE ${table} SET status = 'authorized', cancelled_at = NULL WHERE id = $1`,
+        [invoiceId],
+      );
+    }
+  }, 30000);
   it('reserves the last monthly allowance atomically and settles live credits once', async () => {
     const wallet = db.getRepository(CreditTransactionOrmEntity);
     await wallet.save({
@@ -773,8 +855,8 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .attach('file', pfx, 'certificate.p12')
       .expect(201);
     const decrypted = await app
-      .get(ApplicationCertificateDecryptor)
-      .decryptCredentials(liveCompany, tenant, 'live');
+      .get(CertificateResolver)
+      .forCompany(liveCompany, tenant, 'live', 'nfse.issue');
     expect(decrypted.pfxBuffer.equals(pfx)).toBe(true);
     expect(decrypted.password).toBe(password);
     const stored = await db.query(
@@ -798,7 +880,8 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
       .createQueryBuilder('i')
       .where('i.id = :id', { id: invoiceId })
       .getOneOrFail();
-    const accessKey = fixture.accessKey!;
+    // A new note has a key of its own: one that another invoice holds is never accepted.
+    const accessKey = [...fixture.accessKey!].reverse().join('');
     const xml = (
       await app
         .get<IDocumentStorage>(DOCUMENT_STORAGE)
@@ -807,7 +890,9 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
           invoiceId,
           fixture.environment as ExecutionEnvironment,
         )
-    ).replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>');
+    )
+      .replace('<tpAmb>2</tpAmb>', '<tpAmb>1</tpAmb>')
+      .replaceAll(fixture.accessKey!, accessKey);
     const captured: string[] = [];
     const http = fiscalTransport.get('https://sefin.nfse.gov.br');
     const capture = (body: string) => {

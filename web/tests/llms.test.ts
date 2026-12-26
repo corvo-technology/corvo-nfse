@@ -18,6 +18,22 @@ describe("llms.txt and llms-full.txt", () => {
     });
   }
 
+  it("describes NFS-e, NF-e and NFC-e, and follows the production switch", () => {
+    const previous = process.env.NFE_PRODUCTION_ENABLED;
+    try {
+      delete process.env.NFE_PRODUCTION_ENABLED;
+      expect(buildLlmsTxt("en")).toContain("NFC-e (retail, model 65)");
+      expect(buildLlmsTxt("en")).toContain("production is switched off in this installation");
+      expect(buildLlmsTxt("pt")).toContain("a produção está desligada nesta instalação");
+      process.env.NFE_PRODUCTION_ENABLED = "true";
+      expect(buildLlmsTxt("en")).toContain("NF-e and NFC-e issue in production");
+      expect(buildLlmsTxt("pt")).toContain("A NF-e e a NFC-e emitem em produção");
+    } finally {
+      if (previous === undefined) delete process.env.NFE_PRODUCTION_ENABLED;
+      else process.env.NFE_PRODUCTION_ENABLED = previous;
+    }
+  });
+
   it("cross-links the two languages and uses the Maven coordinate from the Java SDK pom", () => {
     expect(buildLlmsTxt("en")).toContain("https://www.corvo.tech/pt/llms.txt");
     expect(buildLlmsTxt("pt")).toContain("https://www.corvo.tech/llms.txt");
@@ -34,7 +50,7 @@ describe("llms.txt and llms-full.txt", () => {
   });
 
   it("serves text/markdown", async () => {
-    expect(rootIndex().headers.get("content-type")).toContain("text/markdown");
+    expect((await rootIndex()).headers.get("content-type")).toContain("text/markdown");
     const response = await localeFull(new Request("https://www.corvo.tech/pt/llms-full.txt"), { params: Promise.resolve({ locale: "pt" }) });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");

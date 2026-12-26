@@ -15,15 +15,15 @@ Convenção de confiança usada abaixo:
 
 | Peça | Estado |
 |---|---|
-| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 15 dias) | Implementado e mergeado (PR #1) |
-| Plano 2 — núcleo da FiscalEngine (perfil fiscal, classificação, aplicabilidade, ISS, snapshot, handler na outbox) | Implementado, PR #2 aberto. Flag `FISCAL_ENGINE_ENABLED` nasce **desligada** |
-| Plano 3 — Calculadora RTC real, DpsBuilder, conciliação | Spec e plano escritos e atualizados com o contrato real da Calculadora; **não implementado** |
-| Plano 4 — preview, observabilidade, docs | Spec e plano escritos; não implementado |
-| Teste de emissão real (Produção Restrita da Sefin) com MEI/Simples | **Nunca executado** |
+| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 15 dias) | Implementado e mergeado |
+| Plano 2 — núcleo da FiscalEngine (perfil fiscal, classificação, aplicabilidade, ISS, snapshot, handler na outbox) | Implementado e em uso (a flag `FISCAL_ENGINE_ENABLED` não existe mais no código) |
+| Plano 3 — Calculadora RTC real, DpsBuilder, conciliação | Implementado (`limitations.md`, seção 5) |
+| Plano 4 — preview (`POST /v1/invoices/calculate`), observabilidade, docs | Implementado (`limitations.md`, seção 6) |
+| Teste de emissão real (Produção Restrita da Sefin) com MEI/Simples | O ambiente de teste emite e autoriza notas na Produção Restrita todos os dias; o roteiro por cenário (MEI/ME-EPP, tomador PF/PJ, municípios) segue sem registro em `homologation.md` |
 
 Primeiros clientes previstos: o próprio dono do produto e empresas em **São Paulo** e **Uberlândia** (a confirmar, ver §4).
 
-Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a ausência é tolerada até 31/12/2026, data de fonte secundária: orientação da CGNFS-e de 07/08/2026). O plano 3 não é necessário para esse caso.
+Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a ausência é tolerada até 31/12/2026; data oficial, orientação da CGNFS-e; depois dela o comitê não definiu a regra). O plano 3 não é necessário para esse caso.
 
 ---
 
@@ -35,15 +35,19 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 | 01/10/2026 | Início do preenchimento de IBS/CBS na NFS-e pela regra geral (Ato Conjunto RFB/CGIBS nº 4/2026) |
 | 01/11/2026 | Emissor Nacional obrigatório para ME/EPP do Simples (Resolução CGSN nº 191; houve adiamento de setembro) |
 | ~~01/12/2026~~ | ~~Categorias específicas do Ato Conjunto nº 4/2026~~ Substituída pelo Ato Conjunto RFB/CGIBS nº 7/2026 (11/11/2026, DOU 13/11): 01/01/2027 para bens imateriais, condomínio, locações e demais serviços (alíneas "d" a "h" no Simples); 01/03/2027 para plataformas digitais e subitens 1.03, 1.05, 1.09 e 16.01 |
-| 31/12/2026 | Fim da tolerância: até aqui a ausência dos campos de IBS/CBS não impede a autorização da nota. **Fonte secundária** (orientação CGNFS-e de 07/08/2026); a validação prevista para 03/08/2026 foi adiada sem nova data |
-| **01/01/2027** | Campos de IBS/CBS passam a ser obrigatórios para optantes do Simples (e, segundo um blog, para o MEI) |
+| 08/12/2026 e 24/12/2026 | NT 009 em produção: releases 1 a 3 em 08/12 (já ocorreu) e release 4 (Simples) prevista para 24/12. O layout antigo segue aceito |
+| 14/12/2026 | NT 2026.005 da NF-e/NFC-e do Simples (`tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`) em produção, adiada de 16/11. **Fonte secundária, a confirmar.** A Corvo ainda não gera esses campos |
+| 15/12/2026 | Prazo do Senado para fixar a alíquota da CBS de 2027. **Fonte secundária, a confirmar** |
+| 31/12/2026 | Fim da tolerância: até aqui a ausência dos campos de IBS/CBS não impede a autorização da nota. **Fonte oficial** (CGNFS-e). Depois dessa data o comitê não definiu a regra |
+| **01/01/2027** | Ato Conjunto nº 7/2026: IBS/CBS na NFS-e do regime regular e nas alíneas "d" a "h" do Simples. Para o MEI só um blog afirma a obrigação. Fonte secundária, a confirmar: CBS cheia e fim de PIS/COFINS |
+| 01/03/2027 | Ato Conjunto nº 7/2026: demais hipóteses do Simples e categorias específicas. Fonte secundária, a confirmar no texto do Ato 7: NF-e/NFC-e do Simples (venda a consumidor final) no novo padrão |
 
 ---
 
 ## 3. Pendências, em ordem de prioridade
 
 ### P1. Teste real na Produção Restrita da Sefin — **bloqueia o lançamento**
-- **Problema:** só existem testes unitários e de integração com fakes. Nada provou que a Sefin aceita a DPS gerada pela Corvo para MEI e Simples.
+- **Problema:** a Sefin já autoriza as notas de teste da Corvo na Produção Restrita, mas não há roteiro registrado por cenário (MEI e Simples, tomador PF/PJ/sem tomador, municípios) que permita chamar algo de "homologado".
 - **Falta:** certificado A1 de teste (ou de empresa real em homologação) e acesso à Produção Restrita.
 - **Proposta:** roteiro com o CNPJ do dono como piloto: MEI e ME/EPP; tomador PF, PJ e sem tomador; pelo menos 2 ou 3 municípios; registrar o resultado em `docs/fiscal/homologation.md`.
 - **Dependência:** é pessoa, não código. Sem isso nada pode ser chamado de "homologado".
@@ -51,23 +55,24 @@ Para MEI e Simples em 2026 o plano 2 deixa a emissão seguir sem IBS/CBS (a aus�
 ### P2. Regra de MEI e Simples a partir de 01/01/2027 — **prazo duro**
 - **Atualização (2026-10-26): resolvido.** MEI e Simples que não optaram pelo regime regular emitem em 2027 sem destacar IBS/CBS (`NOT_APPLICABLE`). Quem optar pelo regime regular continua bloqueado. O texto abaixo é o registro da discussão original.
 - **Atualização (2026-11-23): decisão REABERTA, sem mudança de código.** Motivos: (1) o leiaute da NT 009 tem campos próprios para o Simples (`regApIBSCBSSN`, `gTribSN`); (2) nenhum texto oficial lido isenta o Simples ou o MEI de informar IBS/CBS, e o Ato Conjunto nº 7/2026 mantém a obrigação de emissão do Simples em 01/01/2027 (alíneas "d" a "h") e 01/03/2027 (demais casos); (3) para o MEI não há nenhuma fonte oficial lida. O código segue como está (sem destaque) até haver decisão com um contador ou resposta da CGNFS-e. Pendente.
-- **Situação atual do código (verificado):** as estratégias de MEI e Simples tratam IBS/CBS de 2027 como `UNSUPPORTED`. Isso **bloqueia a emissão** em 01/01/2027 se ninguém trocar essa regra. Foi um bloqueio conservador que eu deixei como marcador, não uma exigência legal.
+- **Situação atual do código (verificado):** as estratégias de MEI e Simples (sem opção pelo regime regular) devolvem IBS/CBS como `NOT_APPLICABLE` também em 2027, sem destaque, e a emissão **não** é bloqueada (ver `mei-tax.strategy.ts` e `simples-nacional-tax.strategy.ts`). Quem optar pelo regime regular segue a regra do regime regular. Se a decisão reaberta em 23/11 mandar destacar, essa regra precisa mudar.
 - **O que se sabe (fonte secundária):**
   - o Ato Conjunto RFB/CGIBS nº 4/2026 (30/07/2026) fixa 01/01/2027 para optantes do Simples preencherem os campos de IBS/CBS;
   - quem fez a opção pelo destaque antecipado em setembro/2026 também entra nessa data;
   - depois do início da obrigação, a falta dos campos gera desconformidade sujeita a sanção;
   - para o MEI, só um blog afirma a obrigação em 2027.
+- **NF-e/NFC-e (fonte secundária, a confirmar):** o MEI (CRT 4) não informa o grupo IBSCBS na NF-e (aviso da Calculadora RTC 1.7.3). A rejeição 1115 (grupo IBS/CBS ausente) está suspensa, sem data. A NT 2026.005 pede `tpRegimeIBSCBS`, `cAtivSN` e `gTribSN` para o Simples e a Corvo ainda não gera esses campos.
 - **O que falta saber:**
   - a **lista exata de campos** que MEI e Simples preenchem;
   - o texto da **opção** do Simples pelo regime regular de IBS/CBS (Resolução CGSN) e o prazo dessa opção;
   - se o MEI está mesmo obrigado em 2027;
   - se a Sefin calcula e consolida os valores (a DPS só declara a classificação), como no restante do leiaute.
-- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, em 10/12/2026. Isso **não** foi validado para o Simples em 2027.
+- **Indícios técnicos (verificado):** o grupo `IBSCBS` da DPS no `open-nfse` é declaratório (`finNFSe`, `cIndOp`, `indDest`, `gIBSCBS` com CST e cClassTrib). Para barbearia (NBS `126021000`) a Calculadora devolveu CST `000` e cClassTrib `000001`, (data da consulta não registrada). Isso **não** foi validado para o Simples em 2027.
 - **Proposta:** (1) ler o texto oficial do Ato Conjunto e da resolução da CGSN; (2) confirmar com um contador; (3) trocar o bloqueio por uma regra baseada no perfil (a empresa declara se está obrigada ao destaque; se sim, a engine monta o grupo; se não, a nota segue sem ele).
 - **Consequência para o plano 3:** a parte "declarar o grupo IBSCBS na DPS + validar a classificação" deixa de ser opcional para o MVP. A parte de **calcular valores** e a **conciliação** continuam opcionais.
 
 ### P3. Adesão do município ao Emissor Nacional
-- **Problema (verificado):** a Corvo não consulta a adesão do município. O `open-nfse` tem essa consulta (`aderenteEmissorNacional`, `aderenteAmbienteNacional`, `tipoConvenio`), mas nenhum código da Corvo a usa. Em cidade fora do padrão, o cliente receberia erro confuso ou rejeição.
+- **Problema:** a Corvo consulta a adesão do município (`MunicipalityAgreementService`, via `consultarConvenio` do `open-nfse`) e guarda a resposta na empresa, mas só informa: o resultado nunca bloqueia a emissão (ver `municipality-agreement.service.ts`). Em cidade fora do padrão, o cliente ainda pode receber erro da Sefin.
 - **Números (fonte secundária, com datas diferentes — não comparáveis entre si):**
 
 | Medida | Número | Data |

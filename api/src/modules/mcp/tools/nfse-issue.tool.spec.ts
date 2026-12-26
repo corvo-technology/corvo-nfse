@@ -1,5 +1,7 @@
 import 'reflect-metadata';
-import { createNfseIssueHandler } from './nfse-issue.tool';
+import { createNfseIssueHandler, NFSE_ISSUE_TOOL } from './nfse-issue.tool';
+import { NFSE_ISSUE_BATCH_TOOL } from './nfse-issue-batch.tool';
+import { NFSE_CALCULATE_TOOL } from './nfse-calculate.tool';
 import type { AuthContext } from '@/modules/auth/auth-context';
 
 describe('MCP invoice fiscal defaults', () => {
@@ -8,7 +10,10 @@ describe('MCP invoice fiscal defaults', () => {
       kind: 'invoice',
       invoice: { id: 'invoice-1', status: 'queued' },
     });
-    const handler = createNfseIssueHandler({ emit });
+    const handler = createNfseIssueHandler(
+      { emit, preview: jest.fn() },
+      { findById: jest.fn() },
+    );
     const context = {
       tenantId: 'tenant-1',
       executionEnvironment: 'test',
@@ -63,7 +68,10 @@ describe('nfse_issue simple inputs', () => {
       kind: 'invoice',
       invoice: { id: 'invoice-1', accessKey: null, status: 'queued' },
     });
-    const handler = createNfseIssueHandler({ emit });
+    const handler = createNfseIssueHandler(
+      { emit, preview: jest.fn() },
+      { findById: jest.fn() },
+    );
     return { emit, handler };
   };
   const dtoOf = (emit: jest.Mock): Record<string, unknown> =>
@@ -129,6 +137,59 @@ describe('nfse_issue simple inputs', () => {
     });
   });
 
+  it('passes the full customer address (number, district, complement, city code) to the intake', async () => {
+    const { emit, handler } = setup();
+    await handler(
+      {
+        company_tax_id: '11222333000181',
+        amount: 100,
+        customer: {
+          name: 'Cliente',
+          tax_id: '52998224725',
+          address: {
+            street: 'Rua A',
+            number: '100',
+            complement: 'Sala 2',
+            district: 'Centro',
+            city: 'São Paulo',
+            city_code: '3550308',
+            state: 'SP',
+            zip: '01001000',
+          },
+        },
+      },
+      context,
+    );
+    expect((dtoOf(emit).customer as { address?: unknown }).address).toEqual({
+      street: 'Rua A',
+      number: '100',
+      complement: 'Sala 2',
+      district: 'Centro',
+      city: 'São Paulo',
+      cityCode: '3550308',
+      state: 'SP',
+      zip: '01001000',
+    });
+  });
+
+  it('rejects a customer city_code that is not 7 digits', async () => {
+    const { handler } = setup();
+    await expect(
+      handler(
+        {
+          company_tax_id: '11222333000181',
+          amount: 100,
+          customer: {
+            name: 'Cliente',
+            tax_id: '52998224725',
+            address: { city_code: '123' },
+          },
+        },
+        context,
+      ),
+    ).rejects.toThrow(/city_code/);
+  });
+
   it('passes a customer abroad without asking for a CPF or CNPJ', async () => {
     const { emit, handler } = setup();
     await handler(
@@ -160,6 +221,63 @@ describe('nfse_issue simple inputs', () => {
         district: 'SoMa',
       },
     });
+  });
+
+  it('maps foreign_trade (snake_case) to service.foreignTrade', async () => {
+    const { emit, handler } = setup();
+    await handler(
+      {
+        company_tax_id: '11222333000181',
+        amount: 100,
+        foreign_trade: {
+          service_mode: '1',
+          relationship: '0',
+          currency: '220',
+          amount_in_currency: 1500.5,
+          support_mechanism_provider: '01',
+          support_mechanism_taker: '01',
+          temporary_goods_movement: '2',
+          import_declaration_number: '123456789012',
+          send_to_mdic: '1',
+          result_country: 'US',
+        },
+      },
+      context,
+    );
+    expect(
+      (dtoOf(emit).service as { foreignTrade: unknown }).foreignTrade,
+    ).toEqual({
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 1500.5,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '2',
+      importDeclarationNumber: '123456789012',
+      exportRegistrationNumber: undefined,
+      invoiceNumber: undefined,
+      exchangeContractNumber: undefined,
+      sendToMdic: '1',
+      resultCountry: 'US',
+    });
+  });
+
+  it('declares foreign_trade in nfse_issue, nfse_issue_batch and nfse_calculate', () => {
+    for (const properties of [
+      NFSE_ISSUE_TOOL.inputSchema.properties,
+      NFSE_ISSUE_BATCH_TOOL.inputSchema.properties.invoices.items.properties,
+      NFSE_CALCULATE_TOOL.inputSchema.properties,
+    ])
+      expect(properties.foreign_trade.required).toEqual([
+        'service_mode',
+        'relationship',
+        'currency',
+        'amount_in_currency',
+        'support_mechanism_provider',
+        'support_mechanism_taker',
+        'temporary_goods_movement',
+      ]);
   });
 
   it('passes the declared deduction to the invoice request', async () => {
@@ -321,7 +439,13 @@ describe('nfse_issue scheduling', () => {
     const emit = jest
       .fn()
       .mockResolvedValue({ kind: 'schedule', schedule: scheduleOf() });
-    return { emit, handler: createNfseIssueHandler({ emit }) };
+    return {
+      emit,
+      handler: createNfseIssueHandler(
+        { emit, preview: jest.fn() },
+        { findById: jest.fn() },
+      ),
+    };
   };
   const base = {
     company_tax_id: '11.222.333/0001-81',

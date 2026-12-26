@@ -64,9 +64,18 @@ function build(found = schedule()) {
     pause: jest.fn().mockResolvedValue(found),
     resume: jest.fn().mockResolvedValue(found),
     cancel: jest.fn().mockResolvedValue(found),
+    draftUpdate: jest.fn(),
+    draftResume: jest.fn(),
+    draftCancel: jest.fn(),
   };
   return service;
 }
+
+const companies = {
+  findById: jest.fn().mockResolvedValue({
+    toSnapshot: () => ({ id: 'c1', legalName: 'Empresa Teste LTDA' }),
+  }),
+};
 
 describe('schedule MCP tools', () => {
   it('schedule_list is limited to the connected environment and answers in snake_case', async () => {
@@ -131,14 +140,14 @@ describe('schedule MCP tools', () => {
     'schedule_%s acts on the workspace schedule',
     async (action, factory) => {
       const service = build();
-      await factory(service)({ schedule_id: ID }, ctx());
+      await factory(service, companies)({ schedule_id: ID }, ctx());
       expect(service[action]).toHaveBeenCalledWith(ID, TENANT);
     },
   );
 
   it('schedule_update merges partial objects over the stored body and passes the dates', async () => {
     const service = build();
-    await createScheduleUpdateHandler(service)(
+    await createScheduleUpdateHandler(service, companies)(
       {
         schedule_id: ID,
         amount: 250,
@@ -168,7 +177,7 @@ describe('schedule MCP tools', () => {
 
   it('schedule_update changes the purchase order and clears the notes with an empty text', async () => {
     const service = build();
-    await createScheduleUpdateHandler(service)(
+    await createScheduleUpdateHandler(service, companies)(
       { schedule_id: ID, purchase_order: 'PO-4521', notes: '' },
       ctx(),
     );
@@ -180,7 +189,7 @@ describe('schedule MCP tools', () => {
   it('schedule_update rejects a purchase order longer than the DPS accepts', async () => {
     const service = build();
     await expect(
-      createScheduleUpdateHandler(service)(
+      createScheduleUpdateHandler(service, companies)(
         { schedule_id: ID, purchase_order: 'x'.repeat(61) },
         ctx(),
       ),
@@ -190,7 +199,7 @@ describe('schedule MCP tools', () => {
 
   it('schedule_update with only dates does not touch the invoice body', async () => {
     const service = build();
-    await createScheduleUpdateHandler(service)(
+    await createScheduleUpdateHandler(service, companies)(
       { schedule_id: ID, ends_on: '2027-01-31' },
       ctx(),
     );

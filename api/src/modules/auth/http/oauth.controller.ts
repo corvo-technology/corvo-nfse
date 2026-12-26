@@ -2,6 +2,7 @@ import { RawResponse } from '@/shared/http/response.interceptor';
 import { data } from '@/shared/http/response';
 import {
   Controller,
+  ForbiddenException,
   Get,
   Header,
   Logger,
@@ -21,6 +22,7 @@ import { CookiePolicyService } from '../application/cookie-policy.service';
 import { extractCookie } from '../application/cookie-reader';
 import { MagicLinkService } from '../application/magic-link.service';
 import { PublicRoute } from '../application/public-route.decorator';
+import { REFERRAL_COOKIE } from '@/modules/referrals/domain/referral-code';
 import {
   OAUTH_STATE_MAX_AGE_MS,
   createOAuthState,
@@ -39,6 +41,15 @@ type Provider = (typeof PROVIDERS)[number];
 
 /** Where the browser lands when sign-in fails; the login screen shows the message. */
 const failureUrl = (code: string) => `/login?error=${code}`;
+
+function isSignupDisabled(error: unknown): boolean {
+  if (!(error instanceof ForbiddenException)) return false;
+  const body = error.getResponse();
+  return (
+    typeof body === 'object' &&
+    (body as { code?: string }).code === 'SIGNUP_DISABLED'
+  );
+}
 
 /**
  * Social sign-in. The provider sends the browser back to the dashboard's own
@@ -163,10 +174,15 @@ export class OAuthController {
         user,
         isNew,
         `oauth-${provider}`,
+        extractCookie(req, REFERRAL_COOKIE),
       );
       this.cookies.set(res, 'session', session.sessionToken, session.expiresAt);
       res.redirect(302, resume.next);
     } catch (error) {
+      if (isSignupDisabled(error)) {
+        res.redirect(302, failureUrl('signup_disabled'));
+        return;
+      }
       this.logger.error(
         `${provider} sign-in failed: ${error instanceof Error ? error.message : String(error)}`,
       );

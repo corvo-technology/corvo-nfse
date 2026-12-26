@@ -88,3 +88,62 @@ describe('Sao Paulo dates', () => {
     expect(isBusinessDay('2026-11-09')).toBe(true); // Monday
   });
 });
+
+/** The old implementation, kept here as the reference: walks from the first occurrence. */
+function walkedFirstOccurrenceAfter(
+  anchorOn: string,
+  frequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY',
+  after: string,
+) {
+  let index = 0;
+  let on = occurrenceOn(anchorOn, frequency, index);
+  while (on <= after) {
+    index += 1;
+    on = occurrenceOn(anchorOn, frequency, index);
+  }
+  return { index, on };
+}
+
+describe('firstOccurrenceAfter (arithmetic)', () => {
+  it('matches the step-by-step walk over many random anchors, frequencies and dates', () => {
+    let seed = 20261128;
+    const random = (max: number) => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return Math.floor((seed / 4294967296) * max);
+    };
+    const day = (offset: number) =>
+      new Date(Date.UTC(2000, 0, 1) + offset * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+    const frequencies = ['WEEKLY', 'BIWEEKLY', 'MONTHLY'] as const;
+    for (let i = 0; i < 3000; i++) {
+      const anchor = day(random(365 * 12));
+      const frequency = frequencies[random(3)];
+      // Before, on and after the anchor, including the days around month ends.
+      const after = day(random(365 * 14));
+      expect(firstOccurrenceAfter(anchor, frequency, after)).toEqual(
+        walkedFirstOccurrenceAfter(anchor, frequency, after),
+      );
+    }
+  });
+
+  it('handles clamped month ends exactly like the walk', () => {
+    for (const anchor of ['2026-01-31', '2028-01-30', '2026-03-31']) {
+      for (let d = 0; d < 800; d++) {
+        const after = new Date(Date.UTC(2026, 0, 1) + d * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        expect(firstOccurrenceAfter(anchor, 'MONTHLY', after)).toEqual(
+          walkedFirstOccurrenceAfter(anchor, 'MONTHLY', after),
+        );
+      }
+    }
+  });
+
+  it('is instant for an anchor in the year 1', () => {
+    const started = Date.now();
+    const next = firstOccurrenceAfter('0001-01-03', 'WEEKLY', '2026-11-28');
+    expect(next.on > '2026-11-28').toBe(true);
+    expect(Date.now() - started).toBeLessThan(50);
+  });
+});

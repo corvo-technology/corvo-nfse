@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment,@typescript-eslint/no-unsafe-call,@typescript-eslint/no-unsafe-member-access */
 import * as forge from 'node-forge';
-import { ParsedP12 } from './certificate';
+import { CertificateHolder, ParsedP12 } from './certificate';
 import {
   CertificateInvalidError,
   CertificateExpiredError,
@@ -14,6 +14,8 @@ const CNPJ_REGEX =
 const CNPJ_AT_END = /(?:^|[^0-9A-Z])([0-9A-Z]{12}\d{2})\s*$/;
 /** ICP-Brasil: otherName in subjectAltName holding the CNPJ of an e-CNPJ certificate. */
 const OID_ICP_BRASIL_CNPJ = '2.16.76.1.3.3';
+/** ICP-Brasil: otherName of an e-CPF certificate: 8-digit birth date followed by the 11-digit CPF. */
+const OID_ICP_BRASIL_CPF = '2.16.76.1.3.1';
 
 export class CertificateParserService {
   parseP12(p12Buffer: Buffer, password: string): ParsedP12 {
@@ -80,8 +82,11 @@ export class CertificateParserService {
       md.update(derBytes);
       const fingerprint = md.digest().toHex().toUpperCase();
 
+      const holder = this.extractHolder(cert);
+
       return {
-        taxId: this.extractTaxId(cert),
+        taxId: holder.kind === 'cnpj' ? holder.taxId : null,
+        holder,
         serialNumber,
         issuer,
         subject,
@@ -113,12 +118,30 @@ export class CertificateParserService {
    * authority in an OU, are never used. Returns null when none is found (e-CPF).
    */
   extractTaxId(cert: any): string | null {
-    const fromAltName = this.cnpjFromAltName(cert);
-    if (fromAltName) return fromAltName;
+    const fromAltName = this.altNameValue(cert, OID_ICP_BRASIL_CNPJ);
+    if (fromAltName && /^[0-9A-Z]{12}\d{2}$/.test(fromAltName))
+      return fromAltName;
     const commonName = cert.subject?.getField?.('CN')?.value;
     return typeof commonName === 'string'
       ? this.cnpjFromName(commonName)
       : null;
+  }
+
+  /**
+   * Who the certificate was issued to: the CNPJ (e-CNPJ) or the CPF (e-CPF),
+   * with the display name taken from the CN. The CNPJ rules of extractTaxId come
+   * first; the CPF is read from the ICP-Brasil otherName (OID 2.16.76.1.3.1).
+   */
+  extractHolder(cert: any): CertificateHolder {
+    const commonName = cert.subject?.getField?.('CN')?.value;
+    const name =
+      typeof commonName === 'string' ? commonName.split(':')[0].trim() : '';
+    const cnpj = this.extractTaxId(cert);
+    if (cnpj) return { taxId: cnpj, kind: 'cnpj', name };
+    const cpfField = this.altNameValue(cert, OID_ICP_BRASIL_CPF);
+    const cpf = cpfField?.slice(8, 19);
+    if (cpf && /^\d{11}$/.test(cpf)) return { taxId: cpf, kind: 'cpf', name };
+    return { taxId: null, kind: 'unknown', name };
   }
 
   /** Same rule applied to a flattened subject string ("C=BR, OU=..., CN=NAME:CNPJ"). */
@@ -134,7 +157,8 @@ export class CertificateParserService {
     return CNPJ_AT_END.exec(upper)?.[1] ?? null;
   }
 
-  private cnpjFromAltName(cert: any): string | null {
+  /** Value of the ICP-Brasil otherName with this OID in subjectAltName, or null. */
+  private altNameValue(cert: any, wantedOid: string): string | null {
     try {
       const extension = cert.getExtension?.('subjectAltName');
       if (!extension?.value) return null;
@@ -147,11 +171,11 @@ export class CertificateParserService {
         )
           continue;
         const [oid, wrapped] = general.value as any[];
-        if (forge.asn1.derToOid(oid.value) !== OID_ICP_BRASIL_CNPJ) continue;
+        if (forge.asn1.derToOid(oid.value) !== wantedOid) continue;
         const raw = String(wrapped?.value?.[0]?.value ?? '')
           .trim()
           .toUpperCase();
-        if (/^[0-9A-Z]{12}\d{2}$/.test(raw)) return raw;
+        if (raw) return raw;
       }
     } catch {
       // A malformed extension must not block the upload: fall back to the CN.

@@ -1,21 +1,24 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
   HttpCode,
   Inject,
+  Optional,
   Post,
   Query,
   Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { data } from '@/shared/http/response';
+import { WorkspaceDeletionReader } from '@/modules/account-deletion/infra/workspace-deletion.reader';
 import type { RequestWithAuthContext } from '../auth/auth-context';
 import { IOAuthClientRepository } from '../auth/domain/oauth-client.repository';
 import type { OAuthClient } from '../auth/domain/oauth-client';
-import { permissionsForTenantRole } from '../auth/domain/permission';
 import { ITenantMembershipRepository } from '../auth/domain/tenant-membership.repository';
 import { ConsentDecisionDto, ConsentRequestDto } from './dto/consent.dto';
 import {
@@ -23,9 +26,12 @@ import {
   SCOPE_DESCRIPTIONS,
   SCOPE_PERMISSION,
   matchesRegisteredRedirectUri,
+  offeredAccountScopes,
   offeredOptionalScopes,
   parseScopes,
+  roleAllows,
 } from './mcp-client-policy';
+import { referralsEnabled } from './referrals-enabled';
 import { McpAuthService } from './mcp-auth.service';
 
 /**
@@ -42,6 +48,8 @@ export class McpConsentController {
     @Inject(IOAuthClientRepository)
     private readonly clients: IOAuthClientRepository,
     private readonly mcpAuth: McpAuthService,
+    @Optional() private readonly config?: ConfigService,
+    @Optional() private readonly deletion?: WorkspaceDeletionReader,
   ) {}
 
   /** What the screen shows: the app, what it asks for and the workspaces to choose from. */
@@ -53,7 +61,10 @@ export class McpConsentController {
     const authUserId = this.requireHuman(req);
     const client = await this.requireClient(query);
     const requested = this.requestedScopes(query.scope, client);
-    const optional = offeredOptionalScopes();
+    const optional = [
+      ...offeredOptionalScopes(),
+      ...this.askedAccountScopes(query.scope),
+    ];
     const rows =
       await this.memberships.listActiveWithEstablishmentByAuthUserAndProduct(
         authUserId,
@@ -73,11 +84,13 @@ export class McpConsentController {
       tenants: rows.map((row) => ({
         id: row.tenantId,
         name: row.establishmentName,
+        // A read-only member may connect with part of what was asked: the read scopes.
+        read_only: row.role === 'viewer',
         allowed_scopes: requested.filter((scope) =>
-          permissionsForTenantRole(row.role).includes(SCOPE_PERMISSION[scope]),
+          roleAllows(row.role, SCOPE_PERMISSION[scope]),
         ),
         allowed_optional_scopes: optional.filter((scope) =>
-          permissionsForTenantRole(row.role).includes(SCOPE_PERMISSION[scope]),
+          roleAllows(row.role, SCOPE_PERMISSION[scope]),
         ),
       })),
     });
@@ -116,13 +129,17 @@ export class McpConsentController {
         error_description: 'Selected workspace is not available for this user',
       });
     }
+    if (await this.deletion?.isPending(body.tenant_id))
+      throw new ConflictException({
+        code: 'WORKSPACE_PENDING_DELETION',
+        message: 'This workspace is waiting to be deleted',
+      });
     const granted = [
       ...this.requestedScopes(body.scope, client),
-      ...this.checkedOptionalScopes(body.scope),
+      ...this.checkedOptionalScopes(body.scope, body.requested_scope),
     ];
-    const allowed = permissionsForTenantRole(membership.role);
     const missing = granted.filter(
-      (scope) => !allowed.includes(SCOPE_PERMISSION[scope]),
+      (scope) => !roleAllows(membership.role, SCOPE_PERMISSION[scope]),
     );
     if (missing.length > 0) {
       throw new ForbiddenException({
@@ -184,9 +201,25 @@ export class McpConsentController {
     return wanted.filter((name) => client.scopes.includes(name));
   }
 
-  /** Optional scopes the person ticked; they need no prior client registration. */
-  private checkedOptionalScopes(scope: string | undefined): string[] {
-    const offered = new Set(offeredOptionalScopes());
+  /**
+   * Optional scopes the person ticked; they need no prior client registration. The account ones
+   * (money and team) only count when the app asked for them.
+   */
+  private checkedOptionalScopes(
+    scope: string | undefined,
+    requested: string | undefined,
+  ): string[] {
+    const offered = new Set([
+      ...offeredOptionalScopes(),
+      ...this.askedAccountScopes(requested),
+    ]);
+    return parseScopes(scope ?? '').filter((name) => offered.has(name));
+  }
+
+  private askedAccountScopes(scope: string | undefined): string[] {
+    const offered = new Set(
+      offeredAccountScopes(referralsEnabled(this.config)),
+    );
     return parseScopes(scope ?? '').filter((name) => offered.has(name));
   }
 }

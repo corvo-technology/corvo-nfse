@@ -19,8 +19,8 @@ const pix = {
   paymentId: 'pay-1',
 };
 
-function text(result: McpToolResult): Record<string, unknown> {
-  const first = result.content[0];
+function text(raw: unknown): Record<string, unknown> {
+  const first = (raw as McpToolResult).content[0];
   if (first.type !== 'text') throw new Error('expected text');
   return JSON.parse(first.text) as Record<string, unknown>;
 }
@@ -35,10 +35,25 @@ const firstCompany = (
 });
 
 describe('credits_purchase', () => {
+  it('without confirm only previews the quantity, the total and the method', async () => {
+    const start = jest.fn();
+    const result = await createCreditsPurchaseHandler({ start })(
+      { units: 50, method: 'pix' },
+      ctx,
+    );
+    expect(start).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      status: 'preview',
+      done: false,
+      message: expect.stringContaining('Nothing was done'),
+      preview: { units: 50, amount_cents: 4950, method: 'pix' },
+    });
+  });
+
   it('starts an avulso Pix charge for the first company, with a tool-generated idempotency key', async () => {
     const start = jest.fn().mockResolvedValue(pix);
     await createCreditsPurchaseHandler({ start }, firstCompany())(
-      { units: 50, method: 'pix' },
+      { units: 50, method: 'pix', confirm: true },
       ctx,
     );
     expect(start).toHaveBeenCalledWith(
@@ -57,7 +72,13 @@ describe('credits_purchase', () => {
     const start = jest.fn().mockResolvedValue(pix);
     const companies = firstCompany();
     await createCreditsPurchaseHandler({ start }, companies)(
-      { units: 5, method: 'pix', tax_id: '529.982.247-25', name: 'Ana' },
+      {
+        units: 5,
+        method: 'pix',
+        confirm: true,
+        tax_id: '529.982.247-25',
+        name: 'Ana',
+      },
       ctx,
     );
     expect(companies.listPage).not.toHaveBeenCalled();
@@ -75,7 +96,7 @@ describe('credits_purchase', () => {
     const none = { listPage: jest.fn().mockResolvedValue({ data: [] }) };
     await expect(
       createCreditsPurchaseHandler({ start }, none)(
-        { units: 5, method: 'pix' },
+        { units: 5, method: 'pix', confirm: true },
         ctx,
       ),
     ).rejects.toThrow(/tax_id/);
@@ -87,7 +108,7 @@ describe('credits_purchase', () => {
       .fn()
       .mockResolvedValue({ method: 'card', url: 'https://stripe.test/pay' });
     await createCreditsPurchaseHandler({ start }, firstCompany())(
-      { units: 5, method: 'card' },
+      { units: 5, method: 'card', confirm: true },
       ctx,
     );
     expect(start).toHaveBeenCalledWith(
@@ -102,7 +123,7 @@ describe('credits_purchase', () => {
     const result = await createCreditsPurchaseHandler(
       { start },
       firstCompany(),
-    )({ units: 3, method: 'pix' }, ctx);
+    )({ units: 3, method: 'pix', confirm: true }, ctx);
     expect(result).toBeInstanceOf(McpToolResult);
     expect(text(result)).toMatchObject({
       payment_id: 'pay-1',
@@ -113,7 +134,7 @@ describe('credits_purchase', () => {
       expires_at: pix.expiresAt,
       next_step: expect.stringContaining('payment_status'),
     });
-    const image = result.content[1];
+    const image = (result as McpToolResult).content[1];
     expect(image.type).toBe('image');
     if (image.type !== 'image') return;
     expect(image.mimeType).toBe('image/png');
@@ -127,8 +148,8 @@ describe('credits_purchase', () => {
     const result = await createCreditsPurchaseHandler(
       { start },
       firstCompany(),
-    )({ units: 3, method: 'pix' }, ctx);
-    expect(result.content).toHaveLength(1);
+    )({ units: 3, method: 'pix', confirm: true }, ctx);
+    expect((result as McpToolResult).content).toHaveLength(1);
     expect(text(result).payment_link_url).toBe(pix.paymentLinkUrl);
   });
 
@@ -142,8 +163,8 @@ describe('credits_purchase', () => {
     const result = await createCreditsPurchaseHandler(
       { start },
       firstCompany(),
-    )({ units: 10, method: 'card' }, ctx);
-    expect(result.content).toHaveLength(1);
+    )({ units: 10, method: 'card', confirm: true }, ctx);
+    expect((result as McpToolResult).content).toHaveLength(1);
     expect(text(result)).toMatchObject({
       payment_id: 'pay-2',
       session_id: 'cs_1',
@@ -157,7 +178,7 @@ describe('credits_purchase', () => {
     const result = await createCreditsPurchaseHandler(
       { start },
       firstCompany(),
-    )({ units: 50, method: 'pix' }, ctx);
+    )({ units: 50, method: 'pix', confirm: true }, ctx);
     expect(text(result)).toMatchObject({
       amount_cents: 4950,
       amount: 'R$ 49,50',
@@ -168,7 +189,7 @@ describe('credits_purchase', () => {
     const start = jest.fn();
     await expect(
       createCreditsPurchaseHandler({ start }, firstCompany())(
-        { units: 2, method: 'pix' },
+        { units: 2, method: 'pix', confirm: true },
         ctx,
       ),
     ).rejects.toThrow(/Invalid input: units/);
@@ -184,7 +205,7 @@ describe('credits_purchase', () => {
     );
     await expect(
       createCreditsPurchaseHandler({ start }, firstCompany())(
-        { units: 5, method: 'pix' },
+        { units: 5, method: 'pix', confirm: true },
         ctx,
       ),
     ).rejects.toThrow(

@@ -22,7 +22,7 @@ describe('IntegrationInvoiceIssuer', () => {
     ensureReady: jest.Mock;
   };
   let certificates: { getActive: jest.Mock };
-  let repository: { findByIdempotencyKey: jest.Mock };
+  let repository: { findByIdempotencyKey: jest.Mock; countQueued: jest.Mock };
   let lifecycle: { submit: jest.Mock };
   let issuer: IntegrationInvoiceIssuer;
 
@@ -43,7 +43,10 @@ describe('IntegrationInvoiceIssuer', () => {
       ensureReady: jest.fn().mockResolvedValue(undefined),
     };
     certificates = { getActive: jest.fn().mockResolvedValue({}) };
-    repository = { findByIdempotencyKey: jest.fn().mockResolvedValue(null) };
+    repository = {
+      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+      countQueued: jest.fn().mockResolvedValue(0),
+    };
     lifecycle = { submit: jest.fn() };
     const service = new InvoiceService(
       repository as never,
@@ -58,6 +61,7 @@ describe('IntegrationInvoiceIssuer', () => {
       {} as never,
       { isSimulated: (environment: string) => environment !== 'live' } as never,
       new FakeAccountAudit(),
+      {} as never,
     );
     issuer = new IntegrationInvoiceIssuer(service, repository as never);
   });

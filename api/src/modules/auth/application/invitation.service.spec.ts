@@ -76,8 +76,11 @@ function build(
   };
   const memberships = {
     listForTenant: jest.fn().mockResolvedValue(opts.members ?? []),
+    workspaceName: jest.fn().mockResolvedValue('Estúdio Exemplo'),
     create: jest.fn(),
     update: jest.fn(),
+    lock: jest.fn(),
+    findByUser: jest.fn().mockResolvedValue({ isActive: true, role: 'admin' }),
   };
   const events = {
     publishBestEffort: jest.fn(),
@@ -87,6 +90,10 @@ function build(
     execute: jest.fn((work: () => Promise<unknown>) => work()),
   };
   const audit = new FakeAccountAudit();
+  const sessions = { revokeMcpAccess: jest.fn().mockResolvedValue(undefined) };
+  const signupPolicy = {
+    assertMayInvite: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new InvitationService(
     invitations as never,
     authUsers as never,
@@ -94,8 +101,19 @@ function build(
     events as never,
     unitOfWork as never,
     audit,
+    sessions as never,
+    signupPolicy as never,
   );
-  return { service, invitations, authUsers, memberships, events, audit };
+  return {
+    service,
+    signupPolicy,
+    invitations,
+    authUsers,
+    memberships,
+    events,
+    audit,
+    sessions,
+  };
 }
 
 describe('InvitationService audit', () => {
@@ -162,6 +180,8 @@ describe('InvitationService audit', () => {
       f.events as never,
       { execute: (work: () => Promise<unknown>) => work() } as never,
       failingAccountAudit(),
+      f.sessions as never,
+      f.signupPolicy as never,
     );
     await expect(
       failing.invite(TENANT, INVITER, {
@@ -364,6 +384,28 @@ describe('InvitationService', () => {
       );
     });
 
+    it('ends the MCP connections of the old role when a removed member returns with another role', async () => {
+      const f = build({
+        invitation: invitation({ role: 'billing' }),
+        members: [
+          { id: 'm1', authUserId: USER, isActive: false, role: 'developer' },
+        ],
+      });
+      await f.service.accept(USER, 'good-token');
+      expect(f.sessions.revokeMcpAccess).toHaveBeenCalledWith(USER, TENANT);
+    });
+
+    it('keeps the MCP connections when the returning member has the same role', async () => {
+      const f = build({
+        invitation: invitation({ role: 'developer' }),
+        members: [
+          { id: 'm1', authUserId: USER, isActive: false, role: 'developer' },
+        ],
+      });
+      await f.service.accept(USER, 'good-token');
+      expect(f.sessions.revokeMcpAccess).not.toHaveBeenCalled();
+    });
+
     it('does not notify when the user was already an active member', async () => {
       const f = build({
         invitation: invitation(),
@@ -435,11 +477,28 @@ describe('InvitationService', () => {
   });
 
   describe('preview', () => {
+    it.each([
+      ['no longer a member', { isActive: false, role: 'admin' }],
+      ['no longer an admin', { isActive: true, role: 'developer' }],
+    ])('refuses when the inviter is %s', async (_, inviter) => {
+      const f = build({ invitation: invitation() });
+      f.memberships.findByUser.mockResolvedValue(inviter);
+      await expect(f.service.preview(USER, 'good-token')).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(f.service.accept(USER, 'good-token')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(f.invitations.claim).not.toHaveBeenCalled();
+      expect(f.memberships.create).not.toHaveBeenCalled();
+    });
+
     it('shows the role and inviter only to the invited e-mail', async () => {
       const f = build({ invitation: invitation() });
       await expect(f.service.preview(USER, 'good-token')).resolves.toEqual({
         role: 'developer',
         invitedBy: 'Ana',
+        workspaceName: 'Estúdio Exemplo',
       });
       const other = build({
         invitation: invitation(),
@@ -475,5 +534,25 @@ describe('InvitationService', () => {
         NotFoundException,
       );
     });
+  });
+
+  it('does not invite when the signup policy refuses', async () => {
+    const f = build();
+    f.signupPolicy.assertMayInvite.mockRejectedValue(
+      new ForbiddenException({ code: 'SIGNUP_DISABLED' }),
+    );
+    await expect(
+      f.service.invite(TENANT, INVITER, {
+        email: 'new@x.com',
+        name: 'New',
+        role: 'developer',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'SIGNUP_DISABLED' } });
+    expect(f.signupPolicy.assertMayInvite).toHaveBeenCalledWith(
+      INVITER,
+      'new@x.com',
+    );
+    expect(f.invitations.save).not.toHaveBeenCalled();
+    expect(f.events.publishBestEffort).not.toHaveBeenCalled();
   });
 });

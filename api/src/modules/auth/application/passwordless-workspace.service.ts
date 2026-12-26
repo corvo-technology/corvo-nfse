@@ -40,14 +40,17 @@ export class PasswordlessWorkspaceService {
             message: 'Tenant membership is inactive',
           });
 
-        // A self-hosted instance has no Free plan and no free note to give.
+        // Deleted on request: someone who still owns another one does not get an empty one back.
+        if ((await this.workspaces.ownedPlans(user.id)).length > 0) return;
+
+        // A self-hosted instance has no Free plan and no welcome notes to give.
         const selfHosted = this.mode === 'self_hosted';
         const planId = selfHosted
           ? await this.workspaces.selfHostedPlanId()
           : await this.workspaces.freePlanId();
-        const grantFirstFreeNote =
+        const grantWelcomeNotes =
           !selfHosted &&
-          (await this.workspaces.claimFirstFreeNote(
+          (await this.workspaces.claimWelcomeNotes(
             normalizeEmailKey(user.email),
             user.id,
           ));
@@ -56,6 +59,7 @@ export class PasswordlessWorkspaceService {
         await this.workspaces.create({
           tenantId: user.id,
           authUserId: user.id,
+          ownerUserId: user.id,
           planId,
           billingEmail: user.email,
           currentPeriodStart: new Date(
@@ -74,7 +78,7 @@ export class PasswordlessWorkspaceService {
 
           role: 'admin',
           permissions: permissionsForTenantRole('admin'),
-          grantFirstFreeNote,
+          grantWelcomeNotes,
         });
       });
     });

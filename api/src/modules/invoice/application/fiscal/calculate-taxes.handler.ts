@@ -1,4 +1,5 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { WorkspaceDeletionReader } from '@/modules/account-deletion/infra/workspace-deletion.reader';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { CompanyFiscalProfileService } from '@/modules/company/application/company-fiscal-profile.service';
@@ -42,6 +43,8 @@ export class CalculateTaxesHandler implements OutboxHandler, OnModuleInit {
     private readonly lifecycle: InvoiceLifecycleService,
     private readonly unitOfWork: UnitOfWorkPort,
     private readonly registry: OutboxHandlerRegistry,
+    @Optional()
+    private readonly deletion?: WorkspaceDeletionReader,
   ) {}
 
   onModuleInit(): void {
@@ -56,6 +59,17 @@ export class CalculateTaxesHandler implements OutboxHandler, OnModuleInit {
     );
     // Idempotent: a redelivery after a crash only completes what is missing.
     if (!invoice || invoice.status !== 'queued') return;
+    // A note scheduled for later has not started: it is not issued in a workspace being deleted.
+    if (
+      invoice.toSnapshot().scheduledFor &&
+      (await this.deletion?.isPending(invoice.tenantId))
+    ) {
+      await this.lifecycle.transition(
+        invoice,
+        invoice.transitionTo('cancelled', 'Workspace deletion requested'),
+      );
+      return;
+    }
     if (await this.snapshots.findByInvoiceId(invoice.id, invoice.tenantId)) {
       await this.enqueueEmission(invoice);
       return;

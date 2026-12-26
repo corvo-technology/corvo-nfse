@@ -25,12 +25,12 @@ export function validateFiscalProfile(input: NewFiscalProfile): FiscalIssue[] {
         message:
           'simplesApuracao only applies to Simples Nacional ME/EPP (regApTribSN is forbidden for MEI, E0162)',
       });
-    } else if (simplesApuracao !== 'SN') {
+    } else if (simplesApuracao === 'REGULAR') {
       issues.push({
         field: 'simplesApuracao',
         code: 'simples_sublimit_not_supported',
         message:
-          'Simples Nacional above a sublimit (regApTribSN 2 or 3) is not supported yet',
+          'Simples Nacional with federal taxes outside the DAS (regApTribSN 3) is not supported yet',
       });
     }
   }

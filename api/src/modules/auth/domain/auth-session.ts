@@ -8,6 +8,8 @@ export type AuthSession = {
   activeTenantId: string | null;
   revokedAt: Date | null;
   expiresAt: Date;
+  /** Hard end of an OAuth grant, counted from the consent; a refresh never passes it. */
+  absoluteExpiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

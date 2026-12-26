@@ -7,6 +7,7 @@ const REGISTRATION_AUTHORITY = '29979036000140';
 const PASSWORD = 'secret';
 
 const OID_CNPJ = '2.16.76.1.3.3';
+const OID_CPF = '2.16.76.1.3.1';
 const OID_RESPONSIBLE_NAME = '2.16.76.1.3.2';
 
 /** subjectAltName with ICP-Brasil otherName entries: [oid, value] pairs. */
@@ -155,5 +156,59 @@ describe('CertificateParserService tax id', () => {
       const p12 = buildP12({ subject: subjectOf('MARIA DA SILVA 2026') });
       expect(parse(p12).taxId).toBeNull();
     });
+  });
+});
+
+describe('CertificateParserService holder', () => {
+  const CPF = '52998224725';
+
+  it('reads the CNPJ holder from OID 2.16.76.1.3.3', () => {
+    const p12 = buildP12({
+      subject: subjectOf('EMPRESA TESTE:' + COMPANY),
+      altNames: [[OID_CNPJ, COMPANY]],
+    });
+    expect(parse(p12).holder).toEqual({
+      taxId: COMPANY,
+      kind: 'cnpj',
+      name: 'EMPRESA TESTE',
+    });
+  });
+
+  it('reads the CPF holder from OID 2.16.76.1.3.1 (birth date + CPF)', () => {
+    const p12 = buildP12({
+      subject: subjectOf('FULANO TESTE:' + CPF),
+      altNames: [[OID_CPF, '01011990' + CPF + '000000000']],
+    });
+    expect(parse(p12).holder).toEqual({
+      taxId: CPF,
+      kind: 'cpf',
+      name: 'FULANO TESTE',
+    });
+  });
+
+  it('falls back to the CN "NAME:CNPJ"', () => {
+    const p12 = buildP12({ subject: subjectOf('EMPRESA TESTE:' + COMPANY) });
+    expect(parse(p12).holder).toEqual({
+      taxId: COMPANY,
+      kind: 'cnpj',
+      name: 'EMPRESA TESTE',
+    });
+  });
+
+  it('returns kind unknown and taxId null when neither exists', () => {
+    const p12 = buildP12({ subject: subjectOf('FULANO SEM DOCUMENTO') });
+    expect(parse(p12).holder).toEqual({
+      taxId: null,
+      kind: 'unknown',
+      name: 'FULANO SEM DOCUMENTO',
+    });
+  });
+
+  it('keeps taxId (CNPJ only) null for an e-CPF, so the upload check is unchanged', () => {
+    const p12 = buildP12({
+      subject: subjectOf('FULANO TESTE:' + CPF),
+      altNames: [[OID_CPF, '01011990' + CPF]],
+    });
+    expect(parse(p12).taxId).toBeNull();
   });
 });

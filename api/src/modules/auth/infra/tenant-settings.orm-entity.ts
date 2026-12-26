@@ -36,6 +36,17 @@ export class TenantSettingsOrmEntity {
   })
   businessDays!: number[];
 
+  @Column({ name: 'proxy_mode', type: 'boolean', default: false })
+  proxyMode!: boolean;
+
+  @Column({
+    name: 'default_dps_series',
+    type: 'varchar',
+    length: 5,
+    nullable: true,
+  })
+  defaultDpsSeries!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

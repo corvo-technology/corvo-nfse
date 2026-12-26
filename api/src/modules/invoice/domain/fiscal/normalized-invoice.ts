@@ -12,6 +12,8 @@ export interface FiscalCustomer {
   kind: 'CPF' | 'CNPJ';
   taxId: string;
   municipalityCode: string | null;
+  /** True when the tomador has the full national address the DPS needs (cMun, CEP, street, number, district). */
+  hasNationalAddress?: boolean;
 }
 
 export interface NormalizedInvoice {

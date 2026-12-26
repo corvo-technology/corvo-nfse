@@ -14,7 +14,14 @@ import { IApiKeyRepository } from '../domain/api-key.repository';
 import { AuthContext } from '../auth-context';
 import { TenantPermissionDeniedError } from '../domain/errors';
 import { permissionsForApiKeyScope } from './auth-context.service';
+import type { TenantPermission } from '../domain/permission';
 
+/** Widest first: what a key may become when its creator's role shrinks. */
+const NARROWER_SCOPES: ApiKeyScope[] = [
+  'invoices_read_write',
+  'invoices_view',
+  'invoices_issue',
+];
 const API_KEY_TOKEN_BYTE_LENGTH = 20;
 const API_KEY_LOOKUP_TOKEN_HEX_LENGTH = 12;
 const API_KEY_FORMAT = /^corvo_(live|test)_([a-f0-9]{40})$/;
@@ -122,6 +129,50 @@ export class ApiKeyService {
   /** Revokes every key a member created; called when the member is removed. */
   async revokeCreatedBy(tenantId: string, userId: string): Promise<void> {
     await this.apiKeyRepo.removeByCreator(tenantId, userId);
+  }
+
+  /** Revokes, with a line on the trail for each, every key a member created. */
+  async revokeEachCreatedBy(tenantId: string, userId: string): Promise<void> {
+    for (const key of await this.apiKeyRepo.findByTenantId(tenantId))
+      if (key.createdByUserId === userId) await this.delete(tenantId, key.id);
+  }
+
+  /** The members who created a key of this workspace that still works. */
+  async creatorsWithActiveKeys(tenantId: string): Promise<Set<string>> {
+    const now = new Date();
+    const keys = await this.apiKeyRepo.findByTenantId(tenantId);
+    return new Set(
+      keys.flatMap((key) =>
+        key.createdByUserId && !(key.expiresAt && key.expiresAt < now)
+          ? [key.createdByUserId]
+          : [],
+      ),
+    );
+  }
+
+  /**
+   * After a role change: a key never grants more than the member who created it has. It is
+   * narrowed to the widest scope that still fits, and revoked when none does.
+   */
+  async restrictCreatedBy(
+    tenantId: string,
+    userId: string,
+    allowed: TenantPermission[],
+  ): Promise<void> {
+    const fits = (scope: ApiKeyScope) =>
+      permissionsForApiKeyScope(scope).every((p) => allowed.includes(p));
+    for (const key of await this.apiKeyRepo.findByTenantId(tenantId)) {
+      if (key.createdByUserId !== userId || fits(key.scope)) continue;
+      const granted = permissionsForApiKeyScope(key.scope);
+      const narrower = NARROWER_SCOPES.find(
+        (scope) =>
+          fits(scope) &&
+          permissionsForApiKeyScope(scope).every((p) => granted.includes(p)),
+      );
+      if (narrower)
+        await this.apiKeyRepo.save({ ...key, scope: narrower }, tenantId);
+      else await this.delete(tenantId, key.id);
+    }
   }
 
   async delete(tenantId: string, apiKeyId: string): Promise<void> {

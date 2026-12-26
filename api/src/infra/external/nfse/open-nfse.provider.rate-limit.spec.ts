@@ -18,6 +18,7 @@ function build() {
   const provider = new OpenNfseProvider(
     {} as never,
     { get: () => undefined } as never,
+    undefined,
     limiter as never,
   );
   return { provider, limiter };
@@ -36,6 +37,24 @@ describe('OpenNfseProvider: every government call goes through the rate limit', 
     expect(limiter.acquire.mock.calls).toEqual([
       ['adn:production'],
       ['adn:restricted'],
+    ]);
+  });
+
+  it('reads the feed of the company by default, and of another CNPJ when asked', async () => {
+    const { provider } = build();
+    const fetchByNsu = jest
+      .spyOn(NfseClient.prototype, 'fetchByNsu')
+      .mockResolvedValue({} as never);
+    await provider.fetchPortalDocuments(credentials('live'), 'live', 7);
+    await provider.fetchPortalDocuments(
+      credentials('live'),
+      'live',
+      7,
+      '11222333000181',
+    );
+    expect(fetchByNsu.mock.calls).toEqual([
+      [{ ultimoNsu: 7 }],
+      [{ ultimoNsu: 7, cnpjConsulta: '11222333000181' }],
     ]);
   });
 

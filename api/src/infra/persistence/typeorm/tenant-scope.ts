@@ -23,12 +23,17 @@ export function assertTenantOwnership(tenantId: string, owner: string): void {
     });
 }
 
-/** Update under the complete owner key; an ID collision can only fail the insert. */
+/**
+ * Update under the complete owner key; an ID collision can only fail the insert.
+ * `insertOnly` columns are written when the row is created and never by a later update, so a stale
+ * copy of the entity cannot overwrite what another writer stored there.
+ */
 export async function persistTenantEntity<T extends ObjectLiteral>(
   repo: Repository<T>,
   row: T,
   tenantId: string,
   immutable: string[] = [],
+  insertOnly: string[] = [],
 ): Promise<T> {
   assertTenantOwnership(tenantId, row.tenantId as string);
   const identity: Record<string, unknown> = { id: row.id as unknown, tenantId };
@@ -37,6 +42,7 @@ export async function persistTenantEntity<T extends ObjectLiteral>(
     delete mutable[key];
     if (immutable.includes(key)) identity[key] = row[key] as unknown;
   }
+  for (const key of insertOnly) delete mutable[key];
   const result = await repo
     .createQueryBuilder()
     .update()

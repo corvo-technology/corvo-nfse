@@ -2,7 +2,7 @@
 export type DocsLocale = "en" | "pt";
 export const DOC_LOCALES: readonly DocsLocale[] = ["en", "pt"];
 
-export type DocGroupKey = "gettingStarted" | "reference" | "guides";
+export type DocGroupKey = "gettingStarted" | "reference" | "guides" | "nfe";
 
 export type DocSlug =
   | "sdks"
@@ -22,8 +22,16 @@ export type DocSlug =
   | "integration-checklist"
   | "payment-integrations"
   | "municipalities"
+  | "office"
   | "mcp"
-  | "llms";
+  | "llms"
+  | "nfe"
+  | "nfe-company"
+  | "nfe-issue"
+  | "nfe-errors"
+  | "nfe-events"
+  | "nfe-files"
+  | "nfce";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

@@ -1,4 +1,5 @@
 import {
+  CST,
   JustificativaSubstituicao,
   CodigoNaoNif,
   buildDps,
@@ -10,12 +11,14 @@ import {
   RegimeEspecialTributacao,
   TipoAmbienteDps,
   TipoRetISSQN,
+  TipoRetPisCofins,
   TipoTribISSQN,
-  validateDpsXml,
   type BuildDpsParams,
+  type ComExterior,
   type DPS,
   type RtcInfoIbsCbs,
 } from 'open-nfse';
+import { validateDpsXmlShared } from '@/infra/xsd/dps-xsd-validator';
 import { SPECIAL_TAX_REGIME_CODES } from '@/modules/company/domain/fiscal-profile';
 import type { Obligation } from '../applicability/tax-applicability';
 import type { FiscalCalculationResult } from '../fiscal-calculation-result';
@@ -30,7 +33,10 @@ import {
   XML_LAYOUT,
 } from './dps-layout';
 import { isNt009IbsCbsOnlyEvent } from './nt009-events';
+import { rememberValidatedDpsXml } from './validated-dps-xml';
 import type { ForeignCustomer } from '../../foreign-customer';
+import type { ForeignTrade } from '../../foreign-trade';
+import type { NationalAddress } from '../../customer-national-address';
 
 const STEP = 'DpsBuilder';
 const MAX_VIOLATIONS = 20;
@@ -59,7 +65,8 @@ function tribIssqnFor(
  * `regEspTrib` (RTC v1.01 `TSRegEspTrib`) from the stored special tax
  * regime. Rejects free text that predates this validation (old rows may
  * still hold it) and enforces E0174 (MEI) / E0175 (ME/EPP via Simples
- * Nacional, the only `regApTribSN` Corvo sends): both require regEspTrib=0.
+ * Nacional): both require regEspTrib=0. E0175 only covers `regApTribSN` 1; a
+ * special regime with 2 is refused too, as it was never proven with the Sefin.
  */
 function resolveRegEspTrib(
   specialTaxRegime: string | null,
@@ -102,6 +109,48 @@ function resolveRegEspTrib(
   return ok(code as RegimeEspecialTributacao);
 }
 
+/**
+ * `serv/comExt` of the tomador abroad (E0330). The two layouts name the same facts differently:
+ * v1.01 has `vServMoeda`, `nDI` and `nRE`; NT 009 has `vFatura`, `nDUIMP`, `nDUE`, `nFatura`
+ * and `nContCambio`.
+ */
+function comExteriorFor(
+  trade: ForeignTrade,
+  layoutId: DpsLayout['id'],
+): ComExterior {
+  const common = {
+    mdPrestacao: trade.serviceMode,
+    vincPrest: trade.relationship,
+    tpMoeda: trade.currency,
+    mecAFComexP: trade.supportMechanismProvider,
+    mecAFComexT: trade.supportMechanismTaker,
+    movTempBens: trade.temporaryGoodsMovement,
+    mdic: trade.sendToMdic ?? '0',
+  };
+  const { importDeclarationNumber: di, exportRegistrationNumber: re } = trade;
+  const comExt =
+    layoutId === 'nt009-r1'
+      ? {
+          ...common,
+          vFatura: trade.amountInCurrency,
+          ...(trade.invoiceNumber !== undefined
+            ? { nFatura: trade.invoiceNumber }
+            : {}),
+          ...(di !== undefined ? { nDUIMP: di } : {}),
+          ...(re !== undefined ? { nDUE: re } : {}),
+          ...(trade.exchangeContractNumber !== undefined
+            ? { nContCambio: trade.exchangeContractNumber }
+            : {}),
+        }
+      : {
+          ...common,
+          vServMoeda: trade.amountInCurrency,
+          ...(di !== undefined ? { nDI: di } : {}),
+          ...(re !== undefined ? { nRE: re } : {}),
+        };
+  return comExt as unknown as ComExterior;
+}
+
 export interface DpsBuildInput {
   readonly result: FiscalCalculationResult;
   readonly invoice: {
@@ -123,6 +172,8 @@ export interface DpsBuildInput {
           readonly taxId: string;
           readonly name: string;
           readonly email?: string;
+          /** National address of the tomador (`toma/end/endNac`). Required when the ISS is withheld. */
+          readonly address?: NationalAddress;
         }
       | {
           /** Customer outside Brazil: NIF (or the reason it has none) and the address abroad. */
@@ -150,6 +201,8 @@ export interface DpsBuildInput {
     readonly purchaseOrder?: string;
     /** Complementary information, sent as `serv/infoCompl/xInfComp`. */
     readonly notes?: string;
+    /** Foreign trade data, sent as `serv/comExt` (and `cPaisResult` in `tribMun`). */
+    readonly foreignTrade?: ForeignTrade;
   };
   readonly emitente: {
     readonly cnpj: string;
@@ -170,6 +223,25 @@ export interface DpsBuildInput {
   };
 }
 
+const MAX_SDK_MESSAGE = 300;
+
+/** The SDK's own reason (field-level text, no secrets), digits of CPF/CNPJ size redacted and capped. */
+const sdkReason = (error: unknown): string | undefined => {
+  if (!(error instanceof Error) || error.message.trim() === '')
+    return undefined;
+  return error.message
+    .replace(PERSONAL_DATA_PATTERN, '[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SDK_MESSAGE);
+};
+
+/** Appends the SDK reason to a generic message so lastErrorMessage says what failed. */
+const withSdkReason = (message: string, error: unknown): string => {
+  const reason = sdkReason(error);
+  return reason === undefined ? message : `${message}: ${reason}`;
+};
+
 const sdkRejectionDetails = (
   reason: string,
   error: unknown,
@@ -178,9 +250,13 @@ const sdkRejectionDetails = (
     return { reason, errorName: 'unknown_error' };
   }
   const rule = (error as unknown as { readonly rule?: unknown }).rule;
-  return typeof rule === 'string'
-    ? { reason, errorName: error.name, rule }
-    : { reason, errorName: error.name };
+  const message = sdkReason(error);
+  return {
+    reason,
+    errorName: error.name,
+    ...(typeof rule === 'string' ? { rule } : {}),
+    ...(message === undefined ? {} : { message }),
+  };
 };
 
 const redactViolations = (
@@ -270,6 +346,27 @@ export class DpsBuilder {
       );
     }
 
+    const trade = input.invoice.foreignTrade;
+    if (
+      layout.id !== 'nt009-r1' &&
+      trade !== undefined &&
+      (trade.invoiceNumber !== undefined ||
+        trade.exchangeContractNumber !== undefined)
+    ) {
+      return err(
+        fiscalError({
+          code: 'DPS_LAYOUT_UNSUPPORTED',
+          message: `The DPS layout '${layout.id}' has no invoiceNumber nor exchangeContractNumber in the foreign trade group (only 'nt009-r1' has)`,
+          category: 'UNSUPPORTED',
+          step: STEP,
+          details: {
+            layout: layout.id,
+            fields: ['invoiceNumber', 'exchangeContractNumber'],
+          },
+        }),
+      );
+    }
+
     const serviceCode = result.classification.serviceCode;
     const ibsCbsOnlyEvent = isNt009IbsCbsOnlyEvent(serviceCode);
     if (ibsCbsOnlyEvent) {
@@ -315,6 +412,25 @@ export class DpsBuilder {
           category: 'VALIDATION',
           step: STEP,
           details: { reason: 'tomador_required' },
+        }),
+      );
+    }
+
+    // E0237: the Sefin refuses retained ISS without the national address of the tomador.
+    if (
+      result.applicability.issWithheld.status === 'REQUIRED' &&
+      input.invoice.customer !== null &&
+      input.invoice.customer.kind !== 'FOREIGN' &&
+      input.invoice.customer.address === undefined
+    ) {
+      return err(
+        fiscalError({
+          code: 'DPS_SCHEMA_VALIDATION_FAILED',
+          message:
+            'O ISS é retido pelo tomador: informe o endereço do tomador (street, number, district, zip e cityCode), exigido pela Sefin (E0237)',
+          category: 'VALIDATION',
+          step: STEP,
+          details: { reason: 'tomador_address_required' },
         }),
       );
     }
@@ -377,8 +493,13 @@ export class DpsBuilder {
     // retention applies (Sefin 656/658 mandate pAliq for tpRetISSQN 2/3); the
     // engine blocks emission beforehand when retention is required and the
     // rate is missing, so this never silently sends a zeroed rate.
+    // Above the ISS sublimit (regApTribSN 2) the Sefin applies the rate of the
+    // municipality and refuses pAliq when its agreement is active (E0635).
+    const municipalIss =
+      (input.emitente.simplesTotTrib?.regApTribSN ?? 1) !== 1;
     const simplesRetentionRate =
       !ibsCbsOnlyEvent &&
+      !municipalIss &&
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador
         ? input.emitente.simplesIssRate
@@ -386,6 +507,7 @@ export class DpsBuilder {
     if (
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       tpRetISSQN === TipoRetISSQN.RetidoPeloTomador &&
+      !municipalIss &&
       simplesRetentionRate === null
     ) {
       return err(
@@ -406,7 +528,15 @@ export class DpsBuilder {
     if (!regEspTrib.ok) return err(regEspTrib.error);
 
     const simplesTotTrib = input.emitente.simplesTotTrib;
+    const { approximateTaxRates, pisCofinsCst } = result.classification;
+    const approximateTax = (rate: string | undefined): number =>
+      toDecimal(result.taxableAmounts.gross)
+        .mul(toDecimal(rate ?? '0'))
+        .div(100)
+        .toDecimalPlaces(2)
+        .toNumber();
     if (
+      approximateTaxRates == null &&
       simplesTotTrib !== undefined &&
       opSimpNac === OpcaoSimplesNacional.MeEpp &&
       simplesTotTrib.totalRate === null
@@ -459,6 +589,12 @@ export class DpsBuilder {
       verAplic: input.invoice.environment === 'live' ? 'Corvo' : 'Corvo-test',
       servico: {
         cTribNac: serviceCode,
+        // TSCodTribMun is 3 digits and '000' is E0315; a profile value in any other shape is not sent.
+        ...(/^(?!000)\d{3}$/.test(
+          result.classification.municipalServiceCode ?? '',
+        )
+          ? { cTribMun: result.classification.municipalServiceCode as string }
+          : {}),
         ...(nbsCode !== null ? { cNBS: nbsCode } : {}),
         descricao: input.invoice.description,
         codMunicipioPrestacao: input.invoice.municipalityCode,
@@ -468,19 +604,29 @@ export class DpsBuilder {
         ...(simplesRetentionRate !== null
           ? { aliqIss: Number(simplesRetentionRate) }
           : !ibsCbsOnlyEvent &&
+              !(opSimpNac === OpcaoSimplesNacional.MeEpp && municipalIss) &&
               result.taxes.iss !== undefined &&
               result.taxes.iss.rate !== undefined
             ? { aliqIss: Number(result.taxes.iss.rate) }
             : {}),
         tribISSQN: tribIssqnFor(result.applicability.iss, ibsCbsOnlyEvent),
         tpRetISSQN,
-        // The SDK picks the allowed `totTrib` member per regime (E0710/E0712):
+        // The rates of the service profile (Lei 12.741/2012) are valid for every regime.
+        // Without them the SDK picks the allowed `totTrib` member (E0710/E0712):
         // indTotTrib 0 for MEI when nothing is informed, pTotTribSN for ME/EPP.
-        ...(simplesTotTrib === undefined
-          ? { vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 } }
-          : opSimpNac === OpcaoSimplesNacional.MeEpp
-            ? { pTotTribSN: Number(simplesTotTrib.totalRate) }
-            : {}),
+        ...(approximateTaxRates != null
+          ? {
+              vTotTrib: {
+                vTotTribFed: approximateTax(approximateTaxRates.federal),
+                vTotTribEst: approximateTax(approximateTaxRates.state),
+                vTotTribMun: approximateTax(approximateTaxRates.municipal),
+              },
+            }
+          : simplesTotTrib === undefined
+            ? { vTotTrib: { vTotTribFed: 0, vTotTribEst: 0, vTotTribMun: 0 } }
+            : opSimpNac === OpcaoSimplesNacional.MeEpp
+              ? { pTotTribSN: Number(simplesTotTrib.totalRate) }
+              : {}),
       },
       // A customer abroad is added after the assembly: the simple path only knows CPF and CNPJ.
       ...(input.invoice.customer !== null &&
@@ -495,6 +641,23 @@ export class DpsBuilder {
               ...(input.invoice.customer.email !== undefined
                 ? { email: input.invoice.customer.email }
                 : {}),
+              ...(input.invoice.customer.address !== undefined
+                ? {
+                    endereco: {
+                      codMunicipio: input.invoice.customer.address.cityCode,
+                      cep: input.invoice.customer.address.zip,
+                      logradouro: input.invoice.customer.address.street,
+                      numero: input.invoice.customer.address.number,
+                      bairro: input.invoice.customer.address.district,
+                      ...(input.invoice.customer.address.complement
+                        ? {
+                            complemento:
+                              input.invoice.customer.address.complement,
+                          }
+                        : {}),
+                    },
+                  }
+                : {}),
             },
           }
         : {}),
@@ -508,7 +671,7 @@ export class DpsBuilder {
       return err(
         fiscalError({
           code: 'DPS_SCHEMA_VALIDATION_FAILED',
-          message: 'open-nfse rejected the DPS assembly',
+          message: withSdkReason('open-nfse rejected the DPS assembly', error),
           category: 'VALIDATION',
           step: STEP,
           details: sdkRejectionDetails('build_rejected', error),
@@ -518,6 +681,32 @@ export class DpsBuilder {
 
     if (ibscbs !== undefined) {
       dps = { ...dps, infDPS: { ...dps.infDPS, IBSCBS: ibscbs } };
+    }
+    if (pisCofinsCst != null) {
+      const { tribMun, tribFed, totTrib } = dps.infDPS.valores.trib;
+      dps = {
+        ...dps,
+        infDPS: {
+          ...dps.infDPS,
+          valores: {
+            ...dps.infDPS.valores,
+            trib: {
+              // Element order of TCInfoTributacao: tribFed comes before totTrib.
+              tribMun,
+              tribFed: {
+                ...tribFed,
+                piscofins: {
+                  CST: pisCofinsCst as CST,
+                  vPis: 0,
+                  vCofins: 0,
+                  tpRetPisCofins: TipoRetPisCofins.PisCofinsCsllNaoRetidos,
+                },
+              },
+              totTrib,
+            },
+          },
+        },
+      };
     }
     const discount = toDecimal(input.invoice.discountAmount);
     if (discount.gt(0)) {
@@ -613,13 +802,39 @@ export class DpsBuilder {
         },
       };
     }
+    const { foreignTrade } = input.invoice;
+    if (foreignTrade !== undefined) {
+      const { resultCountry } = foreignTrade;
+      const tribMun = dps.infDPS.valores.trib.tribMun;
+      dps = {
+        ...dps,
+        infDPS: {
+          ...dps.infDPS,
+          serv: {
+            ...dps.infDPS.serv,
+            comExt: comExteriorFor(foreignTrade, layout.id),
+          },
+          ...(resultCountry !== undefined
+            ? {
+                valores: {
+                  ...dps.infDPS.valores,
+                  trib: {
+                    ...dps.infDPS.valores.trib,
+                    // Element order of TCTribMunicipal: cPaisResult follows tribISSQN.
+                    tribMun: { ...tribMun, cPaisResult: resultCountry },
+                  },
+                },
+              }
+            : {}),
+        },
+      };
+    }
 
     try {
       const xmlLayout = XML_LAYOUT[layout.id];
-      const validation = await validateDpsXml(
-        buildDpsXml(dps, { layout: xmlLayout }),
-        { throwOnInvalid: false, layout: xmlLayout },
-      );
+      const dpsXml = buildDpsXml(dps, { layout: xmlLayout });
+      const validation = await validateDpsXmlShared(dpsXml, xmlLayout);
+      if (validation.valid) rememberValidatedDpsXml(dpsXml, xmlLayout);
       if (!validation.valid) {
         return err(
           fiscalError({
@@ -635,7 +850,10 @@ export class DpsBuilder {
       return err(
         fiscalError({
           code: 'DPS_SCHEMA_VALIDATION_FAILED',
-          message: `The DPS XML could not be validated against layout ${layout.id}`,
+          message: withSdkReason(
+            `The DPS XML could not be validated against layout ${layout.id}`,
+            error,
+          ),
           category: 'VALIDATION',
           step: STEP,
           details: sdkRejectionDetails('schema_validation_failed', error),

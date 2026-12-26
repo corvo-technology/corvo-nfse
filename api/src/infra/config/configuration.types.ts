@@ -42,6 +42,8 @@ export type QueueConfig = {
   defaultBackoffMs: number;
   /** Invoices sent to the fiscal portal at the same time by each worker process. */
   nfseEmissionConcurrency: number;
+  /** Jobs each test (`*-test`) queue runs at the same time per worker process. */
+  testQueueConcurrency: number;
 };
 
 /** Brake on calls to government hosts (per host, shared by every replica). */
@@ -58,6 +60,8 @@ export type GovRateLimitConfig = {
 export type FiscalPortalConfig = {
   /** Unanswered calls in a row that pause emission. */
   breakerThreshold: number;
+  /** Different tenants the failures must come from before the breaker opens (1 for a single-tenant install). */
+  breakerMinTenants: number;
   /** Pause before the next trial call to the portal. */
   breakerCooldownMs: number;
   /** An invoice without a conclusive answer for longer than this goes to manual review. */
@@ -173,6 +177,7 @@ export type LifecycleEmailsConfig = {
   creditsForecast: boolean;
   pendingPayment: boolean;
   rejectionHelp: boolean;
+  weeklySummary: boolean;
 };
 
 export type PaymentsConfig = {
@@ -214,6 +219,8 @@ export type OtpConfig = {
   ttlSeconds: number;
   proofTtlSeconds: number;
   maxAttempts: number;
+  maxFailuresPerTarget: number;
+  failureWindowSeconds: number;
   resendCooldownSeconds: number;
   issueWindowSeconds: number;
   maxIssuesPerChannelWindow: number;
@@ -227,11 +234,13 @@ export type OtpConfig = {
 };
 
 export type ReferralsConfig = {
-  establishmentAffiliateCommissions: {
-    annualSalePercent: number;
-    monthlySalePercent: number;
-    monthlyRecurringPercent: number;
-  };
+  enabled: boolean;
+  firstPaymentPercent: number;
+  recurringPercent: number;
+  commissionMonths: number;
+  holdDays: number;
+  minPayoutCents: number;
+  attributionDays: number;
 };
 
 export type MagicLinkConfig = {
@@ -266,6 +275,7 @@ export type AppConfiguration = {
   whatsapp: WhatsAppConfig;
   meta: MetaConfig;
   otp: OtpConfig;
+  accountDeletion: { days: number };
   referrals: ReferralsConfig;
   magicLink: MagicLinkConfig;
 };

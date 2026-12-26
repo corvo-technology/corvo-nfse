@@ -31,7 +31,8 @@ export const EMISSION_IN_PROGRESS_STATUSES: readonly InvoiceStatus[] = [
 ];
 
 export const VALID_TRANSITIONS: Record<InvoiceStatus, InvoiceStatus[]> = {
-  queued: ['processing', 'rejected', 'cancelled'],
+  // `manual_review` directly: a note abandoned in the queue for days is left to a person to decide.
+  queued: ['processing', 'rejected', 'cancelled', 'manual_review'],
   processing: [
     'authorized',
     'rejected',
