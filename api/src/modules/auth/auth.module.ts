@@ -59,6 +59,9 @@ import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
 import { WorkspaceService } from './application/workspace.service';
+import { WorkspacePlanService } from './application/workspace-plan.service';
+import { SharedPlanDirectory } from './infra/shared-plan.directory';
+import { BillingUsageModule } from '@/modules/billing/billing-usage.module';
 import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import { ProxyModePolicy } from './application/proxy-mode.policy';
@@ -79,6 +82,7 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     EmailModule,
     AuthOauthModule,
     ReferralAttributionModule,
+    BillingUsageModule,
   ],
   controllers: [
     AuthController,
@@ -129,6 +133,8 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     MagicLinkService,
     PasswordlessWorkspaceService,
     WorkspaceService,
+    WorkspacePlanService,
+    SharedPlanDirectory,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,

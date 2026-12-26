@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { In, IsNull, Not } from 'typeorm';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
@@ -15,6 +16,7 @@ import {
   IWorkspaceRepository,
   type NewWorkspace,
   type OwnedPlan,
+  type WorkspacePayer,
 } from '../domain/workspace.repository';
 
 @Injectable()
@@ -103,6 +105,7 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       )
       .select('tenant.id', 'tenantId')
       .addSelect('plan.slug', 'planSlug')
+      .addSelect('plan.name', 'planName')
       .addSelect('billing.stripeStatus', 'status')
       .addSelect('billing.paidUntil', 'paidUntil')
       .where(
@@ -115,6 +118,34 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       )
       .getRawMany<OwnedPlan>();
     return tenants;
+  }
+
+  async lockPayer(tenantId: string): Promise<WorkspacePayer> {
+    const tenants = this.db.repository(TenantOrmEntity);
+    const current = await tenants.findOneOrFail({
+      select: { id: true, billingTenantId: true },
+      where: { id: tenantId },
+    });
+    const payer = await tenants
+      .createQueryBuilder('tenant')
+      .where('tenant.id = :id', {
+        id: current.billingTenantId ?? current.id,
+      })
+      .setLock('pessimistic_read')
+      .getOneOrFail();
+    return {
+      tenantId: payer.id,
+      deletionScheduledAt: payer.deletionScheduledAt ?? null,
+    };
+  }
+
+  async payersOf(tenantIds: string[]): Promise<Map<string, string>> {
+    if (tenantIds.length === 0) return new Map();
+    const rows = await this.db.repository(TenantOrmEntity).find({
+      select: { id: true, billingTenantId: true },
+      where: { id: In(tenantIds), billingTenantId: Not(IsNull()) },
+    });
+    return new Map(rows.map((row) => [row.id, row.billingTenantId!]));
   }
 
   async rename(tenantId: string, name: string): Promise<void> {
@@ -132,6 +163,8 @@ export class TypeOrmWorkspaceRepository extends IWorkspaceRepository {
       ownerUserId: workspace.ownerUserId,
       name: workspace.name ?? null,
       creationKey: workspace.creationKey ?? null,
+      billingTenantId: workspace.billingTenantId ?? null,
+      monthlyNoteLimit: workspace.monthlyNoteLimit ?? null,
     });
     await this.db.repository(TenantBillingOrmEntity).insert({
       tenantId: workspace.tenantId,

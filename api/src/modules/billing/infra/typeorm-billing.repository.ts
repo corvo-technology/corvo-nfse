@@ -1,6 +1,9 @@
 import type { DocumentRef } from '@/modules/fiscal-core/domain/document-type';
 import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
-import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import {
+  runAsSharedPlanPayer,
+  runWithTenant,
+} from '@/infra/persistence/typeorm/tenant-context.storage';
 import { requireTenantId } from '@/infra/persistence/typeorm/tenant-scope';
 import { persistTenantEntity } from '@/infra/persistence/typeorm/tenant-scope';
 import { Injectable } from '@nestjs/common';
@@ -16,6 +19,9 @@ import { BillingUsagePeriod } from './billing.orm-entity';
 import {
   BillingRepository,
   type BillingState,
+  type CurrentBilling,
+  type PayerReservation,
+  SHARED_PERIOD_SLUG,
 } from '../domain/billing.repository';
 import type { BillingPeriodState } from '../domain/billing-period';
 import { calendarPeriod, rollPeriod } from '../domain/billing-policy';
@@ -82,12 +88,177 @@ export class TypeOrmBillingRepository extends BillingRepository {
       });
     });
   }
-  async current(tenantId: string, now = new Date()) {
+  payerOf(tenantId: string): Promise<string | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const tenant = await this.manager.findOne(TenantOrmEntity, {
+        select: { id: true, billingTenantId: true },
+        where: { id: tenantId },
+      });
+      return tenant?.billingTenantId ?? null;
+    });
+  }
+  asPayer<T>(
+    tenantId: string,
+    work: (payerTenantId: string) => Promise<T>,
+  ): Promise<T> {
+    return this.locked(tenantId, async () => {
+      const manager = this.context.getManager()!;
+      const payerId = await this.payerOf(tenantId);
+      if (!payerId) throw new Error('The workspace does not share a plan');
+      const scope = (id: string) =>
+        manager.query("SELECT set_config('app.current_tenant_id', $1, true)", [
+          id,
+        ]);
+      return runAsSharedPlanPayer(payerId, async () => {
+        await scope(payerId);
+        let failed = true;
+        try {
+          await manager.query(
+            'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+            [`fiscal:${payerId}`],
+          );
+          const result = await work(payerId);
+          failed = false;
+          return result;
+        } finally {
+          // After a failed statement the transaction is aborted and the rollback discards the
+          // setting; the original error must be the one that surfaces.
+          await scope(tenantId).catch((error: unknown) => {
+            if (!failed) throw error;
+          });
+        }
+      });
+    });
+  }
+  async recordPayer(input: {
+    tenantId: string;
+    reservationId: string;
+    payerPeriodId: string | null;
+    amount: number;
+    documentType: string;
+  }): Promise<void> {
+    const paid = await this.asPayer(input.tenantId, async (payerId) => {
+      if (input.payerPeriodId) return { payerId, debitId: undefined };
+      const debitId = randomUUID();
+      // Nothing about the shared workspace's document or customer reaches the payer.
+      await this.manager.insert(CreditTransactionOrmEntity, {
+        id: debitId,
+        tenantId: payerId,
+        amount: input.amount,
+        type: 'invoice_authorized',
+        source: 'avulso',
+        reservedDocumentType: input.documentType,
+        isReservation: false,
+        description: 'Nota de um workspace que usa este plano',
+        createdAt: new Date(),
+      });
+      return { payerId, debitId };
+    });
+    await runWithTenant(input.tenantId, async () => {
+      await this.manager.update(
+        CreditTransactionOrmEntity,
+        { id: input.reservationId, tenantId: input.tenantId },
+        {
+          paidByTenantId: paid.payerId,
+          paidPeriodId: input.payerPeriodId ?? undefined,
+          paidTransactionId: paid.debitId,
+        },
+      );
+    });
+  }
+  payerReservation(ref: DocumentRef): Promise<PayerReservation | null> {
+    return runWithTenant(ref.tenantId, async () => {
+      requireTenantId(ref.tenantId);
+      const row = await this.manager.findOneBy(CreditTransactionOrmEntity, {
+        ...(ref.type === 'nfse'
+          ? { reservedInvoiceId: ref.id }
+          : { reservedNfeDocumentId: ref.id }),
+        tenantId: ref.tenantId,
+        isReservation: true,
+      });
+      return row?.paidByTenantId
+        ? {
+            paidByTenantId: row.paidByTenantId,
+            paidPeriodId: row.paidPeriodId ?? null,
+            paidTransactionId: row.paidTransactionId ?? null,
+          }
+        : null;
+    });
+  }
+  refundPayerDebit(payerTenantId: string, debitId: string): Promise<void> {
+    return runWithTenant(payerTenantId, async () => {
+      const debit = await this.manager.findOneByOrFail(
+        CreditTransactionOrmEntity,
+        { id: debitId, tenantId: payerTenantId },
+      );
+      await this.manager.insert(CreditTransactionOrmEntity, {
+        id: randomUUID(),
+        tenantId: payerTenantId,
+        amount: -debit.amount,
+        type: 'invoice_rejected',
+        source: 'avulso',
+        relatedTransactionId: debit.id,
+        reservedDocumentType: debit.reservedDocumentType,
+        isReservation: false,
+        description: 'Devolução de nota de um workspace que usa este plano',
+        createdAt: new Date(),
+      });
+    });
+  }
+  /** A shared workspace: the payer's plan and period, counted on the workspace's own row. */
+  private sharedCurrent(tenantId: string, now: Date): Promise<CurrentBilling> {
+    return this.locked(tenantId, async () => {
+      const payer = await this.asPayer(tenantId, async (payerTenantId) => ({
+        ...(await this.current(payerTenantId, now)),
+        payerTenantId,
+        avulso: await this.avulsoBalance(payerTenantId),
+      }));
+      const tenant = await this.manager.findOneByOrFail(TenantOrmEntity, {
+        id: tenantId,
+      });
+      const monthlyLimit = tenant.monthlyNoteLimit ?? null;
+      const repo = this.manager.getRepository(BillingUsagePeriod);
+      let period = await repo.findOneBy({
+        tenantId,
+        planSlug: SHARED_PERIOD_SLUG,
+        periodStart: payer.period.periodStart,
+      });
+      if (!period) {
+        period = repo.create({
+          tenantId,
+          planSlug: SHARED_PERIOD_SLUG,
+          periodStart: payer.period.periodStart,
+          periodEnd: payer.period.periodEnd,
+          included: monthlyLimit ?? 0,
+          authorized: 0,
+          reserved: 0,
+          customerId: null,
+          subscriptionId: null,
+        });
+        await repo.insert(period);
+      }
+      return {
+        plan: payer.plan,
+        billing: payer.billing,
+        period,
+        sharing: {
+          payerTenantId: payer.payerTenantId,
+          monthlyLimit,
+          workspaceName: tenant.name,
+          payerPeriod: payer.period,
+          payerAvulsoBalance: payer.avulso,
+        },
+      };
+    });
+  }
+  async current(tenantId: string, now = new Date()): Promise<CurrentBilling> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const tenant = await this.manager.findOneByOrFail(TenantOrmEntity, {
         id: tenantId,
       });
+      if (tenant.billingTenantId) return this.sharedCurrent(tenantId, now);
       const plan = tenant.planId
         ? await this.manager.findOneByOrFail(PlanOrmEntity, {
             id: tenant.planId,

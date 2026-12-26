@@ -4,8 +4,11 @@ import {
   HttpException,
   Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { BillingRepository } from '../domain/billing.repository';
+import { sharedPlanRefusal } from '../domain/shared-plan-refusal';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { AVULSO_UNIT_CENTS } from '@/modules/credits/domain/avulso';
 import type { WooviConfig } from '@/infra/config/configuration.types';
@@ -45,6 +48,7 @@ export class CheckoutRouterService {
     @Inject(WOOVI_CONFIG) private readonly wooviConfig: WooviConfig,
     private readonly audit: AccountAuditRecorder,
     private readonly failures: CheckoutFailureRecorder,
+    @Optional() private readonly repository?: BillingRepository,
   ) {}
 
   async start(tenantId: string, request: CheckoutRequest, key: string) {
@@ -95,6 +99,7 @@ export class CheckoutRouterService {
         code: 'IDEMPOTENCY_KEY_INVALID',
         message: 'Idempotency-Key must contain 1 to 200 characters',
       });
+    if (await this.repository?.payerOf(tenantId)) throw sharedPlanRefusal();
     // Plans change at renewal (no mid-period switch between providers, no double billing).
     if (
       request.kind === 'plan' &&

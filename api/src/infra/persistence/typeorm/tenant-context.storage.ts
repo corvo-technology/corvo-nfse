@@ -21,7 +21,8 @@ export type SystemPurpose =
   | 'referrals'
   | 'account-deletion'
   | 'certificate-holder-backfill'
-  | 'access-key-ownership';
+  | 'access-key-ownership'
+  | 'shared-plan';
 export type DatabaseScope = {
   tenantId?: string;
   authUserId?: string;
@@ -59,6 +60,20 @@ export function runAsPlatformAdminOnTenant<T>(
 ): T {
   requireTenantId(tenantId);
   return storage.run({ tenantId }, work);
+}
+
+/**
+ * The payer of a shared workspace, inside the shared workspace's own transaction. Only the billing
+ * repository calls it, with the payer read from the database, and it also moves the transaction's
+ * row-level security setting there and back. RLS stays strict: the payer alone is visible.
+ */
+export function runAsSharedPlanPayer<T>(payerId: string, work: () => T): T {
+  requireTenantId(payerId);
+  const current = storage.getStore();
+  return storage.run(
+    { tenantId: payerId, authUserId: current?.authUserId },
+    work,
+  );
 }
 
 /** Account bootstrap reads only; RLS grants SELECT on this user's memberships. */

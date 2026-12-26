@@ -641,7 +641,8 @@ export function monthlySummaryEmail(input: {
   total: string;
   topCustomers: string[];
   rejected: number;
-  creditsRemaining: number;
+  /** Null leaves the sentence out. */
+  creditsRemaining: number | null;
   hasAccountant: boolean;
   accountantUrl: string;
 }): RenderedEmail {
@@ -662,10 +663,13 @@ export function monthlySummaryEmail(input: {
         `${plural(input.rejected, 'nota foi rejeitada', 'notas foram rejeitadas')} pelo governo e não ${input.rejected === 1 ? 'foi emitida' : 'foram emitidas'}.`,
       ),
     );
+  if (input.creditsRemaining !== null)
+    blocks.push(
+      paragraph(
+        `Ainda restam ${plural(input.creditsRemaining, 'nota', 'notas')} na sua conta.`,
+      ),
+    );
   blocks.push(
-    paragraph(
-      `Ainda restam ${plural(input.creditsRemaining, 'nota', 'notas')} na sua conta.`,
-    ),
     button(
       input.accountantUrl,
       input.hasAccountant ? 'Enviar ao contador' : 'Cadastrar contador',
@@ -777,6 +781,43 @@ export function creditsExhaustedEmail(input: {
       'Você usou todas as notas e não conseguimos emitir uma nota. Adicione notas ou mude de plano para voltar a emitir.',
     ),
     button(input.billingUrl, 'Adicionar créditos'),
+  ]);
+}
+
+/** To the payer's owner: a workspace that uses its plan stopped at its monthly limit. */
+export function workspaceLimitReachedEmail(input: {
+  workspaceName: string | null;
+  url: string;
+}): RenderedEmail {
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  return emailLayout(
+    'Um workspace atingiu o limite de notas / A workspace reached its note limit',
+    [
+      paragraph(
+        `O workspace ${name}, que usa o seu plano, atingiu o limite mensal de notas. Ele só volta a emitir no próximo período ou se você aumentar o limite.`,
+      ),
+      paragraph(
+        `The workspace ${name}, which uses your plan, reached its monthly note limit. It can issue again in the next period or if you raise the limit.`,
+      ),
+      button(input.url, 'Ver o consumo / See usage'),
+    ],
+  );
+}
+
+/** To the payer's owner: someone in a shared workspace asked for more notes. */
+export function workspaceLimitRequestedEmail(input: {
+  workspaceName: string | null;
+  url: string;
+}): RenderedEmail {
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  return emailLayout('Pedido de mais notas / Request for more notes', [
+    paragraph(
+      `Alguém do workspace ${name}, que usa o seu plano, pediu mais notas. Você pode aumentar o limite mensal dele.`,
+    ),
+    paragraph(
+      `Someone in the workspace ${name}, which uses your plan, asked for more notes. You can raise its monthly limit.`,
+    ),
+    button(input.url, 'Ver o consumo / See usage'),
   ]);
 }
 

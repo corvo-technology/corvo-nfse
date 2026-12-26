@@ -38,7 +38,15 @@ export class TypeOrmTenantRepository {
         where: { id: tenantId },
         select: { id: true, planId: true },
       });
-      return tenant ? { id: tenant.id, planId: tenant.planId } : null;
+      return tenant
+        ? {
+            id: tenant.id,
+            planId: tenant.planId,
+            ...(tenant.billingTenantId
+              ? { billingTenantId: tenant.billingTenantId }
+              : {}),
+          }
+        : null;
     });
   }
 }

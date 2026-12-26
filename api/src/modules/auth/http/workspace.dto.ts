@@ -1,6 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, Length, Matches } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import {
   WORKSPACE_NAME_MAX,
   WORKSPACE_NAME_MIN,
@@ -21,4 +31,46 @@ export class WorkspaceNameDto {
     message: 'name must not contain control characters',
   })
   name!: string;
+}
+
+export const WORKSPACE_LIMIT_MAX = 999999;
+
+export class CreateWorkspaceDto extends WorkspaceNameDto {
+  @ApiPropertyOptional({
+    enum: ['own', 'shared'],
+    default: 'own',
+    description:
+      '`shared` spends the notes of the plan of the workspace you are in',
+  })
+  @IsOptional()
+  @IsIn(['own', 'shared'])
+  billing?: 'own' | 'shared';
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: 1,
+    maximum: WORKSPACE_LIMIT_MAX,
+    description: 'Notes per billing period, only for `shared`; null = no limit',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(WORKSPACE_LIMIT_MAX)
+  monthlyLimit?: number | null;
+}
+
+export class WorkspaceLimitDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    minimum: 1,
+    maximum: WORKSPACE_LIMIT_MAX,
+    description: 'Notes per billing period; null removes the limit',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(1)
+  @Max(WORKSPACE_LIMIT_MAX)
+  monthlyLimit!: number | null;
 }

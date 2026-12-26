@@ -267,7 +267,10 @@ export class LifecycleEmailsService {
           total: brl.format(summary.totalCents / 100),
           topCustomers: summary.topCustomers,
           rejected: summary.rejected,
-          creditsRemaining: status.included_remaining + status.avulsoBalance,
+          // A shared workspace has no balance of its own to report.
+          creditsRemaining: status.shared
+            ? null
+            : status.included_remaining + status.avulsoBalance,
           hasAccountant: summary.mainCompany?.hasAccountant ?? false,
           accountantUrl: this.page(
             summary.mainCompany
@@ -545,6 +548,7 @@ export class LifecycleEmailsService {
   ): Promise<AttentionItem | null> {
     try {
       const status = await this.usage.status(tenantId);
+      if (status.shared) return null;
       const remaining = status.included_remaining + status.avulsoBalance;
       const perDay = this.settings.isOn('creditsForecast')
         ? await this.pace.perDay(tenantId, now)

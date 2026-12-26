@@ -11829,6 +11829,7 @@
               "ERROR_CERTIFICATE_TAX_ID_MISMATCH",
               "ERROR_INSUFFICIENT_CREDITS",
               "ERROR_QUOTA_EXCEEDED",
+              "ERROR_WORKSPACE_LIMIT_REACHED",
               "ERROR_MONTHLY_LIMIT_EXCEEDED",
               "ERROR_DAILY_LIMIT_EXCEEDED",
               "ERROR_PLAN_BLOCKED",
@@ -13780,7 +13781,8 @@
             "enum": [
               "subscription",
               "avulso",
-              "bonus"
+              "bonus",
+              "shared"
             ],
             "type": "string"
           },
@@ -19153,9 +19155,14 @@
               "no_credits",
               "daily_limit_exceeded",
               "company_limit_exceeded",
-              "plan_blocked"
+              "plan_blocked",
+              "workspace_limit_reached"
             ],
             "type": "string"
+          },
+          "shared": {
+            "description": "Present when the workspace spends the notes of another workspace; the figures are its own.",
+            "type": "boolean"
           }
         },
         "required": [

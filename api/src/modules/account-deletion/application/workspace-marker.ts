@@ -1,4 +1,9 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { authorizationTenantMetadataChanged } from '@/modules/auth/application/authorization.events';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
@@ -12,6 +17,13 @@ import {
   type DeletionScope,
 } from '../infra/deletion.store';
 import { DeletionBilling } from './deletion-billing';
+
+export const paysForOthers = () =>
+  new ConflictException({
+    code: 'WORKSPACE_PAYS_FOR_OTHERS',
+    message:
+      'Other workspaces use the plan of this one; delete them before deleting it',
+  });
 
 /** What happens to a workspace the moment its deletion is asked. */
 @Injectable()
@@ -58,6 +70,12 @@ export class WorkspaceMarker {
         ),
       );
       if (rows.length === 0) return false;
+      // Alone, a payer cannot go; with its owner's account, everything goes.
+      if (
+        scope === 'workspace' &&
+        (await this.store.paysForOthers(manager, tenantId))
+      )
+        throw paysForOthers();
       const off = (sql: string) => manager.query(sql, [tenantId]);
       await off(
         `UPDATE ${t('invoice_schedules')} SET status = 'paused', pause_reason = 'customer', updated_at = now()
