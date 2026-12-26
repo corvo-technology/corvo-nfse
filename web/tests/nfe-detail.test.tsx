@@ -215,6 +215,12 @@ describe("NF-e detail", () => {
       expect(button("DANFE (PDF)")).toBeNull();
     });
 
+    it("adds a scheme to the consult link when the urlChave has none", async () => {
+      mocks.get.mockResolvedValue(nfce({ urlChave: "www.sefaz.go.gov.br/nfce/consulta" }));
+      await renderPage();
+      expect((await screen.findByRole("link", { name: "Look up the note on the SEFAZ site" })).getAttribute("href")).toBe("http://www.sefaz.go.gov.br/nfce/consulta");
+    });
+
     it("a NFC-e can be copied and have its e-mail sent again too", async () => {
       mocks.get.mockResolvedValue(nfe({ type: "nfce", recipient: null }));
       await renderPage();
