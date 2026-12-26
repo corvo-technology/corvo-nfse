@@ -27,7 +27,7 @@
     "clsx": "^2.1.1",
     "cross-spawn": "^8.0.0",
     "lucide-react": "^1.91.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.3",
     "next": "16.5.1",
     "next-intl": "^4.16.2",
     "posthog-js": "^1.455.4",
