@@ -5484,7 +5484,7 @@
       "monetizze": {
         "pays": "Sales",
         "emit": "Finished or complete sale: issues the invoice",
-        "cancel": "Returned sale: cancels the invoice",
+        "cancel": "Returned sale: cancels the invoice. Blocked (disputed) sale: nothing changes",
         "extra": "Invoice for the full amount or only your share",
         "note": "Unique key"
       }
@@ -5676,6 +5676,14 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "monetizze": {
+        "title": "Automatic NFS-e invoice for Monetizze sales",
+        "desc": "Connect Monetizze to Corvo and issue the NFS-e for every finalized sale, with no code. A returned sale cancels the invoice if you turn the rule on.",
+        "lead": "Connect Monetizze and Corvo issues the NFS-e for every finalized sale. Returned, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers and co-producers who sell on Monetizze and need to issue their own invoice, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Monetizze and the company. In Monetizze, under Ferramentas (Tools) > Postback, register a server to server postback with the connection address and pick the products. Copy the unique key (Chave única), paste it in Corvo and tick Finalizada/Aprovada, Completa and Devolvida.",
+        "verify": "Monetizze does not sign the call. Corvo checks the unique key (Chave única) sent in the call and the secret in the webhook address."
       }
     }
   },
@@ -6771,6 +6779,11 @@
         "kiwify": {
           "when": "A purchase is approved.",
           "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the full amount or just your share."
+        },
+        "monetizze": {
+          "when": "A sale is finalized or complete.",
+          "quit": "A returned sale cancels the invoice. A disputed sale changes nothing.",
           "know": "Invoices the full amount or just your share."
         },
         "stripe": {

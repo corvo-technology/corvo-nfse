@@ -50,7 +50,7 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
   });
 
   it("documents how to connect Monetizze", () => {
-    for (const term of ["chave_unica", "chaveUnica", "venda.codigo_status", "monetizze:<venda.codigo>", "invoiceValue", "valorRecebido", "x-www-form-urlencoded", "refund_after_invoice"])
+    for (const term of ["chave_unica", "chaveUnica", "venda.codigo_status", "monetizze:<venda.codigo>", "invoiceValue", "valorRecebido", "x-www-form-urlencoded", "refund_after_invoice", "venda.codigo_status` 5", "assinatura.codigo", "customer_memory_mismatch", "1.457"])
       expect(text.toLowerCase()).toContain(term.toLowerCase());
   });
 

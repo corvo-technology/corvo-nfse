@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { CONTAINER } from "@/components/site/ui";
 
 /** Reading order of the strip. A new live platform in the catalog shows up at the end. */
-const ORDER = ["stripe", "hotmart", "kiwify", "woovi", "abacatepay", "pushinpay"];
+const ORDER = ["stripe", "hotmart", "kiwify", "monetizze", "woovi", "abacatepay", "pushinpay"];
 const rank = (id: string) => (ORDER.indexOf(id) + 1 || ORDER.length + 1);
 
 /** The platforms that work today, by name, and the ones still to come. */
