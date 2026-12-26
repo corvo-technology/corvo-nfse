@@ -5477,8 +5477,8 @@
       "eduzz": {
         "pays": "Faturas",
         "emit": "Fatura paga: emite a nota",
-        "cancel": "Reembolso, chargeback ou fatura cancelada: cancela a nota",
-        "extra": "Nota pelo valor total ou só pela sua parte",
+        "cancel": "Reembolso ou fatura cancelada: cancela a nota. Chargeback: a venda fica marcada para você decidir",
+        "extra": "Nota pelo valor pago. Reembolso parcial é ignorado",
         "note": "Chave secreta (x-signature)"
       },
       "monetizze": {
@@ -5676,6 +5676,14 @@
         "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "eduzz": {
+        "title": "Nota fiscal automática na Eduzz",
+        "desc": "Conecte a Eduzz à Corvo e emita a NFS-e de cada fatura paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Eduzz e a Corvo emite a NFS-e de cada fatura paga. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores que vendem na Eduzz e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "No Console da Eduzz, em Webhooks > Segurança, crie uma chave secreta. Na Corvo, escolha a Eduzz e a empresa e cole a chave. Depois, na Eduzz, crie um webhook com o endereço da conexão e marque as faturas paga, reembolsada, chargeback e cancelada.",
+        "verify": "A Eduzz assina o aviso com a sua chave secreta (HMAC-SHA256). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
       }
     }
   },
@@ -6772,6 +6780,11 @@
           "when": "Compra aprovada.",
           "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
           "know": "Emite pelo valor total ou só pela sua parte."
+        },
+        "eduzz": {
+          "when": "Fatura paga.",
+          "quit": "Reembolso ou fatura cancelada cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor pago."
         },
         "stripe": {
           "when": "Cobrança paga.",

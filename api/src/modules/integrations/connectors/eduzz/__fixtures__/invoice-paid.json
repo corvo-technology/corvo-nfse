@@ -148,38 +148,6 @@
     "payment": {
       "method": "pix",
       "details": "automaticPix"
-    },
-    "fees": {
-      "eduzz": {
-        "currency": "BRL",
-        "value": 10
-      },
-      "recovery": {
-        "currency": "BRL",
-        "value": 11
-      },
-      "alumy": {
-        "currency": "BRL",
-        "value": 122
-      },
-      "total": {
-        "currency": "BRL",
-        "value": 143
-      }
-    },
-    "gains": {
-      "producer": {
-        "currency": "BRL",
-        "value": 220
-      },
-      "coproducer": {
-        "currency": "BRL",
-        "value": 22
-      },
-      "affiliate": {
-        "currency": "BRL",
-        "value": 21.1
-      }
     }
   },
   "sentDate": "2024-01-20T15:00:00.000Z"

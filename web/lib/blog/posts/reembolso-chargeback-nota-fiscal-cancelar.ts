@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Cliente pediu reembolso ou abriu chargeback? Veja o que acontece com a nota fiscal na Corvo, quando ela cancela sozinha e quando a decisão fica com você.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-12-15",
+  updatedAt: "2026-12-25",
   cluster: "regras",
   keywords: [
     "reembolso nota fiscal",
@@ -18,7 +18,7 @@ export const post: BlogPost = {
     "cancelamento automático nota fiscal",
   ],
   answer:
-    "Na Corvo, o reembolso cancela a nota fiscal sozinho, mas só se você ligar essa regra na conexão. O chargeback e a disputa, na maioria das plataformas, apenas deixam a venda marcada para você decidir. Na Hotmart, o chargeback conta como reembolso (na Eduzz também, quando ela chegar). Reembolso parcial é ignorado em algumas plataformas. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze chegam em breve.",
+    "Na Corvo, o reembolso cancela a nota fiscal sozinho, mas só se você ligar essa regra na conexão. O chargeback e a disputa, na maioria das plataformas, apenas deixam a venda marcada para você decidir. Na Hotmart, o chargeback conta como reembolso. Reembolso parcial é ignorado em algumas plataformas. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze chegam em breve.",
   blocks: [
     {
       kind: "p",
@@ -36,7 +36,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Isso vale para Stripe, AbacatePay, Hotmart e Kiwify (e, quando chegarem, Mercado Pago, Asaas, Pagar.me e Eduzz). Na Woovi, vale a devolução total do Pix. Na Monetizze, quando chegar, vale a venda devolvida. Na PushinPay, vale a cobrança cancelada depois de paga.",
+      text: "Isso vale para Stripe, AbacatePay, Hotmart, Kiwify e Eduzz (e, quando chegarem, Mercado Pago, Asaas e Pagar.me). Na Woovi, vale a devolução total do Pix. Na Monetizze, quando chegar, vale a venda devolvida. Na PushinPay, vale a cobrança cancelada depois de paga.",
     },
     { kind: "h2", text: "Chargeback e disputa: a decisão é sua" },
     {
@@ -56,18 +56,18 @@ export const post: BlogPost = {
         ["PushinPay", "Cobrança cancelada depois de paga cancela a nota", "Não se aplica"],
         ["Hotmart", "Cancela a nota (reembolso parcial é ignorado)", "Chargeback conta como reembolso. Protesto deixa a venda marcada"],
         ["Kiwify", "Cancela a nota", "A venda fica marcada para você decidir"],
-        ["Eduzz (em breve)", "Cancela a nota", "Chargeback conta como reembolso"],
+        ["Eduzz", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada para você decidir"],
         ["Monetizze (em breve)", "Venda devolvida cancela a nota", "Não se aplica"],
       ],
     },
     {
       kind: "p",
-      text: "O caso da Hotmart é o único hoje em que o chargeback cancela a nota como se fosse um reembolso, **se a regra estiver ligada**. A Eduzz, quando chegar, funciona do mesmo jeito.",
+      text: "O caso da Hotmart é o único hoje em que o chargeback cancela a nota como se fosse um reembolso, **se a regra estiver ligada**.",
     },
     { kind: "h2", text: "Reembolso parcial" },
     {
       kind: "p",
-      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi e na Hotmart (e no Pagar.me, quando ele chegar): o aviso é ignorado. A nota continua com o valor original. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
+      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi, na Hotmart e na Eduzz (e no Pagar.me, quando ele chegar): o aviso é ignorado. A nota continua com o valor original. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
     },
     { kind: "h2", text: "Cancelar a nota ou deixar valer?" },
     {
@@ -105,11 +105,11 @@ export const post: BlogPost = {
     },
     {
       q: "O chargeback cancela a nota?",
-      a: "Na maioria das plataformas, não: a venda só fica marcada para você decidir. Na Hotmart, o chargeback conta como reembolso e cancela a nota, se a regra estiver ligada (na Eduzz também, quando ela chegar).",
+      a: "Na maioria das plataformas, não: a venda só fica marcada para você decidir. Na Hotmart, o chargeback conta como reembolso e cancela a nota, se a regra estiver ligada.",
     },
     {
       q: "E se o reembolso for parcial?",
-      a: "Na Woovi e na Hotmart (e no Pagar.me, quando ele chegar), o reembolso parcial é ignorado e a nota não é cancelada. Fale com o contador sobre como tratar a diferença.",
+      a: "Na Woovi, na Hotmart e na Eduzz (e no Pagar.me, quando ele chegar), o reembolso parcial é ignorado e a nota não é cancelada. Fale com o contador sobre como tratar a diferença.",
     },
     {
       q: "Preciso cancelar a nota quando devolvo o dinheiro?",

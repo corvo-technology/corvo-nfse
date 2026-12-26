@@ -99,17 +99,13 @@ describePostgres('Eduzz connector through the real pipeline', () => {
       environment?: 'test' | 'live';
       allowAnonymousCustomer?: boolean;
       cancelOnRefund?: boolean;
-      invoiceValue?: string;
     } = {},
   ) {
     const created = await connections.create(tenant, {
       provider: 'eduzz',
       companyId: company,
       environment: options.environment ?? 'live',
-      credentials: {
-        secretKey: SECRET_KEY,
-        ...(options.invoiceValue ? { invoiceValue: options.invoiceValue } : {}),
-      },
+      credentials: { secretKey: SECRET_KEY },
     });
     const { webhookSecret } = connections.toView(created).credentials;
     await connections.validate(tenant, created.id);
@@ -242,24 +238,13 @@ describePostgres('Eduzz connector through the real pipeline', () => {
     cancellation.calls = [];
   });
 
-  it('creating a connection needs only the secret key: the URL secret is generated and the option defaults to the total', async () => {
+  it('creating a connection needs only the secret key: the URL secret is generated', async () => {
     const { webhookSecret } = await activeConnection();
     expect(webhookSecret).toMatch(/^[A-Za-z0-9_-]{32}$/);
     const rows: Array<{ external_account_id: string }> = await db.query(
       `SELECT external_account_id FROM ${t('integration_connections')}`,
     );
     expect(rows[0].external_account_id).toMatch(/^eduzz:[0-9a-f]{24}$/);
-  });
-
-  it('refuses a value option that is not offered', async () => {
-    await expect(
-      connections.create(tenant, {
-        provider: 'eduzz',
-        companyId: company,
-        environment: 'live',
-        credentials: { secretKey: SECRET_KEY, invoiceValue: 'half' },
-      }),
-    ).rejects.toThrow('Invalid value');
   });
 
   it('a paid invoice issues one invoice with the product rule and the buyer document', async () => {
@@ -294,18 +279,6 @@ describePostgres('Eduzz connector through the real pipeline', () => {
     await drain();
     expect(issuance.commands).toHaveLength(0);
     expect(await blockReason()).toBe('ambiguous_rule');
-  });
-
-  it('"minha parte" issues what the producer earns', async () => {
-    const { publicId, webhookSecret } = await activeConnection({
-      invoiceValue: 'mine',
-    });
-    await receiver.receive(
-      publicId,
-      delivery(fixture('invoice-paid'), webhookSecret),
-    );
-    await drain();
-    expect(issuance.commands[0].request).toMatchObject({ amount: 220 });
   });
 
   it('Eduzz retrying the same delivery does not issue twice', async () => {
@@ -368,7 +341,8 @@ describePostgres('Eduzz connector through the real pipeline', () => {
       publicId,
       delivery(fixture('invoice-refunded'), webhookSecret),
     );
-    // A chargeback on the same sale is the same outcome and must not cancel twice.
+    // A later chargeback notice on the same sale must not cancel twice nor undo the refund.
+    await drain();
     await receiver.receive(
       publicId,
       delivery(fixture('invoice-chargeback'), webhookSecret),
@@ -406,6 +380,31 @@ describePostgres('Eduzz connector through the real pipeline', () => {
       );
     expect(rows).toEqual([
       { block_reason: 'refund_after_invoice', commercial_state: 'refunded' },
+    ]);
+  });
+
+  it('a chargeback only flags the sale, even with "cancel on refund" on; a refund later cancels', async () => {
+    const { publicId, webhookSecret } = await activeConnection({
+      cancelOnRefund: true,
+    });
+    const send = async (name: string) => {
+      await receiver.receive(publicId, delivery(fixture(name), webhookSecret));
+      await drain();
+    };
+    const sale = () =>
+      db.query(
+        `SELECT block_reason, commercial_state FROM ${t('integration_operations')}`,
+      );
+    await send('invoice-paid');
+    await send('invoice-chargeback');
+    expect(cancellation.calls).toHaveLength(0);
+    expect(await sale()).toEqual([
+      { block_reason: 'refund_after_invoice', commercial_state: 'disputed' },
+    ]);
+    await send('invoice-refunded');
+    expect(cancellation.calls).toHaveLength(1);
+    expect(await sale()).toEqual([
+      { block_reason: 'cancel_requested', commercial_state: 'refunded' },
     ]);
   });
 

@@ -22,15 +22,11 @@ const KEY = 'eduzz-key-fake-for-tests-0123456789';
 const URL_SECRET = 'S3CRET-0123456789';
 const sign = (body: string, key = KEY, encoding: 'hex' | 'base64' = 'hex') =>
   createHmac('sha256', key).update(body).digest(encoding);
-const connection = (invoiceValue?: string): ConnectionView => ({
+const connection = (): ConnectionView => ({
   publicId: 'pub',
   environment: 'live',
   externalAccountId: 'eduzz:abc',
-  credentials: {
-    secretKey: KEY,
-    webhookSecret: URL_SECRET,
-    ...(invoiceValue ? { invoiceValue } : {}),
-  },
+  credentials: { secretKey: KEY, webhookSecret: URL_SECRET },
 });
 const req = (
   body: string,
@@ -46,9 +42,13 @@ const req = (
 });
 
 const connector = new EduzzConnector();
-const normalize = (body: string, conn = connection()) => {
+const normalize = (body: string) => {
   const delivery = connector.parse(req(body)) as OperationDelivery;
-  return connector.normalize({ connection: conn, payload: body, delivery });
+  return connector.normalize({
+    connection: connection(),
+    payload: body,
+    delivery,
+  });
 };
 
 describe('EduzzConnector.authenticate', () => {
@@ -118,6 +118,14 @@ describe('EduzzConnector.parse', () => {
     expect(connector.parse(req(body))).toEqual({
       kind: 'ignored',
       externalType: event,
+    });
+  });
+  it('takes a total refund (refund.type "common", as in the fixture)', () => {
+    const body = fixture('invoice-refunded');
+    expect((JSON.parse(body) as Json).data.refund.type).toBe('common');
+    expect(connector.parse(req(body))).toMatchObject({
+      kind: 'operation',
+      deliveryId: '12345678:myeduzz.invoice_refunded',
     });
   });
   it('ignores a partial refund', () => {
@@ -215,34 +223,6 @@ describe('EduzzConnector.normalize', () => {
     await expect(normalize(body)).rejects.toThrow(ConnectorDataError);
   });
 
-  describe('option "minha parte"', () => {
-    const share = connection('mine');
-    it('uses what the producer earns', async () => {
-      expect(
-        (await normalize(fixture('invoice-paid'), share)).amountCents,
-      ).toBe(22000);
-    });
-    it('is the total with "total" or no setting at all', async () => {
-      const total = await normalize(
-        fixture('invoice-paid'),
-        connection('total'),
-      );
-      expect(total.amountCents).toBe(30150);
-    });
-    it('goes to attention when the producer share is missing, other currency or zero', async () => {
-      const none = edit('invoice-paid', (e) => delete e.data.gains);
-      await expect(normalize(none, share)).rejects.toThrow(ConnectorDataError);
-      const other = edit('invoice-paid', (e) => {
-        e.data.gains.producer.currency = 'USD';
-      });
-      await expect(normalize(other, share)).rejects.toThrow(ConnectorDataError);
-      const zero = edit('invoice-paid', (e) => {
-        e.data.gains.producer.value = 0;
-      });
-      await expect(normalize(zero, share)).rejects.toThrow(ConnectorDataError);
-    });
-  });
-
   describe('refunds, chargebacks and cancellations', () => {
     it('links a refund to the sale by invoice', async () => {
       const op = await normalize(fixture('invoice-refunded'));
@@ -255,7 +235,7 @@ describe('EduzzConnector.normalize', () => {
       });
       expect(op.occurredAt).toEqual(new Date('2024-01-31T15:00:00.000Z'));
     });
-    it('treats a chargeback as a refund of that sale', async () => {
+    it('marks a chargeback as a dispute of that sale, not a refund', async () => {
       expect(connector.parse(req(fixture('invoice-chargeback')))).toMatchObject(
         {
           kind: 'operation',
@@ -263,7 +243,7 @@ describe('EduzzConnector.normalize', () => {
         },
       );
       expect(await normalize(fixture('invoice-chargeback'))).toMatchObject({
-        commercialState: 'refunded',
+        commercialState: 'disputed',
         refersTo: { ref: 'invoice', value: '12345678' },
       });
     });
@@ -285,7 +265,7 @@ describe('EduzzConnector.normalize', () => {
 });
 
 describe('EduzzConnector manifest and connection', () => {
-  it('asks for the secret key, generates the URL secret and offers the value option', () => {
+  it('asks for the secret key and generates the URL secret, with no amount option', () => {
     const fields = connector.manifest.credentialFields;
     expect(fields.find((f) => f.key === 'secretKey')).toMatchObject({
       secret: true,
@@ -294,21 +274,17 @@ describe('EduzzConnector manifest and connection', () => {
       generate: true,
       inWebhookUrl: true,
     });
-    const option = fields.find((f) => f.key === 'invoiceValue');
-    expect(option?.secret).toBe(false);
-    expect(option?.options).toEqual(['total', 'mine']);
+    expect(fields.map((f) => f.key)).toEqual(['secretKey', 'webhookSecret']);
     expect(connector.manifest.webhookEvents).toContain('myeduzz.invoice_paid');
   });
   it('names the account from the URL secret, so a new key keeps the same id', async () => {
     const a = await connector.validateConnection(
       { secretKey: 'one', webhookSecret: URL_SECRET },
       'live',
-      { publicId: 'p' },
     );
     const b = await connector.validateConnection(
       { secretKey: 'two', webhookSecret: URL_SECRET },
       'live',
-      { publicId: 'p' },
     );
     expect(a.externalAccountId).toMatch(/^eduzz:[0-9a-f]{24}$/);
     expect(b).toEqual(a);

@@ -60,7 +60,7 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
   });
 
   it("documents how to connect Eduzz", () => {
-    for (const term of ["secretKey", "x-signature", "HMAC-SHA256", "myeduzz.invoice_paid", "myeduzz.invoice_refunded", "myeduzz.invoice_chargeback", "myeduzz.invoice_canceled", "eduzz:<", "invoiceValue", "data.gains.producer"])
+    for (const term of ["secretKey", "x-signature", "HMAC-SHA256", "myeduzz.invoice_paid", "myeduzz.invoice_refunded", "myeduzz.invoice_chargeback", "myeduzz.invoice_canceled", "eduzz:<", "data.paid"])
       expect(text).toContain(term);
   });
 

@@ -5477,8 +5477,8 @@
       "eduzz": {
         "pays": "Invoices",
         "emit": "Paid invoice: issues the invoice",
-        "cancel": "Refund, chargeback or canceled invoice: cancels the invoice",
-        "extra": "Invoice for the full amount or only your share",
+        "cancel": "Refund or canceled invoice: cancels the invoice. Chargeback: the sale is flagged for you to decide",
+        "extra": "Invoice for the amount paid. Partial refunds are ignored",
         "note": "Secret key (x-signature)"
       },
       "monetizze": {
@@ -5676,6 +5676,14 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "eduzz": {
+        "title": "Automatic NFS-e invoice for Eduzz sales",
+        "desc": "Connect Eduzz to Corvo and issue the NFS-e for every paid invoice, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Eduzz and Corvo issues the NFS-e for every paid invoice. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers who sell on Eduzz and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In the Eduzz Console, under Webhooks > Security, create a secret key. In Corvo, pick Eduzz and the company and paste the key. Then, in Eduzz, create a webhook with the connection address and select the paid, refunded, chargeback and canceled invoice events.",
+        "verify": "Eduzz signs the call with your secret key (HMAC-SHA256). Corvo checks that signature and the secret in the webhook address."
       }
     }
   },
@@ -6772,6 +6780,11 @@
           "when": "A purchase is approved.",
           "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
           "know": "Invoices the full amount or just your share."
+        },
+        "eduzz": {
+          "when": "An invoice is paid.",
+          "quit": "A refund or canceled invoice cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the amount paid."
         },
         "stripe": {
           "when": "A charge is paid.",

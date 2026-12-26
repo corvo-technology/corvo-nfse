@@ -19,16 +19,15 @@ import {
 /**
  * Fonte: https://developers.eduzz.com/docs/webhook e as páginas de referência
  * https://developers.eduzz.com/reference/webhook/myeduzz-invoice-paid (e -refunded, -chargeback, -canceled).
- * Cancelada, reembolsada e chargeback derrubam a venda; o que não houve pagamento é descartado pelo
- * pipeline (reembolso de venda desconhecida).
+ * Cancelada e reembolsada derrubam a venda; o chargeback só a marca como disputada, porque a disputa
+ * pode ser ganha. Aviso sobre venda que não conhecemos é descartado pelo pipeline.
  */
 const EVENT_STATE: Record<string, CommercialState> = {
   'myeduzz.invoice_paid': 'paid',
   'myeduzz.invoice_refunded': 'refunded',
-  'myeduzz.invoice_chargeback': 'refunded',
+  'myeduzz.invoice_chargeback': 'disputed',
   'myeduzz.invoice_canceled': 'refunded',
 };
-const SHARE_OPTION = 'mine';
 
 interface Money {
   value?: unknown;
@@ -58,7 +57,6 @@ interface Envelope {
     refundedAt?: unknown;
     price?: Money | null;
     paid?: Money | null;
-    gains?: { producer?: Money | null } | null;
     refund?: { type?: unknown; refundedAt?: unknown } | null;
     transaction?: { id?: unknown } | null;
     buyer?: Person | null;
@@ -109,9 +107,12 @@ const isBrazil = (country: string | null): boolean =>
  * HMAC-SHA256 in the `x-signature` header, using a secret key the producer creates in the Eduzz console;
  * the URL secret of the connection is checked together. Read-only: everything comes in the webhook body.
  *
+ * The invoice is for the amount paid. The producer's share is not offered: the paid event does not
+ * carry it (`data.gains.producer` is only documented on the refund event).
+ *
  * Assumptions the docs leave open (to confirm with a real sale): the signature is the HMAC digest in hex
- * (base64 is accepted too); `data.gains.producer` also exists in the paid event (documented only on the
- * refunded one); the producer issues the invoice; order bumps arrive as items of the same invoice.
+ * or base64 (both accepted); the producer issues the invoice; order bumps arrive as items of the same
+ * invoice.
  */
 @Injectable()
 export class EduzzConnector implements Connector {
@@ -132,13 +133,6 @@ export class EduzzConnector implements Connector {
         secret: true,
         generate: true,
         inWebhookUrl: true,
-      },
-      {
-        key: 'invoiceValue',
-        label: 'Valor da nota',
-        secret: false,
-        optional: true,
-        options: ['total', SHARE_OPTION],
       },
     ],
     webhookInstructions: {
@@ -206,15 +200,10 @@ export class EduzzConnector implements Connector {
     delivery: OperationDelivery;
   }): Promise<NormalizedOperation> {
     // Errors must surface as rejections, like any other async connector call.
-    return new Promise((resolve) =>
-      resolve(this.toOperation(input.payload, input.connection)),
-    );
+    return new Promise((resolve) => resolve(this.toOperation(input.payload)));
   }
 
-  private toOperation(
-    payload: unknown,
-    connection: ConnectionView,
-  ): NormalizedOperation {
+  private toOperation(payload: unknown): NormalizedOperation {
     const body = readBody(Buffer.from(String(payload), 'utf8'));
     const event = typeof body.event === 'string' ? body.event : '';
     const state = EVENT_STATE[event];
@@ -236,9 +225,6 @@ export class EduzzConnector implements Connector {
     const paid = state === 'paid';
     if (paid && (total === null || total <= 0))
       throw new ConnectorDataError('Eduzz paid amount is not positive');
-    const amountCents = paid
-      ? this.invoiceAmount(total!, currency, data.gains, connection)
-      : (total ?? 0);
 
     const items = (data.items ?? []).map((item) => ({
       externalProductId: idOf(item.productId),
@@ -264,7 +250,7 @@ export class EduzzConnector implements Connector {
           new Date()),
       paidAt: paid ? (paidAt ?? created ?? new Date()) : null,
       currency,
-      amountCents,
+      amountCents: total ?? 0,
       discountCents: 0,
       customer: paid ? this.customerOf(data.buyer) : null,
       items: paid ? items : [],
@@ -272,27 +258,6 @@ export class EduzzConnector implements Connector {
       // Assumption: the producer issues the invoice (Eduzz documents no field saying otherwise).
       sellerIssuesInvoice: true,
     };
-  }
-
-  /** The total paid, or (option "minha parte") what the producer earns: `data.gains.producer`. */
-  private invoiceAmount(
-    total: number,
-    currency: string,
-    gains: NonNullable<Envelope['data']>['gains'],
-    connection: ConnectionView,
-  ): number {
-    if (connection.credentials.invoiceValue !== SHARE_OPTION) return total;
-    const mine = cents(gains?.producer);
-    const mineCurrency = text(gains?.producer?.currency)?.toUpperCase();
-    if (
-      mine === null ||
-      mine <= 0 ||
-      (mineCurrency && mineCurrency !== currency)
-    )
-      throw new ConnectorDataError(
-        'Eduzz did not send a usable data.gains.producer to compute "minha parte"',
-      );
-    return mine;
   }
 
   /** A document counts only for a Brazilian buyer; anything else is completed by hand. */
