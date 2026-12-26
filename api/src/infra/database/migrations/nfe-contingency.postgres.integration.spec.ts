@@ -105,6 +105,7 @@ describePostgres('off-line NFC-e migrations', () => {
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
+    await db.undoLastMigration();
     expect(await columns('company_nfe_settings')).not.toContain(
       'nfce_auto_offline',
     );

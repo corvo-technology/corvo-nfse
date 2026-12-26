@@ -35,6 +35,8 @@ function build(mode: 'cloud' | 'self_hosted' = 'cloud') {
     findByCreationKey: jest.fn(),
     ownedPlans: jest.fn().mockResolvedValue([]),
     rename: jest.fn(),
+    lockPayer: jest.fn(),
+    payersOf: jest.fn(),
     create: jest.fn(async () => {
       expect(active).toBe(true);
     }),

@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: workspace que usa o plano de outro workspace (API)
+- `POST /workspaces` aceita `billing: "shared"` e `monthlyLimit`; `GET /workspaces/usage`, `PATCH /workspaces/:id` e `POST /workspaces/current/limit-request`.
+- Só a contagem de notas é compartilhada: os dados de cada workspace continuam isolados. Compra e pagamentos ficam no workspace que paga.
+
 ### Changed: "Notas" em uma tela só
 - **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
 - **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".
