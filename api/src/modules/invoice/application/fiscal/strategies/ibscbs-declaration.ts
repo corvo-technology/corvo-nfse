@@ -13,8 +13,9 @@
  * Chave de configuração (FISCAL_SIMPLES_IBSCBS_DECLARATION), padrão `off`:
  * - `off`: nada muda; o Simples e o MEI emitem sem o grupo IBSCBS.
  * - `simples`: Simples ME/EPP declara o grupo a partir de 01/01/2027.
- * - `simples-mei`: o MEI também declara. Nenhuma fonte oficial lida exige o
- *   MEI (a NT 009 só diz que ele não informa `regApIBSCBSSN` nem `cAtvSN`).
+ * - `simples-mei`: o MEI também declara, por escolha de quem opera. Não é
+ *   obrigação: a Resolução CGSN nº 140/2018, art. 106, § 1º, inciso V
+ *   (Resolução CGSN nº 190/2026), dispensa o MEI.
  */
 export type SimplesIbsCbsDeclarationMode = 'off' | 'simples' | 'simples-mei';
 

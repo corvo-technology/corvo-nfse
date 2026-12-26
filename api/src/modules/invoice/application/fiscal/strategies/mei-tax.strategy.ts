@@ -37,8 +37,8 @@ export class MeiTaxStrategy implements TaxStrategy {
       status: 'NOT_APPLICABLE',
       reason: 'ISS recolhido no DAS-MEI',
     };
-    // Opt-in only (FISCAL_SIMPLES_IBSCBS_DECLARATION=simples-mei): no official
-    // source lists the MEI among the issuers that must declare IBS/CBS.
+    // Opt-in only (FISCAL_SIMPLES_IBSCBS_DECLARATION=simples-mei): the MEI is
+    // exempt (Res. CGSN 140/2018, art. 106, § 1º, V, as per Res. CGSN 190/2026).
     let declares = false;
     if (this.declarationMode === 'simples-mei') {
       const effective = input.policy.select(
