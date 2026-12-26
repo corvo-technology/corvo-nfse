@@ -2,6 +2,7 @@ import { CHECKOUT_BRANDING } from './stripe-branding';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type Stripe from 'stripe';
@@ -23,6 +24,7 @@ export const SUBSCRIPTION_EXPAND = [
 
 @Injectable()
 export class StripeBillingAdapter extends BillingProvider {
+  private readonly logger = new Logger(StripeBillingAdapter.name);
   constructor(
     private readonly gateway: StripeGateway,
     private readonly pricing: PricingService,
@@ -184,6 +186,31 @@ export class StripeBillingAdapter extends BillingProvider {
     );
     return { id: session.id, url: session.url };
   }
+  async intentOfPayment(providerPaymentId: string) {
+    const { data } = await this.stripe.checkout.sessions.list({
+      payment_intent: providerPaymentId,
+      limit: 1,
+    });
+    return data[0]?.metadata?.intent_id ?? null;
+  }
+  async invoiceOfPayment(providerPaymentId: string) {
+    try {
+      const { data } = await this.stripe.invoicePayments.list({
+        payment: {
+          type: 'payment_intent',
+          payment_intent: providerPaymentId,
+        },
+        limit: 1,
+      });
+      return stripeId(data[0]?.invoice ?? null);
+    } catch (error) {
+      // A restricted key without access to invoice payments is an expected setup, not an error.
+      if ((error as { type?: string } | null)?.type !== 'StripePermissionError')
+        throw error;
+      this.logger.warn({ event: 'stripe_invoice_of_payment_denied' });
+      return null;
+    }
+  }
   async subscription(id: string): Promise<ProviderSubscription> {
     const sub = await this.stripe.subscriptions.retrieve(id, {
       expand: SUBSCRIPTION_EXPAND,
@@ -247,6 +274,10 @@ export class StripeBillingAdapter extends BillingProvider {
       pendingPlanSlug: pending !== slug ? pending : null,
     };
   }
+  async cancelNow(subscriptionId: string): Promise<void> {
+    await this.stripe.subscriptions.cancel(subscriptionId);
+  }
+
   async scheduleChange(subscriptionId: string, planSlug: string) {
     const sub = await this.stripe.subscriptions.retrieve(subscriptionId, {
       expand: SUBSCRIPTION_EXPAND,
@@ -345,7 +376,8 @@ export class StripeBillingAdapter extends BillingProvider {
       });
     let subscriptionId: string | null = null;
     let customerId: string | null = null;
-    let payment: { intentId: string; paid: boolean } | null = null;
+    let payment: ProviderEvent['payment'] = null;
+    let reversal: ProviderEvent['reversal'] = null;
     let paidInvoice: ProviderEvent['invoice'] = null;
     if (event.type === 'checkout.session.completed') {
       subscriptionId = stripeId(event.data.object.subscription);
@@ -355,7 +387,28 @@ export class StripeBillingAdapter extends BillingProvider {
         payment = {
           intentId,
           paid: event.data.object.payment_status === 'paid',
+          amountCents: event.data.object.amount_total ?? null,
+          currency: event.data.object.currency?.toLowerCase() ?? null,
         };
+    } else if (event.type === 'charge.refunded') {
+      const charge = event.data.object;
+      customerId = stripeId(charge.customer);
+      reversal = {
+        kind: 'refund',
+        providerPaymentId: stripeId(charge.payment_intent),
+        reference: charge.id,
+        refundedCents: charge.amount_refunded,
+        chargedCents: charge.amount,
+      };
+    } else if (event.type === 'charge.dispute.created') {
+      const dispute = event.data.object;
+      reversal = {
+        kind: 'dispute',
+        providerPaymentId: stripeId(dispute.payment_intent),
+        reference: dispute.id,
+        refundedCents: 0,
+        chargedCents: dispute.amount,
+      };
     } else if (
       [
         'customer.subscription.created',
@@ -395,6 +448,7 @@ export class StripeBillingAdapter extends BillingProvider {
       subscriptionId,
       customerId,
       payment,
+      reversal,
       invoice: paidInvoice,
     };
   }

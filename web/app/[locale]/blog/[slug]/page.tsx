@@ -6,8 +6,8 @@ import { AnswerBox } from "@/components/blog/answer-box";
 import { CtaBand } from "@/components/blog/cta-band";
 import { PostBody } from "@/components/blog/post-body";
 import { PostRow } from "@/components/blog/post-row";
-import { Footer } from "@/components/landing/footer";
-import { Nav } from "@/components/landing/nav";
+import { SiteFooter } from "@/components/site/footer";
+import { SiteHeader } from "@/components/site/header";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Inline, NoBreakTerms } from "@/lib/blog/inline";
 import {
@@ -76,7 +76,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
   return (
     <div className="min-h-screen bg-bg font-sans text-text">
       <JsonLd data={postStructuredData(post)} />
-      <Nav />
+      <SiteHeader />
       <main id="content" className="mx-auto w-full max-w-[1120px] px-6 pb-24 pt-10 sm:px-10 sm:pt-14">
         <nav aria-label="Você está em" className="text-[13px] text-text-4">
           <ol className="flex flex-wrap items-center gap-2">
@@ -172,7 +172,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
           </ul>
         </section>
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

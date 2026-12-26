@@ -9,7 +9,10 @@ import type {
   StepOutcome,
 } from '@/modules/invoice/domain/fiscal/fiscal-step';
 import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
-import { validateFiscalContext } from '@/modules/invoice/domain/fiscal/validation/fiscal-validator';
+import {
+  fiscalValidationMessage,
+  validateFiscalContext,
+} from '@/modules/invoice/domain/fiscal/validation/fiscal-validator';
 
 @Injectable()
 export class FiscalValidatorStep implements FiscalStep {
@@ -25,7 +28,7 @@ export class FiscalValidatorStep implements FiscalStep {
       return err(
         fiscalError({
           code: 'FISCAL_VALIDATION_FAILED',
-          message: `The fiscal context failed validation with ${errors.length} issue(s)`,
+          message: fiscalValidationMessage(errors),
           category: 'VALIDATION',
           step: this.name,
           details: { issues: errors },

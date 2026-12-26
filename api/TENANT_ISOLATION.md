@@ -84,6 +84,13 @@ the public plan catalog and provider webhook ingestion remain outside business
 RLS. RLS complements authorization and SQL predicates; custom PostgreSQL
 settings are not protection against arbitrary SQL execution by the runtime.
 
+A person may belong to several workspaces. To list their names, the policy
+`account_workspace_read_policy` lets an account read its own workspaces only
+while no tenant is in scope. `workspace-isolation.postgres.integration.spec.ts`
+asks every route that receives an id for a record of another workspace, with a
+session, an API key and an MCP connection; a new route with an id must be
+classified in `modules/auth/testing/workspace-routes.ts`.
+
 MCP connection listing/revocation requires both the active tenant and account.
 Bearer validation checks the persisted connection, session and active membership
 on every request. Revoked sessions/connections immediately lose access.
@@ -120,6 +127,10 @@ psql "$MIGRATION_DATABASE_URL" -v runtime_role=corvo_runtime \
 
 Do not use the runtime role for migrations, schema synchronization or seed tools
 that operate across accounts. Repository `synchronize` stays disabled.
+
+## Person data (referral program)
+
+`referral_participants`, `referrals`, `referral_commissions` and `referral_payouts` belong to a person, not to a workspace. Their `tenant_isolation_policy` allows only the system context (every write of the `referrals` module), and `account_owner_read_policy` lets the signed-in person (`app.current_auth_user_id`) read their own rows. A referred person cannot read the rows about them. A commission goes to the person who owns the workspace that paid (`owner_user_id`, else the workspace id), looked up in the system context.
 
 ## Platform admin reads
 

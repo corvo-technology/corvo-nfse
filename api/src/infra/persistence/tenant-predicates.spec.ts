@@ -102,6 +102,8 @@ const allowlist: Record<string, string> = {
     'platform-wide plan move at bootstrap (runAsSystem workspace-bootstrap), no single tenant',
   'modules/auth/infra/typeorm-api-key.repository.ts#findByKeyPrefix#findOne':
     'the key prefix is the credential: it is how the tenant is discovered (runAsSystem credential-lookup)',
+  'modules/auth/infra/typeorm-workspace.repository.ts#findByCreationKey#findOne':
+    'scoped by the owner: the workspace this person already created with the same key (runAsSystem workspace-bootstrap)',
   'modules/auth/infra/typeorm-workspace.repository.ts#freePlanId#findOneByOrFail':
     'plans is a global catalog',
   'modules/auth/infra/typeorm-workspace.repository.ts#selfHostedPlanId#findOneByOrFail':
@@ -113,11 +115,13 @@ const allowlist: Record<string, string> = {
   'modules/billing/infra/typeorm-billing.repository.ts#eventSeen#existsBy':
     'webhook_events is the global provider inbox (no RLS)',
   'modules/certificate/infra/typeorm-certificate.repository.ts#save#update':
-    'nfse_certificates carries no tenant column of its own: the update only matches through an EXISTS on a company of this tenant',
+    'the update only matches through an EXISTS on a company of this tenant, and save() refuses a certificate whose tenant or environment differs',
   'modules/import/infra/typeorm-import.repository.ts#deleteOlderThan#delete':
     'system housekeeping across all tenants (runAsSystem import-housekeeping), no single tenant',
   'modules/import/infra/typeorm-import.repository.ts#failStuck#update':
     'system housekeeping across all tenants (runAsSystem import-housekeeping), no single tenant',
+  'modules/download-links/infra/download-link.repository.ts#findActiveByTokenHash#findOne':
+    'the unguessable token of a download link is the credential that discovers the tenant (runAsSystem download-link)',
   'modules/integrations/infra/typeorm-integration-connection.repository.ts#findByPublicId#findOne':
     'the unguessable public id of an inbound webhook is the credential that discovers the tenant (runAsSystem integration-inbound)',
 };

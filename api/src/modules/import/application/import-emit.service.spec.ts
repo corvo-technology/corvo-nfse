@@ -26,18 +26,21 @@ describe('ImportEmitService', () => {
   const review = { get: jest.fn() };
   const batch = { emitBatch: jest.fn() };
   const queue = { add: jest.fn() };
+  const testQueue = { add: jest.fn() };
   let service: ImportEmitService;
   let audit: FakeAccountAudit;
 
   beforeEach(() => {
     jest.resetAllMocks();
     queue.add.mockResolvedValue(undefined);
+    testQueue.add.mockResolvedValue(undefined);
     audit = new FakeAccountAudit();
     service = new ImportEmitService(
       repo as never,
       review as never,
       batch as never,
       queue as never,
+      testQueue as never,
       audit,
     );
   });
@@ -87,6 +90,17 @@ describe('ImportEmitService', () => {
         expect.objectContaining({ attempts: 3 }),
       );
       expect(out.status).toBe('emitting');
+    });
+
+    it('a test import runs in its own queue and a live one does not', async () => {
+      review.get
+        .mockResolvedValueOnce(view('ready'))
+        .mockResolvedValueOnce(view('emitting'));
+      repo.markRowsQueued.mockResolvedValue(3);
+      repo.claimEmit.mockResolvedValue(true);
+      await service.emit(T, 'test', 'i1');
+      expect(testQueue.add).toHaveBeenCalledTimes(1);
+      expect(queue.add).not.toHaveBeenCalled();
     });
 
     it('a second click while emitting with nothing queued enqueues nothing', async () => {
@@ -148,6 +162,36 @@ describe('ImportEmitService', () => {
       expect(repo.updateStatus).toHaveBeenCalledWith(T, 'i1', {
         status: 'done',
       });
+    });
+  });
+
+  describe('recover', () => {
+    const testRef = { ...ref, environment: 'test' as const };
+
+    it('queues the job again when rows are waiting, on the queue of its environment, then reads the import to close it', async () => {
+      repo.listRows.mockResolvedValue({ items: [queuedRow(2)] });
+      review.get.mockResolvedValue(view('emitting'));
+
+      await service.recover(testRef);
+
+      expect(testQueue.add).toHaveBeenCalledWith(
+        'emit',
+        testRef,
+        expect.objectContaining({ jobId: 'import-emit-i1' }),
+      );
+      expect(queue.add).not.toHaveBeenCalled();
+      expect(review.get).toHaveBeenCalledWith(T, 'test', 'i1');
+    });
+
+    it('only reads the import when no row is waiting (the invoices are what is left)', async () => {
+      repo.listRows.mockResolvedValue({ items: [] });
+      review.get.mockResolvedValue(view('done'));
+
+      await service.recover(ref);
+
+      expect(queue.add).not.toHaveBeenCalled();
+      expect(testQueue.add).not.toHaveBeenCalled();
+      expect(review.get).toHaveBeenCalledWith(T, 'live', 'i1');
     });
   });
 

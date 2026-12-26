@@ -31,7 +31,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "Quem vende **produto** emite outra nota, a NF-e. É outro assunto, e a Corvo não emite esse tipo de nota.",
+      text: "Quem vende **produto** emite outra nota, a NF-e. É outro assunto: veja [o que é NF-e e como emitir](/pt/blog/o-que-e-nf-e-como-emitir-nota-fiscal-de-produto) e [qual nota emitir](/pt/blog/nfse-nfe-ou-nfce-qual-nota-fiscal-emitir).",
     },
     {
       kind: "p",
@@ -73,10 +73,10 @@ export const post: BlogPost = {
       kind: "ol",
       items: [
         "Crie a conta. É grátis e não pede cartão de crédito.",
-        "**Cadastre a empresa:** razão social, CNPJ, se é MEI ou Simples Nacional e o município. Antes de emitir notas de verdade, o painel também pede a **inscrição municipal** da empresa.",
-        "Emita uma nota de teste. Ela não tem valor fiscal, não precisa de certificado e não custa nada. Serve para você conhecer o painel sem medo de errar.",
-        "**Envie o certificado digital A1 da empresa** para emitir notas de verdade. Não sabe o que é isso? Veja o [guia do certificado digital A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
-        "Emita a nota real. A primeira é grátis.",
+        "**Cadastre a empresa:** razão social, CNPJ, se é MEI ou Simples Nacional e o município. A **inscrição municipal** é opcional: informe só se a prefeitura registrou a empresa no cadastro nacional.",
+        "**Envie o certificado digital A1 da empresa.** Ele é necessário até para a nota de teste, que sai na Produção Restrita da Sefin. Não sabe o que é isso? Veja o [guia do certificado digital A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
+        "Emita uma nota de teste. Ela não tem valor fiscal e não custa nada. Serve para você conhecer o painel sem medo de errar. Depois, emita de verdade.",
+        "Emita a nota real. As 5 primeiras são grátis.",
       ],
     },
     { kind: "h2", text: "O que a Corvo faz por você" },
@@ -91,7 +91,7 @@ export const post: BlogPost = {
     },
     {
       kind: "p",
-      text: "A Corvo **não** emite nota de produto (NF-e), não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
+      text: "A Corvo também emite nota de produto (NF-e) e de balcão (NFC-e; só em São Paulo por enquanto). Ela não atende empresas fora do MEI e do Simples Nacional e não gera a guia do DAS.",
     },
     { kind: "h2", text: "E se eu não entendo de imposto?" },
     {
@@ -106,7 +106,7 @@ export const post: BlogPost = {
   faq: [
     {
       q: "O MEI precisa de certificado digital para emitir nota de serviço?",
-      a: "No portal do governo, não: o MEI entra com a conta gov.br em nível prata ou ouro. Para emitir pela Corvo uma nota de verdade, a empresa precisa do certificado digital A1. No ambiente de teste, não precisa de nenhum.",
+      a: "No portal do governo, não: o MEI entra com a conta gov.br em nível prata ou ouro. Para emitir pela Corvo uma nota de verdade, a empresa precisa do certificado digital A1. O ambiente de teste também usa o A1: a nota de teste sai de verdade na Produção Restrita da Sefin, só que sem valor fiscal.",
     },
     {
       q: "Posso testar antes de emitir uma nota de verdade?",
@@ -114,11 +114,11 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo emite nota de produto?",
-      a: "Não. A Corvo emite só NFS-e, a nota de serviço. Nota de produto (NF-e) e nota de varejo (NFC-e) não fazem parte do que ela oferece.",
+      a: "Sim. A NFS-e é a nota de serviço. A NF-e é a nota de produto, e a NFC-e é a nota de balcão (só em São Paulo por enquanto). Em teste (homologação), as notas não têm valor fiscal.",
     },
     {
-      q: "Quanto custa emitir a primeira nota?",
-      a: "A primeira nota é grátis, sem cartão de crédito. O ambiente de teste também é sempre grátis. Os planos e o preço das notas seguintes ficam na seção de preços do site.",
+      q: "Quanto custa emitir as primeiras notas?",
+      a: "As 5 primeiras notas são grátis, sem cartão de crédito. O ambiente de teste também é sempre grátis. Os planos e o preço das notas seguintes ficam na seção de preços do site.",
     },
     {
       q: "Preciso saber a alíquota do Simples Nacional?",

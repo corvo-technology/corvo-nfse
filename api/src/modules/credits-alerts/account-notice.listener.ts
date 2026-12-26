@@ -1,8 +1,10 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { ICertificateRepository } from '@/modules/certificate/domain/certificate.repository';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
-import type { LockPort } from '@/infra/redis/lock.port';
+import type { AcquiredLock, LockPort } from '@/infra/redis/lock.port';
 import {
   runWithoutDatabaseScope,
   runWithTenant,
@@ -22,7 +24,9 @@ import {
   invoiceBlockedOnPortalEmail,
   invoiceCancelledOnPortalEmail,
   invoiceRejectedByTakerEmail,
+  nfceContingencyDeadlineEmail,
   creditsAddedEmail,
+  planActivatedEmail,
   creditsExhaustedEmail,
   memberInvitedEmail,
   memberJoinedEmail,
@@ -39,6 +43,7 @@ import {
 import { EmailService } from '@/modules/email/application/email.service';
 import {
   ACCOUNT_NOTICE,
+  type AccountNotice,
   type AccountNoticeEvent,
 } from '@/shared/events/account-notice.events';
 import { LifecycleEmailSettings } from './lifecycle-email.settings';
@@ -70,6 +75,7 @@ export class AccountNoticeListener {
     private readonly config: ConfigService,
     @Inject(LOCK_PORT) private readonly locks: LockPort,
     @Optional() private readonly lifecycle?: LifecycleEmailSettings,
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   @OnEvent(ACCOUNT_NOTICE)
@@ -106,17 +112,77 @@ export class AccountNoticeListener {
   }
 
   /** True the first time `key` is seen inside `ttlMs`: the same notice is not repeated. */
-  private async once(key: string, ttlMs: number): Promise<boolean> {
-    return (await this.locks.acquire(`notice:${key}`, { ttlMs })) !== null;
+  private async once(
+    key: string,
+    ttlMs: number,
+    held?: AcquiredLock[],
+  ): Promise<boolean> {
+    const lock = await this.locks.acquire(`notice:${key}`, { ttlMs });
+    if (lock && held) held.push(lock);
+    return lock !== null;
+  }
+
+  /**
+   * The certificate the notice is about. A notice with only a company is resolved through the
+   * company's certificate; when there is none, the company stands for itself.
+   */
+  private async certificateGroup(
+    tenantId: string,
+    notice: Extract<AccountNotice, { kind: 'certificate-expiring' }>,
+  ): Promise<{
+    certificateId: string;
+    purpose: 'company' | 'proxy';
+    holderName: string | null;
+    companies: Array<{ id: string; name: string }>;
+  }> {
+    if ('certificateId' in notice) return notice;
+    const repo = this.moduleRef?.get(ICertificateRepository, { strict: false });
+    const found = await repo?.findAffectedByCompany(tenantId, notice.companyId);
+    if (found) return found;
+    return {
+      certificateId: notice.companyId,
+      purpose: 'company',
+      holderName: null,
+      companies: [{ id: notice.companyId, name: notice.companyName }],
+    };
+  }
+
+  /** True when the old per-company key is taken. The lock is given back at once: it only tests. */
+  private async alreadySentByCompany(
+    companyId: string,
+    stage: number,
+  ): Promise<boolean> {
+    const lock = await this.locks.acquire(`notice:cert:${companyId}:${stage}`, {
+      ttlMs: 1000,
+    });
+    if (!lock) return true;
+    await this.locks.release(lock);
+    return false;
   }
 
   async handle({ tenantId, notice }: AccountNoticeEvent): Promise<void> {
     let message: RenderedEmail;
     let to: string[];
+    // Locks taken for this notice: given back when it could not be queued, so the next run retries.
+    const held: AcquiredLock[] = [];
     switch (notice.kind) {
       case 'credits-added':
         message = creditsAddedEmail({
           units: notice.units,
+          billingUrl: this.page('billing'),
+        });
+        to = await this.recipients.emailsFor(tenantId);
+        break;
+      case 'plan-activated':
+        message = planActivatedEmail({
+          planName: notice.planName,
+          monthlyAllowance: notice.monthlyAllowance,
+          maxActiveCompanies: notice.maxActiveCompanies,
+          extraNoteCents: notice.extraNoteCents,
+          cycle: notice.cycle,
+          amountCents: notice.amountCents,
+          renewsAt: notice.renewsAt,
+          method: notice.method,
           billingUrl: this.page('billing'),
         });
         to = await this.recipients.emailsFor(tenantId);
@@ -218,6 +284,7 @@ export class AccountNoticeListener {
           name: notice.name,
           role: notice.role,
           inviterName: notice.inviterName,
+          workspaceName: notice.workspaceName,
           acceptUrl: `${this.site('accept-invite')}#token=${encodeURIComponent(notice.token)}`,
         });
         to = [notice.email];
@@ -232,13 +299,31 @@ export class AccountNoticeListener {
         to = await this.recipients.ownerEmailsFor(tenantId);
         break;
       case 'certificate-expiring': {
-        const key = `cert:${notice.companyId}:${notice.stage}`;
-        if (!(await this.once(key, 40 * DAY_MS))) return;
+        const group = await this.certificateGroup(tenantId, notice);
+        if (group.companies.length === 0) return;
+        const key = `cert:${group.certificateId}:${notice.stage}`;
+        // Before the key was per certificate, a company's own certificate was keyed by the company:
+        // a notice already sent that way must not go out again right after the deploy.
+        if (
+          group.purpose === 'company' &&
+          group.companies.length === 1 &&
+          (await this.alreadySentByCompany(group.companies[0].id, notice.stage))
+        ) {
+          await this.once(key, 40 * DAY_MS, held);
+          return;
+        }
+        if (!(await this.once(key, 40 * DAY_MS, held))) return;
         message = certificateExpiringEmail({
-          companyName: notice.companyName,
+          companyNames: group.companies.map((company) => company.name),
+          purpose: group.purpose,
+          holderName: group.holderName,
           stage: notice.stage,
           validUntil: notice.validUntil.toLocaleDateString('pt-BR'),
-          certificateUrl: this.page(`companies/${notice.companyId}`),
+          certificateUrl: this.page(
+            group.companies.length === 1
+              ? `companies/${group.companies[0].id}`
+              : 'companies',
+          ),
         });
         to = await this.recipients.emailsFor(tenantId);
         break;
@@ -305,6 +390,19 @@ export class AccountNoticeListener {
         to = await this.recipients.emailsFor(tenantId);
         break;
       }
+      case 'nfce-contingency-deadline': {
+        if (
+          !(await this.once(`nfce:deadline:${notice.documentId}`, 3 * DAY_MS))
+        )
+          return;
+        message = nfceContingencyDeadlineEmail({
+          number: notice.number,
+          deadline: `${notice.deadlineAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (Brasília)`,
+          documentUrl: this.page(`nfe/${notice.documentId}`),
+        });
+        to = await this.recipients.ownerEmailsFor(tenantId);
+        break;
+      }
       case 'invoice-blocked-on-portal': {
         if (
           !(await this.once(`portal:blocked:${notice.invoiceId}`, 30 * DAY_MS))
@@ -354,9 +452,18 @@ export class AccountNoticeListener {
         tenantId,
         kind: notice.kind,
       });
+      for (const lock of held)
+        await this.locks.release(lock).catch(() => false);
       return;
     }
-    for (const address of to) await this.email.enqueueNotice(address, message);
+    try {
+      for (const address of to)
+        await this.email.enqueueNotice(address, message);
+    } catch (error) {
+      for (const lock of held)
+        await this.locks.release(lock).catch(() => false);
+      throw error;
+    }
     this.logger.log({
       event: 'notice_sent',
       tenantId,

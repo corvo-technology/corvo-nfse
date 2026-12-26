@@ -2,6 +2,37 @@ import { Company } from './company';
 import { VALID_CNPJ } from '@/shared/fiscal/fixtures';
 
 describe('Company', () => {
+  describe('names without line breaks', () => {
+    const base = {
+      taxId: VALID_CNPJ,
+      taxRegime: 'Simples Nacional' as const,
+      municipalityCode: '3550308',
+    };
+
+    it('takes control characters out of legalName and tradeName on create', () => {
+      const company = Company.create(
+        {
+          ...base,
+          legalName: 'Acme\r\nBcc: x@y.com',
+          tradeName: ' Loja\u0000\t do  Zé\n',
+        },
+        'tenant-123',
+      );
+      expect(company.legalName).toBe('Acme Bcc: x@y.com');
+      expect(company.tradeName).toBe('Loja do Zé');
+    });
+
+    it('does the same on update', () => {
+      const company = Company.create(
+        { ...base, legalName: 'Acme' },
+        'tenant-123',
+      );
+      company.update({ legalName: 'Nova\r\nLtda', tradeName: 'A\nB' });
+      expect(company.legalName).toBe('Nova Ltda');
+      expect(company.tradeName).toBe('A B');
+    });
+  });
+
   describe('create', () => {
     it('creates a company with valid input', () => {
       const input = {
@@ -366,6 +397,25 @@ describe('Company', () => {
     });
   });
 
+  describe('pointToCertificate', () => {
+    it('starts without a certificate, points to one and clears it', () => {
+      const company = Company.create(
+        {
+          legalName: 'Empresa Teste',
+          taxId: VALID_CNPJ,
+          taxRegime: 'Simples Nacional',
+        },
+        'tenant-1',
+      );
+      expect(company.certificateId).toBeNull();
+      company.pointToCertificate('cert-1');
+      expect(company.certificateId).toBe('cert-1');
+      expect(company.toSnapshot().certificateId).toBe('cert-1');
+      company.pointToCertificate(null);
+      expect(company.certificateId).toBeNull();
+    });
+  });
+
   describe('reconstitute', () => {
     it('reconstitutes from props without validation', () => {
       const props = {
@@ -374,9 +424,14 @@ describe('Company', () => {
         legalName: 'Reconstituted Company',
         taxId: '22334455000182',
         municipalityCode: '3550308',
+        certificateId: null,
         environment: 'live' as const,
         status: 'ready' as const,
         fiscalSchemaVersion: 'v2_02',
+        dpsSeries: '1',
+        proxyStatus: 'unknown' as const,
+        proxyCheckedAt: null,
+        proxyLastError: null,
         createdAt: new Date('2024-01-01'),
         updatedAt: new Date('2024-01-02'),
       };
@@ -665,6 +720,58 @@ describe('Company', () => {
         't',
       );
       expect(company.taxId).toBe(VALID_CNPJ);
+    });
+  });
+
+  describe('DPS series and proxy status', () => {
+    const make = (dpsSeries?: string) =>
+      Company.create(
+        {
+          legalName: 'Acme',
+          taxId: VALID_CNPJ,
+          taxRegime: 'Simples Nacional',
+          dpsSeries,
+        },
+        'tenant-123',
+      );
+
+    it('a new company numbers in series 1 and has an unknown proxy status', () => {
+      const company = make();
+      expect(company.dpsSeries).toBe('1');
+      expect(company.proxyStatus).toBe('unknown');
+      expect(company.proxyCheckedAt).toBeNull();
+      expect(company.proxyLastError).toBeNull();
+    });
+
+    it('takes the series given on create', () => {
+      expect(make('7').dpsSeries).toBe('7');
+    });
+
+    it('pointing to a different certificate clears the proxy verdict', () => {
+      const company = Company.reconstitute({
+        ...make().toSnapshot(),
+        certificateId: 'cert-1',
+        proxyStatus: 'problem',
+        proxyCheckedAt: new Date(),
+        proxyLastError: 'sem procuracao',
+      });
+      company.pointToCertificate('cert-2');
+      expect(company.proxyStatus).toBe('unknown');
+      expect(company.proxyCheckedAt).toBeNull();
+      expect(company.proxyLastError).toBeNull();
+    });
+
+    it('pointing to the same certificate keeps the proxy verdict', () => {
+      const checked = new Date();
+      const company = Company.reconstitute({
+        ...make().toSnapshot(),
+        certificateId: 'cert-1',
+        proxyStatus: 'ok',
+        proxyCheckedAt: checked,
+      });
+      company.pointToCertificate('cert-1');
+      expect(company.proxyStatus).toBe('ok');
+      expect(company.proxyCheckedAt).toBe(checked);
     });
   });
 });

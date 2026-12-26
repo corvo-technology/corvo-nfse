@@ -2,12 +2,31 @@
  * Corvo's transactional emails, written as plain TypeScript.
  * One function per email; the layout and blocks below keep them all alike.
  */
+import { DEFAULT_WORKSPACE_NAME } from '@/modules/auth/domain/workspace-name';
+import { formatCnpj } from '@/shared/fiscal/cnpj';
 
 /** E-mail de contato exibido nos e-mails; self-hosted pode trocar via SUPPORT_EMAIL. */
 export const supportEmail = (): string =>
   process.env.SUPPORT_EMAIL?.trim() || 'contato@corvo.tech';
 
-export type RenderedEmail = { subject: string; html: string; text: string };
+export type RenderedEmail = {
+  subject: string;
+  html: string;
+  text: string;
+  /** Full From header; when absent the provider's EMAIL_FROM is used. */
+  from?: string;
+  replyTo?: string;
+  /** Extra headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
+};
+
+/**
+ * Nome exibido nos e-mails internos (código de acesso, convites, avisos).
+ * Self-hosted troca via EMAIL_BRAND_NAME; ausente ou vazio, continua "Corvo".
+ * Os e-mails de nota ao cliente usam o nome da empresa emitente.
+ */
+export const brandName = (): string =>
+  process.env.EMAIL_BRAND_NAME?.trim() || 'Corvo';
 
 const LOGO_URL = 'https://www.corvo.tech/icon-192.png';
 const GREEN = '#2f7a55';
@@ -78,7 +97,7 @@ export function emailLayout(
 <table role="presentation" width="100%" style="max-width:480px">
 ${
   logo
-    ? `<tr><td style="padding:0 0 16px"><img src="${LOGO_URL}" width="32" height="32" alt="Corvo" style="vertical-align:middle;border-radius:8px"> <span style="vertical-align:middle;margin-left:8px;font-size:18px;font-weight:700;color:#18181b">Corvo</span></td></tr>`
+    ? `<tr><td style="padding:0 0 16px"><img src="${LOGO_URL}" width="32" height="32" alt="Corvo" style="vertical-align:middle;border-radius:8px"> <span style="vertical-align:middle;margin-left:8px;font-size:18px;font-weight:700;color:#18181b">${escapeHtml(brandName())}</span></td></tr>`
     : ''
 }
 <tr><td style="padding:28px;background:#ffffff;border:1px solid #e4e4e7;border-radius:16px">${blocks.map((b) => b.html).join('')}</td></tr>
@@ -89,27 +108,52 @@ ${
 export function otpEmail(input: {
   code: string;
   expiresInMinutes: number;
+  pixKeyMask?: string;
+  deletion?: boolean;
 }): RenderedEmail {
-  return emailLayout('Seu código de acesso ao Corvo', [
-    paragraph('Digite este código para entrar no Corvo:'),
-    code(input.code),
-    note(
-      `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
-    ),
-  ]);
+  if (input.deletion)
+    return emailLayout(
+      `Seu código para confirmar a exclusão no ${brandName()}`,
+      [
+        paragraph(
+          'Digite este código para confirmar a exclusão / Enter this code to confirm the deletion:',
+        ),
+        code(input.code),
+        note(
+          `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, não passe este código a ninguém e saia das outras sessões. / The code expires in ${input.expiresInMinutes} minutes. If this was not you, do not share it and sign out of your other sessions.`,
+        ),
+      ],
+    );
+  const pix = input.pixKeyMask;
+  return emailLayout(
+    pix
+      ? `Seu código para confirmar a chave Pix no ${brandName()}`
+      : `Seu código de acesso ao ${brandName()}`,
+    [
+      paragraph(
+        pix
+          ? `Digite este código para confirmar a chave Pix ${pix} no seu saque:`
+          : `Digite este código para entrar no ${brandName()}:`,
+      ),
+      code(input.code),
+      note(
+        `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, ignore este e-mail.`,
+      ),
+    ],
+  );
 }
 
 export function welcomeEmail(input: {
   name?: string;
   dashboardUrl: string;
 }): RenderedEmail {
-  return emailLayout('Sua conta no Corvo está pronta', [
+  return emailLayout(`Sua conta no ${brandName()} está pronta`, [
     paragraph(
       input.name?.trim()
-        ? `Olá, ${input.name.trim()}. Sua conta no Corvo está pronta.`
-        : 'Olá. Sua conta no Corvo está pronta.',
+        ? `Olá, ${input.name.trim()}. Sua conta no ${brandName()} está pronta.`
+        : `Olá. Sua conta no ${brandName()} está pronta.`,
     ),
-    button(input.dashboardUrl, 'Abrir o Corvo'),
+    button(input.dashboardUrl, `Abrir o ${brandName()}`),
   ]);
 }
 
@@ -142,13 +186,22 @@ export function scheduleRetryEmail(input: {
   reason: string;
   billingUrl: string;
   schedulesUrl: string;
+  /** Set when the cause is the certificate: the button then leads there instead of to billing. */
+  certificateUrl?: string;
+  /** Button text for `certificateUrl`; "Enviar novo certificado" when absent. */
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Notas agendadas não foram emitidas', [
     paragraph(
       `${input.count} ${input.count === 1 ? 'nota agendada não foi emitida' : 'notas agendadas não foram emitidas'}: ${input.reason}`,
     ),
     paragraph(input.schedules),
-    button(input.billingUrl, 'Ver plano e créditos'),
+    input.certificateUrl
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
+      : button(input.billingUrl, 'Ver plano e créditos'),
   ]);
 }
 
@@ -157,12 +210,19 @@ export function schedulePausedEmail(input: {
   amount: string;
   reason: string;
   schedulesUrl: string;
+  certificateUrl?: string;
+  certificateLabel?: string;
 }): RenderedEmail {
   return emailLayout('Uma nota recorrente foi pausada', [
     paragraph(
       `A nota recorrente de ${input.amount} da empresa ${input.companyName} foi pausada: ${input.reason}`,
     ),
-    button(input.schedulesUrl, 'Ver notas agendadas'),
+    input.certificateUrl
+      ? button(
+          input.certificateUrl,
+          input.certificateLabel ?? 'Enviar novo certificado',
+        )
+      : button(input.schedulesUrl, 'Ver notas agendadas'),
   ]);
 }
 
@@ -202,7 +262,7 @@ export function senderDisplayName(name: string | null | undefined): string {
     .trim()
     .slice(0, DISPLAY_NAME_MAX)
     .trim();
-  return clean || 'Corvo';
+  return clean || brandName();
 }
 
 const NEEDS_QUOTING = /[()<>[\]:;@,."]/;
@@ -226,6 +286,38 @@ function truncate(value: string, max: number): string {
 
 export type InvoiceEmailRow = { label: string; value: string };
 
+/**
+ * The permanent addresses the invoice e-mails carry instead of attachments. The e-mails take `null`
+ * instead when the links would only open on the issuer's own machine (a local install): the files
+ * then go attached.
+ */
+export type DownloadLinksInput = { pdf: string; xml: string };
+
+const ATTACHED_TEXT = 'O PDF e o XML da nota estão em anexo neste e-mail.';
+
+/** "Baixar PDF" and "Baixar XML" buttons; each one downloads the file straight away. Without links, says the files are attached. */
+function downloadButtonsHtml(
+  links: DownloadLinksInput | null,
+  color: string = GREEN,
+): string {
+  if (!links)
+    return `<p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#3f3f46">${escapeHtml(ATTACHED_TEXT)}</p>`;
+  const style = (primary: boolean) =>
+    `display:inline-block;padding:12px 22px;margin:0 8px 8px 0;font-size:15px;font-weight:600;border-radius:10px;text-decoration:none;${primary ? `color:#ffffff;background:${color}` : `color:${color};background:#ffffff;border:1px solid ${color}`}`;
+  return `<p style="margin:20px 0 0"><a href="${escapeHtml(links.pdf)}" style="${style(true)}">Baixar PDF</a><a href="${escapeHtml(links.xml)}" style="${style(false)}">Baixar XML</a></p>`;
+}
+
+function downloadLinksText(links: DownloadLinksInput | null): string {
+  if (!links) return ATTACHED_TEXT;
+  return [`Baixar PDF: ${links.pdf}`, `Baixar XML: ${links.xml}`].join('\n');
+}
+
+/** The same buttons as blocks, for the layout used by the NF-e and NFC-e e-mails. */
+const downloadBlock = (links: DownloadLinksInput): Block => ({
+  html: downloadButtonsHtml(links),
+  text: downloadLinksText(links),
+});
+
 /** The e-mail that delivers an invoice to the taker. It looks like it comes from the issuing company, not from Corvo. */
 function invoiceEmailLayout(input: {
   subject: string;
@@ -233,7 +325,7 @@ function invoiceEmailLayout(input: {
   headline: string;
   rows: InvoiceEmailRow[];
   service: { description: string; amount: string };
-  attachmentsLine: string;
+  links: DownloadLinksInput | null;
   footer: string;
 }): RenderedEmail {
   const rowsHtml = input.rows
@@ -256,7 +348,7 @@ ${divider}
 <table role="presentation" width="100%" style="border-collapse:collapse">${rowsHtml}</table>
 ${divider}
 <table role="presentation" width="100%" style="border-collapse:collapse"><tr><td style="padding:0 16px 0 0;font-size:14px;font-weight:700;color:#111827;vertical-align:top;word-break:break-word">${escapeHtml(input.service.description)}</td><td style="padding:0;font-size:14px;font-weight:700;color:#111827;text-align:right;vertical-align:top;white-space:nowrap">${escapeHtml(input.service.amount)}</td></tr></table>
-<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#374151">${escapeHtml(input.attachmentsLine)}</p>
+${downloadButtonsHtml(input.links, '#111827')}
 </td></tr>
 <tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.5;color:#9ca3af;text-align:center">${escapeHtml(input.footer)}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -264,7 +356,7 @@ ${divider}
     `${input.greeting}\n${input.headline}`,
     input.rows.map((r) => `${r.label}: ${r.value}`).join('\n'),
     `${input.service.description}: ${input.service.amount}`,
-    input.attachmentsLine,
+    downloadLinksText(input.links),
     input.footer,
   ].join('\n\n');
   return { subject: input.subject, html, text };
@@ -288,6 +380,8 @@ export function nfseDocumentsReadyEmail(input: {
   description: string;
   /** Authorization protocol, shown only when we have one. */
   protocol?: string | null;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
   isTest: boolean;
 }): RenderedEmail {
   const company = senderDisplayName(input.companyName);
@@ -309,9 +403,105 @@ export function nfseDocumentsReadyEmail(input: {
       description: truncate(input.description, SERVICE_MAX),
       amount: input.amount,
     },
-    attachmentsLine: 'O PDF e o XML da nota estão anexados a este e-mail.',
+    links: input.links,
     footer: invoiceFooter(company),
   });
+}
+
+/** The NF-e (model 55) sent to the customer: same layout as the NFS-e one, with the key and series. */
+export function nfeAuthorizedEmail(input: {
+  companyName: string;
+  customerName: string;
+  amount: string;
+  number: string;
+  series: string;
+  issueDate: string;
+  accessKey: string;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
+  isTest: boolean;
+}): RenderedEmail {
+  const subject = `Sua nota fiscal eletrônica nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
+  const email = emailLayout(
+    subject,
+    [
+      heading('Sua nota fiscal eletrônica está disponível'),
+      paragraph(
+        `Olá, ${input.customerName}! A empresa ${input.companyName} emitiu uma NF-e para você.`,
+      ),
+      details([
+        ['Valor da nota', input.amount],
+        ['Número', input.number],
+        ['Série', input.series],
+        ['Data de emissão', input.issueDate],
+        ['Chave de acesso', input.accessKey],
+      ]),
+      paragraph(
+        `${input.links ? 'Baixe o DANFE em PDF e o XML da nota pelos botões abaixo.' : 'O DANFE em PDF e o XML da nota estão em anexo neste e-mail.'} Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.`,
+      ),
+      ...(input.links ? [downloadBlock(input.links)] : []),
+      ...(input.isTest
+        ? [
+            note(
+              'Nota emitida em ambiente de teste (homologação): não tem valor fiscal.',
+            ),
+          ]
+        : []),
+      note(
+        `Enviado automaticamente em nome de ${input.companyName}. Não responda este e-mail; em caso de dúvidas, entre em contato diretamente com o emissor da nota.`,
+      ),
+    ],
+    { logo: false },
+  );
+  return input.isTest ? { ...email, subject: `[TESTE] ${subject}` } : email;
+}
+
+/** The e-mail of an authorized NFC-e to the consumer who gave an address: links to the cupom (DANFCE) and the XML. */
+export function nfceAuthorizedEmail(input: {
+  companyName: string;
+  customerName: string;
+  amount: string;
+  number: string;
+  series: string;
+  issueDate: string;
+  accessKey: string;
+  /** Null when the files go attached instead (links that only open on the issuer's machine). */
+  links: DownloadLinksInput | null;
+  isTest: boolean;
+}): RenderedEmail {
+  const subject = `Sua NFC-e nº ${singleLine(input.number)} - ${singleLine(input.companyName)}`;
+  const email = emailLayout(
+    subject,
+    [
+      heading('Sua NFC-e está disponível'),
+      paragraph(
+        `${input.customerName ? `Olá, ${input.customerName}!` : 'Olá!'} A empresa ${input.companyName} emitiu uma NFC-e (nota fiscal de consumidor) para você.`,
+      ),
+      details([
+        ['Valor da nota', input.amount],
+        ['Número', input.number],
+        ['Série', input.series],
+        ['Data de emissão', input.issueDate],
+        ['Chave de acesso', input.accessKey],
+      ]),
+      paragraph(
+        `${input.links ? 'Baixe o cupom (DANFCE) em PDF e o XML da nota pelos botões abaixo.' : 'O cupom (DANFCE) em PDF e o XML da nota estão em anexo neste e-mail.'} Guarde o XML: ele é o documento fiscal. Este e-mail é apenas informativo, você não precisa fazer nada.`,
+      ),
+      ...(input.links ? [downloadBlock(input.links)] : []),
+      ...(input.isTest
+        ? [
+            note(
+              'Nota emitida em ambiente de teste (homologação): não tem valor fiscal.',
+            ),
+          ]
+        : []),
+      note(
+        `Enviado automaticamente em nome de ${input.companyName}. Não responda este e-mail; em caso de dúvidas, entre em contato diretamente com o emissor da nota.`,
+      ),
+    ],
+    { logo: false },
+  );
+  return input.isTest ? { ...email, subject: `[TESTE] ${subject}` } : email;
 }
 
 export function creditsAddedEmail(input: {
@@ -323,6 +513,70 @@ export function creditsAddedEmail(input: {
       `${input.units} ${input.units === 1 ? 'nota foi adicionada' : 'notas foram adicionadas'} à sua conta.`,
     ),
     button(input.billingUrl, 'Ver créditos'),
+  ]);
+}
+
+const brl = (cents: number): string =>
+  `R$ ${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+
+const brDate = (date: Date): string =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+
+/** A paid plan just started (or changed), told in a few calm sentences. */
+export function planActivatedEmail(input: {
+  planName: string;
+  monthlyAllowance: number;
+  /** Null when the plan has no limit of companies. */
+  maxActiveCompanies: number | null;
+  /** Price of a note beyond the plan, in cents. Zero or null: not mentioned. */
+  extraNoteCents: number | null;
+  cycle: 'monthly' | 'annual';
+  /** Null when the payment provider did not tell the amount. */
+  amountCents: number | null;
+  renewsAt: Date;
+  method: 'pix' | 'pix-automatico' | 'card';
+  billingUrl: string;
+}): RenderedEmail {
+  const name = input.planName;
+  const limits = [
+    `No ${name} você tem ${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'} por mês e ${
+      input.maxActiveCompanies === null
+        ? 'pode cadastrar quantas empresas precisar'
+        : `pode ter até ${input.maxActiveCompanies} ${input.maxActiveCompanies === 1 ? 'empresa ativa' : 'empresas ativas'}`
+    }.`,
+  ];
+  if (input.extraNoteCents)
+    limits.push(
+      `Se passar das ${input.monthlyAllowance}, cada nota a mais sai por ${brl(input.extraNoteCents)}.`,
+    );
+  const date = brDate(input.renewsAt);
+  // Pix Automático and a monthly card subscription charge by themselves; a single Pix or a prepaid
+  // annual card payment does not, and promising it would be wrong.
+  const automatic =
+    input.method === 'pix-automatico' ||
+    (input.method === 'card' && input.cycle === 'monthly');
+  const where = input.method === 'card' ? 'no cartão' : 'no Pix Automático';
+  let renewal: string;
+  if (!automatic)
+    renewal = `O plano vale até ${date}. Para renovar, é só pagar de novo pela página do plano.`;
+  else if (input.amountCents === null)
+    renewal = `A próxima renovação é em ${date}. Você não precisa fazer nada, ela acontece sozinha.`;
+  else
+    renewal = `${input.cycle === 'annual' ? 'A renovação anual' : 'A próxima cobrança'}, de ${brl(input.amountCents)}, cai em ${date} ${where}. Você não precisa fazer nada, ela acontece sozinha.`;
+  return emailLayout(`Seu plano ${name} já está ativo`, [
+    paragraph('Oi,'),
+    paragraph(
+      `Recebemos seu pagamento e o plano ${name} já está ativo na sua conta. Pode seguir emitindo normalmente.`,
+    ),
+    paragraph(limits.join(' ')),
+    paragraph(renewal),
+    button(input.billingUrl, 'Ver meu plano'),
+    paragraph(`Equipe ${brandName()}`),
   ]);
 }
 
@@ -362,7 +616,9 @@ export function firstInvoiceEmail(input: {
   integrationsUrl: string;
 }): RenderedEmail {
   return emailLayout('Sua primeira nota fiscal saiu', [
-    paragraph('Parabéns: sua primeira nota fiscal pelo Corvo foi autorizada.'),
+    paragraph(
+      `Parabéns: sua primeira nota fiscal pelo ${brandName()} foi autorizada.`,
+    ),
     paragraph(
       input.customerEmailed
         ? 'Ela já foi enviada por e-mail ao seu cliente.'
@@ -540,7 +796,7 @@ export function subscriptionCanceledEmail(input: {
 }): RenderedEmail {
   return emailLayout('Sua assinatura foi cancelada', [
     paragraph(
-      'Sua assinatura do Corvo foi cancelada. Veja seu plano e seus créditos na página de cobrança.',
+      `Sua assinatura do ${brandName()} foi cancelada. Veja seu plano e seus créditos na página de cobrança.`,
     ),
     button(input.billingUrl, 'Ver planos'),
   ]);
@@ -549,22 +805,25 @@ export function subscriptionCanceledEmail(input: {
 const ROLE_LABELS: Record<string, string> = {
   admin: 'administrador',
   developer: 'desenvolvedor',
-  billing: 'cobrança',
+  billing: 'financeiro',
+  viewer: 'só consulta',
 };
 
 export function memberInvitedEmail(input: {
   name?: string;
   role: string;
   inviterName?: string;
+  workspaceName?: string | null;
   acceptUrl: string;
 }): RenderedEmail {
+  const workspace = input.workspaceName || DEFAULT_WORKSPACE_NAME;
   const who = input.inviterName
     ? `${input.inviterName} convidou você`
     : 'Você foi convidado';
-  return emailLayout('Convite para uma conta no Corvo', [
+  return emailLayout(`Convite para ${workspace} no ${brandName()}`, [
     ...(input.name?.trim() ? [paragraph(`Olá, ${input.name.trim()}.`)] : []),
     paragraph(
-      `${who} para uma conta no Corvo como ${ROLE_LABELS[input.role] ?? input.role}.`,
+      `${who} para o workspace "${workspace}" no ${brandName()} como ${ROLE_LABELS[input.role] ?? input.role}.`,
     ),
     button(input.acceptUrl, 'Aceitar convite'),
     note(
@@ -588,22 +847,48 @@ export function memberJoinedEmail(input: {
   ]);
 }
 
+const EXPIRING_COMPANIES_SHOWN = 20;
+
 export function certificateExpiringEmail(input: {
-  companyName: string;
+  /** Names only, never the tax id. */
+  companyNames: string[];
   stage: 30 | 7 | 0;
   validUntil: string;
   certificateUrl: string;
+  /** 'proxy': the certificate belongs to an accountant who acts for several companies. */
+  purpose?: 'company' | 'proxy';
+  holderName?: string | null;
 }): RenderedEmail {
-  if (input.stage === 0)
-    return emailLayout('Certificado digital vencido', [
+  const shared = input.purpose === 'proxy' || input.companyNames.length > 1;
+  const names = input.companyNames;
+  const subject =
+    input.stage === 0
+      ? 'Certificado digital vencido'
+      : `Certificado digital vence em ${input.stage} dias`;
+  if (!shared) {
+    return emailLayout(subject, [
       paragraph(
-        `O certificado digital da empresa ${input.companyName} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas.`,
+        input.stage === 0
+          ? `O certificado digital da empresa ${names[0]} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas.`
+          : `O certificado digital da empresa ${names[0]} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas.`,
       ),
       button(input.certificateUrl, 'Enviar novo certificado'),
     ]);
-  return emailLayout(`Certificado digital vence em ${input.stage} dias`, [
+  }
+  const certificate =
+    input.purpose === 'proxy'
+      ? `O certificado do procurador${input.holderName ? ` ${input.holderName}` : ''}`
+      : 'O certificado digital';
+  const listed = names.slice(0, EXPIRING_COMPANIES_SHOWN);
+  const rest = names.length - listed.length;
+  return emailLayout(subject, [
     paragraph(
-      `O certificado digital da empresa ${input.companyName} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas.`,
+      input.stage === 0
+        ? `${certificate} venceu em ${input.validUntil}. Enquanto não for trocado, não é possível emitir notas das empresas abaixo.`
+        : `${certificate} vence em ${input.validUntil}. Depois dessa data não será possível emitir notas das empresas abaixo.`,
+    ),
+    paragraph(
+      listed.join(', ') + (rest > 0 ? ` e mais ${rest} empresa(s).` : '.'),
     ),
     button(input.certificateUrl, 'Enviar novo certificado'),
   ]);
@@ -621,7 +906,7 @@ export function invoiceCancelledOnPortalEmail(input: {
 }): RenderedEmail {
   return emailLayout('Uma nota foi cancelada no portal', [
     paragraph(
-      `${invoiceLabel(input.nfseNumber)} foi cancelada direto no portal nacional da NFS-e, não pelo Corvo. Ela já aparece como cancelada no painel.`,
+      `${invoiceLabel(input.nfseNumber)} foi cancelada direto no portal nacional da NFS-e, não pelo ${brandName()}. Ela já aparece como cancelada no painel.`,
     ),
     ...(input.reason ? [paragraph(`Motivo informado: ${input.reason}`)] : []),
     button(input.invoiceUrl, 'Ver nota'),
@@ -651,6 +936,24 @@ export function invoiceBlockedOnPortalEmail(input: {
       `${invoiceLabel(input.nfseNumber)} foi bloqueada pelo município por ofício. Ela continua autorizada, mas procure a prefeitura para entender o motivo.`,
     ),
     button(input.invoiceUrl, 'Ver nota'),
+  ]);
+}
+
+/** An off-line NFC-e is 20 hours old and the SEFAZ still has not received it. */
+export function nfceContingencyDeadlineEmail(input: {
+  number: number | null;
+  deadline: string;
+  documentUrl: string;
+}): RenderedEmail {
+  const label = input.number ? `A NFC-e ${input.number}` : 'Uma NFC-e';
+  return emailLayout('Uma NFC-e em contingência ainda não foi enviada', [
+    paragraph(
+      `${label} foi emitida em contingência off-line, já está com o consumidor e ainda não chegou à SEFAZ. O prazo para enviar é ${input.deadline}.`,
+    ),
+    paragraph(
+      'Continuamos tentando sozinhos. Se a SEFAZ continuar fora do ar perto do prazo, fale com o seu contador.',
+    ),
+    button(input.documentUrl, 'Ver nota'),
   ]);
 }
 
@@ -704,13 +1007,7 @@ export function accountantPackageEmail(input: {
   /** "18/11/2026" */
   expiresOn: string;
 }): RenderedEmail {
-  const cnpj =
-    input.companyTaxId.length === 14
-      ? input.companyTaxId.replace(
-          /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
-          '$1.$2.$3/$4-$5',
-        )
-      : input.companyTaxId;
+  const cnpj = formatCnpj(input.companyTaxId);
   return emailLayout(
     `Notas fiscais de ${input.companyName}, ${input.monthLabel}`,
     [
@@ -733,9 +1030,7 @@ export function accountantPackageEmail(input: {
 }
 
 function formatTaxId(taxId: string): string {
-  return taxId.length === 14
-    ? taxId.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-    : taxId;
+  return formatCnpj(taxId);
 }
 
 /** Sent once to an accountant's address when a company sets it, so a wrong address is noticed. */
@@ -745,7 +1040,7 @@ export function accountantWelcomeEmail(input: {
 }): RenderedEmail {
   return emailLayout('Você vai receber as notas fiscais de uma empresa', [
     paragraph(
-      `A empresa ${input.companyName} (CNPJ ${formatTaxId(input.companyTaxId)}) vai enviar as notas fiscais do mês para este e-mail todo dia 1º pela Corvo.`,
+      `A empresa ${input.companyName} (CNPJ ${formatTaxId(input.companyTaxId)}) vai enviar as notas fiscais do mês para este e-mail todo dia 1º pela ${brandName()}.`,
     ),
     note('Se não for você, ignore este e-mail e avise a empresa.'),
   ]);
@@ -799,4 +1094,182 @@ export function accountantPackageFailedEmail(input: {
     ),
     button(input.companyUrl, 'Abrir a empresa'),
   ]);
+}
+
+export interface ManualReviewNote {
+  /** "NFS-e 123", "NF-e 45"... */
+  label: string;
+  url: string;
+  reason: string | null;
+}
+
+/**
+ * Notes the government did not confirm yet, still waiting for a person after days. `final` is the
+ * second warning: the automatic look at the note is about to stop.
+ */
+export function manualReviewWarningEmail(input: {
+  notes: ManualReviewNote[];
+  more: number;
+  final: boolean;
+}): RenderedEmail {
+  const count = input.notes.length + input.more;
+  const one = count === 1;
+  return emailLayout(
+    one
+      ? 'Uma nota está em revisão manual'
+      : `${count} notas estão em revisão manual`,
+    [
+      paragraph(
+        one
+          ? `O governo ainda não confirmou se esta nota foi emitida. Por segurança, o ${brandName()} não emite de novo sozinho para não duplicar a nota.`
+          : `O governo ainda não confirmou se estas notas foram emitidas. Por segurança, o ${brandName()} não emite de novo sozinho para não duplicar as notas.`,
+      ),
+      ...(input.final
+        ? [
+            paragraph(
+              `Elas já passam de 25 dias e logo o ${brandName()} para de perguntar ao governo por conta própria. Resolva agora.`,
+            ),
+          ]
+        : []),
+      details(
+        input.notes.map((n): [string, string] => [
+          n.label,
+          n.reason ? `${n.reason} ${n.url}` : n.url,
+        ]),
+      ),
+      ...(input.more > 0
+        ? [note(`E mais ${input.more}: veja todas no painel.`)]
+        : []),
+      paragraph(
+        `O que você pode fazer: abra a nota e escolha "Tentar de novo" (o ${brandName()} pergunta ao governo e, se a nota existir, ela é autorizada, sem duplicar) ou "Descartar" (só encerra a nota e devolve o crédito se o governo confirmar que ela não existe).`,
+      ),
+      button(
+        input.notes[0].url,
+        one ? 'Abrir a nota' : 'Abrir a primeira nota',
+      ),
+    ],
+  );
+}
+
+/** The same warning for the platform team: which workspace, how many notes and how old. */
+export function manualReviewOpsEmail(input: {
+  tenantId: string;
+  count: number;
+  final: boolean;
+  rows: Array<[string, string]>;
+}): RenderedEmail {
+  return emailLayout(
+    `[${brandName()}] Notas em revisão manual há dias (${input.count})`,
+    [
+      paragraph(
+        `O workspace ${input.tenantId} tem ${input.count} nota(s) em revisão manual ${input.final ? 'perto do limite de consulta automática' : 'há alguns dias'}. Os administradores do workspace foram avisados.`,
+      ),
+      details(input.rows),
+    ],
+    { logo: false },
+  );
+}
+
+/** Amounts of the yearly MEI limit, already formatted ("R$ 1.250,00"). */
+export interface MeiLimitEmailInput {
+  /** 80: the revenue reached 80% of the limit. 100: it passed the limit. */
+  level: 80 | 100;
+  companyName: string;
+  year: number;
+  billed: string;
+  limit: string;
+  /** What is left up to the limit, or how far over it the year is (`over`). */
+  difference: string;
+  over: boolean;
+  tolerance: string;
+  percent: string;
+  url: string;
+}
+
+/**
+ * The warning that the yearly revenue of a MEI reached 80% of the limit, or passed it. It says what
+ * the tolerance means; it never asks for anything: the MEI keeps issuing.
+ */
+export function meiLimitEmail(input: MeiLimitEmailInput): RenderedEmail {
+  const passed = input.level === 100;
+  return emailLayout(
+    passed
+      ? `${input.companyName} passou do teto do MEI`
+      : `${input.companyName} chegou a ${input.percent} do teto do MEI`,
+    [
+      paragraph(
+        passed
+          ? `O faturamento de ${input.year} de ${input.companyName} passou do teto anual do MEI.`
+          : `O faturamento de ${input.year} de ${input.companyName} já chegou perto do teto anual do MEI.`,
+      ),
+      details([
+        [`Já faturado em ${input.year}`, input.billed],
+        ['Teto do MEI', input.limit],
+        [
+          input.over ? 'Passou do teto em' : 'Ainda cabe até o teto',
+          input.difference,
+        ],
+        ['Tolerância (20% acima)', `até ${input.tolerance}`],
+      ]),
+      paragraph(
+        'O que a tolerância significa: se o ano fechar até 20% acima do teto, o MEI paga imposto sobre o que passou e vira ME (microempresa) no ano seguinte. Se passar de 20%, a exclusão do MEI vale desde janeiro, com imposto de todo o ano.',
+      ),
+      note(
+        `O ${brandName()} continua emitindo as notas: este é só um aviso. O total soma as notas emitidas pelo ${brandName()}, as NFS-e emitidas fora dele que o portal nacional mostra e o valor que você informou como faturado fora do ${brandName()}. NF-e e NFC-e emitidas em outros sistemas só entram se você informar o valor.`,
+      ),
+      button(input.url, 'Ver o teto do MEI'),
+    ],
+  );
+}
+
+export type DeletionNoticeInput = {
+  kind: 'requested' | 'reminder' | 'completed';
+  target: 'workspace' | 'account';
+  workspaceName: string | null;
+  scheduledAt: Date;
+  settingsUrl: string;
+};
+
+/** Portuguese and English in one message: no language is recorded for a person. */
+export function deletionNoticeEmail(input: DeletionNoticeInput): RenderedEmail {
+  const day = (locale: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long',
+      timeZone: 'America/Sao_Paulo',
+    }).format(input.scheduledAt);
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  const account = input.target === 'account';
+  const pt = account ? 'sua conta' : `o workspace ${name}`;
+  const en = account ? 'your account' : `the workspace ${name}`;
+  const what = {
+    pt: 'as notas fiscais com XML e PDF, empresas, certificados e todos os outros dados',
+    en: 'invoices with XML and PDF, companies, certificates and all other data',
+  };
+  if (input.kind === 'completed')
+    return emailLayout('Exclusão concluída / Deletion completed', [
+      paragraph(
+        `Apagamos definitivamente ${pt}, com ${what.pt}. Guardamos só o registro dos pagamentos recebidos e um código derivado do seu e-mail, para não conceder as notas grátis de novo.`,
+      ),
+      paragraph(
+        `We permanently deleted ${en}, with ${what.en}. We only keep the record of payments received and a code derived from your e-mail, so the free invoices are not granted again.`,
+      ),
+    ]);
+  const soon = input.kind === 'reminder';
+  return emailLayout(
+    soon
+      ? 'Faltam poucos dias para a exclusão / Deletion is a few days away'
+      : 'Exclusão agendada / Deletion scheduled',
+    [
+      paragraph(
+        `Em ${day('pt-BR')} vamos apagar definitivamente ${pt}, com ${what.pt}. Até lá, dá só para consultar e baixar. Baixe os XML e PDF antes dessa data.`,
+      ),
+      paragraph(
+        `On ${day('en-US')} we will permanently delete ${en}, with ${what.en}. Until then it is read-only. Download your XML and PDF files before that date.`,
+      ),
+      button(input.settingsUrl, 'Desfazer ou baixar / Undo or download'),
+      note(
+        'Desfazer não reativa o plano, as chaves de API, as conexões nem os agendamentos. / Undoing does not turn the plan, API keys, connections or schedules back on.',
+      ),
+    ],
+  );
 }

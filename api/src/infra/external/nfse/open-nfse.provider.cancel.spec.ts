@@ -16,7 +16,7 @@ const payload: ICancelPayload = {
   environment: 'live',
   pfxBuffer: Buffer.from('pfx'),
   p12Password: 'secret',
-  emitenteCnpj: '11222333000181',
+  eventAuthor: { cnpj: '11222333000181' },
   reason: 'service_not_provided',
   description: 'Serviço não foi prestado ao cliente',
 };
@@ -48,12 +48,40 @@ describe('OpenNfseProvider.cancel', () => {
     });
     expect(cancelar).toHaveBeenCalledWith({
       chaveAcesso: payload.accessKey,
-      autor: { CNPJ: payload.emitenteCnpj },
+      autor: { CNPJ: '11222333000181' },
       cMotivo: '2',
       xMotivo: payload.description,
       tpAmb: payload.environment === 'live' ? '1' : '2',
       retryStore: store,
     });
+  });
+
+  it('cancels a note whose access key has letters (leiaute 1.02, Produção Restrita 11/12/2026)', async () => {
+    const accessKey = '3534708226146948700014000000000071652612000019EOS8';
+    const cancelar = jest
+      .spyOn(NfseClient.prototype as any, 'cancelar')
+      .mockResolvedValue({ status: 'ok', evento: {} });
+    const { provider } = providerWith();
+    await expect(provider.cancel({ ...payload, accessKey })).resolves.toEqual({
+      status: 'cancelled',
+    });
+    expect(cancelar).toHaveBeenCalledWith(
+      expect.objectContaining({ chaveAcesso: accessKey }),
+    );
+  });
+
+  it('sends the event author as CPF when the resolver chose a person', async () => {
+    const cancelar = jest
+      .spyOn(NfseClient.prototype as any, 'cancelar')
+      .mockResolvedValue({ status: 'ok', evento: {} });
+    const { provider } = providerWith();
+    await provider.cancel({
+      ...payload,
+      eventAuthor: { cpf: '52998224725' },
+    });
+    expect(cancelar).toHaveBeenCalledWith(
+      expect.objectContaining({ autor: { CPF: '52998224725' } }),
+    );
   });
 
   it('reports pending when the Sefin call fails transiently', async () => {
@@ -101,6 +129,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'E0840',
       errorMessage: 'Prazo expirado',
+      refusal: expect.anything(),
     });
   });
 
@@ -137,6 +166,7 @@ describe('OpenNfseProvider.cancel', () => {
         status: 'rejected',
         errorCode: 'E0840',
         errorMessage: 'Prazo expirado',
+        refusal: expect.anything(),
       });
     });
 
@@ -178,6 +208,7 @@ describe('OpenNfseProvider.cancel', () => {
       status: 'rejected',
       errorCode: 'INVALID_FISCAL_INPUT',
       errorMessage: 'xMotivo is required',
+      refusal: { sefinResponse: false, errors: [] },
     });
   });
 
@@ -218,4 +249,48 @@ describe('OpenNfseProvider.cancel: tpAmb of the event (E0803)', () => {
       expect(sent.tpAmb).toBe(tpAmb);
     },
   );
+});
+
+describe('OpenNfseProvider.cancel: version of the event follows the layout in force', () => {
+  const clientOf = (
+    config: Record<string, string>,
+    environment: 'live' | 'test',
+    at: Date,
+  ) => {
+    const provider = new OpenNfseProvider(
+      {} as never,
+      { get: (key: string) => config[key] } as never,
+    );
+    const internals = provider as unknown as {
+      client: (
+        payload: ICancelPayload,
+        store: undefined,
+        at: Date,
+      ) => { options: { dpsLayout: string } };
+    };
+    return internals.client({ ...payload, environment }, undefined, at);
+  };
+  it('production before the cutover keeps rtc-v1.01 (event 1.01), also for a note of any layout', () => {
+    const client = clientOf(
+      { 'rtc.dpsLayout': 'auto' },
+      'live',
+      new Date('2026-12-20T12:00:00Z'),
+    );
+    expect(client.options.dpsLayout).toBe('v1.01');
+  });
+
+  it('production after the cutover and the Produção Restrita use nt009-r1 (event 1.02)', () => {
+    const after = clientOf(
+      { 'rtc.dpsLayout': 'auto' },
+      'live',
+      new Date('2027-01-02T12:00:00Z'),
+    );
+    expect(after.options.dpsLayout).toBe('nt009-r1');
+    const restricted = clientOf(
+      { 'rtc.dpsLayout': 'auto', NFSE_SEFIN_ENVIRONMENT: 'restricted' },
+      'live',
+      new Date('2026-12-11T12:00:00Z'),
+    );
+    expect(restricted.options.dpsLayout).toBe('nt009-r1');
+  });
 });

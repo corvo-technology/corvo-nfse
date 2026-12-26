@@ -22,6 +22,9 @@ export class ReceitaRejectionError extends Error {
   get codigo(): string {
     return this.code ?? '';
   }
+  get mensagens(): Array<{ codigo: string; descricao: string }> {
+    return [{ codigo: this.codigo, descricao: this.message }];
+  }
 }
 
 export function createInMemoryDpsCounter() {
@@ -40,8 +43,18 @@ export function createInMemoryRetryStore() {
   };
 }
 
+export function parsePfx(_pfx: unknown, _password: string) {
+  return {
+    keyPem: 'MOCK-KEY',
+    certPem: 'MOCK-CERT',
+    issuedOn: new Date('2020-01-01T00:00:00Z'),
+    expiresOn: new Date('2999-01-01T00:00:00Z'),
+    subject: 'MOCK',
+  };
+}
+
 export class NfseClient {
-  constructor(_config: any) {}
+  constructor(public readonly options: any) {}
   // eslint-disable-next-line @typescript-eslint/require-await
   async emitir(_params: any) {
     return {
@@ -94,6 +107,7 @@ export const FinalidadeNFSe = sdk.FinalidadeNFSe;
 export const IndicadorDestinatario = sdk.IndicadorDestinatario;
 export const IndicadorFinal = sdk.IndicadorFinal;
 export const TipoRetISSQN = sdk.TipoRetISSQN;
+export const TipoRetPisCofins = sdk.TipoRetPisCofins;
 export const TipoTribISSQN = sdk.TipoTribISSQN;
 export const parseNfseXml = sdk.parseNfseXml;
 export const gerarDanfse = sdk.gerarDanfse;
@@ -104,6 +118,7 @@ export const RegimeEspecialTributacao = sdk.RegimeEspecialTributacao;
 export const TipoAmbienteDps = sdk.TipoAmbienteDps;
 export const ValidationError = sdk.ValidationError;
 export const NotFoundError = sdk.NotFoundError;
+export const fetchDpsStatus = sdk.fetchDpsStatus;
 export const pendingEmissionId = sdk.pendingEmissionId;
 export const JustificativaCancelamento = sdk.JustificativaCancelamento;
 export const JustificativaSubstituicao = sdk.JustificativaSubstituicao;
@@ -117,3 +132,4 @@ export const NetworkError = sdk.NetworkError;
 export const ServerError = sdk.ServerError;
 export const TimeoutError = sdk.TimeoutError;
 export const TooManyRequestsError = sdk.TooManyRequestsError;
+export const ForbiddenError = sdk.ForbiddenError;

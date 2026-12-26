@@ -17,6 +17,16 @@ import {
 const text = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
 
+/** `data_inicio_atividade` as YYYY-MM-DD, or null when it is missing or not a real date. */
+function toDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const day = value.trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+    new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day
+    ? day
+    : null;
+}
+
 function toInfo(record: Record<string, unknown>): RegistryInfo {
   const ibge = record.codigo_municipio_ibge;
   return {
@@ -28,6 +38,7 @@ function toInfo(record: Record<string, unknown>): RegistryInfo {
       typeof record.opcao_pelo_mei === 'boolean' ? record.opcao_pelo_mei : null,
     municipalityCode:
       typeof ibge === 'number' ? String(ibge).padStart(7, '0') : null,
+    openingDate: toDate(record.data_inicio_atividade),
   };
 }
 
@@ -76,6 +87,7 @@ function toProfile(
       state: text(record.uf).toUpperCase(),
     },
     municipalityCode: info.municipalityCode,
+    openingDate: info.openingDate,
     simples: info.optanteSimples,
     mei: info.optanteMei,
     // The text is the fallback when the code is missing.

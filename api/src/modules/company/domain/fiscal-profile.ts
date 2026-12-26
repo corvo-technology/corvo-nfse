@@ -28,8 +28,9 @@ export const SPECIAL_TAX_REGIME_CODES = [
 export type SpecialTaxRegimeCode = (typeof SPECIAL_TAX_REGIME_CODES)[number];
 /**
  * How a ME/EPP apportions its federal and municipal taxes (DPS `regApTribSN`):
- * SN = 1 (all through the Simples), ISS_MUNICIPAL = 2 and REGULAR = 3 (above a
- * sublimit). Only SN is supported today.
+ * SN = 1 (all through the Simples), ISS_MUNICIPAL = 2 (above the ISS sublimit:
+ * federal taxes in the DAS, ISS by the municipal rules) and REGULAR = 3 (both
+ * outside the Simples). REGULAR is not supported yet.
  */
 export const SIMPLES_APURACAO = ['SN', 'ISS_MUNICIPAL', 'REGULAR'] as const;
 export type SimplesApuracao = (typeof SIMPLES_APURACAO)[number];
@@ -102,6 +103,16 @@ export function legacyFromRegimeKind(kind: TaxRegimeKind): TaxRegime | null {
     ([, value]) => value === kind,
   );
   return entry ? (entry[0] as TaxRegime) : null;
+}
+
+/** ME/EPP above the ISS sublimit: the ISS leaves the DAS and follows the municipal rate. */
+export function paysMunicipalIss(
+  profile: Pick<CompanyFiscalProfile, 'taxRegime' | 'simplesApuracao'>,
+): boolean {
+  return (
+    profile.taxRegime === 'SIMPLES_NACIONAL' &&
+    profile.simplesApuracao === 'ISS_MUNICIPAL'
+  );
 }
 
 /** DPS `regApTribSN`: required for ME/EPP (E0166), forbidden for MEI and others (E0162). */

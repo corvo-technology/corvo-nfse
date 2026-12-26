@@ -1,3 +1,6 @@
+import { DownloadLinkService } from '@/modules/download-links/download-link.service';
+import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
+import { queueFor, queuesHolding } from '@/infra/redis/queue-routing';
 import { NfseProviderFactory } from '@/infra/external/nfse/nfse-provider.factory';
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { InvoiceLifecycleService } from './invoice-lifecycle.service';
@@ -9,6 +12,8 @@ import {
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -16,10 +21,13 @@ import {
   ServiceUnavailableException,
   ConflictException,
   UnprocessableEntityException,
+  Optional,
 } from '@nestjs/common';
+import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { createHash } from 'crypto';
 import { randomUUID } from 'crypto';
-import { Invoice } from '../domain/invoice';
+import { Invoice, type InvoiceRequester } from '../domain/invoice';
+import { currentAuditActor } from '@/modules/account-audit/application/audit-actor.context';
 import { InvoiceEvent } from '../domain/invoice-event';
 import type { InvoiceStatus } from '../domain/invoice-status';
 import type { AuthContext } from '@/modules/auth/auth-context';
@@ -64,6 +72,16 @@ import { FiscalValidationError } from '@/shared/fiscal/fiscal-validation-error';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { recordSafely } from '@/shared/audit/record-safely';
 
+/** The person or key behind the current request (the audit actor), or the system when nobody is. */
+function requesterOfCurrentRequest(): InvoiceRequester {
+  const actor = currentAuditActor();
+  return actor
+    ? { type: actor.type, id: actor.id }
+    : { type: 'system', id: null };
+}
+
+const EMAIL_LIMIT_PER_MINUTE = 10;
+
 export type PreparedEmission =
   | { kind: 'replay'; invoice: Invoice }
   | {
@@ -75,13 +93,34 @@ export type PreparedEmission =
 
 /** The address kept on the invoice: only what was informed, or nothing. */
 function customerAddressSnapshot(address: {
+  street?: string;
+  number?: string;
+  complement?: string;
+  district?: string;
+  zip?: string;
+  cityCode?: string;
   city?: string;
   state?: string;
   municipalityCode?: string;
 }) {
+  const detail = {
+    street: address.street,
+    number: address.number,
+    complement: address.complement,
+    district: address.district,
+    zip: address.zip,
+    cityCode: address.cityCode,
+  };
   const { city, state, municipalityCode } = address;
-  if (!city && !state && !municipalityCode) return undefined;
-  return { city, state, municipalityCode };
+  const hasDetail = Object.values(detail).some(Boolean);
+  if (!city && !state && !municipalityCode && !hasDetail) return undefined;
+  // Detail keys only appear when informed, so older snapshots keep their shape.
+  return {
+    ...Object.fromEntries(Object.entries(detail).filter(([, v]) => v)),
+    city,
+    state,
+    municipalityCode,
+  };
 }
 
 function hashPayload(payload: unknown): string {
@@ -107,6 +146,9 @@ export interface InvoiceSubstitution {
   description: string;
 }
 
+/** Test invoices one tenant may have waiting in the shared test queues at once. */
+export const TEST_QUEUE_PENDING_LIMIT = 200;
+
 @Injectable()
 export class InvoiceService {
   private readonly logger = new Logger(InvoiceService.name);
@@ -127,6 +169,8 @@ export class InvoiceService {
     private readonly webhooks: InvoiceWebhookPublisher,
     private readonly providers: NfseProviderFactory,
     private readonly audit: AccountAuditRecorder,
+    private readonly downloadLinks: DownloadLinkService,
+    @Optional() private readonly rateLimiter?: RedisRateLimiter,
   ) {}
 
   async emit(
@@ -150,6 +194,7 @@ export class InvoiceService {
     environment: ExecutionEnvironment,
     idempotencyKeyHeader?: string,
     substitution?: InvoiceSubstitution,
+    requestedBy?: InvoiceRequester,
   ): Promise<Invoice> {
     const prepared = await this.prepareEmissionInEnvironment(
       dto,
@@ -157,9 +202,24 @@ export class InvoiceService {
       environment,
       idempotencyKeyHeader,
       substitution,
+      requestedBy,
     );
     if (prepared.kind === 'replay') return prepared.invoice;
     const { invoice, event, requestHash } = prepared;
+
+    // The test queues are shared and free: one tenant cannot keep them full for everybody else.
+    if (
+      environment === 'test' &&
+      (await this.invoiceRepo.countQueued(tenantId, 'test')) >=
+        TEST_QUEUE_PENDING_LIMIT
+    )
+      throw new HttpException(
+        {
+          code: 'TEST_QUEUE_BUSY',
+          message: `You already have ${TEST_QUEUE_PENDING_LIMIT} test invoices waiting; try again in a moment`,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
 
     const quota =
       environment === 'live'
@@ -252,6 +312,8 @@ export class InvoiceService {
     environment: ExecutionEnvironment,
     idempotencyKeyHeader?: string,
     substitution?: InvoiceSubstitution,
+    /** Who asked; defaults to the actor of the current request, or the system when there is none. */
+    requestedBy?: InvoiceRequester,
   ): Promise<PreparedEmission> {
     // `@IsDateString` accepts forms `Date` cannot parse (2026-W53, 2026-366): fail as validation, not as a crash.
     const competence = new Date(dto.competenceDate);
@@ -325,6 +387,7 @@ export class InvoiceService {
         substitution,
         scheduledFor: normalized.scheduledFor,
         email: { send: normalized.emailSend },
+        requestedBy: requestedBy ?? requesterOfCurrentRequest(),
         companyId: normalized.companyId,
         externalId: normalized.externalId,
         customer: normalized.customer
@@ -345,6 +408,7 @@ export class InvoiceService {
           serviceProfileId: normalized.service.serviceProfileId,
           purchaseOrder: normalized.service.purchaseOrder,
           notes: normalized.service.notes,
+          foreignTrade: normalized.service.foreignTrade,
         },
         amount: normalized.amount,
         discount: normalized.discount,
@@ -535,6 +599,25 @@ export class InvoiceService {
     throw new InvoiceNotCancellableError(current.status);
   }
 
+  /**
+   * The file is written shortly after the authorization. When the storage says it is not there, tell the
+   * caller to wait (409) or that it is missing (404) instead of a 500. Any other failure goes on as it is.
+   */
+  private missingDocument(error: unknown, invoice: Invoice): unknown {
+    if ((error as { name?: string } | null)?.name !== 'NoSuchKey') return error;
+    return invoice.documentsReadyAt
+      ? new NotFoundException({
+          code: 'DOCUMENT_NOT_AVAILABLE',
+          message:
+            'The file is not available (arquivo não está disponível). If it persists, contact support.',
+        })
+      : new ConflictException({
+          code: 'DOCUMENTS_NOT_READY',
+          message:
+            'The file is still being prepared (arquivo ainda está sendo preparado). Try again in a few seconds.',
+        });
+  }
+
   async getXml(
     id: string,
     tenantId: string,
@@ -549,11 +632,15 @@ export class InvoiceService {
       });
     }
 
-    return this.documentStorage.getXml(
-      tenantId,
-      id,
-      invoice.storageEnvironment,
-    );
+    try {
+      return await this.documentStorage.getXml(
+        tenantId,
+        id,
+        invoice.storageEnvironment,
+      );
+    } catch (e) {
+      throw this.missingDocument(e, invoice);
+    }
   }
 
   async getPdf(
@@ -570,11 +657,15 @@ export class InvoiceService {
       });
     }
 
-    return this.documentStorage.getPdf(
-      tenantId,
-      id,
-      invoice.storageEnvironment,
-    );
+    try {
+      return await this.documentStorage.getPdf(
+        tenantId,
+        id,
+        invoice.storageEnvironment,
+      );
+    } catch (e) {
+      throw this.missingDocument(e, invoice);
+    }
   }
 
   async getEventsPage(
@@ -633,6 +724,20 @@ export class InvoiceService {
     const fileName = `nfse-${snapshot.nfseNumber}.${format}`;
 
     try {
+      // A signed URL for a file that is not there only answers 404 later: say it now.
+      if (
+        !(await this.documentStorage.exists(
+          tenantId,
+          id,
+          format,
+          invoice.storageEnvironment,
+        ))
+      )
+        throw new NotFoundException({
+          code: 'DOCUMENT_NOT_AVAILABLE',
+          message:
+            'The file is not available yet (arquivo ainda não está disponível). Try again in a moment; if it persists, contact support.',
+        });
       const result = await this.documentStorage.getSignedUrl(
         tenantId,
         id,
@@ -649,12 +754,27 @@ export class InvoiceService {
         fileName: result.fileName,
         mimeType: result.mimeType,
       };
-    } catch {
+    } catch (e) {
+      if (e instanceof NotFoundException) throw e;
       throw new ServiceUnavailableException({
         code: 'STORAGE_UNAVAILABLE',
         message: 'Storage unavailable',
       });
     }
+  }
+
+  /** At most EMAIL_LIMIT_PER_MINUTE e-mails queued per tenant per minute, whatever the entry point. */
+  private async chargeEmailBudget(tenantId: string): Promise<void> {
+    if (!this.rateLimiter) return;
+    const result = await this.rateLimiter.check(`invoice-email:${tenantId}`, {
+      max: EMAIL_LIMIT_PER_MINUTE,
+      windowMs: 60_000,
+    });
+    if (!result.allowed)
+      throw new HttpException(
+        { code: 'ERROR_RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
+        429,
+      );
   }
 
   async requestEmail(
@@ -663,6 +783,7 @@ export class InvoiceService {
     idempotencyKey?: string,
     environment: ExecutionEnvironment = 'test',
     toEmail?: string,
+    regenerateLink = false,
   ): Promise<{ emailId: string; status: string }> {
     let invoice: Invoice;
     try {
@@ -714,25 +835,39 @@ export class InvoiceService {
 
     const jobId = `email-resend-${id}-${emailId}`;
     if (idempotencyKey) {
-      const existing = await this.queueService
-        .getQueue('nfse-email')
-        .getJob(jobId);
+      // A test job queued before the split may still sit in the old shared queue.
+      const found = await Promise.all(
+        queuesHolding('nfse-email', environment).map((name) =>
+          this.queueService.getQueue(name).getJob(jobId),
+        ),
+      );
+      const existing = found.find(Boolean);
       if (existing)
         return { emailId, status: invoice.lastEmailStatus ?? 'queued' };
     }
 
+    // Here, not only on the HTTP route, so every way in (API, MCP) shares the same budget.
+    await this.chargeEmailBudget(tenantId);
+
+    // The e-mail about to be queued carries a new link (the worker makes it); the old one stops working.
+    if (regenerateLink)
+      await this.downloadLinks.revoke({
+        tenantId,
+        kind: 'nfse',
+        invoiceId: id,
+      });
+
     await this.invoiceRepo.updateEmailStatus(id, tenantId, 'queued');
 
     await this.queueService.add(
-      'nfse-email',
+      queueFor('nfse-email', environment),
       'deliver',
       { invoiceId: id, tenantId, ...(toEmail ? { toEmail } : {}) },
       {
         idempotencyKey: jobId,
         attempts: 3,
         backoffMs: 5_000,
-        removeOnComplete: false,
-        removeOnFail: 1000,
+        ...QUEUE_RETENTION['nfse-email'],
       },
     );
 

@@ -1,6 +1,6 @@
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { Injectable, Logger } from '@nestjs/common';
-import { ApplicationCertificateDecryptor } from '@/modules/certificate/application/certificate-decryptor';
+import { CertificateResolver } from '@/modules/certificate/application/certificate-resolver';
 import { ICompanyRepository } from '../domain/company.repository';
 import {
   agreementView,
@@ -25,7 +25,7 @@ export class MunicipalityAgreementService {
   constructor(
     private readonly companies: ICompanyRepository,
     private readonly sefin: MunicipalityAgreementPort,
-    private readonly certificates: ApplicationCertificateDecryptor,
+    private readonly certificates: CertificateResolver,
   ) {}
 
   /** Asks the Sefin and stores the answer. Returns what is stored afterwards (possibly the old answer). */
@@ -47,12 +47,12 @@ export class MunicipalityAgreementService {
     );
     try {
       // Without a certificate there is nothing to ask with: this throws and the answer stays "not checked".
-      const { pfxBuffer, password } =
-        await this.certificates.decryptCredentials(
-          companyId,
-          tenantId,
-          environment,
-        );
+      const { pfxBuffer, password } = await this.certificates.forCompany(
+        companyId,
+        tenantId,
+        environment,
+        'nfse.municipality',
+      );
       const answer = await withTimeout(
         this.sefin.lookup({
           municipalityCode,

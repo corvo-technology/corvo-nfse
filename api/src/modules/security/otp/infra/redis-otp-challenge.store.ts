@@ -12,7 +12,8 @@ import type { StoredOtpChallenge } from '../domain/otp.types';
 export type OtpIssueStoreResult =
   | { status: 'issued' }
   | { status: 'cooldown'; retryAfterSeconds: number }
-  | { status: 'rate_limited'; scope: 'channel' | 'subject' | 'ip' };
+  | { status: 'rate_limited'; scope: 'channel' | 'subject' | 'ip' }
+  | { status: 'locked'; retryAfterSeconds: number };
 
 export interface OtpChallengeStore {
   issueAtomically(input: {
@@ -23,6 +24,8 @@ export interface OtpChallengeStore {
     subjectLimit: number;
     ipLimit: number;
     ipHash: string;
+    targetHash: string;
+    failureLimit: number;
   }): Promise<OtpIssueStoreResult>;
   get(challengeId: string): Promise<StoredOtpChallenge | null>;
   revoke(challengeId: string, scopeHash: string): Promise<void>;
@@ -31,6 +34,9 @@ export interface OtpChallengeStore {
     expectedScopeHash: string;
     codeHash: string;
     maxAttempts: number;
+    targetHash: string;
+    failureLimit: number;
+    failureWindowSeconds: number;
   }): Promise<{
     status:
       | 'verified'
@@ -39,7 +45,8 @@ export interface OtpChallengeStore {
       | 'not_found'
       | 'max_attempts'
       | 'superseded'
-      | 'scope_mismatch';
+      | 'scope_mismatch'
+      | 'locked';
     attempts: number;
   }>;
 }
@@ -47,6 +54,11 @@ export interface OtpChallengeStore {
 export const OTP_CHALLENGE_STORE = Symbol('OTP_CHALLENGE_STORE');
 
 const ISSUE_SCRIPT = `
+local failures = tonumber(redis.call('GET', KEYS[7]) or '0')
+if failures >= tonumber(ARGV[10]) then
+  return cjson.encode({status='locked', retryAfterSeconds=math.max(redis.call('TTL', KEYS[7]), 1)})
+end
+
 local cooldownTtl = redis.call('TTL', KEYS[3])
 if cooldownTtl > 0 then
   return cjson.encode({status='cooldown', retryAfterSeconds=cooldownTtl})
@@ -82,6 +94,14 @@ return cjson.encode({status='issued'})
 `;
 
 const VERIFY_SCRIPT = `
+local failures = tonumber(redis.call('GET', KEYS[3]) or '0')
+if failures >= tonumber(ARGV[6]) then
+  return cjson.encode({status='locked', attempts=0})
+end
+local function registerFailure()
+  local count = redis.call('INCR', KEYS[3])
+  if count == 1 then redis.call('EXPIRE', KEYS[3], tonumber(ARGV[7])) end
+end
 local challengeData = redis.call('GET', KEYS[1])
 if not challengeData then
   return cjson.encode({status='not_found', attempts=0})
@@ -101,9 +121,10 @@ if now >= challenge.expiresAt then
   return cjson.encode({status='expired', attempts=challenge.attempts})
 end
 if challenge.codeHash == ARGV[4] then
-  redis.call('DEL', KEYS[1], KEYS[2])
+  redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
   return cjson.encode({status='verified', attempts=challenge.attempts})
 end
+registerFailure()
 local attempts = challenge.attempts + 1
 if attempts >= tonumber(ARGV[5]) then
   redis.call('DEL', KEYS[1], KEYS[2])
@@ -139,13 +160,14 @@ export class RedisOtpChallengeStore implements OtpChallengeStore {
     const ttlMs = Math.max(1, input.challenge.expiresAt - Date.now());
     const raw = (await this.redis.eval(
       ISSUE_SCRIPT,
-      6,
+      7,
       this.challengeKey(input.challenge.challengeId),
       this.activeKey(input.challenge.scopeHash),
       this.cooldownKey(input.challenge.scopeHash),
       this.rateChannelKey(input.challenge.targetHash),
       this.rateSubjectKey(input.challenge.subjectHash),
       this.rateIpKey(input.ipHash),
+      this.failureKey(input.targetHash),
       JSON.stringify(input.challenge),
       String(ttlMs),
       input.challenge.challengeId,
@@ -155,6 +177,7 @@ export class RedisOtpChallengeStore implements OtpChallengeStore {
       String(input.ipLimit),
       this.challengeKey(''),
       String(input.cooldownSeconds),
+      String(input.failureLimit),
     )) as string;
     return JSON.parse(raw) as OtpIssueStoreResult;
   }
@@ -180,14 +203,17 @@ export class RedisOtpChallengeStore implements OtpChallengeStore {
   ): ReturnType<OtpChallengeStore['atomicVerifyAndConsume']> {
     const raw = (await this.redis.eval(
       VERIFY_SCRIPT,
-      2,
+      3,
       this.challengeKey(input.challengeId),
       this.activeKey(input.expectedScopeHash),
+      this.failureKey(input.targetHash),
       input.expectedScopeHash,
       input.challengeId,
       String(Date.now()),
       input.codeHash,
       String(input.maxAttempts),
+      String(input.failureLimit),
+      String(input.failureWindowSeconds),
     )) as string;
     return JSON.parse(raw) as Awaited<
       ReturnType<OtpChallengeStore['atomicVerifyAndConsume']>
@@ -204,6 +230,10 @@ export class RedisOtpChallengeStore implements OtpChallengeStore {
 
   private cooldownKey(hash: string) {
     return buildRedisKey(this.keyPrefix, 'otp', `cooldown:${hash}`);
+  }
+
+  private failureKey(hash: string) {
+    return buildRedisKey(this.keyPrefix, 'otp', `fail:${hash}`);
   }
 
   private rateChannelKey(hash: string) {

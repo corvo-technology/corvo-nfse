@@ -35,6 +35,8 @@ export class TypeormTenantSettingsRepository implements ITenantSettingsRepositor
       businessHoursStart: entity.businessHoursStart,
       businessHoursEnd: entity.businessHoursEnd,
       businessDays,
+      proxyMode: entity.proxyMode ?? false,
+      defaultDpsSeries: entity.defaultDpsSeries ?? null,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     };
@@ -76,6 +78,8 @@ export class TypeormTenantSettingsRepository implements ITenantSettingsRepositor
         businessHoursStart,
         businessHoursEnd,
         businessDays,
+        proxyMode,
+        defaultDpsSeries,
         updatedAt,
       } = fields;
       await this.repo.update(
@@ -85,6 +89,8 @@ export class TypeormTenantSettingsRepository implements ITenantSettingsRepositor
           businessHoursStart,
           businessHoursEnd,
           businessDays,
+          proxyMode,
+          defaultDpsSeries,
           updatedAt,
         },
       );

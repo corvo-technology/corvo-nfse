@@ -4,6 +4,7 @@ const info = (over: Partial<RegistryInfo> = {}): RegistryInfo => ({
   optanteSimples: true,
   optanteMei: false,
   municipalityCode: '3550308',
+  openingDate: null,
   ...over,
 });
 

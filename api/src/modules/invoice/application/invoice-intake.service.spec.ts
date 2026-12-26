@@ -258,6 +258,22 @@ describe('InvoiceIntakeService deduction by regime (Anexo I)', () => {
     ).rejects.toBeInstanceOf(FiscalValidationError);
   });
 
+  it('accepts a deduction above the ISS sublimit (E0441/E0442 only cover regApTribSN 1)', async () => {
+    const intake = build([
+      {
+        ...profile('SIMPLES_NACIONAL', '2025-01-01', null),
+        simplesApuracao: 'ISS_MUNICIPAL',
+      },
+    ]);
+    await expect(
+      intake.prepare(
+        dto({ service: { description: 'x', code: '010101' } }),
+        TENANT,
+        'test',
+      ),
+    ).resolves.toBeDefined();
+  });
+
   it('accepts a deduction for a Simples company on a listed cTribNac', async () => {
     const intake = build([profile('SIMPLES_NACIONAL', '2025-01-01', null)]);
     await expect(intake.prepare(dto(), TENANT, 'test')).resolves.toBeDefined();
@@ -462,7 +478,11 @@ describe('InvoiceIntakeService saved customer name', () => {
 
   it('keeps the name sent in the request and does not look it up', async () => {
     const result = await intake.prepare(
-      dto({ taxId: '52998224725', name: 'Maria S. Souza' }),
+      dto({
+        taxId: '52998224725',
+        name: 'Maria S. Souza',
+        address: { city: 'Santos', state: 'SP' },
+      }),
       'tenant',
       'live',
     );
@@ -470,14 +490,85 @@ describe('InvoiceIntakeService saved customer name', () => {
     expect(customers.find).not.toHaveBeenCalled();
   });
 
-  it('follows as before when the customer was never saved', async () => {
-    customers.find.mockResolvedValue(null);
+  it('fills the address saved for the customer when the request carries none', async () => {
+    customers.find.mockResolvedValue({
+      name: 'Maria da Silva',
+      address: {
+        street: 'Rua Principal',
+        number: '100',
+        complement: null,
+        district: 'Centro',
+        zip: '11010000',
+        cityCode: '3548500',
+        city: 'Santos',
+        state: 'SP',
+      },
+    });
     const result = await intake.prepare(
-      dto({ taxId: '52998224725' }),
+      dto({ taxId: '52998224725', name: 'Maria S. Souza' }),
       'tenant',
       'live',
     );
-    expect(result.normalized.customer?.name).toBe('Consumidor');
+    expect(result.normalized.customer?.address).toMatchObject({
+      street: 'Rua Principal',
+      number: '100',
+      district: 'Centro',
+      zip: '11010000',
+      cityCode: '3548500',
+      city: 'Santos',
+      state: 'SP',
+    });
+    expect(result.normalized.customer?.name).toBe('Maria S. Souza');
+  });
+
+  it('keeps the address of the request over the saved one', async () => {
+    customers.find.mockResolvedValue({
+      name: 'Maria da Silva',
+      address: {
+        street: 'Rua Salva',
+        number: '1',
+        complement: null,
+        district: 'Outro',
+        zip: '11010000',
+        cityCode: '3548500',
+        city: 'Santos',
+        state: 'SP',
+      },
+    });
+    const result = await intake.prepare(
+      dto({
+        taxId: '52998224725',
+        address: { street: 'Rua Enviada', number: '9', district: 'Centro' },
+      }),
+      'tenant',
+      'live',
+    );
+    expect(result.normalized.customer?.address).toMatchObject({
+      street: 'Rua Enviada',
+      number: '9',
+      district: 'Centro',
+    });
+    expect(result.normalized.customer?.address.zip).toBeUndefined();
+  });
+
+  it('follows as before when the customer has a name and was never saved', async () => {
+    customers.find.mockResolvedValue(null);
+    const result = await intake.prepare(
+      dto({ taxId: '52998224725', name: 'Maria S. Souza' }),
+      'tenant',
+      'live',
+    );
+    expect(result.normalized.customer?.name).toBe('Maria S. Souza');
+    expect(result.normalized.customer?.address.street).toBeUndefined();
+  });
+
+  it('refuses a document with no name when the customer was never saved', async () => {
+    customers.find.mockResolvedValue(null);
+    await expect(
+      intake.prepare(dto({ taxId: '52998224725' }), 'tenant', 'live'),
+    ).rejects.toMatchObject({
+      issues: [expect.objectContaining({ field: 'customer.name' })],
+    });
   });
 
   it('does not look up an anonymous invoice or an invalid document', async () => {
@@ -488,13 +579,79 @@ describe('InvoiceIntakeService saved customer name', () => {
     expect(customers.find).not.toHaveBeenCalled();
   });
 
-  it('still issues when the lookup fails', async () => {
+  it('refuses a document with no name when the lookup fails', async () => {
     customers.find.mockRejectedValue(new Error('db down'));
+    await expect(
+      intake.prepare(dto({ taxId: '52998224725' }), 'tenant', 'live'),
+    ).rejects.toBeInstanceOf(FiscalValidationError);
+  });
+});
+
+describe('InvoiceIntakeService customer abroad (E0330)', () => {
+  const company = Company.create(
+    {
+      legalName: 'Empresa',
+      taxId: '11222333000181',
+      taxRegime: 'MEI',
+      municipalityCode: '3550308',
+      defaultServiceCode: '060101',
+    },
+    'tenant',
+  );
+  const companies = { findById: jest.fn().mockResolvedValue(company) };
+  const intake = new InvoiceIntakeService(
+    companies as never,
+    new InvoiceDomainService(),
+  );
+  const customer = {
+    name: 'Acme Inc.',
+    foreign: {
+      taxId: '12-3456789',
+      country: 'US',
+      postalCode: '94105',
+      city: 'San Francisco',
+      region: 'CA',
+      street: '1 Market St',
+      number: '100',
+      district: 'SoMa',
+    },
+  };
+  const request = (service: Record<string, unknown> = {}) => ({
+    companyId: company.id,
+    amount: 50,
+    competenceDate: '2026-01-01',
+    customer,
+    service: { description: 'Consultoria', ...service },
+  });
+
+  it('refuses before queueing, in Portuguese, when the foreign trade data is missing', async () => {
+    const error = await intake
+      .prepare(request(), 'tenant', 'test')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FiscalValidationError);
+    expect((error as FiscalValidationError).issues).toEqual([
+      expect.objectContaining({
+        field: 'service.foreignTrade',
+        message: expect.stringContaining('Tomador no exterior') as string,
+      }),
+    ]);
+  });
+
+  it('accepts the customer abroad with the foreign trade data', async () => {
+    const foreignTrade = {
+      serviceMode: '1',
+      relationship: '0',
+      currency: '220',
+      amountInCurrency: 10,
+      supportMechanismProvider: '01',
+      supportMechanismTaker: '01',
+      temporaryGoodsMovement: '1',
+    };
     const result = await intake.prepare(
-      dto({ taxId: '52998224725' }),
+      request({ foreignTrade }),
       'tenant',
-      'live',
+      'test',
     );
-    expect(result.normalized.customer?.name).toBe('Consumidor');
+    expect(result.normalized.service.foreignTrade).toEqual(foreignTrade);
   });
 });

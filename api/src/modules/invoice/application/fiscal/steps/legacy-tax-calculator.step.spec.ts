@@ -10,6 +10,7 @@ import type { StepOutcome } from '@/modules/invoice/domain/fiscal/fiscal-step';
 import type { NormalizedInvoice } from '@/modules/invoice/domain/fiscal/normalized-invoice';
 import type { Result } from '@/modules/invoice/domain/fiscal/result';
 import type { WithholdingRates } from '@/modules/company/domain/service-tax-profile';
+import type { CompanyFiscalProfile } from '@/modules/company/domain/fiscal-profile';
 import { LegacyTaxCalculatorStep } from './legacy-tax-calculator.step';
 
 const REQUIRED: Obligation = { status: 'REQUIRED' };
@@ -148,6 +149,27 @@ describe('LegacyTaxCalculatorStep', () => {
         { tax: 'ISS', base: '900.00', rate: '5', amount: '45.00' },
       ],
       netReceivableAmount: '855.00',
+    });
+  });
+
+  it('Simples Nacional: the retained ISS is the base times the effective ISS rate of the bracket', async () => {
+    const simples = {
+      ...context('1000.00', '100.00', applicability({ issWithheld: REQUIRED })),
+      companyProfile: {
+        taxRegime: 'SIMPLES_NACIONAL',
+        simplesIssRate: '2.41',
+      } as CompanyFiscalProfile,
+    };
+    const outcome = outcomeOf(await step.execute(simples));
+    expect(outcome.status).toBe('applied');
+    expect(outcome.context.legacyTaxes).toEqual({
+      iss: null,
+      issWithheld: true,
+      issResponsible: 'CUSTOMER',
+      withholdings: [
+        { tax: 'ISS', base: '900.00', rate: '2.41', amount: '21.69' },
+      ],
+      netReceivableAmount: '878.31',
     });
   });
 

@@ -23,6 +23,7 @@ import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { ConnectionService } from '../application/connection.service';
 import type { EventOutcome } from '../application/event-handler';
 import { OperationService } from '../application/operation.service';
+import { customerRefsOf } from '../domain/customer-memory';
 import { ConnectorRegistry } from '../domain/connector-registry';
 import type { ConnectorManifest } from '../domain/connector';
 import type { IntegrationConnection } from '../domain/integration-connection';
@@ -342,7 +343,14 @@ export class IntegrationsController {
         id,
         keyEnvironmentOf(req),
       );
-    return { ...presentOperation(operation), service, lastError, sendEmail };
+    return {
+      ...presentOperation(operation),
+      service,
+      lastError,
+      sendEmail,
+      // Whether confirming the customer here also covers the next charges of the same subscription.
+      remembersCustomer: this.remembersCustomer(operation),
+    };
   }
 
   @Post('operations/:id/resolve')
@@ -425,6 +433,13 @@ export class IntegrationsController {
       id,
       keyEnvironmentOf(req),
     );
+  }
+
+  private remembersCustomer(operation: IntegrationOperation): boolean {
+    const kinds = this.registry.has(operation.provider)
+      ? this.registry.get(operation.provider).customerRefs
+      : undefined;
+    return customerRefsOf(operation.snapshot.externalRefs, kinds).length > 0;
   }
 
   /** The connection, or 404 when an API key of the other environment asks for it. */

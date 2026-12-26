@@ -279,3 +279,27 @@ describe('webhook secrets in URLs', () => {
     expect(JSON.stringify(logged)).not.toContain('s3cr3t-woovi');
   });
 });
+
+describe('download link tokens in URLs', () => {
+  const token = 'aB3_-'.repeat(8) + 'xyz';
+
+  it('redacts the token of /d/<token> and keeps the file suffix', () => {
+    expect(token).toHaveLength(43);
+    expect(sanitizeRequestUrl(`/d/${token}`)).toBe('/d/[REDACTED]');
+    expect(sanitizeRequestUrl(`/d/${token}/pdf`)).toBe('/d/[REDACTED]/pdf');
+    expect(sanitizeRequestUrl(`/d/${token}/xml?x=1`)).toBe(
+      '/d/[REDACTED]/xml?x=1',
+    );
+    expect(sanitizeRequestUrl('/v1/invoices')).toBe('/v1/invoices');
+  });
+
+  it('redacts it in url and originalUrl of the logged request', () => {
+    const logged = sanitizeHttpRequest({
+      url: `/d/${token}/pdf`,
+      originalUrl: `/d/${token}/pdf`,
+    });
+    expect(JSON.stringify(logged)).not.toContain(token);
+    expect(logged.url).toBe('/d/[REDACTED]/pdf');
+    expect(logged.originalUrl).toBe('/d/[REDACTED]/pdf');
+  });
+});

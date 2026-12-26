@@ -11,9 +11,7 @@ function invoice(withCustomer = true): Invoice {
     {
       companyId: 'company-1',
       environment: 'test',
-      customer: withCustomer
-        ? { taxId: VALID_CNPJ, name: 'Cliente' }
-        : undefined,
+      customer: withCustomer ? { taxId: VALID_CNPJ, name: 'Cliente' } : null,
       service: {
         description: 'Serviço',
         code: '010101',
@@ -30,7 +28,7 @@ function build(prepared: unknown) {
   const audit = new FakeAccountAudit();
   const lifecycle = { submit: jest.fn().mockResolvedValue(undefined) };
   const service = new InvoiceService(
-    {} as never,
+    { countQueued: jest.fn().mockResolvedValue(0) } as never,
     {} as never,
     {} as never,
     {} as never,
@@ -42,6 +40,7 @@ function build(prepared: unknown) {
     {} as never,
     {} as never,
     audit,
+    {} as never,
   );
   jest
     .spyOn(service, 'prepareEmissionInEnvironment')

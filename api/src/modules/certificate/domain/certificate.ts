@@ -1,14 +1,30 @@
 import { randomUUID } from 'crypto';
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 
 // ─── Value types ────────────────────────────────────────────────────────────
 
 export type CertificateStatus = 'active' | 'expired' | 'revoked';
 
+/** 'company': uploaded for one company. 'proxy': an office certificate shared by many companies. */
+export type CertificatePurpose = 'company' | 'proxy';
+
+/** Who a certificate was issued to, read from the file itself. */
+export type CertificateHolder = {
+  taxId: string | null;
+  kind: 'cpf' | 'cnpj' | 'unknown';
+  name: string;
+};
+
 // ─── Props ──────────────────────────────────────────────────────────────────
 
 export interface CertificateProps {
   id: string;
-  companyId: string;
+  /** Null for a proxy certificate, which belongs to the tenant and serves many companies. */
+  companyId: string | null;
+  tenantId: string;
+  environment: ExecutionEnvironment;
+  purpose: CertificatePurpose;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
@@ -27,7 +43,9 @@ export interface CertificateProps {
 
 export interface CertificateMetadata {
   id: string;
-  companyId: string;
+  companyId: string | null;
+  purpose: CertificatePurpose;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
@@ -50,6 +68,7 @@ export interface DecryptedCertificate {
 export interface ParsedP12 {
   /** CNPJ the certificate was issued to, when it can be read reliably; null for e-CPF or unknown layouts. */
   taxId?: string | null;
+  holder: CertificateHolder;
   serialNumber: string;
   issuer: string;
   subject: string;
@@ -68,10 +87,47 @@ export class Certificate {
     encryptedDek: Buffer,
     dekIv: Buffer,
     companyId: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    purpose: CertificatePurpose = 'company',
   ): Certificate {
     return new Certificate({
       id: randomUUID(),
       companyId,
+      tenantId,
+      environment,
+      purpose,
+      holder: parsedP12.holder,
+      serialNumber: parsedP12.serialNumber,
+      issuer: parsedP12.issuer,
+      subject: parsedP12.subject,
+      fingerprint: parsedP12.fingerprint,
+      validFrom: parsedP12.validFrom,
+      validUntil: parsedP12.validUntil,
+      status: 'active',
+      encryptedBlob,
+      encryptedDek,
+      dekIv,
+      createdAt: new Date(),
+    });
+  }
+
+  /** An office certificate: tenant-wide, with no company of its own. */
+  static createProxy(
+    parsedP12: ParsedP12,
+    encryptedBlob: Buffer,
+    encryptedDek: Buffer,
+    dekIv: Buffer,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Certificate {
+    return new Certificate({
+      id: randomUUID(),
+      companyId: null,
+      tenantId,
+      environment,
+      purpose: 'proxy',
+      holder: parsedP12.holder,
       serialNumber: parsedP12.serialNumber,
       issuer: parsedP12.issuer,
       subject: parsedP12.subject,
@@ -94,8 +150,24 @@ export class Certificate {
     return this.props.id;
   }
 
-  get companyId(): string {
+  get companyId(): string | null {
     return this.props.companyId;
+  }
+
+  get tenantId(): string {
+    return this.props.tenantId;
+  }
+
+  get environment(): ExecutionEnvironment {
+    return this.props.environment;
+  }
+
+  get purpose(): CertificatePurpose {
+    return this.props.purpose;
+  }
+
+  get holder(): CertificateHolder {
+    return this.props.holder;
   }
 
   get serialNumber(): string {
@@ -178,6 +250,8 @@ export class Certificate {
     return {
       id: this.props.id,
       companyId: this.props.companyId,
+      purpose: this.props.purpose,
+      holder: this.props.holder,
       serialNumber: this.props.serialNumber,
       issuer: this.props.issuer,
       subject: this.props.subject,

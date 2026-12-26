@@ -1,3 +1,4 @@
+import { QUEUE_RETENTION } from '@/infra/redis/queue-retention';
 import { Job } from 'bullmq';
 import type { LockPort } from '@/infra/redis/lock.port';
 import type { IDocumentStorage } from '@/infra/storage/domain/document-storage';
@@ -297,8 +298,27 @@ describe('NfseDocPrepProcessor', () => {
           idempotencyKey: 'email-auto-inv-1',
           attempts: 3,
           backoffMs: 5_000,
-          removeOnComplete: false,
-          removeOnFail: 1000,
+          ...QUEUE_RETENTION['nfse-email'],
+        }),
+      );
+    });
+
+    it('queues the automatic e-mail of a test invoice on the test e-mail queue', async () => {
+      (fakeInvoiceRepo.findByIdAndTenantId as jest.Mock).mockResolvedValue({
+        ...buildInvoice({ emailSnapshot: { send: true } }),
+        environment: 'test',
+      });
+      (fakeInvoiceRepo.markDocumentsReady as jest.Mock).mockResolvedValue(true);
+
+      await processor.process(makeJob());
+
+      expect(fakeQueueService.add).toHaveBeenCalledWith(
+        'nfse-email-test',
+        'deliver',
+        expect.anything(),
+        expect.objectContaining({
+          idempotencyKey: 'email-auto-inv-1',
+          ...QUEUE_RETENTION['nfse-email-test'],
         }),
       );
     });

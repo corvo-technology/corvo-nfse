@@ -217,6 +217,33 @@ describe('Anexo I totTrib and regApTribSN with simplesTotTrib', () => {
     expect(String(built.value.infDPS.prest.regTrib.regApTribSN)).toBe('2');
   });
 
+  it.each([
+    [2, undefined],
+    [1, 5],
+  ] as const)(
+    'E0635: ME/EPP with regApTribSN %s sends pAliq %s when the ISS was calculated',
+    async (regApTribSN, pAliq) => {
+      const base = input('SIMPLES_NACIONAL');
+      const built = await new DpsBuilder().build(
+        {
+          ...base,
+          result: {
+            ...base.result,
+            taxes: { iss: { base: '1000.00', rate: '5', amount: '50.00' } },
+          },
+          emitente: {
+            ...base.emitente,
+            simplesTotTrib: { regApTribSN, totalRate: '6.54' },
+          },
+        },
+        'rtc-v1.01',
+      );
+      expect(built.ok).toBe(true);
+      if (!built.ok) return;
+      expect(built.value.infDPS.valores.trib.tribMun.pAliq).toBe(pAliq);
+    },
+  );
+
   it('ME/EPP without a rate fails instead of sending a zeroed number', async () => {
     const built = await buildWith('SIMPLES_NACIONAL', {
       regApTribSN: 1,

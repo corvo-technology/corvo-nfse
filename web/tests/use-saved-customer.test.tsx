@@ -8,7 +8,7 @@ const find = vi.hoisted(() => vi.fn());
 const registry = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ customers: { find, registry } }));
 
-const maria: SavedCustomer = { taxId: "52998224725", name: "Maria da Silva", email: "maria@exemplo.test", lastUsedAt: "", createdAt: "", updatedAt: "" };
+const maria: SavedCustomer = { id: "c1", taxId: "52998224725", name: "Maria da Silva", email: "maria@exemplo.test", lastUsedAt: "", createdAt: "", updatedAt: "" };
 const flush = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(400); }); };
 
 describe("useSavedCustomer", () => {

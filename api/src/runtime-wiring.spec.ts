@@ -11,6 +11,8 @@ import { StripeConnectorModule } from './modules/integrations/connectors/stripe/
 import { KiwifyConnectorModule } from './modules/integrations/connectors/kiwify/kiwify.module';
 import { HotmartConnectorModule } from './modules/integrations/connectors/hotmart/hotmart.module';
 import { EduzzConnectorModule } from './modules/integrations/connectors/eduzz/eduzz.module';
+import { NfceModule } from './modules/nfce/nfce.module';
+import { NfeModule } from './modules/nfe/nfe.module';
 
 function importedModules(moduleClass: object): unknown[] {
   const imports =
@@ -54,6 +56,16 @@ describe('runtime wiring', () => {
     expect(importedModules(AppModule)).toContain(EduzzConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(HotmartConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(EduzzConnectorModule);
+  });
+
+  it('loads the NF-e module in both processes: the API takes the requests, the worker (which runs the outbox relay) the nfe.* messages', () => {
+    expect(importedModules(AppModule)).toContain(NfeModule);
+    expect(importedModules(WorkerAppModule)).toContain(NfeModule);
+  });
+
+  it('loads the NFC-e module in both processes', () => {
+    expect(importedModules(AppModule)).toContain(NfceModule);
+    expect(importedModules(WorkerAppModule)).toContain(NfceModule);
   });
 
   it('loads the PushinPay connector in both processes', () => {

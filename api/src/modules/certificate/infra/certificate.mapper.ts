@@ -1,4 +1,9 @@
-import { Certificate, CertificateStatus } from '../domain/certificate';
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
+import {
+  Certificate,
+  CertificatePurpose,
+  CertificateStatus,
+} from '../domain/certificate';
 import { CertificateOrmEntity } from './certificate.orm-entity';
 
 export class CertificateMapper {
@@ -6,6 +11,14 @@ export class CertificateMapper {
     return Certificate.reconstitute({
       id: orm.id,
       companyId: orm.companyId,
+      tenantId: orm.tenantId,
+      environment: orm.environment as ExecutionEnvironment,
+      purpose: orm.purpose as CertificatePurpose,
+      holder: {
+        taxId: orm.holderTaxId ?? null,
+        kind: orm.holderKind as 'cpf' | 'cnpj' | 'unknown',
+        name: orm.holderName ?? '',
+      },
       serialNumber: orm.serialNumber,
       issuer: orm.issuer,
       subject: orm.subject,
@@ -26,6 +39,12 @@ export class CertificateMapper {
     const snapshot = domain.toSnapshot();
     orm.id = snapshot.id;
     orm.companyId = snapshot.companyId;
+    orm.tenantId = snapshot.tenantId;
+    orm.environment = snapshot.environment;
+    orm.purpose = snapshot.purpose;
+    orm.holderTaxId = snapshot.holder.taxId;
+    orm.holderKind = snapshot.holder.kind;
+    orm.holderName = snapshot.holder.name || null;
     orm.serialNumber = snapshot.serialNumber;
     orm.issuer = snapshot.issuer;
     orm.subject = snapshot.subject;

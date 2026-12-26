@@ -15,7 +15,7 @@ import {
 @Check('ck_account_audit_events_environment', `environment IN ('test','live')`)
 @Check(
   'ck_account_audit_events_actor_type',
-  `actor_type IN ('user','agent','api_key','system')`,
+  `actor_type IN ('user','agent','api_key','schedule','system')`,
 )
 @Check(
   'ck_account_audit_events_metadata_size',

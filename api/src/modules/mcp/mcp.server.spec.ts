@@ -7,6 +7,7 @@ import {
   mcpInstructions,
   type McpRequest,
 } from './mcp.server';
+import { McpToolError } from './tools/tool-error';
 import { COMPANY_CREATE_TOOL } from './tools/company-create.tool';
 import { CERTIFICATE_UPLOAD_TOOL } from './tools/certificate-upload.tool';
 import { CREDITS_PURCHASE_TOOL } from './tools/credits-purchase.tool';
@@ -139,7 +140,7 @@ describe('McpServer', () => {
       const mcp = new McpServer();
       mcp.registerTool(
         { name: 'boom', description: 'x', inputSchema: {} },
-        () => Promise.reject(new Error('nope')),
+        () => Promise.reject(new McpToolError('nope')),
       );
       const response = await mcp.handleRequest(
         {
@@ -154,6 +155,37 @@ describe('McpServer', () => {
         id: 4,
         result: { isError: true, content: [{ type: 'text', text: 'nope' }] },
       });
+    });
+  });
+
+  it('names the foreign trade fields the MCP way in tool errors', async () => {
+    const mcp = new McpServer();
+    mcp.registerTool({ name: 'boom', description: 'x', inputSchema: {} }, () =>
+      Promise.reject(
+        new McpToolError(
+          'service.foreignTrade: Informe service.foreignTrade com: service.foreignTrade.serviceMode.',
+        ),
+      ),
+    );
+    const response = await mcp.handleRequest(
+      {
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: { name: 'boom' },
+      },
+      ctx,
+    );
+    expect(response).toMatchObject({
+      result: {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: 'foreign_trade: Informe foreign_trade com: foreign_trade.service_mode.',
+          },
+        ],
+      },
     });
   });
 
@@ -212,6 +244,38 @@ describe('McpServer', () => {
         /discard only after the person explicitly confirms/i,
       );
       expect(mcpInstructions(true)).toContain('nfse_review');
+    });
+
+    it('explains NF-e and NFC-e: the type, the validation and what the NFC-e does not have', () => {
+      const text = mcpInstructions(true);
+      expect(text).toContain('type "nfe" or "nfce"');
+      expect(text).toMatch(/nfe_validate \(with type "nfe" or "nfce"\)/);
+      expect(text).toMatch(/NFC-e has no correction letter/);
+      expect(text).toMatch(/cancelled within 30 minutes/);
+    });
+
+    it('explains the office mode and that NF-e and NFC-e need the own certificate', () => {
+      for (const selfHosted of [false, true]) {
+        const text = mcpInstructions(selfHosted);
+        expect(text).toMatch(/Office mode/);
+        expect(text).toMatch(/PROXY_MODE_UNAVAILABLE/);
+        expect(text).toMatch(/NFSE_PROXY_NOT_AUTHORIZED/);
+        expect(text).toMatch(/proxy_error/);
+        expect(text).toMatch(
+          /NF-e and NFC-e need the own certificate of each company/,
+        );
+      }
+    });
+
+    it('puts the big office tools in the preview and confirm list', () => {
+      const text = mcpInstructions(false);
+      const list = /need a preview and a confirm: ([^.]*)\./.exec(text)![1];
+      for (const name of [
+        'certificate_replace',
+        'company_create_batch',
+        'workspace_settings_update',
+      ])
+        expect(list).toContain(name);
     });
 
     it('says the person always completes the payment', () => {

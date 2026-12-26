@@ -1,3 +1,4 @@
+import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { assertTenantOwnership } from '@/infra/persistence/typeorm/tenant-scope';
 import { TypeOrmRepositoryHelper } from '@/infra/persistence/typeorm/typeorm-repository.helper';
@@ -20,6 +21,7 @@ import { Invoice, LastEmailStatus } from '../domain/invoice';
 import {
   CancellationIntent,
   IInvoiceRepository,
+  InvoiceWorkRef,
   ListInvoicesFilters,
   SaveInvoiceOptions,
 } from '../domain/invoice.repository';
@@ -29,6 +31,7 @@ import {
   type InvoiceOrigin,
 } from '../domain/invoice-origin';
 import { InvoiceMapper } from './invoice.mapper';
+import { InvoiceEventOrmEntity } from './invoice-event.orm-entity';
 import { InvoiceOrmEntity } from './invoice.orm-entity';
 
 @Injectable()
@@ -71,6 +74,22 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
         )
         .getExists();
     });
+  }
+
+  async isAccessKeyHeldByAnother(
+    accessKey: string,
+    invoiceId: string,
+  ): Promise<boolean> {
+    // Only a yes or no leaves the system scope: nothing of the other invoice is read.
+    return runAsSystem('access-key-ownership', () =>
+      this.repo
+        .createQueryBuilder('invoice')
+        .where('invoice.access_key = :accessKey AND invoice.id <> :invoiceId', {
+          accessKey,
+          invoiceId,
+        })
+        .getExists(),
+    );
   }
 
   async hasSubstitute(originalId: string, tenantId: string): Promise<boolean> {
@@ -247,16 +266,33 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
     });
   }
 
+  async countQueued(
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<number> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      return this.repo.count({
+        where: { tenantId, environment, status: 'queued' },
+      });
+    });
+  }
+
   async findPendingReconciliation(
     tenantId: string,
     olderThan: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>> {
+  ): Promise<InvoiceWorkRef[]> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const rows = await this.repo
         .createQueryBuilder('invoice')
-        .select(['invoice.id', 'invoice.tenantId', 'invoice.companyId'])
+        .select([
+          'invoice.id',
+          'invoice.tenantId',
+          'invoice.companyId',
+          'invoice.environment',
+        ])
         .where('invoice.tenant_id = :tenantId', { tenantId })
         .andWhere('invoice.status IN (:...statuses)', {
           statuses: ['processing', 'reconciliation_required'],
@@ -264,10 +300,11 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
         .andWhere('invoice.updated_at < :olderThan', { olderThan })
         .take(limit)
         .getMany();
-      return rows.map(({ id, tenantId, companyId }) => ({
+      return rows.map(({ id, tenantId, companyId, environment }) => ({
         id,
         tenantId,
         companyId,
+        environment: environment as ExecutionEnvironment,
       }));
     });
   }
@@ -276,7 +313,8 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
     tenantId: string,
     since: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>> {
+    age: 'recent' | 'old' = 'recent',
+  ): Promise<InvoiceWorkRef[]> {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       return (
@@ -285,13 +323,28 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
           .select('invoice.id', 'id')
           .addSelect('invoice.tenant_id', 'tenantId')
           .addSelect('invoice.company_id', 'companyId')
+          .addSelect('invoice.environment', 'environment')
+          .addSelect(
+            (sub) =>
+              sub
+                .select('max(e.created_at)')
+                .from(InvoiceEventOrmEntity, 'e')
+                .where('e.invoice_id = invoice.id')
+                .andWhere("e.to_status = 'manual_review'"),
+            'reviewSince',
+          )
           .where('invoice.tenant_id = :tenantId', { tenantId })
           .andWhere("invoice.status = 'manual_review'")
-          .andWhere('invoice.created_at >= :since', { since })
+          .andWhere(
+            age === 'old'
+              ? 'invoice.created_at < :since'
+              : 'invoice.created_at >= :since',
+            { since },
+          )
           // Random so a few permanently silent invoices never starve the others when the batch is small.
           .orderBy('random()')
           .limit(limit)
-          .getRawMany<{ id: string; tenantId: string; companyId: string }>()
+          .getRawMany<InvoiceWorkRef>()
       );
     });
   }
@@ -340,6 +393,33 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
         .where('id = :id AND tenant_id = :tenantId', {
           id: invoiceId,
           tenantId,
+        })
+        .execute();
+    });
+  }
+
+  async saveSigningTrace(invoice: Invoice): Promise<void> {
+    const snapshot = invoice.toSnapshot();
+    return runWithTenant(snapshot.tenantId, async () => {
+      requireTenantId(snapshot.tenantId);
+      const set: Partial<
+        Pick<
+          InvoiceOrmEntity,
+          'signingCertificateId' | 'cancellationCertificateId'
+        >
+      > = {};
+      if (snapshot.signingCertificateId != null)
+        set.signingCertificateId = snapshot.signingCertificateId;
+      if (snapshot.cancellationCertificateId != null)
+        set.cancellationCertificateId = snapshot.cancellationCertificateId;
+      if (Object.keys(set).length === 0) return;
+      await this.repo
+        .createQueryBuilder()
+        .update()
+        .set(set)
+        .where('id = :id AND tenant_id = :tenantId', {
+          id: snapshot.id,
+          tenantId: snapshot.tenantId,
         })
         .execute();
     });
@@ -463,12 +543,25 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
     tenantId: string,
     olderThan: Date,
     limit: number,
-  ): Promise<Array<{ id: string; tenantId: string; companyId: string }>> {
+    notOlderThan?: Date,
+  ): Promise<
+    Array<{
+      id: string;
+      tenantId: string;
+      companyId: string;
+      environment: ExecutionEnvironment;
+    }>
+  > {
     return runWithTenant(tenantId, async () => {
       requireTenantId(tenantId);
       const rows = await this.repo
         .createQueryBuilder('invoice')
-        .select(['invoice.id', 'invoice.tenantId', 'invoice.companyId'])
+        .select([
+          'invoice.id',
+          'invoice.tenantId',
+          'invoice.companyId',
+          'invoice.environment',
+        ])
         .where(
           'invoice.status IN (:...statuses) AND invoice.tenant_id = :tenantId',
           {
@@ -480,6 +573,10 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
           "(invoice.documents_ready_at IS NULL OR (invoice.status = 'authorized' AND invoice.email_snapshot->>'send' = 'true' AND invoice.last_email_status IS NULL))",
         )
         .andWhere('invoice.authorized_at < :olderThan', { olderThan })
+        .andWhere(
+          notOlderThan ? 'invoice.authorized_at > :notOlderThan' : '1 = 1',
+          { notOlderThan },
+        )
         .orderBy('invoice.authorized_at', 'ASC')
         .take(limit)
         .getMany();
@@ -487,6 +584,7 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
         id: r.id,
         tenantId: r.tenantId,
         companyId: r.companyId,
+        environment: r.environment as ExecutionEnvironment,
       }));
     });
   }

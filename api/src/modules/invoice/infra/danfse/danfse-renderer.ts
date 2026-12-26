@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
@@ -31,6 +32,24 @@ const FONT_BOLD = join(ASSETS, 'LiberationSans-Bold.ttf');
 const LOGO = readFileSync(join(ASSETS, 'nfse-logo.png'));
 
 type Doc = InstanceType<typeof PDFDocument>;
+
+/**
+ * The two fonts, opened once. Handing pdfkit the file path made it read and parse the 400 KB
+ * font again for every PDF, and fontkit decodes each table only when asked, so every document
+ * paid for the same decoding again (about half of the CPU of a PDF). An opened font can be used
+ * by many documents: each one only takes its own subset of the glyphs.
+ */
+const fontkit = createRequire(__filename)('fontkit') as {
+  create(data: Uint8Array): object;
+};
+let fonts: { regular: object; bold: object } | undefined;
+function sharedFonts(): { regular: object; bold: object } {
+  fonts ??= {
+    regular: fontkit.create(readFileSync(FONT_REGULAR)),
+    bold: fontkit.create(readFileSync(FONT_BOLD)),
+  };
+  return fonts;
+}
 
 const QR_CAPTION =
   'A autenticidade desta NFS-e pode ser verificada pela leitura deste código QR ou pela consulta da chave de acesso no portal nacional da NFS-e';
@@ -267,8 +286,10 @@ export async function renderDanfse(view: DanfseView): Promise<Buffer> {
     margin: 0,
     info: { Title: view.title, Author: 'Corvo', Producer: 'Corvo NFS-e' },
   });
-  doc.registerFont('regular', FONT_REGULAR);
-  doc.registerFont('bold', FONT_BOLD);
+  const { regular, bold } = sharedFonts();
+  // pdfkit accepts an opened fontkit font in place of a path or a buffer.
+  doc.registerFont('regular', regular as unknown as Buffer);
+  doc.registerFont('bold', bold as unknown as Buffer);
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {

@@ -1,11 +1,13 @@
-# FiscalEngine — Limitações e cenários não homologados (Plano 2 / Spec 2)
+# Limitações fiscais e cenários não homologados
 
-Data: 2026-10-14 · Escopo: núcleo da FiscalEngine (`feat/fiscal-engine-core`).
+Este documento lista o que o Corvo ainda **não cobre** ou **não homologou**. As seções 1 a 6 são da NFS-e (FiscalEngine); a seção 7 é a NF-e e a NFC-e. Os "Planos" e "Specs" citados nas seções antigas são etapas de construção já entregues; o que vale é o que está escrito em cada linha.
 
 Este documento registra, de forma explícita, o que **ainda não foi homologado**
-neste estágio e quais decisões seguem pendentes de confirmação humana. Nada
-aqui foi validado contra a **Calculadora RTC oficial** nem contra o ambiente de
-**Produção Restrita** da NFS-e nesta etapa.
+neste estágio e quais decisões seguem pendentes de confirmação humana. A
+emissão de teste (`corvo_test_`) já autoriza notas na **Produção Restrita** da
+NFS-e todos os dias (com `NFSE_TEST_PROVIDER=sefin`, o padrão); o que segue sem
+registro são os cenários fiscais listados abaixo e a **Calculadora RTC oficial**
+como validação fim a fim.
 
 ## 1. Cenários bloqueados / não exercitados de ponta a ponta
 
@@ -16,25 +18,25 @@ aqui foi validado contra a **Calculadora RTC oficial** nem contra o ambiente de
 | **ISS com regime `FIXED`** | Não exercitado | O resolvedor de ISS trata `NORMAL`/`EXEMPT`; o caso `FIXED` (alíquota fixa municipal) precisa da tabela/alíquota do município e de homologação contra o município de referência. |
 | **Salão-parceiro (`PARTNER_SALON`)** | `FISCAL_REVIEW_REQUIRED` | A regra do Ato Conjunto RFB/CGIBS nº 4/2026 para salões de beleza com parceiros exige conferência das alíneas/ofícios específicos. O motor marca revisão manual em vez de presumir classificação. |
 | **Dedução declarada pelo emitente (`deduction`)** | Implementado, **não homologado** | O emitente informa em `deduction` um valor a abater da base do ISS. Ele vai na DPS em `vDedRed/vDR` (validada contra o schema RTC v1.01) e a base do ISS passa a ser `gross − discount − deduction`. A base das retenções federais **não** muda. O Corvo não confere se a dedução é permitida para o serviço ou município. Ver `docs/fiscal/declared-deduction.md`. |
-| **Mercadorias / operação `GOODS`/`MIXED`** | `OPERATION_DOCUMENT_UNSUPPORTED` | O Plano 2 cobre **serviços** (LC 116). Operações com mercadoria (`GOODS`) ou mistas (`MIXED`) exigem o módulo de produtos/NCM e ficam bloqueadas até um plano específico. |
+| **Mercadorias / operação `GOODS`/`MIXED` na NFS-e** | `OPERATION_DOCUMENT_UNSUPPORTED` | A NFS-e cobre **serviços** (LC 116). Operação com mercadoria ou mista não vira NFS-e: a mercadoria é emitida como NF-e ou NFC-e (seção 7). |
 
 ## 2. O que NÃO foi homologado nesta etapa
 
 - **Nenhum cenário** foi executado contra a **Calculadora RTC oficial** (adaptador real = Spec 3).
-- **Nenhum cenário** foi executado contra a **Produção Restrita** da NFS-e nacional.
+- **Produção Restrita:** o ambiente de teste emite e autoriza notas nela diariamente, mas os cenários fiscais desta lista (dedução, IBS/CBS com cálculo, municípios, MEI/Simples de 2027) **não** têm roteiro registrado em [`homologation.md`](homologation.md).
 - Os valores de **2026** (CBS 0,9% / IBS 0,1%, dispensa de recolhimento) foram lidos das fontes oficiais (LC 214/2025 art. 343/346/348) e registrados em `docs/fiscal/rules-verification.md`, mas **não** validados fim a fim pelo sistema nacional.
-- **Dedução `vDedRed/vDR`** (`deduction`): nenhuma nota com dedução foi enviada à **Produção Restrita**. Não se sabe se o município ou o sistema nacional aceitam a dedução sem exigir os documentos (`documentos`/`docDedRed`) nem se algum município a rejeita. Uma rejeição chega ao usuário em `lastErrorCode`/`lastErrorMessage`.
+- **Dedução `vDedRed/vDR`** (`deduction`): não há registro de nota com dedução enviada à **Produção Restrita**. Não se sabe se o município ou o sistema nacional aceitam a dedução sem exigir os documentos (`documentos`/`docDedRed`) nem se algum município a rejeita. Uma rejeição chega ao usuário em `lastErrorCode`/`lastErrorMessage`.
 - **IBS/CBS com dedução**: a Calculadora RTC tem `vCalcDedRedIBSCBS` (locação de imóveis e serviços médicos) e `vCalcReeRepRes` (reembolso de bens de terceiros), que são hipóteses específicas; a dedução genérica `deduction` **não** é enviada a eles, então a base de IBS/CBS **não** é reduzida (conservador — nunca sub-exige). O Sefin pode calcular de outra forma.
 - **Arredondamento**: a convenção interna (`HALF_UP`, 2 casas) não tem respaldo estatutário lido — é convenção de código pendente de confirmação fiscal.
 - **`specificCategoryServiceCodes`** (categorias específicas do Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelo nº 7/2026) ficou **vazio**: o ato define as categorias por **subitens da LC 116** (1.03, 1.05, 1.09, 16.01) e por natureza da operação (plataformas digitais, bens imateriais, condomínio, locações), não por códigos cTribNac de 6 dígitos. Efeito: todos os serviços seguem a regra **geral** a partir de 01/10/2026 (conservador — nunca sub-exige). Pendência: os subitens correspondem ao início do código de 6 dígitos (1.03 = `0103..`), mas a regra atual compara o código inteiro e não sabe se o serviço "também é sujeito ao ISS"; por isso não foi preenchida.
 
 ## 3. Decisões humanas pendentes
 
-- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn` (emite com warning durante a tolerância até 31/12/2026, data de fonte secundária: veja a nota abaixo)? Definição de operação, não de código.
+- **D1 — `FISCAL_IBSCBS_UNAVAILABLE_MODE`**: manter `block` (padrão atual, não emite sem IBS/CBS) ou operar em `warn`? O `warn` **não é uma saída geral**: só deixa a nota sair sem IBS/CBS quando a Calculadora RTC **não** está configurada (`RTC_CALCULATOR_URL` vazio) **e** a competência é até 31/12/2026 (tolerância da Sefin). Com a Calculadora configurada, ou com competência a partir de 01/01/2027, o `warn` não tem efeito e a nota segue o caminho do `block`. Recomendado: `block`, com a Calculadora ligada e `RTC_EXPECTED_VERSION` igual a `deploy/rtc-pinned-version.txt`. Definição de operação, não de código.
 - **D2 — Aprovação de perfil fiscal em produção**: quem pode `approve` um `company_fiscal_profile` / `company_service_tax_profile` no ambiente `live` (papel/`RequirePermission`)? Hoje o fluxo existe mas o papel autorizado não está definido.
-- **D3 — Categorias específicas do Ato Conjunto nº 4/2026 (alterado pelo nº 7/2026)**: mapear os subitens 1.03, 1.05, 1.09 e 16.01 (01/03/2027) e as demais naturezas para códigos internos quando houver equivalência oficial. O dia 01/12/2026 deixou de existir: o Ato Conjunto nº 7/2026 escalonou essas categorias em 01/01/2027 e 01/03/2027.
+- **D3 — Categorias específicas do Ato Conjunto nº 4/2026 (alterado pelo nº 7/2026)**: mapear os subitens 1.03, 1.05, 1.09 e 16.01 (01/03/2027) e as demais naturezas para códigos internos quando houver equivalência oficial. O dia 01/12/2026 deixou de existir: o Ato Conjunto nº 7/2026 escalonou essas categorias em 01/01/2027 (regime regular e Simples alíneas "d" a "h") e 01/03/2027 (demais hipóteses do Simples e categorias específicas).
 
-**Nota sobre "31/12/2026":** a tolerância "até 31/12/2026" vem da orientação da CGNFS-e de 07/08/2026 e de fontes secundárias; nenhum ato lido a repete. A ausência do grupo IBS/CBS hoje não rejeita a NFS-e, e a validação prevista para 03/08/2026 foi adiada sem nova data (nota do CGIBS/RFB). Trate 31/12/2026 como referência, não como prazo legal.
+**Nota sobre "31/12/2026":** agora é **fonte oficial** (orientação da CGNFS-e: <https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico>). Até 31/12/2026 a NFS-e sem o grupo IBS/CBS não é rejeitada. **Depois dessa data o comitê não definiu a regra**; por isso é preciso revisar `FISCAL_IBSCBS_UNAVAILABLE_MODE` antes do fim do ano. Lembrete: o `warn` só vale sem a Calculadora e só até 31/12/2026; depois disso não muda nada.
 
 - **D4 — IBS/CBS com dedução**: confirmar se e como a dedução declarada também reduz a base de IBS/CBS e, se sim, em qual campo da Calculadora RTC/DPS. Hoje não reduz.
 
@@ -48,21 +50,21 @@ a conciliação e a validação de catálogos foram entregues no Plano 3 (seçã
 
 Data: 2026-10-15 · Escopo: `feat/rtc-dps-reconciliation`.
 
-### 5.1 Nada foi homologado contra a Sefin
-- **Produção Restrita da Sefin: não executado.** A emissão com DPS pronta foi exercitada apenas contra um transporte simulado (`MockAgent` + `NfseClientFake` do SDK) em `api/test/fiscal-dps-emission.e2e-spec.ts`. Isso prova o comportamento do cliente (assinar sem transmitir, timeout ⇒ consulta antes de reenviar, `Retry-After`, rejeição permanente, XSD), **não** que a Sefin aceita a DPS gerada. Sem certificado A1 de teste não há como marcar nada como homologado.
+### 5.1 Homologação contra a Sefin
+- **Produção Restrita da Sefin:** as notas de teste (`corvo_test_`, `NFSE_TEST_PROVIDER=sefin`) são emitidas e autorizadas nela todos os dias, assinadas com o certificado A1 da empresa. O teste automatizado `api/test/fiscal-dps-emission.e2e-spec.ts` continua usando um transporte simulado (`MockAgent` + `NfseClientFake` do SDK): ele prova o comportamento do cliente (assinar sem transmitir, timeout ⇒ consulta antes de reenviar, `Retry-After`, rejeição permanente, XSD), não a aceitação pela Sefin. Cenários específicos (ver `homologation.md`) continuam sem registro.
 - A Calculadora foi validada contra a versão `1.7.2/V0073` em ambiente local (fixtures reais em `docs/fiscal/rtc/fixtures`). O teste de contrato `rtc-integration` só roda com `RTC_CALCULATOR_URL`.
 
 ### 5.2 Calculadora RTC
-- **Competência ≥ 2027-01-01 (regime regular): bloqueada.** O motor exige alíquotas nominais que a base dele ainda não tem; sem elas responde 422 e a Corvo devolve `TAX_RATE_NOT_FOUND` (não retryable). Com alíquotas informadas o motor calcula, mas marca `calculoSimulado: true`, que a Corvo rejeita. Nenhuma alíquota é estimada.
+- **Competência ≥ 2027-01-01 (regime regular): bloqueada.** O motor exige alíquotas nominais que a base dele ainda não tem; sem elas responde 422 e a Corvo devolve `TAX_RATE_NOT_FOUND` (não retryable). Com alíquotas informadas o motor calcula, mas marca `calculoSimulado: true`, que a Corvo rejeita. Nenhuma alíquota é estimada. Com a RTC `1.7.2`, competência a partir de 2027-01-01 no regime regular é recusada com `TAX_RATE_NOT_FOUND` até a Receita publicar uma versão da Calculadora com as alíquotas de 2027; `FISCAL_IBSCBS_UNAVAILABLE_MODE=warn` não contorna isso (só vale sem a Calculadora e até 31/12/2026).
 - Diferimento (`gDif` com valor ≠ 0) em qualquer componente ⇒ `TAX_CALCULATION_UNSUPPORTED` (não mapeado).
 - A ferramenta se declara **beta**; o grupo de endpoints de NFS-e também. O pacote oficial não traz arquivo de licença (decisão **E1**); o jar e o banco não são versionados no repositório.
 - Partida do serviço ~4 min e ~714 MiB: o healthcheck usa `start_period: 420s`. Atualizações de versão são manuais (`runbooks/rtc-update.md`); o workflow semanal só avisa.
 - A validação de NBS/CST/cClassTrib/cIndOp consulta o motor com a data da competência; com o motor fora do ar o erro é retryable (a invoice não é rejeitada na hora).
 
 ### 5.3 DPS (`DpsBuilder`)
-- Só o layout `rtc-v1.01` está em produção (o `nt009-r1` fica restrito à Produção Restrita até o corte); layout não registrado ⇒ `DPS_LAYOUT_UNSUPPORTED`. **A NT 009 release 1 (leiaute V1.04.01) só roda no layout `nt009-r1`; ver [`nt-009-prontidao.md`](./nt-009-prontidao.md). Releases 2 e 3 não são suportadas.**
+- Só o layout `rtc-v1.01` está em produção (o `nt009-r1` fica restrito à Produção Restrita até o corte). Desde 01/12/2026 a Produção Restrita **rejeita** o `rtc-v1.01` (`E1235`): para emitir notas de teste na Sefin use `FISCAL_DPS_LAYOUT=auto` (a Produção Restrita usa `nt009-r1`; a produção troca em `FISCAL_NT009_CUTOVER_AT`, padrão `2027-01-01T00:00:00-03:00`). O padrão do código é `auto`: sem configurar nada, a produção troca para `nt009-r1` em `FISCAL_NT009_CUTOVER_AT`. Layout não registrado ⇒ `DPS_LAYOUT_UNSUPPORTED`. **A NT 009 release 1 (leiaute V1.04.01) só roda no layout `nt009-r1`; ver [`nt-009-prontidao.md`](./nt-009-prontidao.md). Releases 2 e 3 não são suportadas.**
 - O grupo `IBSCBS` é apenas declaratório (`finNFSe`, `cIndOp`, `indDest`, CST e cClassTrib). `indFinal`, `tpOper`, `dest`, `imovel`, `gRefNFSe` e `tpEnteGov` **não** são preenchidos sem dado confirmado; se o XSD exigir algum deles em um cenário, a DPS falha por `DPS_SCHEMA_VALIDATION_FAILED` em vez de ser preenchida por suposição.
-- `vTotTrib` (total aproximado de tributos) segue zerado para todos os regimes (comportamento herdado); `regApTribSN` segue `1` (tributos federais e municipais pelo Simples) por padrão e não é configurável por empresa.
+- `vTotTrib` (total aproximado de tributos) da NFS-e sai do `approximateTaxRates` do perfil de serviço (percentuais federal, estadual e municipal, ex.: IBPT); sem ele, vale o comportamento herdado (`pTotTribSN` no Simples, zerado no regime regular; na NF-e/NFC-e ele vem da tabela IBPT, seção 7); `regApTribSN` é `1` por padrão e vira `2` com `simplesApuracao: ISS_MUNICIPAL` no perfil fiscal (ISS pela alíquota do município, que precisa estar no `issRate` do perfil de serviço). A DPS com `2` nunca leva `pAliq`: funciona com convênio municipal ativo (E0635); município sem convênio ativo exige `pAliq` (E0640) e não é atendido. ISS retido pelo tomador com `2` é recusado (`TAX_CALCULATION_UNSUPPORTED`) até ser provado na Sefin. O `3` é recusado.
 - A numeração DPS é reservada antes da montagem; quando o builder rejeita (layout/schema) o número fica consumido e associado à invoice, nunca devolvido à sequência.
 
 ### 5.4 Conciliação
@@ -71,7 +73,7 @@ Data: 2026-10-15 · Escopo: `feat/rtc-dps-reconciliation`.
 - Divergência não altera a nota (status, XML e snapshot ficam intactos); o encaminhamento é humano (`runbooks/reconciliation-divergence.md`).
 
 ### 5.5 Fora do alcance deste plano (ver `docs/fiscal/mvp-mei-simples-pendencias.md`)
-Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município ao Emissor Nacional, `regApTribSN` configurável, roteiro de teste na Produção Restrita, validação com contador (totais aproximados, retenção de ISS, serviços permitidos ao MEI).
+Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município ao Emissor Nacional, roteiro de teste na Produção Restrita, validação com contador (totais aproximados, retenção de ISS, serviços permitidos ao MEI).
 
 ## 6. Cálculo pré-emissão (Plano 4)
 
@@ -99,6 +101,30 @@ Regra de MEI/Simples a partir de 01/01/2027, checagem de adesão do município a
 - Simples que optar pelo regime regular em 2027, GOODS/MIXED e demais limitações acima continuam valendo.
 - Perfis de serviço usam `service-tax-profiles`, nome real do contrato atual;
   o plano original citava `fiscal-services`. Não foi criada rota alternativa.
+
+## 6-A. Datas novas da reforma (atualizado em 01/12/2026)
+
+- **NT 009 em produção:** entrou em produção em **08/12/2026** (releases 1, 2 e 3, leiaute 1.02; não 07/12) e a release 4 (Simples) está prevista para **24/12/2026**. Fonte oficial: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009>. O XSD de produção da NT 009 ainda não foi visto pela Corvo (o de produção restrita é o pacote 20261124). O layout antigo (NT 004 v2.0) segue aceito, sem data de fim.
+- **Ato Conjunto RFB/CGIBS nº 7/2026** (oficial): 01/01/2027 para o regime regular e para as alíneas "d" a "h" do Simples; 01/03/2027 para as demais hipóteses do Simples e para as categorias específicas.
+- **NF-e/NFC-e, rejeição 1115** (grupo IBS/CBS ausente): suspensa, "implementação futura" e sem data (NT 2025.002 v1.51/v1.53). Fonte secundária, a confirmar.
+- **NT 2026.005 (NF-e/NFC-e do Simples: `tpRegimeIBSCBS`, `cAtivSN`, `gTribSN`):** em produção em 14/12/2026, adiada de 16/11. Fonte secundária, a confirmar. A Corvo ainda não gera esses campos.
+- **15/12/2026:** prazo do Senado para fixar a alíquota da CBS de 2027. Fonte secundária, a confirmar. Depois disso, ver se a RTC publicou alíquotas.
+- **Calculadora RTC 1.7.3/V0074: não adotar.** Ela aplica alíquotas de 2027 desde 01/11/2026 (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28>). Seguimos na 1.7.2/V0073.
+- **Acordo no STF (19/12/2026, a confirmar, ainda não homologado):** a Fazenda, a AGU e o Comitê Gestor do IBS propuseram adiar o início da **cobrança** da CBS, do IBS e do Imposto Seletivo de 01/01/2027 para 01/03/2027, com a fase de teste até 28/02/2027 e PIS/Cofins/IPI/IOF-Seguros até 28/02/2027 (fontes secundárias, ver `fiscal-dates.json`). Não confundir data de **cobrança** com data de **campos nas notas**: o calendário dos Atos Conjuntos nº 4/2026 e nº 7/2026 (01/01/2027 e 01/03/2027), a tolerância do portal (31/12/2026) e o corte do leiaute 1.02 (`FISCAL_NT009_CUTOVER_AT`) não aparecem no acordo e seguem como estão. Sem homologação vale 01/01/2027. O código ainda usa o calendário original.
+- **2027 em diante (fonte secundária, LC 214, a confirmar):** em 2027 vale a CBS cheia e acabam PIS e COFINS; de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 ICMS e ISS são extintos.
+
+## 7. NF-e (modelo 55) e NFC-e (modelo 65)
+
+Elas usam as mesmas rotas `/v1/invoices` (`type: "nfe"` ou `type: "nfce"`). Os roteiros estão em [`runbooks/nfe-homologacao.md`](runbooks/nfe-homologacao.md), [`runbooks/nfce-homologacao.md`](runbooks/nfce-homologacao.md) e [`runbooks/nfe-svc.md`](runbooks/nfe-svc.md).
+
+| Tema | Situação |
+| --- | --- |
+| Ambiente | **Teste (homologação) e produção** para toda conta. Na Corvo gerenciada (corvo.tech) a produção está liberada (`NFE_PRODUCTION_ENABLED=true` na API, no worker e no site). Numa instalação própria o padrão é desligado, e a produção responde `422 NFE_PRODUCTION_DISABLED` até `NFE_PRODUCTION_ENABLED=true` (interruptor único, lido pela API, pelo worker e pelo site). Nenhuma nota emitida em teste tem valor fiscal. |
+| Quem emite | Só empresas do Simples Nacional e MEI (CRT 1 ou 4), com CSOSN 102, 101, 400 ou 500. Outros regimes e outros CSOSN ficam fora. MEI emite só com CSOSN 102 ou 400 na NF-e e 102 na NFC-e: a SEFAZ recusa os outros (rejeição 782), e o Corvo barra antes do envio (`CSOSN_INVALID_FOR_MEI`). |
+| Impostos | Quem emite informa CFOP, NCM e CSOSN de cada item, como o contador orientou. Não há cálculo de ICMS/PIS/COFINS próprios; o Corvo calcula o crédito do CSOSN 101 (`pCredSN`, da empresa ou do item) e o total aproximado de tributos `vTotTrib` pela tabela IBPT da UF do emitente (Lei 12.741/2012). Se a tabela não existe para a UF ou não tem o NCM, a nota segue **sem** `vTotTrib` e com aviso (`IBPT_TABLE_UNAVAILABLE` ou `IBPT_NCM_NOT_FOUND`); um `vTotTrib` informado pelo cliente prevalece. |
+| Estados | NF-e: todos, pela SEFAZ do estado ou pela SVRS. NFC-e: endereços cadastrados para **SP, GO e RJ**; outro estado responde `422 UF_NOT_ENABLED`. GO usa a própria SEFAZ e RJ usa a SVRS. Os roteiros de aceite de [Goiás](runbooks/nfce-goias.md) e [Rio de Janeiro](runbooks/nfce-rio-janeiro.md) dependem de A1/IE e validação do QR v3. Configuração e testes locais não comprovam emissão autorizada. |
+| NFC-e | Sem CSC (usa o QR Code v3 online). A IE da empresa precisa estar credenciada na SEFAZ para emitir NFC-e. Não existe carta de correção. Contingência off-line existe (`tpEmis` 9; estado sem endereço de QR Code off-line responde `422 NFCE_OFFLINE_NOT_AVAILABLE`). O teste vai à SEFAZ de homologação (`NFE_TEST_PROVIDER=sefaz`, padrão) ou é simulado (`fake`). |
+| Homologação | O spike contra a SEFAZ depende de um certificado A1 de uma empresa com Inscrição Estadual e deve ser rodado pelo dono do projeto: veja [`nfe-spike.md`](nfe-spike.md). Numa instalação própria, antes de ligar a produção, o roteiro de aceite dos runbooks precisa estar preenchido. |
 
 ## Calculadora do Simples Nacional: quando revisitar
 

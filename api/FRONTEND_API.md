@@ -1,4 +1,4 @@
-> Novo contrato HTTP: consulte [sucesso, erros, cursor e rate limit](docs/api/http-contract.md) e a [matriz de rotas](docs/api/route-contract-matrix.md). Exemplos antigos de respostas e paginação neste documento devem ser migrados.
+> Contrato público da API: [`docs/openapi`](../docs/openapi) (`openapi.json` e tabela de rotas). Este documento é o inventário das rotas que o painel usa; em caso de diferença, vale o OpenAPI.
 
 # API para o frontend Corvo
 
@@ -22,8 +22,8 @@ devem estar no mesmo site para os cookies SameSite=Lax funcionarem.
 
 `S` na tabela significa sessão com tenant ativo. `S/K` também aceita `x-api-key`
 com escopo suficiente. API keys são para integrações; o dashboard usa sessão.
-Rotas públicas dispensam sessão. OAuth está registrado, mas permanece pendente
-para uso como login público; ver pendências abaixo.
+Rotas públicas dispensam sessão. O login social (Google e GitHub) só aparece quando o
+servidor tem as credenciais do provedor; sem elas o código por e-mail continua valendo.
 
 ## Ambientes test e live
 
@@ -52,12 +52,13 @@ não mudam com o seletor. As entregas de webhooks mostram ambos os ambientes
 por padrão; `?environment=test` ou `live` filtra explicitamente o histórico.
 Cada evento fiscal informa seu ambiente real em `environment`.
 
-Em `test`, a emissão é uma simulação offline: dispensa certificado, produz
-XML/PDF marcados **SIMULAÇÃO SEM VALIDADE FISCAL**, permite download e envio
-por e-mail, e não consome créditos, limite diário ou vagas de empresas live.
-O envio de e-mail em test continua passando pelo provedor de e-mail: use um
-destinatário seu. O assunto recebe `[TESTE]`. A simulação não valida regras
-fiscais municipais nem autoriza uma nota no governo.
+Em `test`, a nota é emitida de verdade na Produção Restrita da Sefin, sem
+validade fiscal (só com `NFSE_TEST_PROVIDER=fake`, em testes automáticos, ela
+é simulada). A empresa precisa de certificado A1 ativo, como em `live`
+(sem ele, `setupGaps` traz `certificate`). Em `test` não se consomem créditos,
+limite diário nem vagas de empresas live. O envio de e-mail em test continua
+passando pelo provedor de e-mail: use um destinatário seu. O assunto recebe
+`[TESTE]`.
 
 Em `live`, exige empresa com certificado PKCS#12 válido
 e correspondente ao CNPJ, plano ativo, créditos e quota disponível. Reserva
@@ -125,6 +126,13 @@ O código é validado no Redis, vinculado a e-mail/finalidade/produto, expira e
 só pode ser usado uma vez. A solicitação não retorna o código. O worker envia
 o e-mail. O primeiro login verificado cria um workspace Free e membership
 admin em transação; contas com membership ativo usam o workspace existente.
+Outros workspaces são criados por `POST /workspaces`; cada um é um tenant próprio, e a
+troca é feita por `POST /auth/session/tenant`. Se a pessoa deixa de ter acesso ao workspace
+da sessão, a sessão passa para o workspace próprio dela ou, sem ele, para o primeiro de que é
+membro: `GET /auth/session` já responde nele, e as demais rotas respondem uma vez
+`409 ERROR_WORKSPACE_CHANGED` (recarregue a sessão). Sem nenhum workspace, a resposta é `401`;
+`POST /auth/session/logout` funciona sempre. Em `availableTenants`, a sessão informa `isOwner`
+e `planActive` (só para o dono, na nuvem).
 Memberships inativos não são reativados pelo login.
 
 4. Buscar `GET /auth/session`, carregar contexto/permissões e abrir o dashboard.
@@ -186,23 +194,26 @@ no caminho, normalmente UUID. As permissões são verificadas no backend.
 | GET    | `/auth/invitations`                                    | S, `settings.manage`            | Convites pendentes e não expirados                                                 |
 | POST   | `/auth/invitations/{id}/resend`                        | S, `settings.manage`            | Novo link e novos 7 dias; o link anterior deixa de valer; 429 em menos de 1 min    |
 | DELETE | `/auth/invitations/{id}`                               | S, `settings.manage`            | Cancela o convite                                                                  |
-| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel e quem convidou; só para o e-mail convidado                   |
+| POST   | `/auth/invitations/preview`                            | S                               | JSON: `token`; papel, quem convidou e `workspaceName` (vazio sem nome); só para o e-mail convidado                   |
 | POST   | `/auth/invitations/accept`                             | S                               | JSON: `token`; cria a membership, avisa o admin principal; devolve `tenantId`      |
 | PATCH  | `/auth/profile`                                        | S                               | JSON: `name` (1 a 100); o nome da própria pessoa. `GET /auth/session` devolve `profile: {name, email}` |
-| GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, createdAt                            |
+| POST   | `/workspaces`                                          | S                               | JSON: `name` (2 a 60, sem caracteres de controle); header `Idempotency-Key` obrigatório (8 a 64). Cria um workspace e a sessão passa para ele; sem plano pago ativo responde `403 ERROR_WORKSPACE_PLAN_REQUIRED` |
+| PATCH  | `/workspaces/current`                                  | S, `settings.manage`            | JSON: `name`; renomeia o workspace da sessão                                                                                 |
+| GET    | `/auth/members`                                        | S, `settings.manage`            | Membros: `id` do usuário, e-mail, nome, role, isOwner, createdAt                   |
+| PATCH  | `/auth/members/{id}`                                   | S, `settings.manage`            | JSON: `role`; só admin, nunca o próprio papel nem o do dono; vale na requisição seguinte. Quem vira `viewer` tem as chaves de API revogadas |
 | DELETE | `/auth/members/{id}`                                   | S, `settings.manage`            | ID do usuário; desativa membership                                                 |
 | POST   | `/auth/logout`                                         | S                               | Legado: apenas retorna `loggedOut`; usar `/auth/session/logout`                    |
 | GET    | `/auth/api-keys`                                       | S, `api_keys.manage`            | Lista sem hashes/chaves completas                                                  |
 | POST   | `/auth/api-keys`                                       | S, `api_keys.manage`            | JSON: `name`, `environment`, `scope`, `expiresAt?`; chave completa uma vez; 201    |
 | DELETE | `/auth/api-keys/{id}`                                  | S, `api_keys.manage`            | Revoga chave                                                                       |
-| GET    | `/auth/oauth/google/authorize`                         | Pendente                        | Retorno `{url}`; implementação ainda exige sessão                                  |
-| GET    | `/auth/oauth/google/callback`                          | Pendente                        | Query: `code`; callback do provedor                                                |
-| GET    | `/auth/oauth/github/authorize`                         | Pendente                        | Retorno `{url}`; implementação ainda exige sessão                                  |
-| GET    | `/auth/oauth/github/callback`                          | Pendente                        | Query: `code`; callback do provedor                                                |
+| GET    | `/auth/oauth/google/authorize`                         | Público                         | Guarda o `state` num cookie e redireciona (302) ao Google                          |
+| GET    | `/auth/oauth/google/callback`                          | Público                         | Query: `code`, `state`; confere o `state`, cria a sessão e redireciona; erro vai para `/login?error=` |
+| GET    | `/auth/oauth/github/authorize`                         | Público                         | Guarda o `state` num cookie e redireciona (302) ao GitHub                          |
+| GET    | `/auth/oauth/github/callback`                          | Público                         | Query: `code`, `state`; confere o `state`, cria a sessão e redireciona; erro vai para `/login?error=` |
 | GET    | `/plans`                                               | Público                         | Query: `cycle=monthly\|annual`                                                     |
 | GET    | `/plans/quote`                                         | Público                         | Query: `volume`, `cycle?`; recomendação para volume                                |
 | GET    | `/plans/{slug}`                                        | Público                         | Query: `cycle?`; detalhes/preço do plano                                           |
-| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização                                                           |
+| GET    | `/billing/plan`                                        | S/K, `billing.view`             | Plano atual e utilização; datas e meios de pagamento só com `billing.payments.view` |
 | GET    | `/billing/usage`                                       | S/K, `billing.view`             | Quotas e utilização                                                                |
 | POST   | `/billing/upgrade`                                     | S/K, `billing.manage`           | JSON: `plan_slug`; altera plano; 201; pagamento pendente                           |
 | POST   | `/billing/downgrade`                                   | S/K, `billing.manage`           | JSON: `plan_slug`; agenda mudança ao fim do período; 201                           |
@@ -360,7 +371,7 @@ status da empresa".
 ```
 
 `code` é o código nacional de tributação de seis dígitos. O exemplo serve
-ao simulador; em live, usar os códigos e cadastro fiscal reais da empresa.
+à Produção Restrita; use os códigos e o cadastro fiscal reais da empresa.
 Enviar CPF/CNPJ sem pontuação e competência como `YYYY-MM-DD`.
 
 **Nota fiscal**: `POST /invoices` retorna 202 com `{data: {...}}` (a nota, sem `props`) em estado
@@ -437,7 +448,10 @@ Resposta HTTP 202:
 }
 ```
 
-O worker baixa PDF/XML do S3 e envia como anexos. Na criação, `email.send=true`
+O e-mail não leva anexos: leva um link permanente (`https://<API>/d/<token>`) com
+os botões "Baixar PDF" e "Baixar XML". O mesmo link vale para todos os
+reenvios da nota; para trocá-lo (o link dos e-mails já enviados deixa de
+funcionar) envie `regenerateLink: true` no corpo. Na criação, `email.send=true`
 agenda esse envio automaticamente após preparar documentos; esta rota solicita
 um reenvio manual. Reutilizar `Idempotency-Key` evita repetir o reenvio já
 enfileirado/concluído. Usar uma chave nova para enviar novamente.
@@ -496,10 +510,10 @@ Para login, usar as duas rotas `/auth/magic-link`, que também criam sessão.
 
 | Campo                        | Valores                                                                                                                                                                                                                                 |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role` em convite            | `admin`, `developer`, `billing`                                                                                                                                                                                                         |
+| `role` em convite e na troca | `admin`, `developer`, `billing`, `viewer` (só consulta)                                                                                                                                                                                 |
 | API key `environment`        | `live`, `test`                                                                                                                                                                                                                          |
 | API key `scope`              | `full_access`, `invoices_issue`, `invoices_view`, `invoices_read_write`                                                                                                                                                                 |
-| `plan_slug` / `slug`         | `free`, `developer`, `growth`, `scale`, `volume`                                                                                                                                                                                        |
+| `plan_slug` / `slug`         | `free`, `solo`, `equipe`, `empresa`, `escala` (`self-hosted` só em instalações próprias)                                                                                                                                                                                        |
 | `cycle`                      | `monthly`, `annual`                                                                                                                                                                                                                     |
 | Empresa / nota `environment` | `test`, `live`; somente leitura na resposta                                                                                                                                                                                             |
 | `taxRegime`                  | `MEI`, `Simples Nacional`                                                                                                                                                                                                                |
@@ -649,8 +663,9 @@ dessas ações.
   consumidor: `customerSnapshot` fica `null` e o tomador **não** é enviado na
   DPS. Se enviar qualquer dado do tomador (nome, e-mail, endereço), `customer.taxId`
   (CPF/CNPJ válido) é **obrigatório**; sem ele a API devolve 422 (`customer.taxId`,
-  `required`). `name` é opcional (padrão `Consumidor`, cidade `SIM`, UF `SS` para o
-  que faltar). `customer.email` é obrigatório
+  `required`). Com CPF/CNPJ, `name` é obrigatório (422 `customer.name`) a menos que o
+  documento já esteja salvo de uma nota anterior; nunca sai como `Consumidor`. Cidade `SIM`
+  e UF `SS` valem para o endereço que faltar. `customer.email` é obrigatório
   se o envio por e-mail estiver ligado. `customer.address`: se enviar `city` ou
   `state`, os dois são obrigatórios; `state` é UF válida.
 - `discount`: opcional. >= 0, <= `amount`, no máximo 2 casas decimais (number). Valores inválidos retornam 422 com o issue fiscal
@@ -671,8 +686,9 @@ dessas ações.
   (até 11), `city`, `region`, `street`, `number`, `district` (até 60 cada;
   `street` até 255) e `complement?` (até 156). Não declara exportação.
 - Cliente salvo: se `customer.taxId` vem sem `name` e o documento já foi usado
-  numa nota aceita, o nome vem do cadastro (`GET /customers`). Sem cadastro o
-  nome sai como `Consumidor`.
+  numa nota aceita, o nome vem do cadastro (`GET /customers`); se `customer` vem sem
+  nenhum endereço, o endereço salvo também é preenchido. Sem cadastro e sem `name` a API
+  devolve 422 (`customer.name`, `required`).
 - `purchaseOrder` (até 60, uma linha) e `notes` (até 2000): opcionais, vão na DPS
   em `serv/infoCompl` (`xPed`, `xInfComp`) e não mudam nenhum tributo.
 - `amount`: > 0, no máximo 2 casas decimais.
@@ -699,8 +715,10 @@ dessas ações.
 >   fora do ar a nota **não** é rejeitada de imediato: o processamento é
 >   reentregue com backoff (`TAX_CALCULATION_UNAVAILABLE` só aparece depois de
 >   esgotadas as tentativas). Sem Calculadora configurada e com
->   `FISCAL_IBSCBS_UNAVAILABLE_MODE=block` (padrão), IBS/CBS obrigatório é
->   recusado em vez de emitido incompleto.
+>   `FISCAL_IBSCBS_UNAVAILABLE_MODE=block` (padrão, recomendado), IBS/CBS obrigatório é
+>   recusado em vez de emitido incompleto. O valor `warn` só deixa a nota sair sem
+>   IBS/CBS quando a Calculadora **não** está configurada e a competência é até
+>   31/12/2026 (tolerância da Sefin); a partir de 01/01/2027 não tem efeito.
 > - Competências a partir de **2027-01-01** no regime regular retornam
 >   `TAX_RATE_NOT_FOUND`: o motor oficial ainda não tem as alíquotas e a Corvo
 >   não usa alíquotas estimadas.
@@ -863,6 +881,8 @@ proxy do Next). `redirect_uri` aceitos no registro: `https`, `http` em
 
 ### Ferramentas (`tools/call`)
 
+A tabela mostra as ferramentas principais. A lista completa (empresas, certificado, cálculo, importação de planilha, agendas, webhooks, NF-e/NFC-e e créditos) vem de `tools/list` e está em `api/src/modules/mcp/tools`.
+
 | Tool                | Escopo       | Entrada principal                                                                                                                              | Saída                                                            |
 | ------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `nfse_issue`        | `nfse:write` | `company_id`, `customer {name, tax_id, email?}`, `services [{description, quantity, unit_price}]`, `competence_date`, `service_code?`, `idempotency_key?` | `{ invoice_id, access_key, status }`                             |
@@ -875,12 +895,17 @@ proxy do Next). `redirect_uri` aceitos no registro: `https`, `http` em
 | `service_favorite_list` | `nfse:read` | `company_id` | `{ favorites }` |
 | `service_favorite_create` | `nfse:write` | `company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?` | favorito salvo |
 | `service_favorite_delete` | `nfse:write` | `company_id`, `favorite_id` | `{ favorite_id, deleted: true }` |
+| `service_profile_list` | `nfse:read` | `company_id`, `date?` | `{ profiles }` |
+| `service_profile_create` | `nfse:write` | `company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?` (os três juntos ou nenhum), ISS e retenções | perfil salvo |
+| `service_profile_update` | `nfse:write` | `company_id`, `profile_id` e os campos que mudam | perfil salvo |
 | `customer_list`     | `nfse:read`  | `search?`, `limit?` (1-100), `offset?` | `{ customers, total, limit, offset }` |
 | `customer_update`   | `nfse:write` | `tax_id`, `name?`, `email?` (`null` apaga) | `{ tax_id, name, email, last_used_at }` |
 | `customer_delete`   | `nfse:write` | `tax_id` | `{ tax_id, deleted: true }` |
 | `nfse_query`        | `nfse:read`  | `access_key`                                                                                                                                   | `{ access_key, status, nfse_number, authorized_at, last_error }` |
 | `nfse_list`         | `nfse:read`  | `status?`, `limit?`, `cursor?`                                                                                                                 | `{ invoices, next_cursor }`                                      |
 | `nfse_download_pdf` | `nfse:read`  | `access_key`, `inline?` | `{ access_key, download_url, expires_at, file_name, mime_type }` (link assinado, 1 hora); com `inline: true`, `{ access_key, pdf_base64 }` |
+
+Em conexão live, emissões, `nfse_review`, `schedule_update`, `schedule_resume`, `schedule_cancel`, `certificate_upload` que substitui um certificado e `nfse_email_resend` para um endereço diferente do da nota devolvem primeiro uma prévia; a execução pede os mesmos argumentos com `confirm: true` e o `confirmation_token`. As ferramentas grandes ou sem volta pedem isso em qualquer ambiente.
 
 Falhas de ferramenta voltam como resultado `{ isError: true, content: [{type:"text", text}] }`.
 
@@ -927,15 +952,9 @@ ou `response.text()`, não `response.json()`.
 
 ## Pendências reais antes de integrar funcionalidades completas
 
-- **OAuth Google/GitHub**: caminhos foram normalizados para `/v1`, mas o
-  controller ainda exige sessão, não valida `state` e emite cookies próprios
-  incompatíveis com a política de sessão. Não habilitar os botões como login
-  funcional antes de corrigir esse fluxo, configurar credenciais/callbacks e
-  testar com os provedores. O authorize retorna JSON `{url}`, não redireciona.
-- **Pagamento**: `/billing/upgrade` muda plano sem validar pagamento, e
-  `/credits/purchase/confirm` concede créditos sem consultar o provedor.
-  Não tratar uma chamada do navegador como comprovação de pagamento.
-  Checkout e confirmação confiável via servidor/webhook precisam ser ligados.
+- **Cobrança**: as rotas `/billing/*`, `/credits/*` e os webhooks de pagamento só
+  existem com `DEPLOYMENT_MODE=cloud`; numa instalação própria (`self_hosted`) elas
+  respondem `404 BILLING_DISABLED`.
 - **Convite**: `/auth/invite` cria um convite pendente e envia por e-mail um link
   com token de uso único (7 dias; só o hash fica no banco). A pessoa entra com o
   mesmo e-mail e aceita em `/accept-invite`; só então vira membro e o admin

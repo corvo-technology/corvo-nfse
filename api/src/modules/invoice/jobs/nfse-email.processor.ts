@@ -1,14 +1,20 @@
 import { NfseWorkflowService } from '../application/nfse-workflow.service';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { LockPort } from '@/infra/redis/lock.port';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import {
+  DownloadLinkService,
+  linksOrAttachments,
+  type InvoiceEmailAttachment,
+} from '@/modules/download-links/download-link.service';
+import {
   DOCUMENT_STORAGE,
   type IDocumentStorage,
 } from '@/infra/storage/domain/document-storage';
+import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import {
   INVOICE_REPOSITORY,
   type IInvoiceRepository,
@@ -17,9 +23,11 @@ import { ICompanyRepository } from '@/modules/company/domain/company.repository'
 import { formatBrl } from '@/shared/utils/currency';
 import { nfseDocumentsReadyEmail } from '@/infra/external/email/email-templates';
 import {
-  MillionSendEmailProvider,
+  EMAIL_PROVIDER,
+  NFSE_EMAIL_PROVIDER,
+  type EmailProvider,
   PermanentEmailError,
-} from '@/infra/external/email/mmsend-email.provider';
+} from '@/infra/external/email/email-provider';
 import type { NfseEmailJobData } from '@/infra/queues/nfse-email-job.types';
 
 const LOCK_TTL_MS = 30_000;
@@ -37,14 +45,21 @@ export class NfseEmailProcessor extends WorkerHost {
 
   constructor(
     @Inject(LOCK_PORT) private readonly lockService: LockPort,
-    @Inject(DOCUMENT_STORAGE)
-    private readonly documentStorage: IDocumentStorage,
+    private readonly downloadLinks: DownloadLinkService,
     @Inject(INVOICE_REPOSITORY)
     private readonly invoiceRepo: IInvoiceRepository,
     private readonly companyRepo: ICompanyRepository,
-    private readonly emailProvider: MillionSendEmailProvider,
+    @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
     private readonly configService: ConfigService,
     private readonly workflow: NfseWorkflowService,
+    // Reads the PDF and the XML when they go attached (left out only by tests that build it by hand).
+    @Optional()
+    @Inject(DOCUMENT_STORAGE)
+    private readonly storage?: IDocumentStorage,
+    // Second SMTP transport (NFSE_SMTP_URL); null/absent = use the default provider.
+    @Optional()
+    @Inject(NFSE_EMAIL_PROVIDER)
+    private readonly nfseEmailProvider?: EmailProvider | null,
   ) {
     super();
   }
@@ -99,17 +114,6 @@ export class NfseEmailProcessor extends WorkerHost {
         return;
       }
 
-      const pdfBuffer = await this.documentStorage.getPdf(
-        tenantId,
-        invoiceId,
-        invoice.storageEnvironment,
-      );
-      const xmlString = await this.documentStorage.getXml(
-        tenantId,
-        invoiceId,
-        invoice.storageEnvironment,
-      );
-
       const nfseNumber = invoice.nfseNumber ?? 0;
       const company = await this.companyRepo.findByIdAndTenantId(
         snapshot.companyId,
@@ -118,6 +122,12 @@ export class NfseEmailProcessor extends WorkerHost {
       );
       if (!company) throw new Error('Invoice company not found');
       const senderName = company.tradeName?.trim() || company.legalName;
+      const { links, attachments } = await this.linksOrFiles(
+        tenantId,
+        invoiceId,
+        invoice.environment,
+        String(nfseNumber),
+      );
       const { subject, html, text } = nfseDocumentsReadyEmail({
         companyName: senderName,
         customerName: snapshot.customerSnapshot?.name ?? 'Consumidor',
@@ -125,27 +135,19 @@ export class NfseEmailProcessor extends WorkerHost {
         number: String(nfseNumber),
         issueDate: formatDateBr(snapshot.issuedAt ?? new Date()),
         description: snapshot.serviceSnapshot.description,
+        links,
         isTest: invoice.environment === 'test',
       });
 
-      await this.emailProvider.send({
+      // NFSE_EMAIL_FROM (when set) is the whole From header; otherwise the issuing company's name is the sender name.
+      const nfseFrom = this.configService.get<string>('NFSE_EMAIL_FROM');
+      await (this.nfseEmailProvider ?? this.emailProvider).send({
         to: [customerEmail],
-        fromName: senderName,
+        ...(nfseFrom ? { from: nfseFrom } : { fromName: senderName }),
         subject,
         html,
         text,
-        attachments: [
-          {
-            filename: `nfse-${nfseNumber}.pdf`,
-            content: pdfBuffer,
-            contentType: 'application/pdf',
-          },
-          {
-            filename: `nfse-${nfseNumber}.xml`,
-            content: Buffer.from(xmlString, 'utf-8'),
-            contentType: 'application/xml',
-          },
-        ],
+        attachments,
         idempotencyKey: job.id,
       });
 
@@ -183,6 +185,68 @@ export class NfseEmailProcessor extends WorkerHost {
     } finally {
       await this.lockService.release(lock);
     }
+  }
+
+  /**
+   * The permanent link of the note goes in the e-mail instead of the files, unless it only opens on
+   * the issuer's machine: then the PDF and the XML go attached.
+   */
+  private async linksOrFiles(
+    tenantId: string,
+    invoiceId: string,
+    environment: ExecutionEnvironment,
+    number: string,
+  ) {
+    const urls = await this.downloadLinks.urlsFor({
+      tenantId,
+      environment,
+      kind: 'nfse',
+      invoiceId,
+    });
+    const storage = this.storage;
+    const result = await linksOrAttachments(
+      urls,
+      storage
+        ? () => this.files(storage, tenantId, invoiceId, environment, number)
+        : null,
+    );
+    if (result.tooLarge)
+      // The links only open on this machine, so the customer gets a note they cannot download.
+      this.logger.error(
+        { invoiceId },
+        'NfseEmailProcessor: PDF and XML too large to attach, sending links that only open on this machine',
+      );
+    // No files: no attachments key at all, as before.
+    return {
+      links: result.links,
+      attachments: result.attachments.length ? result.attachments : undefined,
+    };
+  }
+
+  /** The PDF and the XML of the note, to go attached. */
+  private async files(
+    storage: IDocumentStorage,
+    tenantId: string,
+    invoiceId: string,
+    environment: ExecutionEnvironment,
+    number: string,
+  ): Promise<InvoiceEmailAttachment[]> {
+    const [pdf, xml] = await Promise.all([
+      storage.getPdf(tenantId, invoiceId, environment),
+      storage.getXml(tenantId, invoiceId, environment),
+    ]);
+    return [
+      {
+        filename: `nfse-${number}.pdf`,
+        content: pdf,
+        contentType: 'application/pdf',
+      },
+      {
+        filename: `nfse-${number}.xml`,
+        content: Buffer.from(xml, 'utf8'),
+        contentType: 'application/xml',
+      },
+    ];
   }
 
   @OnWorkerEvent('failed')

@@ -78,6 +78,8 @@ describe('import responses (snake_case like the rest of the API)', () => {
       status: 'ready',
       companyId: null,
       errorCode: null,
+      rowsExpected: null,
+      unknownColumns: [],
       emitStartedAt: null,
       emitFinishedAt: null,
       createdAt: new Date(),
@@ -87,8 +89,14 @@ describe('import responses (snake_case like the rest of the API)', () => {
         invalid: 0,
         accepted: 0,
         authorized: 0,
+        awaitingCredits: 0,
+        validAmount: 0,
+        awaitingAmount: 0,
         failed: 0,
         pending: 0,
+        authorizedAmount: 0,
+        pendingAmount: 0,
+        failedAmount: 0,
       },
     });
     expect(Object.keys(out)).not.toEqual(

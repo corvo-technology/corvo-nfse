@@ -2,10 +2,13 @@ import { SeverityNumber } from "@opentelemetry/api-logs";
 import { isIP } from "node:net";
 import { after, NextRequest, NextResponse } from "next/server";
 import { proxyRoutes } from "@/lib/proxy-routes";
+import { REFERRAL_COOKIE } from "@/lib/referral-cookie";
 import { loggerProvider, posthogConfigured, posthogLog } from "@/instrumentation";
 
 // Session plus the short-lived social sign-in state cookie.
 const sessionNames = new Set(["gf_session_dev", "__Host-gf_session", "gf_oauth_state_dev", "__Host-gf_oauth_state"]);
+// The referral cookie goes to the API only where an account can be created; the API never sets it.
+const REFERRAL_ROUTES = /^auth\/(magic-link\/verify|oauth\/(google|github)\/callback)$/;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const OAUTH_HOSTS = new Set(["accounts.google.com", "github.com"]);
 
@@ -72,6 +75,10 @@ async function limitedBody(request: NextRequest, limit: number) {
   return body;
 }
 /** A certificate is tiny, a spreadsheet may reach 10 MB (plus the multipart envelope); everything else is JSON. */
+/** The company batch looks up up to 100 CNPJs one after the other, so it gets more time than the other calls. */
+function timeoutMs(route: string): number {
+  return route === "companies/batch" ? 120_000 : 30_000;
+}
 function bodyLimit(route: string): number {
   if (/\/certificates$/.test(route)) return 64 * 1024;
   return route === "imports" ? 10 * 1024 * 1024 + 64 * 1024 : 1024 * 1024;
@@ -108,12 +115,13 @@ async function proxyRequest(request: NextRequest, context: { params: Promise<{ p
   const proxySecret = process.env.PROXY_SHARED_SECRET; const clientIp = browserIp(request);
   if (proxySecret && clientIp) { headers.set("x-corvo-proxy-secret", proxySecret); headers.set("x-corvo-client-ip", clientIp); }
   // Restrict credentials to session cookies; never proxy Bearer or integration keys.
-  const cookie = request.headers.get("cookie")?.split(";").filter((entry) => sessionNames.has(entry.trim().split("=", 1)[0])).map((entry) => entry.trim()).join("; ");
+  const forwarded = (name: string) => sessionNames.has(name) || (name === REFERRAL_COOKIE && REFERRAL_ROUTES.test(route));
+  const cookie = request.headers.get("cookie")?.split(";").filter((entry) => forwarded(entry.trim().split("=", 1)[0])).map((entry) => entry.trim()).join("; ");
   if (cookie) headers.set("cookie", cookie);
   try {
     const mutation = !["GET", "HEAD"].includes(request.method);
     const body = mutation ? await limitedBody(request, bodyLimit(route)) : undefined;
-    const upstream = await fetch(target, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(30_000) });
+    const upstream = await fetch(target, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(timeoutMs(route)) });
     logProxyOutcome(route, request.method, upstream.status, "completed");
     const responseHeaders = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     for (const name of ["content-type", "content-disposition", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset"]) {

@@ -53,9 +53,16 @@ class MemoryRepo extends InvoiceScheduleRepository {
     const found = this.rows.get(id);
     return Promise.resolve(found?.props.tenantId === tenantId ? found : null);
   }
-  list(tenantId: string) {
+  list(
+    tenantId: string,
+    filter: { status?: string; companyId?: string; environment?: string } = {},
+  ) {
     const items = [...this.rows.values()].filter(
-      (s) => s.props.tenantId === tenantId,
+      (s) =>
+        s.props.tenantId === tenantId &&
+        (!filter.status || s.props.status === filter.status) &&
+        (!filter.companyId || s.props.companyId === filter.companyId) &&
+        (!filter.environment || s.props.environment === filter.environment),
     );
     return Promise.resolve({ items, total: items.length });
   }
@@ -81,8 +88,41 @@ class MemoryRepo extends InvoiceScheduleRepository {
     this.runs.push({ ...run, id: String(this.runs.length), createdAt: NOW });
     return Promise.resolve();
   }
+  nextAttempt(scheduleId: string, _tenantId: string, occurrenceOn: string) {
+    const attempts = this.runs
+      .filter(
+        (r) => r.scheduleId === scheduleId && r.occurrenceOn === occurrenceOn,
+      )
+      .map((r) => r.attempt);
+    return Promise.resolve(Math.max(0, ...attempts) + 1);
+  }
+  async nextAttempts(
+    tenantId: string,
+    items: Array<{ scheduleId: string; occurrenceOn: string }>,
+  ) {
+    const next = new Map<string, number>();
+    for (const { scheduleId, occurrenceOn } of items)
+      next.set(
+        `${scheduleId}:${occurrenceOn}`,
+        await this.nextAttempt(scheduleId, tenantId, occurrenceOn),
+      );
+    return next;
+  }
+  addRuns(_tenantId: string, runs: NewScheduleRun[]) {
+    for (const run of runs) {
+      this.runs.push({
+        ...run,
+        id: String(this.runs.length),
+        createdAt: NOW,
+      });
+    }
+    return Promise.resolve();
+  }
   listRuns(scheduleId: string) {
-    const items = this.runs.filter((r) => r.scheduleId === scheduleId);
+    // Newest first, like the real repository.
+    const items = this.runs
+      .filter((r) => r.scheduleId === scheduleId)
+      .reverse();
     return Promise.resolve({ items, total: items.length });
   }
 }
@@ -103,14 +143,23 @@ function build() {
     },
   };
   const audit = new FakeAccountAudit();
+  const nfeValidate = jest
+    .fn<
+      Promise<{ companyId: string }>,
+      [string, string, Record<string, unknown>]
+    >()
+    .mockImplementation((_t, _e, nfeBody) =>
+      Promise.resolve({ companyId: String(nfeBody.companyId) }),
+    );
   const service = new ScheduleService(
     repo,
     { prepareEmissionInEnvironment: prepare } as never,
     15,
     unitOfWork,
     audit,
+    { validate: nfeValidate, issue: jest.fn() },
   );
-  return { service, repo, prepare, audit };
+  return { service, repo, prepare, audit, nfeValidate };
 }
 
 const body = {
@@ -528,5 +577,302 @@ describe('ScheduleService audit', () => {
     await expect(
       service.pause(schedule.props.id, TENANT),
     ).resolves.toBeDefined();
+  });
+});
+
+describe('ScheduleService.createNfeFromEmission', () => {
+  const nfe = (over: Record<string, unknown> = {}) => ({
+    type: 'nfe',
+    companyId: COMPANY,
+    competenceDate: '2026-11-09',
+    recipient: { taxId: '12345678909', name: 'Ana' },
+    items: [{ code: '1', description: 'Peça', quantity: 2, unitPrice: 50 }],
+    payments: [{ tPag: '01', amount: 100 }],
+    options: { type: 'RECURRING', recurrence: { frequency: 'MONTHLY' } },
+    ...over,
+  });
+
+  it('creates an NF-e schedule; the stored body is the validated NF-e without type, options and date', async () => {
+    const { service, repo, nfeValidate, prepare } = build();
+    const created = await service.createNfeFromEmission(
+      nfe(),
+      TENANT,
+      auth('test'),
+      NOW,
+    );
+    expect(created.props).toMatchObject({
+      documentType: 'nfe',
+      kind: 'recurring',
+      frequency: 'MONTHLY',
+      nextRunOn: '2026-11-09',
+      companyId: COMPANY,
+      environment: 'test',
+    });
+    expect(created.props.invoiceInput).toEqual({
+      companyId: COMPANY,
+      recipient: { taxId: '12345678909', name: 'Ana' },
+      items: [{ code: '1', description: 'Peça', quantity: 2, unitPrice: 50 }],
+      payments: [{ tPag: '01', amount: 100 }],
+    });
+    expect(nfeValidate).toHaveBeenCalledTimes(1);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(repo.rows.size).toBe(1);
+  });
+
+  it('the whole NF-e is validated at creation: a refusal stops it and nothing is saved', async () => {
+    const { service, repo, nfeValidate } = build();
+    nfeValidate.mockRejectedValue(
+      new BadRequestException('recipient address is incomplete'),
+    );
+    await expect(
+      service.createNfeFromEmission(nfe(), TENANT, auth(), NOW),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.rows.size).toBe(0);
+  });
+
+  it('SCHEDULE is a single run; the first date follows the NFS-e rule (from tomorrow)', async () => {
+    const { service } = build();
+    const once = await service.createNfeFromEmission(
+      nfe({ options: { type: 'SCHEDULE' } }),
+      TENANT,
+      auth(),
+      NOW,
+    );
+    expect(once.props).toMatchObject({ kind: 'once', frequency: null });
+    await expect(
+      service.createNfeFromEmission(
+        nfe({ options: { type: 'SCHEDULE' }, competenceDate: '2026-11-06' }),
+        TENANT,
+        auth(),
+        NOW,
+      ),
+    ).rejects.toBeInstanceOf(ScheduleValidationError);
+  });
+
+  it('needs the first date and a frequency for RECURRING', async () => {
+    const { service } = build();
+    await expect(
+      service.createNfeFromEmission(
+        nfe({ competenceDate: undefined }),
+        TENANT,
+        auth(),
+        NOW,
+      ),
+    ).rejects.toBeInstanceOf(ScheduleValidationError);
+    await expect(
+      service.createNfeFromEmission(
+        nfe({ options: { type: 'RECURRING' } }),
+        TENANT,
+        auth(),
+        NOW,
+      ),
+    ).rejects.toBeInstanceOf(ScheduleValidationError);
+  });
+
+  it('the same Idempotency-Key answers the schedule already created', async () => {
+    const { service, repo } = build();
+    const first = await service.createNfeFromEmission(
+      nfe(),
+      TENANT,
+      auth(),
+      NOW,
+      'key-1',
+    );
+    const again = await service.createNfeFromEmission(
+      nfe(),
+      TENANT,
+      auth(),
+      NOW,
+      'key-1',
+    );
+    expect(again.props.id).toBe(first.props.id);
+    expect(repo.rows.size).toBe(1);
+  });
+
+  it('updating an NF-e schedule merges the patch and validates the whole NF-e again; the company and the dates are not editable', async () => {
+    const { service, nfeValidate, prepare } = build();
+    const created = await service.createNfeFromEmission(
+      nfe(),
+      TENANT,
+      auth(),
+      NOW,
+    );
+    const items = [
+      { code: '1', description: 'Peça', quantity: 3, unitPrice: 60 },
+    ];
+    const updated = await service.update(
+      created.props.id,
+      TENANT,
+      { invoice: { items } },
+      NOW,
+    );
+    expect(updated.props.invoiceInput.items).toEqual(items);
+    expect(updated.props.invoiceInput.recipient).toEqual({
+      taxId: '12345678909',
+      name: 'Ana',
+    });
+    expect(nfeValidate).toHaveBeenLastCalledWith(
+      TENANT,
+      'live',
+      expect.objectContaining({ items }),
+    );
+    expect(prepare).not.toHaveBeenCalled();
+    await expect(
+      service.update(
+        created.props.id,
+        TENANT,
+        { invoice: { companyId: 'x' } },
+        NOW,
+      ),
+    ).rejects.toBeInstanceOf(ScheduleValidationError);
+  });
+});
+
+describe('ScheduleService.resumeAfterCertificate', () => {
+  const OTHER_COMPANY = '55555555-5555-4555-8555-555555555555';
+
+  /** A recurring schedule that is paused, with the errors of its attempts, oldest first. */
+  async function pausedWith(
+    repo: MemoryRepo,
+    options: {
+      companyId?: string;
+      reason: 'failures' | 'customer';
+      errors?: string[];
+      kind?: 'once' | 'recurring';
+    },
+  ): Promise<InvoiceSchedule> {
+    const schedule = InvoiceSchedule.create(
+      {
+        tenantId: TENANT,
+        environment: 'live',
+        companyId: options.companyId ?? COMPANY,
+        kind: options.kind ?? 'recurring',
+        frequency: options.kind === 'once' ? null : 'WEEKLY',
+        firstOn: '2026-11-09',
+        endsOn: null,
+        invoiceInput: { amount: 100 },
+        createdBy: null,
+      },
+      NOW,
+      15,
+    );
+    if (options.reason === 'customer') schedule.pause();
+    else for (let i = 0; i < 3; i += 1) schedule.recordFailure('2026-11-09');
+    await repo.insert(schedule);
+    for (const [index, code] of (options.errors ?? []).entries())
+      await repo.addRun({
+        tenantId: TENANT,
+        scheduleId: schedule.props.id,
+        occurrenceOn: '2026-11-09',
+        ranOn: '2026-11-09',
+        attempt: index + 1,
+        outcome: 'failed',
+        invoiceId: null,
+        errorCode: code,
+        errorMessage: 'x',
+      });
+    return schedule;
+  }
+
+  it('resumes the schedules of that company that paused themselves because of the certificate', async () => {
+    const { service, repo, audit } = build();
+    const expired = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED', 'ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const missing = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_NOT_FOUND'],
+    });
+    const resumed = await service.resumeAfterCertificate(
+      COMPANY,
+      TENANT,
+      'live',
+      NOW,
+    );
+    expect(resumed).toBe(2);
+    for (const schedule of [expired, missing])
+      expect(repo.rows.get(schedule.props.id)?.props).toMatchObject({
+        status: 'active',
+        pauseReason: null,
+        attempts: 0,
+      });
+    expect(audit.events.map((e) => e.action)).toEqual([
+      'schedule.resumed',
+      'schedule.resumed',
+    ]);
+  });
+
+  it('leaves alone the ones paused by hand, by another cause, or of another company', async () => {
+    const { service, repo } = build();
+    const byHand = await pausedWith(repo, { reason: 'customer' });
+    const byCredit = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_QUOTA_EXCEEDED'],
+    });
+    const lastWasCredit = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED', 'ERROR_QUOTA_EXCEEDED'],
+    });
+    const otherCompany = await pausedWith(repo, {
+      companyId: OTHER_COMPANY,
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const resumed = await service.resumeAfterCertificate(
+      COMPANY,
+      TENANT,
+      'live',
+      NOW,
+    );
+    expect(resumed).toBe(0);
+    for (const schedule of [byHand, byCredit, lastWasCredit, otherCompany])
+      expect(repo.rows.get(schedule.props.id)?.props.status).toBe('paused');
+  });
+
+  it('a one-time schedule stays paused: resuming it would issue an old note today, so the customer does it by hand', async () => {
+    const { service, repo } = build();
+    const once = await pausedWith(repo, {
+      kind: 'once',
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const recurring = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const resumed = await service.resumeAfterCertificate(
+      COMPANY,
+      TENANT,
+      'live',
+      NOW,
+    );
+    expect(resumed).toBe(1);
+    expect(repo.rows.get(once.props.id)?.props.status).toBe('paused');
+    expect(repo.rows.get(recurring.props.id)?.props.status).toBe('active');
+  });
+
+  it('one schedule that cannot be resumed does not stop the others', async () => {
+    const { service, repo } = build();
+    const first = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    const second = await pausedWith(repo, {
+      reason: 'failures',
+      errors: ['ERROR_CERTIFICATE_EXPIRED'],
+    });
+    jest.spyOn(repo, 'countActive').mockRejectedValueOnce(new Error('db down'));
+    const resumed = await service.resumeAfterCertificate(
+      COMPANY,
+      TENANT,
+      'live',
+      NOW,
+    );
+    expect(resumed).toBe(1);
+    const statuses = [first, second].map(
+      (s) => repo.rows.get(s.props.id)?.props.status,
+    );
+    expect(statuses.sort()).toEqual(['active', 'paused']);
   });
 });

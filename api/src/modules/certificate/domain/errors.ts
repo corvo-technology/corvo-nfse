@@ -1,7 +1,21 @@
+import { ConflictException } from '@nestjs/common';
+
 export class CertificateNotFoundError extends Error {
   constructor(certId: string) {
     super(`Certificate not found: ${certId}`);
     this.name = 'CertificateNotFoundError';
+  }
+}
+
+/** The company has no active A1 certificate. Same code and status as CertificateNotFoundError; the message names no id. */
+export const ACTIVE_CERTIFICATE_MISSING_MESSAGE =
+  'A empresa ainda não tem certificado digital A1 ativo. Envie o certificado (certificate_upload ou no painel) antes de emitir, inclusive no ambiente de teste.';
+
+export class ActiveCertificateMissingError extends CertificateNotFoundError {
+  constructor() {
+    super('active');
+    this.message = ACTIVE_CERTIFICATE_MISSING_MESSAGE;
+    this.name = 'ActiveCertificateMissingError';
   }
 }
 
@@ -32,5 +46,16 @@ export class CertificateTaxIdMismatchError extends Error {
     if (certificateTaxId && companyTaxId) {
       this.safeDetails = { certificateTaxId, companyTaxId };
     }
+  }
+}
+
+/** The tenant already has this proxy certificate file (same fingerprint) in this environment. */
+export class ProxyCertificateAlreadyExistsError extends ConflictException {
+  constructor() {
+    super({
+      code: 'CERTIFICATE_ALREADY_EXISTS',
+      message: 'Este certificado de procuração já está cadastrado.',
+    });
+    this.name = 'ProxyCertificateAlreadyExistsError';
   }
 }

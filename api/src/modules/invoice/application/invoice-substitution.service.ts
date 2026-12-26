@@ -91,6 +91,8 @@ export class InvoiceSubstitutionService {
         municipalityCode: service.municipalityCode,
         fiscal: service.fiscal,
         serviceProfileId: service.serviceProfileId,
+        // A customer abroad keeps its foreign trade data: the Sefin requires it (E0330).
+        ...(service.foreignTrade ? { foreignTrade: service.foreignTrade } : {}),
       },
       amount: snapshot.amount,
       discount: snapshot.discount,

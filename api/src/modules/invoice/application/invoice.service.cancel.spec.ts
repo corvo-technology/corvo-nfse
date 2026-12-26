@@ -59,6 +59,7 @@ function build(invoice: Invoice, stored?: Invoice, storage: unknown = {}) {
     webhooks as never,
     { isSimulated: (environment: string) => environment !== 'live' } as never,
     audit,
+    {} as never,
   );
   return { service, lifecycle, webhooks, registerCancellationIntent, audit };
 }

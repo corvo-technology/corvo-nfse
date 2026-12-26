@@ -1,9 +1,19 @@
+import { isFiscalValidationMessagePt } from './fiscal/validation/fiscal-validator';
+
 /**
  * Why a note was rejected, in plain Portuguese for the e-mail to the owner. Our own error codes and
  * the Receita codes that have a known fix get a short text with what to do; any other Receita code
  * keeps the authority's own sentence (already cleaned of internal details by the provider).
  */
+/** Rejection code of a note signed with a procurador's certificate that has no procuração for the company. */
+export const PROXY_NOT_AUTHORIZED_CODE = 'NFSE_PROXY_NOT_AUTHORIZED';
+
+/** What to do about a missing procuração: it is registered by the company, in the Receita's portal. */
+export const PROXY_NOT_AUTHORIZED_HINT =
+  'O que fazer: no Portal da Receita (e-CAC), o dono da empresa precisa cadastrar a procuração eletrônica para o titular do certificado, com o serviço de emissão de NFS-e. Depois de cadastrada, emita a nota de novo.';
+
 const FRIENDLY: Record<string, string> = {
+  [PROXY_NOT_AUTHORIZED_CODE]: `O certificado do procurador não tem procuração desta empresa para NFS-e. ${PROXY_NOT_AUTHORIZED_HINT}`,
   E0014:
     'Esse número de nota já tinha sido usado no portal do governo. Ajuste o próximo número nas configurações da empresa.',
   DPS_NUMBER_ALREADY_USED:
@@ -20,6 +30,12 @@ const FRIENDLY: Record<string, string> = {
     'O regime especial de tributação não combina com o regime da empresa (MEI ou Simples Nacional). Confira o cadastro da empresa.',
   E0175:
     'O regime especial de tributação não combina com o regime da empresa (MEI ou Simples Nacional). Confira o cadastro da empresa.',
+  E0245:
+    'O município do endereço do tomador não bate com o cadastro dele na Receita. Corrija o endereço do cliente (no pedido ou no cadastro salvo do cliente: código do município/CEP) e emita de novo.',
+  E0314:
+    'O código de tributação municipal (cTribMun) do perfil de serviço não está cadastrado para esse município na Receita, nesse ambiente. Confira o código com a prefeitura; no ambiente de teste, o município pode não ter esse código configurado. Se precisar, tire o código municipal do perfil e emita de novo.',
+  E0591:
+    'O país do resultado (resultCountry) só pode ser informado em cenários de exportação de serviço previstos pela Receita. Tire o campo resultCountry e emita de novo, ou confira o cenário com o contador.',
   SIMPLES_RATE_STALE:
     'A alíquota do Simples Nacional da empresa está desatualizada. Atualize na página da empresa.',
   CERTIFICATE_EXPIRED:
@@ -60,6 +76,20 @@ function authorityText(message: string): string {
   return message.replace(/^Rejeição da Receita \[E\d{4}\]:\s*/, '').trim();
 }
 
+/** The fix we know for a Receita code (E0245, E0314...), or null. Same texts as the e-mail. */
+export function receitaRejectionHint(code: string): string | null {
+  return isReceitaCode(code) ? (FRIENDLY[code] ?? null) : null;
+}
+
+/**
+ * A code we already know the meaning of (E0014, E0245, our own DPS_*...). Such a code is never a
+ * missing procuração, whatever words its text has.
+ */
+export function isKnownRejectionCode(code: string | null | undefined): boolean {
+  const key = (code ?? '').trim().toUpperCase();
+  return key !== '' && key !== PROXY_NOT_AUTHORIZED_CODE && key in FRIENDLY;
+}
+
 export function friendlyRejectionReason(
   code: string | null | undefined,
   message: string | null | undefined,
@@ -67,6 +97,12 @@ export function friendlyRejectionReason(
   const key =
     (code ?? '').trim().toUpperCase() ||
     (/\[(E\d{4})\]/.exec(message ?? '')?.[1] ?? '');
+  // The fiscal validator already says in Portuguese which field is wrong; that is more useful than the generic text.
+  if (
+    key === 'FISCAL_VALIDATION_FAILED' &&
+    isFiscalValidationMessagePt(message ?? '')
+  )
+    return message ?? GENERIC;
   const known = FRIENDLY[key];
   if (known) return known;
   const text = authorityText(message ?? '');
