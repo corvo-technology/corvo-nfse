@@ -9,6 +9,7 @@ import {
 import { runAsPlatformAdminOnTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { TypeOrmTenantRepository } from '@/modules/auth/infra/typeorm-tenant.repository';
+import { sharedPlanRefusal } from '@/modules/billing/domain/shared-plan-refusal';
 import { CreditsService } from '@/modules/credits/application/credits.service';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
@@ -79,6 +80,8 @@ export class PlatformCreditGrantService {
             code: 'RESOURCE_NOT_FOUND',
             message: 'Resource not found',
           });
+        // Notes granted here could never be spent: the payer is who receives them.
+        if ('billingTenantId' in tenant) throw sharedPlanRefusal();
         try {
           return await this.uow.execute(() =>
             this.attempt(actor, tenantId, input, idempotencyKey),

@@ -110,6 +110,7 @@ describePostgres('invoice externalId indexes', () => {
     await db.undoLastMigration();
     await db.undoLastMigration();
     await db.undoLastMigration();
+    await db.undoLastMigration();
     expect(await indexes('nfse_invoices')).not.toContain(
       'idx_nfse_invoices_external_id',
     );

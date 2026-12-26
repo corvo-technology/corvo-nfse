@@ -48,6 +48,7 @@ export class NoopBillingUsageService extends BillingUsageService {
       avulsoBalance: 0,
       included_remaining: 0,
       hard_limit: 0,
+      shared: undefined,
     });
   }
 
