@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "NFC-e é o cupom fiscal eletrônico do varejo. Entenda para quem serve, como o QR Code funciona, o que é a contingência offline e como emitir pela Corvo.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-11-27",
+  updatedAt: "2026-12-26",
   cluster: "basico",
   keywords: [
     "o que é NFC-e",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "DANFCE",
   ],
   answer:
-    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na Corvo, a NFC-e funciona em teste (homologação) e em produção, começa por São Paulo e tem contingência offline de até 24 horas.",
+    "NFC-e é a Nota Fiscal de Consumidor Eletrônica, o cupom fiscal digital da venda no balcão (modelo 65). O cupom traz um QR Code para o cliente conferir a compra no site da SEFAZ. Na Corvo, a NFC-e funciona em teste (homologação) e em produção, em todos os estados menos AM e MA, e tem contingência offline de até 24 horas.",
   blocks: [
     {
       kind: "p",
@@ -28,7 +28,7 @@ export const post: BlogPost = {
     {
       kind: "callout",
       tone: "warn",
-      text: "A NFC-e da Corvo tem teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. Ela começa por **São Paulo**, e os outros estados entram depois.",
+      text: "A NFC-e da Corvo tem teste e produção. No **teste (homologação)**, as notas **não têm valor fiscal**. Há endereços cadastrados para **todos os estados, menos AM e MA**. Isso não garante a autorização: teste no seu estado em homologação antes de usar em produção.",
     },
     { kind: "h2", text: "O que é a NFC-e" },
     {
@@ -118,7 +118,7 @@ export const post: BlogPost = {
     },
     {
       q: "A NFC-e da Corvo já funciona em todos os estados?",
-      a: "Não. Ela começa por São Paulo, em teste (homologação) e em produção. Os outros estados entram depois de testados.",
+      a: "Falta AM e MA. Nos outros estados os endereços estão cadastrados, em teste (homologação) e em produção, mas isso não garante a autorização: teste no seu estado antes.",
     },
     {
       q: "Posso corrigir uma NFC-e com carta de correção?",
