@@ -180,7 +180,8 @@ describe('strategies', () => {
       iss: { status: 'NOT_APPLICABLE', reason: 'ISS recolhido no DAS' },
       cbs: { status: 'REQUIRED' },
       ibs: { status: 'REQUIRED' },
-      collectionWaived: false,
+      // 01/02/2027 ainda é fase de teste (acordo homologado no STF): dispensa de recolhimento.
+      collectionWaived: true,
     });
   });
 
@@ -316,10 +317,22 @@ describe('strategies', () => {
     });
   });
 
-  it('Regular 2027: collectionWaived false', () => {
+  it.each(['2027-01-15', '2027-02-15', '2027-02-28'])(
+    'Regular %s: fase de teste (acordo homologado no STF), collectionWaived true',
+    (competenceDate) => {
+      const r = plan(
+        { taxRegime: 'LUCRO_PRESUMIDO' },
+        { competenceDate, customer: cnpjCustomer },
+      );
+      expect(r.ok && r.value.collectionWaived).toBe(true);
+      expect(r.ok && r.value.cbs.status).toBe('REQUIRED');
+    },
+  );
+
+  it('Regular 01/03/2027: cobrança, collectionWaived false', () => {
     const r = plan(
       { taxRegime: 'LUCRO_PRESUMIDO' },
-      { competenceDate: '2027-01-15', customer: cnpjCustomer },
+      { competenceDate: '2027-03-01', customer: cnpjCustomer },
     );
     expect(r.ok && r.value.collectionWaived).toBe(false);
     expect(r.ok && r.value.cbs.status).toBe('REQUIRED');

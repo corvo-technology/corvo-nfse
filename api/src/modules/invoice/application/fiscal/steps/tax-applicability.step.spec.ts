@@ -79,6 +79,9 @@ const errorOf = (result: Result<StepOutcome, FiscalError>): FiscalError => {
   return result.error;
 };
 
+const TEST_PHASE_REFERENCE =
+  'LC 214/2025 (fase de teste até 28/02/2027, acordo homologado no STF em 21/12/2026)';
+
 describe('TaxApplicabilityStep', () => {
   it('is a required step named TaxApplicabilityResolver', () => {
     expect(stepOf().name).toBe('TaxApplicabilityResolver');
@@ -396,12 +399,31 @@ describe('TaxApplicabilityStep', () => {
     );
     expect(applicability.legalReferences).toEqual(
       expect.arrayContaining([
-        'LC 214/2025 (fase de teste 2026)',
+        TEST_PHASE_REFERENCE,
         'Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelo nº 7/2026; orientação CGNFS-e de 07/08/2026',
         'LC 214/2025 e LC 227/2026 (Simples Nacional)',
       ]),
     );
   });
+
+  it.each(['2027-01-15', '2027-02-15', '2027-02-28'])(
+    'inclui a referência da fase de teste (acordo homologado no STF) com competência %s',
+    async (competenceDate) => {
+      const step = stepOf();
+      const outcome = outcomeOf(
+        await step.execute(
+          contextFor({
+            companyProfile: profile(),
+            classification: classification(),
+            invoice: { competenceDate },
+          }),
+        ),
+      );
+      expect(outcome.context.applicability?.legalReferences).toContain(
+        TEST_PHASE_REFERENCE,
+      );
+    },
+  );
 
   it('omits the test-phase reference when the competence date falls outside it', async () => {
     const step = stepOf();
@@ -410,16 +432,14 @@ describe('TaxApplicabilityStep', () => {
         contextFor({
           companyProfile: profile(),
           classification: classification(),
-          invoice: { competenceDate: '2027-02-10' },
+          invoice: { competenceDate: '2027-03-01' },
         }),
       ),
     );
     const applicability = outcome.context.applicability;
     if (applicability === undefined)
       throw new Error('expected context.applicability to be filled');
-    expect(applicability.legalReferences).not.toContain(
-      'LC 214/2025 (fase de teste 2026)',
-    );
+    expect(applicability.legalReferences).not.toContain(TEST_PHASE_REFERENCE);
     expect(applicability.legalReferences).toContain(
       'Ato Conjunto RFB/CGIBS nº 4/2026, alterado pelo nº 7/2026; orientação CGNFS-e de 07/08/2026',
     );

@@ -492,6 +492,15 @@ describe('buildFiscalCalculationResult', () => {
       expect(reviewFor('2026-12-31')).toBe(false);
     });
 
+    // A janela é do ano de 2027 inteiro (transição), não da data de cobrança:
+    // o acordo homologado no STF não a muda.
+    it.each(['2027-01-15', '2027-02-15', '2027-03-01'])(
+      '%s: dentro da janela, pede revisao (fase de teste ou cobrança)',
+      (competenceDate) => {
+        expect(reviewFor(competenceDate)).toBe(true);
+      },
+    );
+
     it('2027-06-01: dentro da janela, pede revisao', () => {
       expect(reviewFor('2027-06-01')).toBe(true);
     });
