@@ -1556,10 +1556,10 @@
     path-to-regexp "8.4.2"
     tslib "2.8.1"
 
-"@nestjs/event-emitter@^3.1.0":
-  version "3.1.0"
-  resolved "https://registry.npmjs.org/@nestjs/event-emitter/-/event-emitter-3.1.0.tgz"
-  integrity sha512-DOY/4XBGyIjYyOJKkO6jl1kzFE0ZfX0wV+M2HR5NWymPT9Z0zdCEcZGxTXXkoMRwPtglnvCGJALSjOpXPIcM3g==
+"@nestjs/event-emitter@^12.0.3":
+  version "12.0.3"
+  resolved "https://registry.yarnpkg.com/@nestjs/event-emitter/-/event-emitter-12.0.3.tgz#80102706c292b431cbd657fe87cb80ee6b73b005"
+  integrity sha512-HqooB51fhExAxGIHgncA0GyoNCXANmr+LEL/rsnQBL/9CxVDNmXGdoHpnrz8FnhMbq10TbgYfEBVANEPEFVb0A==
   dependencies:
     eventemitter2 "6.4.9"
 
