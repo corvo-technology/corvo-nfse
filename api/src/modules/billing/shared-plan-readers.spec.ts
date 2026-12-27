@@ -70,7 +70,7 @@ describe('shared plan: who is told and what is refused', () => {
     expect(enqueueNotice).toHaveBeenCalledTimes(1);
     const [, email] = enqueueNotice.mock.calls[0] as [string, { text: string }];
     expect(email.text).toContain('Cliente A');
-    expect(email.text).toContain('which uses your plan');
+    expect(email.text).toContain('que usa o seu plano');
   });
 
   it('refuses the MCP purchase, preview included', async () => {
