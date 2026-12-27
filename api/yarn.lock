@@ -3805,6 +3805,11 @@ brotli@^1.3.2:
   dependencies:
     base64-js "^1.1.2"
 
+brotli@^2.2.0:
+  version "2.2.0"
+  resolved "https://registry.yarnpkg.com/brotli/-/brotli-2.2.0.tgz#dbfd9fe6e81bd48532a090c186e6d28411499c2d"
+  integrity sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==
+
 browserify-zlib@^0.2.0:
   version "0.2.0"
   resolved "https://registry.npmjs.org/browserify-zlib/-/browserify-zlib-0.2.0.tgz"
@@ -4512,6 +4517,11 @@ dfa@^1.2.0:
   resolved "https://registry.npmjs.org/dfa/-/dfa-1.2.0.tgz"
   integrity sha512-ED3jP8saaweFTjeGX8HQPjeC1YYyZs98jGNZx6IiBvxW7JG5v492kamAQB3m2wop07CvU/RQmzcKr6bgcC5D/Q==
 
+dfa@^2.0.0:
+  version "2.0.0"
+  resolved "https://registry.yarnpkg.com/dfa/-/dfa-2.0.0.tgz#42cad47b92e68cfce7958985fae349daaf024f19"
+  integrity sha512-4Z/ig4JY/6CyXaPvkjuJu7q5+6SikugixA/1wf/52A9Z+WOJr8NFKd60pv6KCwsdVdDmCCE3JrGwPFYxNcw8xw==
+
 diff@^4.0.1:
   version "4.0.4"
   resolved "https://registry.npmjs.org/diff/-/diff-4.0.4.tgz"
@@ -5105,7 +5115,7 @@ fetch-blob@^3.1.2, fetch-blob@^3.1.4:
     node-domexception "^1.0.0"
     web-streams-polyfill "^3.0.3"
 
-fflate@^0.8.2, fflate@^0.8.3:
+fflate@^0.8.2, fflate@^0.8.3, fflate@^0.8.4:
   version "0.8.4"
   resolved "https://registry.yarnpkg.com/fflate/-/fflate-0.8.4.tgz#a30a20ba2cadec377d4a029cb9e530e9af10c880"
   integrity sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==
@@ -5197,6 +5207,18 @@ fontkit@^2.0.4:
     tiny-inflate "^1.0.3"
     unicode-properties "^1.4.0"
     unicode-trie "^2.0.0"
+
+fontkit@^3.1.1:
+  version "3.1.1"
+  resolved "https://registry.yarnpkg.com/fontkit/-/fontkit-3.1.1.tgz#c9fd809986f481695bee2c6b0f3181a7889304b3"
+  integrity sha512-ztxqBijRfmdAWqz2hNaPxQizUei5PiSBX/wuE9zbBpreOmyUMIyemE74PVjO7uxK5Dly4kTIpddC2fqIwqt+OA==
+  dependencies:
+    brotli "^2.2.0"
+    dfa "^2.0.0"
+    fflate "^0.8.4"
+    restructure "^3.0.2"
+    unicode-properties "^2.0.2"
+    unicode-trie "^3.0.0"
 
 for-each@^0.3.3, for-each@^0.3.5:
   version "0.3.5"
@@ -7983,7 +8005,7 @@ restore-cursor@^5.0.0:
     onetime "^7.0.0"
     signal-exit "^4.1.0"
 
-restructure@^3.0.0:
+restructure@^3.0.0, restructure@^3.0.2:
   version "3.0.2"
   resolved "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz"
   integrity sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==
@@ -9005,6 +9027,13 @@ unicode-properties@^1.4.0:
     base64-js "^1.3.0"
     unicode-trie "^2.0.0"
 
+unicode-properties@^2.0.2:
+  version "2.0.2"
+  resolved "https://registry.yarnpkg.com/unicode-properties/-/unicode-properties-2.0.2.tgz#c7dbb7cdca5072503218f9e52e823e63f5dd2fe0"
+  integrity sha512-7MWOxBC6aT/+xeMKjdnp3GEuAMLmu0uRGD3jAN3PrGnjKynnellVkvQ6OYdeSIBwSdo67+zvgs1//7Qenb9iSA==
+  dependencies:
+    unicode-trie "^3.0.0"
+
 unicode-trie@^2.0.0:
   version "2.0.0"
   resolved "https://registry.npmjs.org/unicode-trie/-/unicode-trie-2.0.0.tgz"
@@ -9012,6 +9041,13 @@ unicode-trie@^2.0.0:
   dependencies:
     pako "^0.2.5"
     tiny-inflate "^1.0.0"
+
+unicode-trie@^3.0.0:
+  version "3.0.0"
+  resolved "https://registry.yarnpkg.com/unicode-trie/-/unicode-trie-3.0.0.tgz#1c8aa406bd8e1510baa7cf7c23e6cb65bebe9a33"
+  integrity sha512-Cy+7EIpopVQ7ZCVZ8dFo1fmTk1lHMNxY62SeEhxsVEmISZEryEGgKSLzz6z6pquJXXopamfpi2AzsDCJ7KmAOA==
+  dependencies:
+    fflate "^0.8.3"
 
 universalify@^2.0.0:
   version "2.0.1"
