@@ -18,6 +18,10 @@
       "pushinpay": "Sale (PushinPay)",
       "stripe": "Sale (Stripe)",
       "kiwify": "Sale (Kiwify)",
+      "eduzz": "Sale (Eduzz)",
+      "monetizze": "Sale (Monetizze)",
+      "pagarme": "Sale (Pagar.me)",
+      "mercadopago": "Sale (Mercado Pago)",
       "hotmart": "Sale (Hotmart)",
       "asaas": "Sale (Asaas)",
       "generic": "Integration sale"
@@ -3651,6 +3655,10 @@
       "pushinpay": "Pix, boleto and recurring Pix paid on PushinPay.",
       "stripe": "Card, Pix and boleto paid on Stripe.",
       "kiwify": "Approved sales on Kiwify.",
+      "eduzz": "Digital product sales paid on Eduzz.",
+      "monetizze": "Finalized sales on Monetizze.",
+      "pagarme": "Orders paid on Pagar.me (card, Pix and boleto).",
+      "mercadopago": "Approved payments on Mercado Pago (Pix, card and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
       "asaas": "Pix, boleto and card payments received on Asaas.",
       "other": "Confirmed payments."
@@ -5378,11 +5386,11 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Hotmart or Kiwify. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago, Asaas, Pagar.me, Eduzz and Monetizze are coming soon."
+      "description": "Connect Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels."
     },
     "crumb": "Integrations",
     "hero": {
-      "eyebrow": "Integrations · {count} live, {soon} coming soon",
+      "eyebrow": "Integrations · {count} live{soon, plural, =0 {} other {, # coming soon}}",
       "title": "Connect where you get paid. An invoice goes out for every paid sale.",
       "lead": "Copy an address, paste it in your platform and you are done. Paid, Corvo issues. Refunded, Corvo cancels, if you turn that rule on.",
       "cta": "Connect my platform",
@@ -5392,7 +5400,7 @@
       "title": "All integrations",
       "groupLabel": "Filter by type",
       "connect": "Connect {name}",
-      "cancelNote": "Automatic cancellation is a rule you turn on for each connection. Integrations marked \"Coming soon\" are not live yet.",
+      "cancelNote": "Automatic cancellation is a rule you turn on for each connection.",
     "soon": "Coming soon",
     "details": "See how it works"
     },
@@ -5416,7 +5424,7 @@
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
-        "extra": "With the Access Token, looks up the tax ID, e-mail and items of the payment (read only)",
+        "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
       "stripe": {
@@ -5437,7 +5445,7 @@
         "pays": "Orders",
         "emit": "Paid order: issues the invoice",
         "cancel": "Refund or canceled order: cancels the invoice. Chargeback: the sale is flagged",
-        "extra": "Partial refunds are ignored",
+        "extra": "Partial refunds are ignored. Orders with several charges: only canceling the order counts",
         "note": "Webhook user and password"
       },
       "woovi": {
@@ -5478,14 +5486,14 @@
       "eduzz": {
         "pays": "Invoices",
         "emit": "Paid invoice: issues the invoice",
-        "cancel": "Refund, chargeback or canceled invoice: cancels the invoice",
-        "extra": "Invoice for the full amount or only your share",
+        "cancel": "Refund or canceled invoice: cancels the invoice. Chargeback: the sale is flagged for you to decide",
+        "extra": "Invoice for the amount paid. Partial refunds are ignored",
         "note": "Secret key (x-signature)"
       },
       "monetizze": {
         "pays": "Sales",
         "emit": "Finished or complete sale: issues the invoice",
-        "cancel": "Returned sale: cancels the invoice",
+        "cancel": "Returned sale: cancels the invoice. Blocked (disputed) sale: nothing changes",
         "extra": "Invoice for the full amount or only your share",
         "note": "Unique key"
       }
@@ -5524,7 +5532,7 @@
         },
         "share": {
           "title": "Full amount or only your share",
-          "body": "On Hotmart and Kiwify you choose: invoice for the full amount or only your share."
+          "body": "On Hotmart, Kiwify and Monetizze you choose: invoice for the full amount or only your share."
         },
         "once": {
           "title": "Never twice",
@@ -5630,6 +5638,14 @@
       "back": "See all integrations"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Automatic NFS-e invoice for Pagar.me sales",
+        "desc": "Connect Pagar.me to Corvo and issue the NFS-e for every paid order, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Pagar.me and Corvo issues the NFS-e for every paid order. Refunded or canceled, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells on Pagar.me by card, Pix or boleto and needs to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Pagar.me and the company. Corvo generates the webhook address, a user and a password, shown only once. In the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with the address and select order.paid, charge.refunded, order.canceled and chargeback.received. If there are user and password fields, fill them with the values shown.",
+        "verify": "The Pagar.me v5 docs describe no signature for its calls. Corvo checks the secret in the webhook address and, when the call carries basic authentication, the user and password."
+      },
       "stripe": {
         "title": "Automatic NFS-e invoice for Stripe sales",
         "desc": "Connect Stripe to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
@@ -5685,6 +5701,30 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "monetizze": {
+        "title": "Automatic NFS-e invoice for Monetizze sales",
+        "desc": "Connect Monetizze to Corvo and issue the NFS-e for every finalized sale, with no code. A returned sale cancels the invoice if you turn the rule on.",
+        "lead": "Connect Monetizze and Corvo issues the NFS-e for every finalized sale. Returned, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers and co-producers who sell on Monetizze and need to issue their own invoice, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Monetizze and the company. In Monetizze, under Ferramentas (Tools) > Postback, register a server to server postback with the connection address and pick the products. Copy the unique key (Chave única), paste it in Corvo and tick Finalizada/Aprovada, Completa and Devolvida.",
+        "verify": "Monetizze does not sign the call. Corvo checks the unique key (Chave única) sent in the call and the secret in the webhook address."
+      },
+      "eduzz": {
+        "title": "Automatic NFS-e invoice for Eduzz sales",
+        "desc": "Connect Eduzz to Corvo and issue the NFS-e for every paid invoice, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Eduzz and Corvo issues the NFS-e for every paid invoice. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers who sell on Eduzz and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In the Eduzz Console, under Webhooks > Security, create a secret key. In Corvo, pick Eduzz and the company and paste the key. Then, in Eduzz, create a webhook with the connection address and select the paid, refunded, chargeback and canceled invoice events.",
+        "verify": "Eduzz signs the call with your secret key (HMAC-SHA256). Corvo checks that signature and the secret in the webhook address."
+      },
+      "mercadopago": {
+        "title": "Automatic NFS-e invoice for Mercado Pago sales",
+        "desc": "Connect Mercado Pago to Corvo and issue the NFS-e for every approved payment, with no code. A refund cancels the invoice if you turn the rule on.",
+        "lead": "Connect Mercado Pago and Corvo issues the NFS-e for every approved payment. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells and gets paid through Mercado Pago and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Mercado Pago and the company and paste the production Access Token. Copy the webhook address, add it under Webhooks > Configure notifications in your application and tick the Payments event. Paste in Corvo the secret signature Mercado Pago shows. Corvo only reads the payment; it does not charge, refund or change anything.",
+        "verify": "Corvo checks the Mercado Pago signature (the x-signature header, with the secret signature) and the secret in the webhook address. A call without a valid signature is refused."
       }
     }
   },
@@ -6747,7 +6787,7 @@
   "SiteSales": {
     "meta": {
       "title": "Automatic invoices for online sales in Brazil",
-      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Stripe, Woovi, AbacatePay or PushinPay and the NFS-e issues itself."
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Mercado Pago or Asaas and the NFS-e issues itself."
     },
     "crumb": "Online sales",
     "hero": {
@@ -6772,6 +6812,11 @@
       },
       "more": "See the {name} integration",
       "items": {
+        "pagarme": {
+          "when": "An order is paid.",
+          "quit": "A refund or canceled order cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Partial refunds are ignored. For an order with several charges, only canceling the order counts."
+        },
         "hotmart": {
           "when": "A purchase is approved or completed.",
           "quit": "A refund or chargeback cancels the invoice.",
@@ -6780,6 +6825,16 @@
         "kiwify": {
           "when": "A purchase is approved.",
           "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the full amount or just your share."
+        },
+        "eduzz": {
+          "when": "An invoice is paid.",
+          "quit": "A refund or canceled invoice cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the amount paid."
+        },
+        "monetizze": {
+          "when": "A sale is finalized or complete.",
+          "quit": "A returned sale cancels the invoice. A disputed sale changes nothing.",
           "know": "Invoices the full amount or just your share."
         },
         "stripe": {
@@ -6806,6 +6861,11 @@
           "when": "A charge is paid, by Pix or boleto.",
           "quit": "A charge canceled after payment cancels the invoice.",
           "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        },
+        "mercadopago": {
+          "when": "A payment is approved.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Transfers and deposits to the account do not create invoices."
         }
       },
       "rule": "Automatic cancellation is a rule you turn on for each connection.",
@@ -6814,7 +6874,7 @@
     },
     "share": {
       "title": "Have a co-producer or affiliate?",
-      "lead": "On Hotmart and Kiwify, you choose whether the invoice covers the total paid or only the part you keep.",
+      "lead": "On Hotmart, Kiwify and Monetizze, you choose whether the invoice covers the total paid or only the part you keep.",
       "paid": "The customer paid",
       "paidAmount": "R$ 497.00",
       "partner": "Co-producer's share",

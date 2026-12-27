@@ -18,6 +18,10 @@
       "pushinpay": "Venda (PushinPay)",
       "stripe": "Venda (Stripe)",
       "kiwify": "Venda (Kiwify)",
+      "eduzz": "Venda (Eduzz)",
+      "monetizze": "Venda (Monetizze)",
+      "pagarme": "Venda (Pagar.me)",
+      "mercadopago": "Venda (Mercado Pago)",
       "hotmart": "Venda (Hotmart)",
       "asaas": "Venda (Asaas)",
       "generic": "Venda pela integração"
@@ -3651,6 +3655,10 @@
       "pushinpay": "Pix, boleto e Pix recorrente pagos na PushinPay.",
       "stripe": "Cartão, Pix e boleto pagos no Stripe.",
       "kiwify": "Vendas aprovadas na Kiwify.",
+      "eduzz": "Vendas de infoprodutos pagas na Eduzz.",
+      "monetizze": "Vendas finalizadas na Monetizze.",
+      "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
+      "mercadopago": "Pagamentos aprovados no Mercado Pago (Pix, cartão e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
       "asaas": "Pix, boleto e cartão pagos no Asaas.",
       "other": "Pagamentos confirmados."
@@ -5378,11 +5386,11 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Hotmart ou Kiwify. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze em breve."
+      "description": "Conecte Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela."
     },
     "crumb": "Integrações",
     "hero": {
-      "eyebrow": "Integrações · {count} no ar, {soon} em breve",
+      "eyebrow": "Integrações · {count} no ar{soon, plural, =0 {} other {, # em breve}}",
       "title": "Conecte onde você recebe. A nota sai a cada venda paga.",
       "lead": "Copie um endereço, cole na sua plataforma e pronto. Pagou, a Corvo emite. Reembolsou, a Corvo cancela, se você ligar essa regra.",
       "cta": "Conectar minha plataforma",
@@ -5392,7 +5400,7 @@
       "title": "Todas as integrações",
       "groupLabel": "Filtrar por tipo",
       "connect": "Conectar {name}",
-      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão. As integrações marcadas como \"Em breve\" ainda não estão no ar.",
+      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão.",
     "soon": "Em breve",
     "details": "Ver como funciona"
     },
@@ -5416,7 +5424,7 @@
         "pays": "Pagamentos",
         "emit": "Pagamento aprovado: emite a nota",
         "cancel": "Reembolso: cancela a nota. Chargeback: a venda fica marcada para você decidir",
-        "extra": "Com o Access Token, busca CPF/CNPJ, e-mail e itens do pagamento (só consulta)",
+        "extra": "Com o Access Token, lê CPF/CNPJ, e-mail e itens do pagamento (só consulta). Transferências e depósitos não geram nota",
         "note": "Assinatura x-signature"
       },
       "stripe": {
@@ -5437,7 +5445,7 @@
         "pays": "Pedidos",
         "emit": "Pedido pago: emite a nota",
         "cancel": "Reembolso ou pedido cancelado: cancela a nota. Chargeback: a venda fica marcada",
-        "extra": "Reembolso parcial é ignorado",
+        "extra": "Reembolso parcial é ignorado. Pedido com várias cobranças: só o cancelamento do pedido conta",
         "note": "Usuário e senha do webhook"
       },
       "woovi": {
@@ -5478,14 +5486,14 @@
       "eduzz": {
         "pays": "Faturas",
         "emit": "Fatura paga: emite a nota",
-        "cancel": "Reembolso, chargeback ou fatura cancelada: cancela a nota",
-        "extra": "Nota pelo valor total ou só pela sua parte",
+        "cancel": "Reembolso ou fatura cancelada: cancela a nota. Chargeback: a venda fica marcada para você decidir",
+        "extra": "Nota pelo valor pago. Reembolso parcial é ignorado",
         "note": "Chave secreta (x-signature)"
       },
       "monetizze": {
         "pays": "Vendas",
         "emit": "Venda finalizada ou completa: emite a nota",
-        "cancel": "Venda devolvida: cancela a nota",
+        "cancel": "Venda devolvida: cancela a nota. Venda bloqueada (em disputa): nada muda",
         "extra": "Nota pelo valor total ou só pela sua parte",
         "note": "Chave única"
       }
@@ -5524,7 +5532,7 @@
         },
         "share": {
           "title": "Total ou só a sua parte",
-          "body": "Na Hotmart e na Kiwify você escolhe: nota pelo valor total ou só pela sua parte."
+          "body": "Na Hotmart, na Kiwify e na Monetizze você escolhe: nota pelo valor total ou só pela sua parte."
         },
         "once": {
           "title": "Nunca em dobro",
@@ -5630,6 +5638,14 @@
       "back": "Ver todas as integrações"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Nota fiscal automática na Pagar.me",
+        "desc": "Conecte a Pagar.me à Corvo e emita a NFS-e de cada pedido pago, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Pagar.me e a Corvo emite a NFS-e de cada pedido pago. Reembolsou ou cancelou o pedido, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem vende na Pagar.me por cartão, Pix ou boleto e precisa emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Pagar.me e a empresa. A Corvo gera o endereço do webhook, um usuário e uma senha, mostrados uma única vez. No Dashboard da Pagar.me, em Configurações > Webhooks, crie um webhook com o endereço e marque order.paid, charge.refunded, order.canceled e chargeback.received. Se houver campos de usuário e senha, preencha com os valores mostrados.",
+        "verify": "A documentação v5 da Pagar.me não descreve assinatura dos avisos. A Corvo confere o segredo que vai no endereço do webhook e, quando a chamada traz autenticação básica, o usuário e a senha."
+      },
       "stripe": {
         "title": "Nota fiscal automática no Stripe",
         "desc": "Conecte o Stripe à Corvo e emita a NFS-e de cada cobrança paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
@@ -5685,6 +5701,30 @@
         "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "monetizze": {
+        "title": "Nota fiscal automática na Monetizze",
+        "desc": "Conecte a Monetizze à Corvo e emita a NFS-e de cada venda finalizada, sem código. Venda devolvida cancela a nota se você ligar a regra.",
+        "lead": "Conecte a Monetizze e a Corvo emite a NFS-e de cada venda finalizada. Venda devolvida, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores e coprodutores que vendem na Monetizze e precisam emitir a própria nota, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Monetizze e a empresa. Na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo server to server com o endereço da conexão e escolha os produtos. Copie a Chave única, cole na Corvo e marque Finalizada/Aprovada, Completa e Devolvida.",
+        "verify": "A Monetizze não assina o aviso. A Corvo confere a Chave única que vem no aviso e o segredo que vai no endereço do webhook."
+      },
+      "eduzz": {
+        "title": "Nota fiscal automática na Eduzz",
+        "desc": "Conecte a Eduzz à Corvo e emita a NFS-e de cada fatura paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Eduzz e a Corvo emite a NFS-e de cada fatura paga. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores que vendem na Eduzz e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "No Console da Eduzz, em Webhooks > Segurança, crie uma chave secreta. Na Corvo, escolha a Eduzz e a empresa e cole a chave. Depois, na Eduzz, crie um webhook com o endereço da conexão e marque as faturas paga, reembolsada, chargeback e cancelada.",
+        "verify": "A Eduzz assina o aviso com a sua chave secreta (HMAC-SHA256). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "mercadopago": {
+        "title": "Nota fiscal automática no Mercado Pago",
+        "desc": "Conecte o Mercado Pago à Corvo e emita a NFS-e de cada pagamento aprovado, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples.",
+        "lead": "Conecte o Mercado Pago e a Corvo emite a NFS-e de cada pagamento aprovado. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem vende e recebe pelo Mercado Pago e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha o Mercado Pago e a empresa e cole o Access Token de produção. Copie o endereço do webhook, cadastre em Webhooks > Configurar notificações da sua aplicação e marque o evento Pagamentos. Cole na Corvo a assinatura secreta que o Mercado Pago mostra. A Corvo só lê o pagamento; não cobra, não estorna e não altera nada.",
+        "verify": "A Corvo confere a assinatura do Mercado Pago (cabeçalho x-signature, com a assinatura secreta) e o segredo que vai no endereço do webhook. Aviso sem assinatura válida é recusado."
       }
     }
   },
@@ -6747,7 +6787,7 @@
   "SiteSales": {
     "meta": {
       "title": "Nota fiscal automática para vendas online",
-      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Stripe, Woovi, AbacatePay ou PushinPay e a NFS-e sai sozinha."
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Mercado Pago ou Asaas e a NFS-e sai sozinha."
     },
     "crumb": "Vendas online",
     "hero": {
@@ -6772,6 +6812,11 @@
       },
       "more": "Ver a integração com a {name}",
       "items": {
+        "pagarme": {
+          "when": "Pedido pago.",
+          "quit": "Reembolso ou pedido cancelado cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Reembolso parcial é ignorado. Em pedido com várias cobranças, só o cancelamento do pedido conta."
+        },
         "hotmart": {
           "when": "Compra aprovada ou completa.",
           "quit": "Reembolso ou chargeback cancela a nota.",
@@ -6780,6 +6825,16 @@
         "kiwify": {
           "when": "Compra aprovada.",
           "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor total ou só pela sua parte."
+        },
+        "eduzz": {
+          "when": "Fatura paga.",
+          "quit": "Reembolso ou fatura cancelada cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor pago."
+        },
+        "monetizze": {
+          "when": "Venda finalizada ou completa.",
+          "quit": "Venda devolvida cancela a nota. Venda em disputa não muda nada.",
           "know": "Emite pelo valor total ou só pela sua parte."
         },
         "stripe": {
@@ -6806,6 +6861,11 @@
           "when": "Cobrança paga, por Pix ou boleto.",
           "quit": "Cobrança cancelada depois de paga cancela a nota.",
           "know": "A plataforma não manda o e-mail do comprador, então a nota não segue sozinha por e-mail."
+        },
+        "mercadopago": {
+          "when": "Pagamento aprovado.",
+          "quit": "Reembolso total cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Transferências e depósitos na conta não geram nota."
         }
       },
       "rule": "O cancelamento automático é uma regra que você liga em cada conexão.",
@@ -6814,7 +6874,7 @@
     },
     "share": {
       "title": "Tem coprodutor ou afiliado?",
-      "lead": "Na Hotmart e na Kiwify, você escolhe se a nota sai pelo total pago ou só pela parte que ficou com você.",
+      "lead": "Na Hotmart, na Kiwify e na Monetizze, você escolhe se a nota sai pelo total pago ou só pela parte que ficou com você.",
       "paid": "O cliente pagou",
       "paidAmount": "R$ 497,00",
       "partner": "Parte do coprodutor",

@@ -5,14 +5,15 @@ import { UF_TABLE } from './uf';
 import { nfceSupported, supportedAuthorities } from './supported-authorities';
 
 describe('NFC-e URLs per UF', () => {
-  it('keeps GO QR codes in the correct environment and uses the public key consultation', () => {
+  it('has the GO addresses in force, without scheme in urlChave', () => {
     expect(nfceUrlsFor('GO', 2)).toEqual({
-      qrCode: 'https://homolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
-      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+      qrCode:
+        'https://nfewebhomolog.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.sefaz.go.gov.br/nfce/consulta',
     });
     expect(nfceUrlsFor('GO', 1)).toEqual({
-      qrCode: 'https://nfe.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
-      urlChave: 'https://www.sefaz.go.gov.br/nfce/consulta',
+      qrCode: 'https://nfeweb.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      urlChave: 'www.sefaz.go.gov.br/nfce/consulta',
     });
   });
 
@@ -21,7 +22,7 @@ describe('NFC-e URLs per UF', () => {
     (tpAmb) => {
       expect(nfceUrlsFor('RJ', tpAmb)).toEqual({
         qrCode: 'https://consultadfe.fazenda.rj.gov.br/consultaNFCe/QRCode',
-        urlChave: 'https://www.fazenda.rj.gov.br/nfce/consulta',
+        urlChave: 'www.fazenda.rj.gov.br/nfce/consulta',
       });
     },
   );
@@ -46,12 +47,19 @@ describe('NFC-e URLs per UF', () => {
       expect.objectContaining({ uf: 'AC', model: 65 }),
     );
   });
+
   it('SP has its two URLs in both environments', () => {
     expect(nfceUrlsFor('SP', 2).qrCode).toBe(
       'https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode',
     );
     expect(nfceUrlsFor('SP', 1).qrCode).toBe(
       'https://www.nfce.fazenda.sp.gov.br/qrcode',
+    );
+    expect(nfceUrlsFor('SP', 2).urlChave).toBe(
+      'https://www.homologacao.nfce.fazenda.sp.gov.br/consulta',
+    );
+    expect(nfceUrlsFor('SP', 1).urlChave).toBe(
+      'https://www.nfce.fazenda.sp.gov.br/consulta',
     );
   });
 
@@ -69,15 +77,17 @@ describe('NFC-e URLs per UF', () => {
       }
   });
 
-  it('urlChave fits the XSD (21 to 85) and every host is a .gov.br https', () => {
+  it('urlChave fits the XSD (21 to 85) and every host is a .gov.br one', () => {
     for (const byEnv of Object.values(NFCE_URLS))
       for (const urls of Object.values(byEnv)) {
         expect(urls.urlChave.length).toBeGreaterThanOrEqual(21);
         expect(urls.urlChave.length).toBeLessThanOrEqual(85);
-        for (const text of [urls.qrCode, urls.urlChave]) {
-          const url = new URL(text);
-          expect(url.protocol).toBe('https:');
-          expect(url.hostname.endsWith('.gov.br')).toBe(true);
+        expect(urls.qrCode).toMatch(/^https?:\/\//);
+        const chave = /^https?:/.test(urls.urlChave)
+          ? urls.urlChave
+          : `http://${urls.urlChave}`;
+        for (const text of [urls.qrCode, chave]) {
+          expect(new URL(text).hostname.endsWith('.gov.br')).toBe(true);
           expect(text.includes('?')).toBe(false);
         }
       }

@@ -12798,8 +12798,9 @@ components:
           type: string
         urlChave:
           description: >-
-            NFC-e only: the address to consult the note by its key (`infNFeSupl`). Absent on an
-            NF-e.
+            NFC-e only: the address to consult the note by its key (`infNFeSupl`), exactly as the
+            SEFAZ of the state publishes it: it may have no scheme (add `http://` to make a link).
+            Absent on an NF-e.
           nullable: true
           type: string
         xMotivo:

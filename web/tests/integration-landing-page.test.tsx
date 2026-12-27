@@ -32,17 +32,17 @@ import IntegrationPage, { generateMetadata, generateStaticParams } from "@/app/[
 import sitemap from "@/app/sitemap";
 import { buildLlmsTxt } from "@/lib/llms";
 
-const LIVE = ["stripe", "asaas", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify"];
-const SOON = ["mercadopago", "pagarme", "eduzz", "monetizze"];
+const LIVE = ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme", "mercadopago", "asaas"];
+const SOON: string[] = [];
 const params = (locale: string, id: string) => ({ params: Promise.resolve({ locale, id }) });
 
 const jsonLd = (html: string) =>
   [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((match) => JSON.parse(match[1].replace(/\\u003c/g, "<")) as Record<string, unknown>);
 
 describe("integration landing pages", () => {
-  it("builds static params for the seven live ids in both languages, none for the others", () => {
+  it("builds static params for the eleven live ids in both languages, none for the others", () => {
     const list = generateStaticParams();
-    expect(list).toHaveLength(14);
+    expect(list).toHaveLength(22);
     for (const id of SOON) expect(list.some((entry) => entry.id === id)).toBe(false);
     for (const id of LIVE) for (const locale of ["pt", "en"]) expect(list).toContainEqual({ locale, id });
   });
@@ -61,6 +61,18 @@ describe("integration landing pages", () => {
     expect(html).toContain('href="/pt/start"');
     expect(html).toContain('href="/pt/docs/payment-integrations"');
     expect(html).toContain('href="/pt/integrations"');
+  });
+
+  it.each([
+    ["pt", "Nota fiscal automática na Monetizze", "Venda bloqueada (em disputa): nada muda"],
+    ["en", "Automatic NFS-e invoice for Monetizze sales", "Blocked (disputed) sale: nothing changes"],
+  ])("renders the Monetizze page in %s with what happens to a disputed sale", async (locale, title, disputed) => {
+    const html = renderToStaticMarkup(await IntegrationPage(params(locale, "monetizze")));
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain(title);
+    expect(html).toContain(disputed);
+    expect(html).toContain("Chave única");
+    expect(html).toContain(`href="/${locale}/docs/payment-integrations"`);
   });
 
   it("has FAQPage and BreadcrumbList JSON-LD whose answers are the visible ones", async () => {
@@ -94,6 +106,12 @@ describe("integration landing pages", () => {
     expect(titles.size).toBe(LIVE.length);
   });
 
+  it("renders in English", async () => {
+    const html = renderToStaticMarkup(await IntegrationPage(params("en", "hotmart")));
+    expect(html).toContain("Automatic NFS-e invoice for Hotmart sales");
+    expect(html).toContain('href="/en/start"');
+  });
+
   it.each([
     ["pt", "uma por parcela paga"],
     ["en", "one per paid installment"],
@@ -109,13 +127,13 @@ describe("integration landing pages", () => {
     expect(html).toContain('href="/en/start"');
   });
 
-  it("the sitemap lists the seven pages in both languages, and none of the soon ones", async () => {
+  it("the sitemap lists the eleven pages in both languages, and none of the soon ones", async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
     for (const id of LIVE) for (const locale of ["pt", "en"]) expect(urls).toContain(`https://www.corvo.tech/${locale}/integrations/${id}`);
     for (const id of SOON) expect(urls.some((url) => url.endsWith(`/integrations/${id}`))).toBe(false);
   });
 
-  it("llms.txt links the seven pages", () => {
+  it("llms.txt links the eleven pages", () => {
     for (const locale of ["pt", "en"] as const) {
       const text = buildLlmsTxt(locale);
       for (const id of LIVE) expect(text).toContain(`https://www.corvo.tech/${locale}/integrations/${id}`);

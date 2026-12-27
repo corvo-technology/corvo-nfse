@@ -799,7 +799,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       urlChave: nullable(
         str({
           description:
-            'NFC-e only: the address to consult the note by its key (`infNFeSupl`). Absent on an NF-e.',
+            'NFC-e only: the address to consult the note by its key (`infNFeSupl`), exactly as the SEFAZ of the state publishes it: it may have no scheme (add `http://` to make a link). Absent on an NF-e.',
         }),
       ),
       emissionType: int({
