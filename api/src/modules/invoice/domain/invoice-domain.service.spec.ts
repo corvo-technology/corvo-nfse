@@ -36,7 +36,7 @@ describe('InvoiceDomainService', () => {
     it('requires the service object even with company defaults', () => {
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ service: undefined }) as any,
+          validDto({ service: undefined }),
           'test',
           defaults,
         ),
@@ -67,7 +67,7 @@ describe('InvoiceDomainService', () => {
       (code) => {
         expect(() =>
           service.normalizeAndValidate(
-            validDto({ service: { code } }) as any,
+            validDto({ service: { code } }),
             'test',
             defaults,
           ),
@@ -80,7 +80,7 @@ describe('InvoiceDomainService', () => {
       (municipalityCode) => {
         expect(() =>
           service.normalizeAndValidate(
-            validDto({ service: { municipalityCode } }) as any,
+            validDto({ service: { municipalityCode } }),
             'test',
             defaults,
           ),
@@ -147,7 +147,7 @@ describe('InvoiceDomainService', () => {
     it('throws FiscalValidationError for invalid taxId', () => {
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ customer: { name: 'X', taxId: '00000000000' } }) as any,
+          validDto({ customer: { name: 'X', taxId: '00000000000' } }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -162,7 +162,7 @@ describe('InvoiceDomainService', () => {
               taxId: '529.982.247-25',
               address: { city: 'Sao Paulo' },
             },
-          }) as any,
+          }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -177,7 +177,7 @@ describe('InvoiceDomainService', () => {
               taxId: '529.982.247-25',
               address: { state: 'SP' },
             },
-          }) as any,
+          }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -186,13 +186,13 @@ describe('InvoiceDomainService', () => {
     it('throws for invalid service.code (not 6 digits)', () => {
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ service: { code: '12345' } }) as any,
+          validDto({ service: { code: '12345' } }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ service: { code: '1234567' } }) as any,
+          validDto({ service: { code: '1234567' } }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -203,7 +203,7 @@ describe('InvoiceDomainService', () => {
         service.normalizeAndValidate(
           validDto({
             service: { code: '010101', municipalityCode: '530010' },
-          }) as any,
+          }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -211,25 +211,19 @@ describe('InvoiceDomainService', () => {
 
     it('throws for amount with more than 2 decimal places', () => {
       expect(() =>
-        service.normalizeAndValidate(
-          validDto({ amount: 100.999 }) as any,
-          'test',
-        ),
+        service.normalizeAndValidate(validDto({ amount: 100.999 }), 'test'),
       ).toThrow(FiscalValidationError);
     });
 
     it('throws for negative amount', () => {
       expect(() =>
-        service.normalizeAndValidate(validDto({ amount: -10 }) as any, 'test'),
+        service.normalizeAndValidate(validDto({ amount: -10 }), 'test'),
       ).toThrow(FiscalValidationError);
     });
 
     it('throws for amount exceeding ceiling', () => {
       expect(() =>
-        service.normalizeAndValidate(
-          validDto({ amount: 10000000000 }) as any,
-          'test',
-        ),
+        service.normalizeAndValidate(validDto({ amount: 10000000000 }), 'test'),
       ).toThrow(FiscalValidationError);
     });
 
@@ -238,7 +232,7 @@ describe('InvoiceDomainService', () => {
       future.setFullYear(future.getFullYear() + 1);
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ competenceDate: future.toISOString() }) as any,
+          validDto({ competenceDate: future.toISOString() }),
           'test',
         ),
       ).toThrow(FiscalValidationError);
@@ -247,7 +241,7 @@ describe('InvoiceDomainService', () => {
     it('does not throw for missing email when email.send=false', () => {
       expect(() =>
         service.normalizeAndValidate(
-          validDto({ options: { email: { send: false } } }) as any,
+          validDto({ options: { email: { send: false } } }),
           'test',
         ),
       ).not.toThrow();
@@ -259,7 +253,7 @@ describe('InvoiceDomainService', () => {
           validDto({
             customer: { name: 'X', taxId: '529.982.247-25' },
             options: { email: { send: true } },
-          }) as any,
+          }),
           'test',
         ),
       ).toThrow(FiscalValidationError);

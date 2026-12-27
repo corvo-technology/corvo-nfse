@@ -220,7 +220,7 @@ describe('WooviPaymentsService.startPlan', () => {
     async (_field, customer) => {
       const f = setup();
       await expect(
-        f.service.startPlan(tenant, 'solo', 'monthly', 'k2', customer as never),
+        f.service.startPlan(tenant, 'solo', 'monthly', 'k2', customer),
       ).rejects.toThrow(/Pix Automático needs/);
       expect(f.client.createSubscription).not.toHaveBeenCalled();
     },

@@ -19,7 +19,7 @@ describe(WooviWebhookController.name, () => {
     async (header) => {
       const { controller, payments } = setup();
       await expect(
-        controller.receive(header as never, {
+        controller.receive(header, {
           event: 'OPENPIX:CHARGE_COMPLETED',
         }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
