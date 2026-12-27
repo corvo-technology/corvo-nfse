@@ -30,13 +30,13 @@ describe("NFC-e docs", () => {
     expect(section.blocks.length).toBeGreaterThan(5);
   });
 
-  it.each(["en", "pt"] as const)("%s: says homologação first, SP first, and that no CSC is needed", (locale) => {
+  it.each(["en", "pt"] as const)("%s: says homologação first, which states are left out, and that no CSC is needed", (locale) => {
     const section = page(locale, "nfce");
     const warn = section.blocks.find((block) => block.kind === "callout" && block.tone === "warn");
     expect(warn).toBeTruthy();
     const body = (warn as { body: string }).body;
     expect(body).toMatch(/homologa/i);
-    expect(body).toMatch(/SP/);
+    expect(body).toMatch(/AM (and|e) MA/);
     const text = allText(section.blocks);
     expect(text).toContain("QR Code v3");
     expect(text).toContain("CSC");

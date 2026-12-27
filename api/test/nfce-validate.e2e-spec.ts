@@ -100,7 +100,7 @@ describe('POST /v1/invoices/validate with type nfce (e2e)', () => {
         .send({ stateRegistration: '110042490114', crt: 1 })
         .expect(200);
       await db.query(
-        `UPDATE "${schema}".nfse_companies SET address_state = 'MG' WHERE id = $1`,
+        `UPDATE "${schema}".nfse_companies SET address_state = 'AM' WHERE id = $1`,
         [companyId],
       );
       try {

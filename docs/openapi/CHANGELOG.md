@@ -16,6 +16,8 @@ Contract `0.7.0` adds **workspaces** to the public API: one for each company or 
 
 Also in this version:
 
+- **NFC-e in more states:** `type: "nfce"` now accepts companies of every state except AM and MA; those two still answer `422 UF_NOT_ENABLED`. A configured state does not guarantee authorization: test it in homologação.
+- **NFC-e `urlChave` (description only):** the value is the text the SEFAZ of the state publishes and may come without `http://` or `https://` (GO and RJ now). Add `http://` before making it a link.
 - **One list of every type:** `InvoiceSummary` (`invoices_list` with `type=all`) gains `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` and `errorMessage` (all nullable). `type=all` now accepts `origin` with `integration`, `schedule` or `import`; `dashboard` and `api` stay NFS-e only.
 - **Integrations, sale detail:** `IntegrationOperationDetail` (`integrationOperations_get`) gains `remembersCustomer` (boolean): true when the platform names a subscription that always bills the same customer, so confirming the customer on this sale also covers the next charges of that subscription. New `blockReason` `customer_memory_mismatch` (free text field, no schema change): the sale's e-mail differs from the customer remembered for its subscription.
 - **Customers:** the `search` of `customers_search` (and the MCP `customer_list` tool) also matches part of the e-mail.

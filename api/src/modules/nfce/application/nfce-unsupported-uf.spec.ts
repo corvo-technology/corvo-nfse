@@ -1,33 +1,28 @@
 import { ConfigService } from '@nestjs/config';
-import { TableAuthorityEndpointResolver } from '@/infra/external/nfe/sefaz/endpoints';
 import { NfeEmissionPreconditions } from '@/modules/fiscal-core/application/nfe-emission-preconditions';
 import { NfeIntakeService } from '@/modules/nfe/application/nfe-intake.service';
 import { NFCE_ANONIMA } from '@/modules/nfe/domain/builder/__fixtures__/inputs';
 import { NfceIntakeService } from './nfce-intake.service';
 import { NfcePreparation } from './nfce-preparation.service';
 
-describe('NFC-e intake for an unconfigured SVRS UF', () => {
-  it.each(['test', 'live'] as const)(
-    'rejects AC before creating or queueing a note in %s, even though SVRS resolves',
-    async (environment) => {
-      const endpoint = new TableAuthorityEndpointResolver().resolve({
-        uf: 'AC',
-        model: 65,
-        tpAmb: environment === 'test' ? 2 : 1,
-        tpEmis: 1,
-        service: 'NfeAutorizacao',
-      });
-      expect(endpoint.authority).toBe('SVRS');
-
+describe('NFC-e intake for an unconfigured UF', () => {
+  it.each([
+    ['AM', 'test'],
+    ['AM', 'live'],
+    ['MA', 'test'],
+    ['MA', 'live'],
+  ] as const)(
+    'rejects %s before creating or queueing a note in %s',
+    async (uf, environment) => {
       const company = {
         id: NFCE_ANONIMA.companyId,
         certificateId: null,
-        municipalityCode: '1200401',
-        addressState: 'AC',
+        municipalityCode: uf === 'AM' ? '1302603' : '2111300',
+        addressState: uf,
         addressStreet: 'Rua de Teste',
         addressNumber: '1',
         addressDistrict: 'Centro',
-        addressZip: '69900000',
+        addressZip: uf === 'AM' ? '69005000' : '65010000',
       };
       const preparation = new NfcePreparation(
         { findById: jest.fn().mockResolvedValue(company) } as never,
@@ -64,14 +59,14 @@ describe('NFC-e intake for an unconfigured SVRS UF', () => {
           '11111111-1111-4111-8111-111111111111',
           environment,
           NFCE_ANONIMA,
-          'unsupported-ac',
+          `unsupported-${uf}`,
         ),
       ).rejects.toMatchObject({
         status: 422,
         response: {
           code: 'UF_NOT_ENABLED',
           type: 'configuration',
-          details: { uf: 'AC' },
+          details: { uf },
         },
       });
       expect(execute).not.toHaveBeenCalled();

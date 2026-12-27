@@ -18,6 +18,7 @@
       "pushinpay": "Venda (PushinPay)",
       "stripe": "Venda (Stripe)",
       "kiwify": "Venda (Kiwify)",
+      "pagarme": "Venda (Pagar.me)",
       "hotmart": "Venda (Hotmart)",
       "generic": "Venda pela integração"
     }
@@ -3668,6 +3669,7 @@
       "pushinpay": "Pix, boleto e Pix recorrente pagos na PushinPay.",
       "stripe": "Cartão, Pix e boleto pagos no Stripe.",
       "kiwify": "Vendas aprovadas na Kiwify.",
+      "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
       "other": "Pagamentos confirmados."
     },
@@ -5513,7 +5515,7 @@
         "pays": "Pedidos",
         "emit": "Pedido pago: emite a nota",
         "cancel": "Reembolso ou pedido cancelado: cancela a nota. Chargeback: a venda fica marcada",
-        "extra": "Reembolso parcial é ignorado",
+        "extra": "Reembolso parcial é ignorado. Pedido com várias cobranças: só o cancelamento do pedido conta",
         "note": "Usuário e senha do webhook"
       },
       "woovi": {
@@ -5706,6 +5708,14 @@
       "back": "Ver todas as integrações"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Nota fiscal automática na Pagar.me",
+        "desc": "Conecte a Pagar.me à Corvo e emita a NFS-e de cada pedido pago, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Pagar.me e a Corvo emite a NFS-e de cada pedido pago. Reembolsou ou cancelou o pedido, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem vende na Pagar.me por cartão, Pix ou boleto e precisa emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Pagar.me e a empresa. A Corvo gera o endereço do webhook, um usuário e uma senha, mostrados uma única vez. No Dashboard da Pagar.me, em Configurações > Webhooks, crie um webhook com o endereço e marque order.paid, charge.refunded, order.canceled e chargeback.received. Se houver campos de usuário e senha, preencha com os valores mostrados.",
+        "verify": "A documentação v5 da Pagar.me não descreve assinatura dos avisos. A Corvo confere o segredo que vai no endereço do webhook e, quando a chamada traz autenticação básica, o usuário e a senha."
+      },
       "stripe": {
         "title": "Nota fiscal automática no Stripe",
         "desc": "Conecte o Stripe à Corvo e emita a NFS-e de cada cobrança paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
@@ -5939,8 +5949,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e por API: o cupom fiscal do seu caixa",
-      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, começando por SP.",
-      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
+      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, em todos os estados menos AM e MA.",
+      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, em todos os estados menos AM e MA."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5952,7 +5962,7 @@
       "scope": "CPF do consumidor é opcional. Para empresas do Simples Nacional e MEI, com a inscrição estadual credenciada para NFC-e.",
       "note": "Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.",
       "noteLive": "Disponível em produção, com valor fiscal.",
-      "release": "Começa por São Paulo. Os outros estados chegam em breve."
+      "release": "Em todos os estados, menos AM e MA. Teste no seu estado em homologação antes de usar em produção."
     },
     "receipt": {
       "label": "Exemplo de cupom NFC-e",
@@ -6841,6 +6851,11 @@
       },
       "more": "Ver a integração com a {name}",
       "items": {
+        "pagarme": {
+          "when": "Pedido pago.",
+          "quit": "Reembolso ou pedido cancelado cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Reembolso parcial é ignorado. Em pedido com várias cobranças, só o cancelamento do pedido conta."
+        },
         "hotmart": {
           "when": "Compra aprovada ou completa.",
           "quit": "Reembolso ou chargeback cancela a nota.",

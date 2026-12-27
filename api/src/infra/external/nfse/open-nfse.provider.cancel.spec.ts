@@ -195,6 +195,58 @@ describe('OpenNfseProvider.cancel', () => {
     });
   });
 
+  describe('retry across the 01/01/2027 layout cutover', () => {
+    const cutover = '2027-01-01T00:00:00-03:00';
+
+    afterEach(() => jest.useRealTimers());
+
+    it('builds the client of each attempt with the layout in force at that moment, so the stored event is re-signed by the library', async () => {
+      jest.useFakeTimers();
+      const layouts: unknown[] = [];
+      const replay = jest
+        .spyOn(NfseClient.prototype as any, 'replayPendingEvents')
+        .mockImplementation(function (this: {
+          options: { dpsLayout: unknown };
+        }) {
+          layouts.push(this.options.dpsLayout);
+          return Promise.resolve(
+            layouts.length === 1
+              ? [{ id: 'p1', status: 'still_pending', error: new Error('503') }]
+              : [{ id: 'p1', status: 'success', evento: {} }],
+          );
+        });
+      const store: RetryStore = {
+        save: jest.fn(),
+        list: jest
+          .fn()
+          .mockResolvedValue([
+            { kind: 'cancelamento_simples' } as PendingEvent,
+          ]),
+        delete: jest.fn(),
+      };
+      const config = {
+        get: (key: string) =>
+          ({ 'rtc.dpsLayout': 'auto', 'rtc.nt009CutoverAt': cutover })[key],
+      };
+      const provider = new OpenNfseProvider({} as never, config as never);
+      jest.spyOn(provider as any, 'store').mockReturnValue(store);
+
+      jest.setSystemTime(new Date('2026-12-31T23:59:00-03:00'));
+      await expect(provider.cancel(payload)).resolves.toEqual({
+        status: 'pending',
+        errorMessage: '503',
+      });
+      jest.setSystemTime(new Date('2027-01-01T00:05:00-03:00'));
+      await expect(provider.cancel(payload)).resolves.toEqual({
+        status: 'cancelled',
+      });
+
+      expect(layouts).toEqual(['v1.01', 'nt009-r1']);
+      expect(replay).toHaveBeenCalledTimes(2);
+      expect(replay).toHaveBeenLastCalledWith(store);
+    });
+  });
+
   it('maps a local validation error to INVALID_FISCAL_INPUT', async () => {
     jest
       .spyOn(NfseClient.prototype as any, 'cancelar')

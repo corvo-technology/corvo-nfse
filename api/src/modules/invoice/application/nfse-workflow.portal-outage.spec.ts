@@ -4,6 +4,8 @@ import { Logger } from '@nestjs/common';
 import { HttpStatusError, NetworkError, TimeoutError } from 'open-nfse';
 import { Invoice } from '../domain/invoice';
 import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
+import { fiscalError } from '../domain/fiscal/fiscal-error';
+import { err } from '../domain/fiscal/result';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
 import type { IFiscalSnapshotRepository } from '../domain/fiscal/fiscal-snapshot.repository';
 import { InvoiceWebhookPublisher } from './invoice-webhook.publisher';
@@ -285,6 +287,60 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
 
     expect(invoice.status).toBe('reconciliation_required');
     expect(fakes.lifecycle.transition).not.toHaveBeenCalled();
+  });
+
+  // A retry after 01/01/2027 rebuilds the DPS in the new layout: a note that was valid when it was
+  // first sent may no longer build, and the portal may already have it.
+  describe('a DPS that can no longer be built', () => {
+    const refuseBuild = () =>
+      jest.spyOn(DpsBuilder.prototype, 'build').mockResolvedValue(
+        err(
+          fiscalError({
+            code: 'DPS_SCHEMA_VALIDATION_FAILED',
+            message: 'The DPS XML failed schema validation',
+            category: 'VALIDATION',
+            step: 'DpsBuilder',
+          }),
+        ),
+      );
+    afterEach(() => jest.restoreAllMocks());
+
+    it('never rejects a note that may be at the portal: it goes to manual review', async () => {
+      const invoice = invoiceIn('reconciliation_required');
+      refuseBuild();
+
+      await run(invoice, { attemptCount: 1 });
+
+      expect(provider.issue).not.toHaveBeenCalled();
+      expect(invoice.status).toBe('manual_review');
+      expect(fakes.lifecycle.transition).not.toHaveBeenCalledWith(
+        invoice,
+        expect.objectContaining({ toStatus: 'rejected' }),
+      );
+    });
+
+    it('still rejects a queued note, which was never sent', async () => {
+      const invoice = invoiceIn('queued');
+      refuseBuild();
+
+      await run(invoice);
+
+      expect(invoice.status).toBe('rejected');
+    });
+
+    it('does not stop the lookup by DPS id: the portal note is still found', async () => {
+      const invoice = invoiceIn('manual_review');
+      const build = refuseBuild();
+      provider.queryByDps.mockResolvedValue({
+        status: 'authorized',
+        ...authorized,
+      });
+
+      await run(invoice, { review: 'sweep' });
+
+      expect(build).not.toHaveBeenCalled();
+      expect(invoice.status).toBe('authorized');
+    });
   });
 
   describe('when the portal refuses the DPS lookup (HTTP 400)', () => {
