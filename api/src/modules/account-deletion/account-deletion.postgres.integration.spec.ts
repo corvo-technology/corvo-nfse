@@ -648,9 +648,11 @@ describeReal('deleting workspaces and accounts', () => {
         job.purgeWorkspace(person.id, new Date(Date.now() + 5_000)),
       ]);
       const exists = await count('tenants', 'id = $1', [person.id]);
+      // 403: the workspace was erased before the request to undo was authenticated.
       expect([
         [200, false, 1],
         [409, true, 0],
+        [403, true, 0],
       ]).toContainEqual([undo, erased, exists]);
     });
   });

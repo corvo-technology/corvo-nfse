@@ -23,6 +23,7 @@ import {
   type DeletionScope,
   type WorkspaceDeletionState,
 } from '../infra/deletion.store';
+import { matchesWorkspaceName } from '../domain/workspace-name-match';
 import { DeletionNotifier } from './deletion-notifier';
 import { paysForOthers, WorkspaceMarker } from './workspace-marker';
 
@@ -310,7 +311,12 @@ export class AccountDeletionService {
     input: Confirmation,
   ): Promise<void> {
     // The name first: a typo must not spend the code.
-    if (input.name.trim() !== (workspace.name ?? DEFAULT_WORKSPACE_NAME).trim())
+    if (
+      !matchesWorkspaceName(
+        input.name,
+        workspace.name ?? DEFAULT_WORKSPACE_NAME,
+      )
+    )
       throw new BadRequestException({
         code: 'DELETION_NAME_MISMATCH',
         message: 'The workspace name does not match',
