@@ -53,3 +53,18 @@ export function resolveDpsLayout({
     ? 'nt009-r1'
     : 'rtc-v1.01';
 }
+
+/**
+ * The policy for a DPS that is being assembled to be sent `now`. The layout follows the Sefin that
+ * receives the DPS, and from the cutover on every Sefin takes only the new layout, even for a note
+ * whose dhEmi is older (created 31/12, sent 01/01). The dhEmi itself is never touched.
+ */
+export function layoutPolicyAt(
+  policy: DpsLayoutPolicy,
+  now: Date = new Date(),
+): DpsLayoutPolicy {
+  const cutover = new Date(policy.cutoverAt ?? DEFAULT_NT009_CUTOVER_AT);
+  return now.getTime() >= cutover.getTime()
+    ? { ...policy, cutoverAt: new Date(0).toISOString() }
+    : policy;
+}
