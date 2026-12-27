@@ -43,6 +43,11 @@ export class CreditsController {
       planRemaining,
       avulsoBalance: usage.avulsoBalance,
       hardLimit: usage.hard_limit,
+      // The fields above are about service notes (NFS-e); these say each type apart.
+      unlimited: usage.unlimited,
+      services: usage.services,
+      products: usage.products,
+      packRemaining: usage.packRemaining,
     };
   }
 

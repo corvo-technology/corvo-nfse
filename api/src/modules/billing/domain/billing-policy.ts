@@ -1,5 +1,12 @@
 export const PAYMENT_GRACE_MS = 7 * 86_400_000;
 
+/**
+ * What an old numeric field shows when there is no limit (unlimited plan, or a shared workspace
+ * without a monthly limit), like the company limit. It only goes out in answers, never in the
+ * database.
+ */
+export const NO_NOTE_LIMIT = 999999;
+
 export function usageSummary(
   included: number,
   authorized: number,

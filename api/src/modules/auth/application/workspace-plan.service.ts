@@ -13,7 +13,10 @@ import {
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import type { LockPort } from '@/infra/redis/lock.port';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import {
+  BillingUsageService,
+  type NoteQuota,
+} from '@/modules/billing/application/billing-usage.service';
 import { DEPLOYMENT_MODE, type DeploymentMode } from '@/shared/deployment-mode';
 import { accountNotice } from '@/shared/events/account-notice.events';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
@@ -46,6 +49,12 @@ export type WorkspaceUsage =
       used: number;
       remaining: number;
       avulsoBalance: number;
+      unlimited: boolean;
+      services: NoteQuota;
+      products: NoteQuota;
+      packRemaining: number;
+      /** Every note of the period, both types. */
+      emitted: number;
       periodStart: Date;
       periodEnd: Date;
       workspaces: WorkspaceUsageRow[];
@@ -55,6 +64,9 @@ export type WorkspaceUsage =
       used: number;
       monthlyLimit: number | null;
       remaining: number | null;
+      unlimited: boolean;
+      services: NoteQuota;
+      products: NoteQuota;
       periodEnd: Date;
       payerContactName: string | null;
       workspaces: [];
@@ -86,6 +98,9 @@ export class WorkspacePlanService {
         used,
         monthlyLimit: limit,
         remaining: limit === null ? null : Math.max(limit - used, 0),
+        unlimited: status.unlimited,
+        services: status.services,
+        products: status.products,
         periodEnd: status.period.periodEnd,
         payerContactName: await this.ownerName(status.shared.payerTenantId),
         workspaces: [],
@@ -123,6 +138,11 @@ export class WorkspacePlanService {
       used,
       remaining,
       avulsoBalance: status.avulsoBalance,
+      unlimited: status.unlimited,
+      services: status.services,
+      products: status.products,
+      packRemaining: status.packRemaining,
+      emitted: status.emitted,
       periodStart: status.period.periodStart,
       periodEnd: status.period.periodEnd,
       workspaces: [

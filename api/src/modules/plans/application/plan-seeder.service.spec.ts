@@ -14,7 +14,7 @@ it('seeds the no-plan placeholder with 0 notes and the four paid plans', async (
     ['free', 0],
     ['solo', 100],
     ['equipe', 250],
-    ['empresa', 600],
+    ['empresa', 1200],
     ['escala', 1200],
   ]);
   expect(save.mock.calls[0]?.[0].toSnapshot()).toMatchObject({

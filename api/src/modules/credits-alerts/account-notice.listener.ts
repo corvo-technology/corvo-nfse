@@ -183,6 +183,7 @@ export class AccountNoticeListener {
         message = planActivatedEmail({
           planName: notice.planName,
           monthlyAllowance: notice.monthlyAllowance,
+          productNoteAllowance: notice.productNoteAllowance,
           maxActiveCompanies: notice.maxActiveCompanies,
           extraNoteCents: notice.extraNoteCents,
           cycle: notice.cycle,
@@ -214,8 +215,12 @@ export class AccountNoticeListener {
         break;
       }
       case 'credits-exhausted': {
-        if (!(await this.once(`exhausted:${tenantId}`, DAY_MS))) return;
-        message = creditsExhaustedEmail({ billingUrl: this.page('billing') });
+        if (!(await this.once(`exhausted:${notice.notes}:${tenantId}`, DAY_MS)))
+          return;
+        message = creditsExhaustedEmail({
+          notes: notice.notes,
+          billingUrl: this.page('billing'),
+        });
         to = await this.recipients.emailsFor(tenantId);
         break;
       }

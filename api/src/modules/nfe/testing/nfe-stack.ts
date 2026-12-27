@@ -112,7 +112,6 @@ export interface NfeStackOptions {
   production?: boolean;
   /** A real A1 for the `live` path; the `test` path is simulated and needs none. */
   certificate?: { pfx: Buffer; password: string };
-  price?: number;
   /** `uncertainMaxHours`. */
   uncertainMaxHours?: number;
   /** The IBPT table of the fiscal engine; default: none installed (every lookup is `unavailable`). */
@@ -147,7 +146,6 @@ export function createNfeStack(
   const ledger = new DocumentCreditLedger(
     new BillingUsageService(billing),
     new TypeOrmCreditTransactionRepository(h.helper),
-    { priceOf: () => Promise.resolve(options.price ?? 1) },
   );
   const outbox = new OutboxService(
     new TypeOrmOutboxRepository(h.runtime, h.transactions),

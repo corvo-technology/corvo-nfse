@@ -70,15 +70,21 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
   async function family(
     options: {
       quota?: number;
+      products?: number;
       avulso?: number;
       limits?: (number | null)[];
     } = {},
   ) {
-    const { quota = 10, avulso = 0, limits = [null, null] } = options;
+    const {
+      quota = 10,
+      products = 0,
+      avulso = 0,
+      limits = [null, null],
+    } = options;
     const slug = `solo-${randomUUID().slice(0, 8)}`;
     await q(
-      `INSERT INTO ${t('plans')} (id,slug,name,monthly_credit_allowance,credit_unit_price_cents,daily_limit) VALUES ($1,$2,'Solo',$3,0,NULL)`,
-      [randomUUID(), slug, quota],
+      `INSERT INTO ${t('plans')} (id,slug,name,monthly_credit_allowance,product_note_allowance,credit_unit_price_cents,daily_limit) VALUES ($1,$2,'Solo',$3,$4,0,NULL)`,
+      [randomUUID(), slug, quota, products],
     );
     const payer = randomUUID();
     await q(
@@ -415,7 +421,7 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
   });
 
   it('works for NF-e and NFC-e through the document ledger', async () => {
-    const f = await family({ quota: 1, avulso: 1, limits: [null] });
+    const f = await family({ products: 1, avulso: 1, limits: [null] });
     // The harness workspace, with its NF-e companies, now uses that payer.
     await q(`UPDATE ${t('tenants')} SET billing_tenant_id = $2 WHERE id = $1`, [
       h.tenantId,
@@ -434,7 +440,22 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
       stack.nfceInput('FAKE-100', 'live'),
       'shared-nfce-1',
     );
-    expect([await used(f.payer), await balance(f.payer)]).toEqual([1, 0]);
+    const products = async () => {
+      const [period] = await q(
+        `SELECT id FROM ${t('billing_usage_periods')} WHERE tenant_id = $1 ORDER BY period_start DESC LIMIT 1`,
+        [f.payer],
+      );
+      return runWithTenant(f.payer, async () => ({
+        quota: await repository.productUsage(f.payer, String(period.id)),
+        pack: await repository.packBalance(f.payer),
+      }));
+    };
+    // The first note takes the payer's quota, the second opens a pack with its avulso.
+    expect(await products()).toEqual({
+      quota: { authorized: 1, reserved: 0 },
+      pack: 9,
+    });
+    expect([await used(f.payer), await balance(f.payer)]).toEqual([0, 0]);
     expect(await used(h.tenantId)).toBe(2);
     const settle = (type: 'nfe' | 'nfce', id: string, to: string) =>
       inBillingLock(h.tenantId, () =>
@@ -444,19 +465,16 @@ describePostgres('shared plan on PostgreSQL with row level security', () => {
           to,
         ),
       );
+    // Back to the pack, never back to an avulso.
     await settle('nfce', second.id, 'denied');
-    process.stdout.write(
-      JSON.stringify(
-        await q(
-          `SELECT tenant_id, amount, type, source, related_transaction_id, is_reservation FROM ${t('credit_transactions')} WHERE tenant_id IN ($1,$2) ORDER BY created_at`,
-          [f.payer, h.tenantId],
-        ),
-      ) + '\n',
-    );
-    expect([await used(f.payer), await balance(f.payer)]).toEqual([1, 1]);
+    expect((await products()).pack).toBe(10);
+    expect(await balance(f.payer)).toBe(0);
     await settle('nfe', first.id, 'discarded');
     await settle('nfe', first.id, 'discarded');
-    expect([await used(f.payer), await balance(f.payer)]).toEqual([0, 1]);
+    expect(await products()).toEqual({
+      quota: { authorized: 0, reserved: 0 },
+      pack: 10,
+    });
     expect(await used(h.tenantId)).toBe(0);
   });
 

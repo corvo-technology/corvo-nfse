@@ -10,7 +10,7 @@ const ref = (
   type: DocumentRef['type'] = 'nfe',
 ): DocumentRef => ({ type, id: documentId, tenantId, environment });
 
-function build(price = 1) {
+function build() {
   const usage = {
     reserve: jest.fn().mockResolvedValue('period-1'),
     settleDocument: jest.fn().mockResolvedValue(undefined),
@@ -20,12 +20,7 @@ function build(price = 1) {
     findByReservedDocument: jest.fn().mockResolvedValue(null),
     confirm: jest.fn().mockResolvedValue(undefined),
   };
-  const prices = { priceOf: jest.fn().mockResolvedValue(price) };
-  const ledger = new DocumentCreditLedger(
-    usage as never,
-    credits as never,
-    prices,
-  );
+  const ledger = new DocumentCreditLedger(usage as never, credits as never);
   const reserved = (amount = -1) =>
     credits.findByReservedDocument.mockResolvedValue(
       CreditTransaction.create({
@@ -37,7 +32,7 @@ function build(price = 1) {
         createdAt: new Date(),
       }),
     );
-  return { ledger, usage, credits, prices, reserved };
+  return { ledger, usage, credits, reserved };
 }
 
 describe('DocumentCreditLedger', () => {
@@ -50,13 +45,13 @@ describe('DocumentCreditLedger', () => {
     expect(f.usage.settleDocument).not.toHaveBeenCalled();
   });
 
-  it('reserves the price of the type on the NF-e column', async () => {
-    const f = build(2);
+  it('reserves one note of the type on the NF-e column', async () => {
+    const f = build();
     await f.ledger.reserve(ref('live'));
-    expect(f.prices.priceOf).toHaveBeenCalledWith('nfe');
+    expect(f.usage.reserve).toHaveBeenCalledWith(tenantId, 'nfe');
     expect(f.credits.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        amount: -2,
+        amount: -1,
         reservedNfeDocumentId: documentId,
         reservedDocumentType: 'nfe',
         isReservation: true,
@@ -77,6 +72,24 @@ describe('DocumentCreditLedger', () => {
       expect.objectContaining({
         reservedInvoiceId: documentId,
         reservedDocumentType: 'nfse',
+      }),
+      tenantId,
+    );
+  });
+
+  it('records the bucket and period of a product note, never as a period debit', async () => {
+    const f = build();
+    f.usage.reserve.mockResolvedValue({
+      bucket: 'pack',
+      productPeriodId: 'period-1',
+    });
+    await f.ledger.reserve(ref('live'));
+    expect(f.credits.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        noteBucket: 'pack',
+        productPeriodId: 'period-1',
+        periodId: undefined,
+        source: undefined,
       }),
       tenantId,
     );
@@ -126,16 +139,6 @@ describe('DocumentCreditLedger', () => {
     expect(f.usage.settleDocument).not.toHaveBeenCalled();
     expect(f.credits.save).not.toHaveBeenCalled();
     expect(f.credits.confirm).not.toHaveBeenCalled();
-  });
-
-  it('refunds what was reserved, not the current price', async () => {
-    const f = build(3);
-    f.reserved(-1);
-    await f.ledger.settle(ref('live'), 'processing', 'denied');
-    expect(f.credits.save).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: 1 }),
-      tenantId,
-    );
   });
 
   it('does nothing more when there is no live reservation (already refunded)', async () => {

@@ -1,11 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import { reserveNote } from '@/modules/billing/application/note-reservation';
 import { ICreditTransactionRepository } from '@/modules/credits/domain/credit-transaction.repository';
-import {
-  CREDIT_PRICE_READER,
-  type CreditPriceReader,
-} from '../domain/credit-price';
 import type { DocumentRef } from '../domain/document-type';
 
 /** Statuses that give an unused live reservation back. */
@@ -32,7 +28,6 @@ export class DocumentCreditLedger {
   constructor(
     private readonly usage: BillingUsageService,
     private readonly credits: ICreditTransactionRepository,
-    @Inject(CREDIT_PRICE_READER) private readonly prices: CreditPriceReader,
   ) {}
 
   /** Spends one quota note (or avulso credit) and records the debit. Throws the billing rule when none is left. */
@@ -44,7 +39,8 @@ export class DocumentCreditLedger {
       ref.tenantId,
       ref.type,
       async () => ({
-        amount: -(await this.prices.priceOf(ref.type)),
+        // One note; what it costs (quota, avulso or pack) is decided by the reservation.
+        amount: -1,
         type: 'invoice_authorized',
         ...(ref.type === 'nfse'
           ? { reservedInvoiceId: ref.id }
@@ -74,7 +70,6 @@ export class DocumentCreditLedger {
       await this.credits.save(
         {
           tenantId: ref.tenantId,
-          // What was reserved, not what the price is now.
           amount: -reservation.amount,
           type: 'invoice_rejected',
           source: reservation.source,

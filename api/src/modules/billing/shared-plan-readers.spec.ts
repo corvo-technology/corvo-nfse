@@ -22,7 +22,13 @@ describe('shared plan: who is told and what is refused', () => {
       Promise.resolve(
         tenantId === CHILD
           ? { shared: { payerTenantId: PAYER } }
-          : { plan: { name: 'Solo' }, period },
+          : {
+              plan: { name: 'Solo' },
+              period,
+              unlimited: false,
+              services: { included: 10, used: 9, reserved: 0 },
+              products: { included: 0, used: 0, reserved: 0 },
+            },
       ),
     );
     const emailsFor = jest.fn().mockResolvedValue(['dono@example.com']);

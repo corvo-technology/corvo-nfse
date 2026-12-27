@@ -37,6 +37,10 @@ describe('QuotaService using the production implementation', () => {
       included_remaining: 10,
       avulsoBalance: 0,
       hard_limit: 30,
+      unlimited: false,
+      services: { included: 30, used: 3, reserved: 2, remaining: 25 },
+      products: { included: 0, used: 0, reserved: 0, remaining: 0 },
+      packRemaining: 0,
       period: {
         authorized: 3,
         reserved: 2,

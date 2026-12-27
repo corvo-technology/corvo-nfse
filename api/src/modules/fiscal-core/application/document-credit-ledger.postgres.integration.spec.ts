@@ -20,7 +20,6 @@ describePostgres('DocumentCreditLedger on PostgreSQL', () => {
   let billing: TypeOrmBillingRepository;
   let nfes: TypeOrmNfeDocumentRepository;
   let invoices: TypeOrmInvoiceRepository;
-  let price = 1;
 
   beforeAll(async () => {
     h = await createPostgresHarness('ledger');
@@ -28,7 +27,6 @@ describePostgres('DocumentCreditLedger on PostgreSQL', () => {
     ledger = new DocumentCreditLedger(
       new BillingUsageService(billing),
       new TypeOrmCreditTransactionRepository(h.helper),
-      { priceOf: () => Promise.resolve(price) },
     );
     nfes = new TypeOrmNfeDocumentRepository(h.helper);
     invoices = new TypeOrmInvoiceRepository(h.helper);
@@ -110,16 +108,6 @@ describePostgres('DocumentCreditLedger on PostgreSQL', () => {
     await inTransaction(() => ledger.reserve(ref));
     await inTransaction(() => ledger.settle(ref, 'processing', 'authorized'));
     expect((await rows(ref.id)).map((r) => r.amount)).toEqual([-1, 1, -1]);
-  });
-
-  it('refunds what was reserved when the price changed afterwards', async () => {
-    const ref = await newNfe();
-    price = 1;
-    await inTransaction(() => ledger.reserve(ref));
-    price = 3;
-    await inTransaction(() => ledger.settle(ref, 'processing', 'denied'));
-    price = 1;
-    expect((await rows(ref.id)).map((r) => r.amount)).toEqual([-1, 1]);
   });
 
   it('daily usage counts one NFS-e and one NF-e reserved', async () => {

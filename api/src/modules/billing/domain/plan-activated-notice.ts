@@ -8,6 +8,8 @@ export function planActivatedNotice(
     slug: string;
     name: string;
     monthlyCreditAllowance: number;
+    productNoteAllowance: number;
+    unlimitedNotes: boolean;
     maxActiveCompanies: number;
     creditUnitPriceCents: number;
   },
@@ -23,6 +25,9 @@ export function planActivatedNotice(
     planSlug: plan.slug,
     planName: plan.name,
     monthlyAllowance: plan.monthlyCreditAllowance,
+    productNoteAllowance: plan.unlimitedNotes
+      ? null
+      : plan.productNoteAllowance,
     maxActiveCompanies:
       plan.maxActiveCompanies >= 999999 ? null : plan.maxActiveCompanies,
     extraNoteCents: plan.creditUnitPriceCents,

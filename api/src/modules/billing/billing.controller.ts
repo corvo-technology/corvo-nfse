@@ -25,6 +25,7 @@ import { CheckoutRouterService } from './application/checkout-router.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
 import { PaymentHistoryService } from './application/payment-history.service';
 import { BillingUsageService } from './application/billing-usage.service';
+import { NO_NOTE_LIMIT } from './domain/billing-policy';
 import {
   CheckoutDto,
   ChangePlanDto,
@@ -77,6 +78,8 @@ export class BillingController {
             slug: 'shared',
             name: 'Plano compartilhado',
             monthly_allowance: status.monthlyAllowance,
+            product_note_allowance: status.products.included,
+            unlimited_notes: status.unlimited,
             daily_limit: status.dailyLimit,
             max_active_companies: status.maxActiveCompanies,
             monthly_price_cents: 0,
@@ -84,7 +87,13 @@ export class BillingController {
         : {
             slug: plan.slug,
             name: plan.name,
-            monthly_allowance: plan.monthlyCreditAllowance,
+            monthly_allowance: plan.unlimitedNotes
+              ? NO_NOTE_LIMIT
+              : plan.monthlyCreditAllowance,
+            product_note_allowance: plan.unlimitedNotes
+              ? null
+              : plan.productNoteAllowance,
+            unlimited_notes: plan.unlimitedNotes,
             daily_limit: plan.dailyLimit,
             max_active_companies: plan.maxActiveCompanies,
             monthly_price_cents: this.pricingService.monthlyPriceCents(
@@ -116,6 +125,11 @@ export class BillingController {
         max_active_companies: status.maxActiveCompanies,
         period_start: status.periodStart?.toISOString(),
         period_end: status.periodEnd?.toISOString(),
+        unlimited: status.unlimited,
+        services: status.services,
+        products: status.products,
+        pack_remaining: status.packRemaining,
+        notes_emitted: billing.emitted,
       },
     });
   }

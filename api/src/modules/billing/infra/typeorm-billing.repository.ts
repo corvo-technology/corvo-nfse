@@ -15,11 +15,14 @@ import { TenantBillingOrmEntity } from '@/infra/persistence/typeorm/entities/ten
 import { WebhookEventOrmEntity } from '@/infra/persistence/typeorm/entities/webhook-event.orm-entity';
 import { PlanOrmEntity } from '@/modules/plans/infra/plan.orm-entity';
 import { CreditTransactionOrmEntity } from '@/modules/credits/infra/credit-transaction.orm-entity';
+import type { NoteBucket } from '@/modules/credits/domain/credit-transaction';
+import { PRODUCT_NOTES_PER_AVULSO } from '@/modules/credits/domain/avulso';
 import { BillingUsagePeriod } from './billing.orm-entity';
 import {
   BillingRepository,
   type BillingState,
   type CurrentBilling,
+  type NoteCount,
   type PayerReservation,
   SHARED_PERIOD_SLUG,
 } from '../domain/billing.repository';
@@ -141,6 +144,7 @@ export class TypeOrmBillingRepository extends BillingRepository {
     payerPeriodId: string | null;
     amount: number;
     documentType: string;
+    product?: { bucket: NoteBucket; productPeriodId: string };
   }): Promise<void> {
     const paid = await this.asPayer(input.tenantId, async (payerId) => {
       if (input.payerPeriodId) return { payerId, debitId: undefined };
@@ -151,7 +155,9 @@ export class TypeOrmBillingRepository extends BillingRepository {
         tenantId: payerId,
         amount: input.amount,
         type: 'invoice_authorized',
-        source: 'avulso',
+        source: input.product ? undefined : 'avulso',
+        noteBucket: input.product?.bucket,
+        productPeriodId: input.product?.productPeriodId,
         reservedDocumentType: input.documentType,
         isReservation: false,
         description: 'Nota de um workspace que usa este plano',
@@ -201,7 +207,7 @@ export class TypeOrmBillingRepository extends BillingRepository {
         tenantId: payerTenantId,
         amount: -debit.amount,
         type: 'invoice_rejected',
-        source: 'avulso',
+        source: debit.source,
         relatedTransactionId: debit.id,
         reservedDocumentType: debit.reservedDocumentType,
         isReservation: false,
@@ -217,7 +223,11 @@ export class TypeOrmBillingRepository extends BillingRepository {
         ...(await this.current(payerTenantId, now)),
         payerTenantId,
         avulso: await this.avulsoBalance(payerTenantId),
+        packUnits: await this.packBalance(payerTenantId),
       }));
+      const payerProducts = await this.asPayer(tenantId, (payerTenantId) =>
+        this.productUsage(payerTenantId, payer.period.id),
+      );
       const tenant = await this.manager.findOneByOrFail(TenantOrmEntity, {
         id: tenantId,
       });
@@ -235,6 +245,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
           periodStart: payer.period.periodStart,
           periodEnd: payer.period.periodEnd,
           included: monthlyLimit ?? 0,
+          productIncluded: 0,
+          unlimited: false,
           authorized: 0,
           reserved: 0,
           customerId: null,
@@ -252,6 +264,8 @@ export class TypeOrmBillingRepository extends BillingRepository {
           workspaceName: tenant.name,
           payerPeriod: payer.period,
           payerAvulsoBalance: payer.avulso,
+          payerProductUsed: payerProducts.authorized + payerProducts.reserved,
+          payerPackUnits: payer.packUnits,
         },
       };
     });
@@ -299,12 +313,25 @@ export class TypeOrmBillingRepository extends BillingRepository {
           periodStart: start,
           periodEnd: end,
           included: plan.monthlyCreditAllowance,
+          productIncluded: plan.productNoteAllowance,
+          unlimited: plan.unlimitedNotes,
           authorized: 0,
           reserved: 0,
           customerId: paid ? (billing?.stripeCustomerId ?? null) : null,
           subscriptionId: paid ? (billing?.stripeSubscriptionId ?? null) : null,
         });
         await repo.insert(period);
+      } else if (period.productIncluded === null || period.unlimited === null) {
+        // Opened by the previous API version while this one was being deployed.
+        period.productIncluded ??= plan.productNoteAllowance;
+        period.unlimited ??= plan.unlimitedNotes;
+        await repo.update(
+          { id: period.id, tenantId },
+          {
+            productIncluded: period.productIncluded,
+            unlimited: period.unlimited,
+          },
+        );
       }
       return { plan, billing, period };
     });
@@ -412,6 +439,103 @@ export class TypeOrmBillingRepository extends BillingRepository {
         .andWhere("t.source IN ('avulso', 'bonus')")
         .getRawOne<{ sum: string }>();
       return Number(row?.sum ?? 0);
+    });
+  }
+  /** Product rows of a tenant that were not given back. */
+  private productRows(tenantId: string) {
+    const refunds = this.manager
+      .getRepository(CreditTransactionOrmEntity)
+      .createQueryBuilder('refund')
+      .select('1')
+      .where(
+        'refund.related_transaction_id = t.id AND refund.tenant_id = :tenantId',
+        { tenantId },
+      )
+      .andWhere("refund.type = 'invoice_rejected'");
+    return this.manager
+      .getRepository(CreditTransactionOrmEntity)
+      .createQueryBuilder('t')
+      .select('COUNT(*) FILTER (WHERE NOT t.is_reservation)', 'authorized')
+      .addSelect('COUNT(*) FILTER (WHERE t.is_reservation)', 'reserved')
+      .where('t.tenant_id = :tenantId', { tenantId })
+      .andWhere("t.type = 'invoice_authorized'")
+      .andWhere(`NOT EXISTS (${refunds.getQuery()})`);
+  }
+  private async count(
+    rows: ReturnType<TypeOrmBillingRepository['productRows']>,
+  ): Promise<NoteCount> {
+    const row = await rows.getRawOne<{
+      authorized: string;
+      reserved: string;
+    }>();
+    return {
+      authorized: Number(row?.authorized ?? 0),
+      reserved: Number(row?.reserved ?? 0),
+    };
+  }
+  productUsage(tenantId: string, periodId: string) {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      return this.count(
+        this.productRows(tenantId).andWhere(
+          "t.product_period_id = :periodId AND t.note_bucket = 'product'",
+          { periodId },
+        ),
+      );
+    });
+  }
+  productNotes(tenantId: string, periodId: string) {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const { authorized, reserved } = await this.count(
+        this.productRows(tenantId).andWhere('t.product_period_id = :periodId', {
+          periodId,
+        }),
+      );
+      return authorized + reserved;
+    });
+  }
+  sharedProductNotes(tenantId: string, periodId: string) {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      return this.count(
+        this.productRows(tenantId).andWhere(
+          "t.period_id = :periodId AND t.reserved_document_type IN ('nfe', 'nfce')",
+          { periodId },
+        ),
+      );
+    });
+  }
+  packBalance(tenantId: string) {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const opened = await this.manager
+        .getRepository(CreditTransactionOrmEntity)
+        .createQueryBuilder('t')
+        .select('COALESCE(SUM(t.pack_units), 0)', 'units')
+        .where('t.tenant_id = :tenantId', { tenantId })
+        .andWhere('t.pack_units IS NOT NULL')
+        .getRawOne<{ units: string }>();
+      const used = await this.count(
+        this.productRows(tenantId).andWhere("t.note_bucket = 'pack'"),
+      );
+      return Number(opened?.units ?? 0) - used.authorized - used.reserved;
+    });
+  }
+  async openPack(tenantId: string): Promise<void> {
+    await runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      await this.manager.insert(CreditTransactionOrmEntity, {
+        id: randomUUID(),
+        tenantId,
+        amount: -1,
+        type: 'invoice_authorized',
+        source: 'avulso',
+        packUnits: PRODUCT_NOTES_PER_AVULSO,
+        isReservation: false,
+        description: `Pacote de ${PRODUCT_NOTES_PER_AVULSO} NF-e/NFC-e`,
+        createdAt: new Date(),
+      });
     });
   }
   dailyUsage(tenantId: string) {

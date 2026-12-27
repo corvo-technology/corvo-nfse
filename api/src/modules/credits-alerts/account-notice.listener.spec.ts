@@ -76,6 +76,7 @@ describe('AccountNoticeListener', () => {
         planSlug: 'solo',
         planName: 'Solo',
         monthlyAllowance: 100,
+        productNoteAllowance: 500,
         maxActiveCompanies: null,
         extraNoteCents: 99,
         cycle: 'monthly',
@@ -410,7 +411,7 @@ describe('AccountNoticeListener', () => {
 
   it('sends the new billing and certificate notices to the workspace recipients', async () => {
     const kinds: AccountNotice[] = [
-      { kind: 'credits-exhausted' },
+      { kind: 'credits-exhausted', notes: 'service' },
       { kind: 'payment-failed' },
       { kind: 'subscription-canceled' },
       {
@@ -488,7 +489,9 @@ describe('AccountNoticeListener', () => {
 
   it('does not repeat a notice inside its window', async () => {
     const { listener, email } = build({ first: false });
-    await listener.handle(accountNotice('t1', { kind: 'credits-exhausted' }));
+    await listener.handle(
+      accountNotice('t1', { kind: 'credits-exhausted', notes: 'service' }),
+    );
     await listener.handle(accountNotice('t1', { kind: 'payment-failed' }));
     expect(email.enqueueNotice).not.toHaveBeenCalled();
   });

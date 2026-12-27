@@ -1,3 +1,4 @@
+import { PRODUCT_NOTES_PER_AVULSO } from '@/modules/credits/domain/avulso';
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -268,9 +269,18 @@ export class LifecycleEmailsService {
           topCustomers: summary.topCustomers,
           rejected: summary.rejected,
           // A shared workspace has no balance of its own to report.
-          creditsRemaining: status.shared
-            ? null
-            : status.included_remaining + status.avulsoBalance,
+          // Avulsos pay either type: 1 service note or 10 product notes.
+          creditsRemaining:
+            status.shared || status.unlimited
+              ? null
+              : {
+                  services:
+                    (status.services.remaining ?? 0) + status.avulsoBalance,
+                  products:
+                    (status.products.remaining ?? 0) +
+                    status.packRemaining +
+                    status.avulsoBalance * PRODUCT_NOTES_PER_AVULSO,
+                },
           hasAccountant: summary.mainCompany?.hasAccountant ?? false,
           accountantUrl: this.page(
             summary.mainCompany
@@ -548,7 +558,8 @@ export class LifecycleEmailsService {
   ): Promise<AttentionItem | null> {
     try {
       const status = await this.usage.status(tenantId);
-      if (status.shared) return null;
+      // A shared workspace has no balance of its own, and an unlimited plan never runs out.
+      if (status.shared || status.unlimited) return null;
       const remaining = status.included_remaining + status.avulsoBalance;
       const perDay = this.settings.isOn('creditsForecast')
         ? await this.pace.perDay(tenantId, now)
@@ -706,8 +717,8 @@ export class LifecycleEmailsService {
         return {
           text:
             item.remaining <= 0
-              ? 'Seus créditos acabaram'
-              : `Restam ${plural(item.remaining, 'crédito', 'créditos')}${
+              ? 'Suas notas de serviço acabaram'
+              : `Restam ${plural(item.remaining, 'nota de serviço', 'notas de serviço')}${
                   item.weeksLeft
                     ? `; no seu ritmo, acabam em ~${plural(item.weeksLeft, 'semana', 'semanas')}`
                     : ''

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { TenantPlanService } from './tenant-plan.service';
-import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import {
+  BillingUsageService,
+  type NoteQuota,
+} from '@/modules/billing/application/billing-usage.service';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { IPlanRepository } from '../domain/plan.repository';
 
@@ -37,6 +40,14 @@ export interface QuotaStatus {
   maxActiveCompanies: number;
   periodStart: Date | null;
   periodEnd: Date | null;
+  /** The plan has no limit of notes: the old numeric fields show 999999. */
+  unlimited: boolean;
+  /** Service notes (NFS-e). The older fields above also speak about this type. */
+  services: NoteQuota;
+  /** NF-e and NFC-e together. */
+  products: NoteQuota & { canEmit: boolean };
+  /** NF-e/NFC-e left in packs already paid with avulsos. */
+  packRemaining: number;
   /** Present when the notes come from another workspace's plan: the figures are this one's own. */
   shared?: true;
 }
@@ -99,6 +110,13 @@ export class QuotaService {
       canEmit: !finalReason,
       reason: finalReason,
       creditsRemaining: usage.included_remaining,
+      unlimited: usage.unlimited,
+      services: usage.services,
+      products: {
+        ...usage.products,
+        canEmit: !dailyExceeded && this.canEmitProducts(usage),
+      },
+      packRemaining: usage.packRemaining,
       avulsoBalance: usage.avulsoBalance,
       creditsUsed: usage.period.authorized,
       creditsReserved: usage.period.reserved,
@@ -111,6 +129,19 @@ export class QuotaService {
       periodEnd: usage.period.periodEnd,
       ...(shared ? { shared: true as const } : {}),
     };
+  }
+
+  /** Same order `BillingUsageService.reserve` follows for an NF-e or NFC-e. */
+  private canEmitProducts(
+    usage: Awaited<ReturnType<BillingUsageService['status']>>,
+  ): boolean {
+    if (usage.shared)
+      return usage.shared.productsAvailable && !usage.shared.limitReached;
+    if (usage.avulsoBalance > 0 || usage.packRemaining > 0) return true;
+    return (
+      !usage.blocked &&
+      (usage.products.unlimited || (usage.products.remaining ?? 0) > 0)
+    );
   }
 
   async assertCanEmit(tenantId: string): Promise<void> {

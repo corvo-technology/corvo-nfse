@@ -7,8 +7,8 @@ describe('PricingService catalog', () => {
   it.each([
     ['solo', 5990, 4190, 50280, 100],
     ['equipe', 11990, 8390, 100680, 250],
-    ['empresa', 23990, 16790, 201480, 600],
-    ['escala', 39990, 27990, 335880, 1200],
+    ['empresa', 23990, 16790, 201480, 1200],
+    ['escala', 39990, 27990, 335880, 999999],
   ] as const)(
     'quotes %s monthly and annual in BRL',
     (slug, monthly, annualPerMonth, annualTotal, allowance) => {
@@ -110,5 +110,51 @@ describe('PricingService.recommendForNotes', () => {
         ...service.recommendForNotes(n, 'monthly').alternatives,
       ])
         expect(o.avulsoUnits === 0 || o.avulsoUnits >= 3).toBe(true);
+  });
+});
+
+describe('PricingService.recommendForNotes with NF-e and cupons', () => {
+  const service = new PricingService();
+  const pick = (notes: number, products: number) =>
+    service.recommendForNotes(notes, 'monthly', products).option;
+
+  it('charges one avulso per ten product notes', () => {
+    expect(pick(0, 30)).toEqual({
+      planSlug: null,
+      avulsoUnits: 3,
+      totalCents: 297,
+    });
+    expect(pick(0, 41)).toEqual({
+      planSlug: null,
+      avulsoUnits: 5,
+      totalCents: 495,
+    });
+  });
+
+  it('keeps the two quotas apart', () => {
+    // Solo covers both; neither spare service notes nor spare product notes help the other.
+    expect(pick(100, 500)).toEqual({
+      planSlug: 'solo',
+      avulsoUnits: 0,
+      totalCents: 5990,
+    });
+    expect(pick(100, 601)).toEqual({
+      planSlug: 'solo',
+      avulsoUnits: 11,
+      totalCents: 5990 + 11 * 99,
+    });
+  });
+
+  it('recommends the unlimited plan for a volume no quota reaches', () => {
+    expect(pick(3000, 20000)).toEqual({
+      planSlug: 'escala',
+      avulsoUnits: 0,
+      totalCents: 39990,
+    });
+  });
+
+  it('rejects an empty or invalid month', () => {
+    expect(() => pick(0, 0)).toThrow(/not both 0/);
+    expect(() => pick(1, -1)).toThrow(/whole numbers/);
   });
 });

@@ -159,13 +159,15 @@ export function creditsLowEmail(input: {
   planName: string;
   remaining: number;
   total: number;
+  /** Which quota is running out. */
+  notes: 'service' | 'product';
   billingUrl: string;
   /** Days until the credits run out at the recent pace; left out when there is not enough history. */
   daysLeft?: number | null;
 }): RenderedEmail {
   const blocks = [
     paragraph(
-      `Restam ${input.remaining} de ${input.total} notas no plano ${input.planName}.`,
+      `Restam ${input.remaining} de ${input.total} ${input.notes === 'service' ? 'notas de serviço' : 'NF-e e cupons'} no plano ${input.planName}.`,
     ),
   ];
   if (input.daysLeft != null && input.daysLeft > 0)
@@ -529,6 +531,8 @@ const brDate = (date: Date): string =>
 export function planActivatedEmail(input: {
   planName: string;
   monthlyAllowance: number;
+  /** NF-e and NFC-e per month; null when the plan has no limit of notes. */
+  productNoteAllowance: number | null;
   /** Null when the plan has no limit of companies. */
   maxActiveCompanies: number | null;
   /** Price of a note beyond the plan, in cents. Zero or null: not mentioned. */
@@ -541,16 +545,20 @@ export function planActivatedEmail(input: {
   billingUrl: string;
 }): RenderedEmail {
   const name = input.planName;
+  const unlimited = input.productNoteAllowance === null;
+  const notes = unlimited
+    ? 'notas ilimitadas (serviço, produto e cupom)'
+    : `${plural(input.monthlyAllowance, 'nota de serviço', 'notas de serviço')} e ${input.productNoteAllowance} NF-e ou cupons por mês`;
   const limits = [
-    `No ${name} você tem ${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'} por mês e ${
+    `No ${name} você tem ${notes} e ${
       input.maxActiveCompanies === null
         ? 'pode cadastrar quantas empresas precisar'
         : `pode ter até ${input.maxActiveCompanies} ${input.maxActiveCompanies === 1 ? 'empresa ativa' : 'empresas ativas'}`
     }.`,
   ];
-  if (input.extraNoteCents)
+  if (input.extraNoteCents && !unlimited)
     limits.push(
-      `Se passar das ${input.monthlyAllowance}, cada nota a mais sai por ${brl(input.extraNoteCents)}.`,
+      `Se uma cota acabar, cada nota avulsa custa ${brl(input.extraNoteCents)} e vale 1 nota de serviço, ou 10 NF-e ou cupons.`,
     );
   const date = brDate(input.renewsAt);
   // Pix Automático and a monthly card subscription charge by themselves; a single Pix or a prepaid
@@ -640,7 +648,7 @@ export function monthlySummaryEmail(input: {
   topCustomers: string[];
   rejected: number;
   /** Null leaves the sentence out. */
-  creditsRemaining: number | null;
+  creditsRemaining: { services: number; products: number } | null;
   hasAccountant: boolean;
   accountantUrl: string;
 }): RenderedEmail {
@@ -664,7 +672,7 @@ export function monthlySummaryEmail(input: {
   if (input.creditsRemaining !== null)
     blocks.push(
       paragraph(
-        `Ainda restam ${plural(input.creditsRemaining, 'nota', 'notas')} na sua conta.`,
+        `Ainda restam ${plural(input.creditsRemaining.services, 'nota de serviço', 'notas de serviço')} e ${input.creditsRemaining.products} NF-e ou cupons na sua conta.`,
       ),
     );
   blocks.push(
@@ -772,11 +780,15 @@ export function mcpConnectedEmail(input: {
 }
 
 export function creditsExhaustedEmail(input: {
+  /** Which quota ran out. */
+  notes: 'service' | 'product';
   billingUrl: string;
 }): RenderedEmail {
-  return emailLayout('Seus créditos acabaram', [
+  const service = input.notes === 'service';
+  const which = service ? 'notas de serviço' : 'NF-e e cupons';
+  return emailLayout(`Acabaram suas ${which}`, [
     paragraph(
-      'Você usou todas as notas e não conseguimos emitir uma nota. Adicione notas ou mude de plano para voltar a emitir.',
+      `Você usou todas as suas ${which} e não conseguimos emitir uma nota. Adicione notas avulsas ou mude de plano para voltar a emitir.`,
     ),
     button(input.billingUrl, 'Adicionar créditos'),
   ]);

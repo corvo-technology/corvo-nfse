@@ -15,6 +15,13 @@ function build(
   const usage = {
     status: jest.fn().mockResolvedValue({
       plan: { name: 'Gratuito' },
+      unlimited: false,
+      services: {
+        included: period.included,
+        used: period.authorized,
+        reserved: period.reserved,
+      },
+      products: { included: 0, used: 0, reserved: 0 },
       period: {
         id: 'period-1',
         periodEnd: new Date(
@@ -66,7 +73,7 @@ function build(
     pace as never,
     settings as never,
   );
-  return { notifier, email, locks, users, pace, settings };
+  return { notifier, usage, email, locks, users, pace, settings };
 }
 
 describe('CreditsLowNotifier', () => {
@@ -97,6 +104,7 @@ describe('CreditsLowNotifier', () => {
       planName: 'Gratuito',
       remaining: 3,
       total: 15,
+      notes: 'service',
       daysLeft: null,
     });
   });
@@ -172,5 +180,26 @@ describe('CreditsLowNotifier', () => {
     const f = build({ included: 0, authorized: 0, reserved: 0 });
     await f.notifier.notify(tenantId);
     expect(f.locks.acquire).not.toHaveBeenCalled();
+  });
+
+  it('warns once for each quota, and never for an unlimited plan', async () => {
+    const f = build({ included: 10, authorized: 0, reserved: 0 });
+    const status = (await f.usage.status()) as Record<string, unknown>;
+    f.usage.status.mockResolvedValue({
+      ...status,
+      products: { included: 500, used: 400, reserved: 0 },
+    });
+    await f.notifier.notify(tenantId);
+    expect(f.locks.acquire).toHaveBeenCalledWith(
+      'credits-low:tenant-1:period-1:product',
+      expect.anything(),
+    );
+    expect(f.email.enqueueCreditsLow).toHaveBeenCalledWith(
+      expect.objectContaining({ notes: 'product', remaining: 100 }),
+    );
+    f.email.enqueueCreditsLow.mockClear();
+    f.usage.status.mockResolvedValue({ ...status, unlimited: true });
+    await f.notifier.notify(tenantId);
+    expect(f.email.enqueueCreditsLow).not.toHaveBeenCalled();
   });
 });
