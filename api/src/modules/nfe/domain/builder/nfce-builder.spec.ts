@@ -124,7 +124,7 @@ describe('NfeXmlBuilder, model 65', () => {
           tpAmb,
       );
       expect(built.xml).toContain(
-        '<urlChave>https://www.fazenda.rj.gov.br/nfce/consulta</urlChave>',
+        '<urlChave>www.fazenda.rj.gov.br/nfce/consulta</urlChave>',
       );
       expect(
         await schema.validate(

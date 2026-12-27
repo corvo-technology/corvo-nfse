@@ -2889,7 +2889,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("pt"),
     "payment-integrations": {
       title: "Integrações de pagamento",
-      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify ou Mercado Pago e emita a NFS-e automaticamente a cada pagamento confirmado.",
+      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Eduzz, Monetizze, Pagar.me ou Mercado Pago e emita a NFS-e automaticamente a cada pagamento confirmado.",
       blocks: [
         {
           kind: "text",
@@ -2987,6 +2987,21 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Use uma conexão de teste com o Access Token de teste e a URL de teste; o botão \"Simular\" do painel é reconhecido e ignorado.",
           ],
         },
+        { kind: "heading", level: 3, body: "Monetizze" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: `chaveUnica`, a \"Chave única\" da sua conta Monetizze, e, opcionalmente, `invoiceValue` (`total` ou `mine`). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo \"server to server\" com o `webhookUrl`, escolhendo os produtos; (2) copie a \"Chave única\" (no fim da mesma tela) e cole na Corvo; (3) marque os eventos Finalizada/Aprovada, Completa e Devolvida e faça uma venda de teste.",
+            "A Monetizze não assina o postback: a Corvo confere o campo `chave_unica` do corpo e o segredo da conexão no endereço, os dois em tempo constante. O corpo pode chegar como formulário (`application/x-www-form-urlencoded`, `venda[valor]=97.90`) ou JSON; os dois são aceitos.",
+            "Cada venda com `venda.codigo_status` 2 (Finalizada/Aprovada) ou 6 (Completa) vira uma nota, identificada por `monetizze:<venda.codigo>`; os dois avisos da mesma venda geram uma só nota. Só valem os avisos do produtor (`tipoPostback` 2) e do coprodutor (3); afiliado e sistema são ignorados. Aguardando (1), Cancelada (3), Bloqueada (5), abandono de checkout e avisos sobre o status da assinatura são ignorados.",
+            "Valor da nota: por padrão o total pago (`venda.valor`). Com `invoiceValue` = `mine` usa a sua parte (`venda.valorRecebido`); se o aviso não trouxer esse valor, a venda vai para atenção em vez de usar o total. O valor é aceito como `1457.00`, `1.457,00`, `1,457.00`, `97` ou `97.9`; um valor ambíguo como `1.457` vai para atenção.",
+            "Assinatura: a Corvo lembra o cliente pelo código da assinatura (`assinatura.codigo`). A próxima cobrança da mesma assinatura sem CPF/CNPJ usa o já confirmado; se o e-mail for outro, a venda para em `customer_memory_mismatch`.",
+            "Comprador (`comprador`): nome, e-mail, `cnpj_cpf` e endereço. O CPF/CNPJ só chega para produtor e coprodutor, e só se o checkout pedir; sem ele, com documento inválido ou comprador de outro país, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`.",
+            "Devolvida (`venda.codigo_status` 4) liga à venda pelo código. Com \"cancelar nota no reembolso\" ligado, cancela a nota; sem isso a venda só é sinalizada (`refund_after_invoice`). A documentação da Monetizze não lista um aviso de chargeback.",
+            "Bloqueada (`venda.codigo_status` 5), que a Monetizze descreve como venda em disputa, é ignorada: a Corvo não sinaliza nem cancela nada. Se a disputa terminar em devolução, o aviso Devolvida segue a regra acima.",
+          ],
+        },
         { kind: "heading", level: 3, body: "Hotmart" },
         {
           kind: "list",
@@ -3000,6 +3015,34 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Valor da nota: `total` usa o valor pago (`full_price`); `mine` (\"minha parte\") desconta as comissões de coprodutor e afiliado. Se as comissões não vierem no aviso, a venda vai para atenção e não emite.",
             "Reembolso (`PURCHASE_REFUNDED`) e chargeback (`PURCHASE_CHARGEBACK`) cancelam a nota só se a regra tiver o cancelamento automático ligado; reembolso parcial é ignorado. Protesto (`PURCHASE_PROTEST`) só sinaliza a venda, sem cancelar.",
             "A Hotmart não informa o ambiente no aviso: vale o ambiente escolhido na conexão. Os campos dos avisos ainda precisam ser confirmados com um aviso real.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Pagar.me" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: nenhuma é obrigatória. A Corvo gera o `webhookSecret` (já dentro do `webhookUrl`), o `webhookUser` e o `webhookPassword` (autenticação básica), exibidos uma única vez ao criar a conexão. Copie e guarde.",
+            "Passo a passo: (1) no Dashboard da Pagar.me, em Configurações > Webhooks, crie um webhook com o `webhookUrl` e os eventos `order.paid`, `charge.refunded`, `order.canceled` e `chargeback.received`; (2) se houver campos de usuário e senha, preencha com o `webhookUser` e o `webhookPassword`; (3) faça uma venda de teste. A Corvo não consulta a API da Pagar.me: tudo chega no aviso.",
+            "Autenticação: a documentação v5 da Pagar.me não descreve assinatura do webhook. A Corvo exige o segredo da conexão no endereço (comparação em tempo constante); se a chamada trouxer autenticação básica (`Authorization: Basic`), ela precisa bater com o `webhookUser` e o `webhookPassword`.",
+            "Cada pedido pago (`order.paid`, `status` `paid`) vira uma nota, identificada por `pagarme:<id do pedido>`. O valor é o total do pedido (`amount`, em centavos, já com frete e descontos). Os itens vêm de `items` (descrição e quantidade). O CPF/CNPJ vem de `customer.document`; sem ele, ou com documento que não seja CPF/CNPJ (`document_type`), a venda vai para \"Vendas pendentes\" (`customer_tax_id_missing`). O endereço vem de `customer.address`, ou do endereço de entrega.",
+            "Só BRL: outra moeda fica bloqueada com `unsupported_currency`. Se o comprador não tiver e-mail, a nota é emitida sem envio.",
+            "Reembolso (`charge.refunded`) e pedido cancelado (`order.canceled`) ligam à venda pelo id da cobrança ou do pedido e cancelam a nota só se a regra tiver o cancelamento automático ligado. Chargeback (`chargeback.received`, e também o antigo `charge.chargedback`, que a Pagar.me descontinuou) só sinaliza a venda (`refund_after_invoice`), sem cancelar. Reembolso parcial (`charge.partial_canceled`) é ignorado.",
+            "Pedido com mais de uma cobrança paga (por exemplo, dois cartões): o reembolso ou chargeback de uma cobrança não altera a venda nem a nota. O aviso aparece na conexão como reembolso de um pagamento que não é uma venda da Corvo (`refund_sale_not_found`). Só `order.canceled` alcança a venda. Se você devolver todas as cobranças sem cancelar o pedido, cancele a nota manualmente.",
+            "O formato do `chargeback.received` e a presença de `document_type` e `customer.address` no aviso ainda precisam ser confirmados com uma venda real.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Eduzz" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: `secretKey`, a chave secreta que você cria no Console da Eduzz (Webhooks > Segurança). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) no Console da Eduzz, crie a chave secreta e cole na Corvo; (2) crie o webhook com o `webhookUrl` e os eventos de Fatura: paga, reembolsada, chargeback e cancelada; (3) ative a URL e envie um teste.",
+            "A Corvo confere o cabeçalho `x-signature` (HMAC-SHA256 do corpo cru, chave = `secretKey`) e o segredo da conexão no endereço, em tempo constante. Eventos que a Corvo não trata recebem resposta de sucesso e são ignorados.",
+            "Cada fatura paga (`myeduzz.invoice_paid`) vira uma nota, identificada por `eduzz:<id da fatura>`. A nota usa o valor pago (`data.paid`), o CPF/CNPJ, o e-mail, o nome e o endereço do comprador.",
+            "Só BRL. Comprador estrangeiro, ou documento que não seja CPF/CNPJ, vai para completar dados (`customer_tax_id_missing`). O CPF/CNPJ só chega se o checkout pedir esse dado.",
+            "Valor da nota: sempre o valor pago (`data.paid`; se o aviso vier sem ele, `data.price`). \"Só a minha parte\" não está disponível na Eduzz, porque o aviso de venda paga não informa esse valor.",
+            "Reembolso total (`myeduzz.invoice_refunded`) e fatura cancelada (`myeduzz.invoice_canceled`) cancelam a nota só se a regra tiver o cancelamento automático ligado; reembolso parcial é ignorado. Chargeback (`myeduzz.invoice_chargeback`) só sinaliza a venda, sem cancelar, porque a disputa pode ser ganha.",
+            "A Eduzz não informa o ambiente no aviso: vale o ambiente escolhido na conexão. Os campos dos avisos ainda precisam ser confirmados com uma venda real.",
           ],
         },
         { kind: "heading", level: 2, body: "Vendas que precisam de atenção" },

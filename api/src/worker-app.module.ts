@@ -29,7 +29,10 @@ import { AbacatePayConnectorModule } from '@/modules/integrations/connectors/aba
 import { PushinPayConnectorModule } from '@/modules/integrations/connectors/pushinpay/pushinpay.module';
 import { StripeConnectorModule } from '@/modules/integrations/connectors/stripe/stripe.module';
 import { KiwifyConnectorModule } from '@/modules/integrations/connectors/kiwify/kiwify.module';
+import { MonetizzeConnectorModule } from '@/modules/integrations/connectors/monetizze/monetizze.module';
 import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmart/hotmart.module';
+import { EduzzConnectorModule } from '@/modules/integrations/connectors/eduzz/eduzz.module';
+import { PagarmeConnectorModule } from '@/modules/integrations/connectors/pagarme/pagarme.module';
 import { MercadoPagoConnectorModule } from '@/modules/integrations/connectors/mercadopago/mercadopago.module';
 import { EventProcessorScheduler } from '@/modules/integrations/jobs/event-processor.scheduler';
 import { FiscalEngineModule } from '@/modules/invoice/application/fiscal/fiscal-engine.module';
@@ -106,7 +109,10 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     PushinPayConnectorModule,
     StripeConnectorModule,
     KiwifyConnectorModule,
+    MonetizzeConnectorModule,
     HotmartConnectorModule,
+    EduzzConnectorModule,
+    PagarmeConnectorModule,
     MercadoPagoConnectorModule,
     FiscalEngineModule,
     CompanyModule,
