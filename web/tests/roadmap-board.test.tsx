@@ -108,3 +108,49 @@ describe("RoadmapBoard", () => {
     expect(screen.getByText("Lançado em dez 2026")).toBeTruthy();
   });
 });
+
+describe("RoadmapBoard: the Launched column", () => {
+  const launches = (n: number) => Array.from({ length: n }, (_, i) => item({ id: `l${i + 1}`, status: "launched", launchedAt: `2026-${String(12 - i).padStart(2, "0")}-01T00:00:00.000Z` }));
+  const titles = (list: Element) => Array.from(list.querySelectorAll("h3")).map((h) => h.textContent);
+
+  it("with 3 launches there is no button", () => {
+    setup({ items: launches(3), interactive: false });
+    const launched = column(en.Roadmap.columns.launched);
+    expect(launched.querySelector("details")).toBeNull();
+    expect(within(launched).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("with 5 launches shows the 3 latest, keeps the rest behind a native disclosure and counts all 5", () => {
+    setup({ items: launches(5), interactive: false });
+    const launched = column(en.Roadmap.columns.launched);
+    const details = launched.querySelector("details")!;
+    const [shown, hidden] = Array.from(launched.querySelectorAll("ul"));
+    expect(titles(shown)).toEqual(["Titulo l1", "Titulo l2", "Titulo l3"]);
+    expect(titles(hidden)).toEqual(["Titulo l4", "Titulo l5"]);
+    expect(details.contains(shown)).toBe(false);
+    expect(details.contains(hidden)).toBe(true);
+    expect(details.open).toBe(false);
+    expect(within(launched).getByText("5", { selector: "span[aria-label]" })).toBeTruthy();
+    const summary = details.querySelector("summary")!;
+    expect(within(summary).getByText("See all (5)")).toBeTruthy();
+    expect(within(summary).getByText(en.Roadmap.showLess)).toBeTruthy();
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+  });
+
+  it("labels the button in Portuguese", () => {
+    setup({ items: launches(4) }, "pt");
+    expect(screen.getByText("Ver todos (4)")).toBeTruthy();
+    expect(screen.getByText("Ver menos")).toBeTruthy();
+  });
+
+  it("does not cut the other columns", () => {
+    const open = (["idea", "planned", "in_progress"] as const).flatMap((status) => [1, 2, 3, 4, 5].map((n) => item({ id: `${status}${n}`, status })));
+    setup({ items: open });
+    for (const status of ["idea", "planned", "in_progress"] as const) {
+      const section = column(en.Roadmap.columns[status]);
+      expect(section.querySelector("details")).toBeNull();
+      expect(within(section).getAllByRole("listitem")).toHaveLength(5);
+    }
+  });
+});

@@ -77,6 +77,8 @@
     },
     "columnCount": "{count} items",
     "emptyColumn": "Nothing here yet.",
+    "showAll": "See all ({count})",
+    "showLess": "Show less",
     "launchedIn": "Launched in {date}",
     "like": "Like: {title}",
     "unlike": "Remove your like: {title}",
@@ -92,7 +94,8 @@
         "planned": "Approved",
         "in_progress": "Approved",
         "launched": "Launched",
-        "declined": "Declined"
+        "declined": "Declined",
+        "archived": "Archived"
       }
     },
     "dialog": {
@@ -5297,6 +5300,8 @@
       "queueEmpty": "No suggestion waiting.",
       "approve": "Approve",
       "decline": "Decline",
+      "archive": "Archive",
+      "restore": "Restore",
       "listTitle": "All items",
       "create": "New item",
       "filterLabel": "Filter by status",
@@ -5307,7 +5312,8 @@
         "planned": "Planned",
         "in_progress": "In progress",
         "launched": "Launched",
-        "declined": "Declined"
+        "declined": "Declined",
+        "archived": "Archived"
       },
       "columns": {
         "title": "Title",

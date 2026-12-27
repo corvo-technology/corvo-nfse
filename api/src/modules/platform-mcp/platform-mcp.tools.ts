@@ -112,6 +112,7 @@ const STATUSES = [
   'in_progress',
   'launched',
   'declined',
+  'archived',
 ] as const;
 const text = z.string().max(2000);
 const roadmapFields = {

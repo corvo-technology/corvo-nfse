@@ -88,6 +88,8 @@ export default function AdminRoadmapPage() {
       id: "actions", header: t("columns.actions"), action: true,
       cell: (i) => (
         <span className="flex items-center justify-end gap-2">
+          {i.status === "launched" && <Button variant="secondary" size="sm" onClick={() => void changeStatus(i, "archived")}>{t("archive")}</Button>}
+          {i.status === "archived" && i.launchedAt && <Button variant="secondary" size="sm" onClick={() => void changeStatus(i, "launched")}>{t("restore")}</Button>}
           <Button variant="secondary" size="sm" onClick={() => setEditing({ mode: "edit", item: i })}>{t("edit")}</Button>
           <Button variant="danger" size="sm" disabled={i.likes > 0} title={i.likes > 0 ? t("deleteBlocked") : undefined} onClick={() => void remove(i)}>{t("delete")}</Button>
         </span>

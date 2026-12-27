@@ -66,7 +66,7 @@ export interface CreditGrantResult { tenantId: string; amount: number; balance: 
 export interface CreditGrantBody { amount: number; reason: string; notifyUser: boolean }
 
 /** An item of the roadmap as the owner sees it. `suggested` says it came from a customer (never who). Mirrors `PlatformRoadmapItem` of the API contract. */
-export type PlatformRoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export type PlatformRoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined" | "archived";
 export interface PlatformRoadmapItem {
   id: string; status: PlatformRoadmapStatus; titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;
   likes: number; workspaces: number; payingWorkspaces: number; suggested: boolean; launchedAt: string | null; createdAt: string; updatedAt: string;

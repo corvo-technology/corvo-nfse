@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/select";
 import { useApiErrorText } from "@/lib/use-api-error";
 import type { PlatformRoadmapInput, PlatformRoadmapItem, PlatformRoadmapStatus } from "@/lib/platform-admin";
 
-export const ROADMAP_STATUSES: PlatformRoadmapStatus[] = ["pending", "idea", "planned", "in_progress", "launched", "declined"];
+export const ROADMAP_STATUSES: PlatformRoadmapStatus[] = ["pending", "idea", "planned", "in_progress", "launched", "declined", "archived"];
 
 export type RoadmapFormMode = "create" | "edit" | "approve";
 
