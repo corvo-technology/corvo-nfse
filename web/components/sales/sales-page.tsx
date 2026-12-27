@@ -13,7 +13,7 @@ import { salesFaq } from "@/lib/sales-faq";
 import { seoLocale } from "@/lib/seo";
 
 /** Tab order. A platform only shows while the catalog marks it as live. */
-const PLATFORMS = ["hotmart", "kiwify", "stripe", "woovi", "abacatepay", "pushinpay"] as const;
+const PLATFORMS = ["hotmart", "kiwify", "stripe", "woovi", "abacatepay", "pushinpay", "pagarme"] as const;
 const FACTS = ["when", "quit", "know"] as const;
 const MONTH = ["missing", "customer", "accountant"] as const;
 const LINK = "text-[15px] text-accent underline-offset-4 hover:underline";
