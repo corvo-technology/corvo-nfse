@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
+import { sharersOf, useSharedPlan } from "@/lib/shared-plan";
+import { useWorkspaceUsage } from "@/lib/use-workspace-usage";
 import { workspaceLabel } from "@/lib/workspaces";
 import { CreateWorkspaceDialog } from "@/components/dashboard/create-workspace-dialog";
 
@@ -13,6 +15,7 @@ const ITEM = "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg 
 /** The workspace the person is in, the others they belong to, and how to create or rename one. */
 export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId: string) => void; disabled?: boolean }) {
   const t = useTranslations("Workspace");
+  const ts = useTranslations("SharedPlan.switcher");
   const roles = useTranslations("Members.roles");
   const { session, can } = useAuth();
   const [open, setOpen] = useState(false);
@@ -21,6 +24,9 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const shared = useSharedPlan();
+  // Read only once the menu is open, and only where it has something to say: on a principal.
+  const usage = useWorkspaceUsage(open && sharersOf(session?.activeTenantId, session?.availableTenants ?? []).length > 0);
 
   useEffect(() => {
     if (!open) return;
@@ -49,6 +55,39 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
     return item.planActive ? t("ownerWithPlan") : t("ownerWithoutPlan");
   };
 
+  type Tenant = (typeof tenants)[number];
+  const label = (item: Tenant) => workspaceLabel(item, tenants, t("unnamed"));
+  const payer = usage.data?.role === "payer" ? usage.data : null;
+
+  // Groups only for who owns a plan that other workspaces use; everyone else gets the plain list.
+  const principals = tenants.filter((item) => item.isOwner === true && sharersOf(item.tenantId, tenants).length > 0);
+  const groups: { key: string; title: string | null; items: { tenant: Tenant; sub: string | null }[] }[] = [];
+  if (principals.length === 0) {
+    groups.push({ key: "all", title: null, items: tenants.map((tenant) => ({ tenant, sub: standing(tenant) })) });
+  } else {
+    const grouped = new Set<string>();
+    for (const principal of principals) {
+      const sharers = sharersOf(principal.tenantId, tenants);
+      for (const item of [principal, ...sharers]) grouped.add(item.tenantId);
+      // Inside a shared workspace the plan has no name and no total.
+      const plan = shared ? null : (principal.planName ?? sharers.find((item) => item.planName)?.planName);
+      const here = principal.tenantId === session.activeTenantId ? payer : null;
+      const title = !plan ? ts("sharedPlan") : here ? ts("planLeft", { plan, count: here.remaining }) : ts("plan", { plan });
+      const sharerSub = (item: Tenant) => {
+        const row = here?.workspaces.find((entry) => entry.id === item.tenantId);
+        if (!row) return ts("usesPlanOf", { name: label(principal) });
+        return row.monthlyLimit === null || row.remaining === null ? ts("noLimit") : ts("untilLimit", { count: row.remaining });
+      };
+      groups.push({ key: principal.tenantId, title, items: [{ tenant: principal, sub: ts("principal") }, ...sharers.map((tenant) => ({ tenant, sub: sharerSub(tenant) }))] });
+    }
+    const rest = tenants.filter((item) => !grouped.has(item.tenantId));
+    // A workspace of someone else that uses another plan is not one "with its own plan".
+    const own = rest.filter((item) => item.sharesPlan !== true);
+    const guests = rest.filter((item) => item.sharesPlan === true);
+    if (own.length > 0) groups.push({ key: "own", title: ts("ownPlan"), items: own.map((tenant) => ({ tenant, sub: (tenant.isOwner && !shared && tenant.planName) || standing(tenant) })) });
+    if (guests.length > 0) groups.push({ key: "guest", title: ts("guests"), items: guests.map((tenant) => ({ tenant, sub: standing(tenant) })) });
+  }
+
   return (
     <div
       ref={root}
@@ -71,27 +110,34 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
       </button>
       {open && (
         <div ref={panel} id={panelId} className="absolute inset-x-3 top-14 z-30 rounded-xl border border-border bg-surface p-1.5 shadow-xl sm:inset-x-auto sm:left-0 sm:top-12 sm:w-72">
-          <ul aria-label={t("list")} className="max-h-[50dvh] overflow-y-auto">
-            {tenants.map((item) => {
-              const active = item.tenantId === session.activeTenantId;
-              return (
-                <li key={item.tenantId}>
-                  <button
-                    type="button"
-                    className={ITEM}
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => { setOpen(false); if (!active) onSwitch(item.tenantId); else trigger.current?.focus(); }}
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col py-1">
-                      <span className="truncate">{workspaceLabel(item, tenants, t("unnamed"))}</span>
-                      {standing(item) && <span className="truncate text-[12.5px] text-text-3">{standing(item)}</span>}
-                    </span>
-                    {active && <Check size={14} aria-hidden className="flex-none" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="max-h-[50dvh] overflow-y-auto">
+            {groups.map((group) => (
+              <div key={group.key}>
+                {group.title && <p aria-hidden className="px-2.5 pb-1 pt-2 text-[12.5px] text-text-3">{group.title}</p>}
+                <ul aria-label={group.title ?? t("list")}>
+                  {group.items.map(({ tenant: item, sub }) => {
+                    const active = item.tenantId === session.activeTenantId;
+                    return (
+                      <li key={item.tenantId}>
+                        <button
+                          type="button"
+                          className={ITEM}
+                          aria-current={active ? "true" : undefined}
+                          onClick={() => { setOpen(false); if (!active) onSwitch(item.tenantId); else trigger.current?.focus(); }}
+                        >
+                          <span className="flex min-w-0 flex-1 flex-col py-1">
+                            <span className="truncate">{label(item)}</span>
+                            {sub && <span className="truncate text-[12.5px] text-text-3">{sub}</span>}
+                          </span>
+                          {active && <Check size={14} aria-hidden className="flex-none" />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
           <div className="mt-1.5 border-t border-border pt-1.5">
             <button type="button" className={ITEM} onClick={() => { setOpen(false); setCreating(true); }}>
               <Plus size={14} aria-hidden />

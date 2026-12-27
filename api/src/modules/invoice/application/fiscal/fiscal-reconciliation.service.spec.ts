@@ -342,7 +342,7 @@ describe('InvoiceWebhookPublisher', () => {
         { id: 'wh-2', url: 'https://b.test/hook', secret: 's2', active: false },
       ]),
     };
-    const outbox = { enqueue: jest.fn() };
+    const outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
     const publisher = new service.InvoiceWebhookPublisher(
       configs as never,
       outbox as never,
@@ -392,7 +392,7 @@ describe('InvoiceWebhookPublisher', () => {
     };
     const publisher = new service.InvoiceWebhookPublisher(
       configs as never,
-      { enqueue: jest.fn() } as never,
+      { enqueue: jest.fn(), publishToPayer: jest.fn() } as never,
     );
 
     await expect(

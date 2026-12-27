@@ -140,6 +140,15 @@ export const API_ERROR_CODES = [
   'ERROR_DPS_SERIES_LOCKED',
   'ERROR_DPS_SERIES_INVALID',
   'ERROR_BATCH_TOO_LARGE',
+  'ERROR_WORKSPACE_NOT_FOUND',
+  'ERROR_WORKSPACE_KEY_NOT_ALLOWED',
+  'ERROR_WORKSPACE_HEADER_NOT_ALLOWED',
+  'ERROR_WORKSPACE_PLAN_REQUIRED',
+  'ERROR_WORKSPACE_PLAN_SHARED',
+  'ERROR_WORKSPACE_EXTERNAL_ID_TAKEN',
+  'ERROR_WORKSPACE_PENDING_DELETION',
+  'ERROR_WORKSPACE_SHARING_UNAVAILABLE',
+  'ERROR_ACCOUNT_DELETION_PENDING',
 ] as const;
 
 export const COMPONENT_SCHEMAS: Record<string, Schema> = {
@@ -1623,7 +1632,11 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       eventType: str(),
       environment: str({ enum: ['test', 'live'] }),
       url: str({ format: 'uri' }),
-      payload: { type: 'object', additionalProperties: true },
+      workspaceId: uuid({
+        description:
+          'Only on a delivery to your webhooks for an event of a workspace that uses your plan: that workspace.',
+      }),
+      payload: ref('WebhookEvent'),
       statusCode: int(),
       responseBody: str(),
       errorMessage: str(),
@@ -1639,6 +1652,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     [
       'invoiceId',
       'documentId',
+      'workspaceId',
       'payload',
       'statusCode',
       'responseBody',
@@ -1648,12 +1662,69 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       'lastError',
     ],
   ),
+  WebhookEvent: obj(
+    {
+      id: str(),
+      type: str({
+        description: 'One of `WebhookEventType`, or `webhook.test`.',
+      }),
+      environment: str({ enum: ['test', 'live'] }),
+      createdAt: dateTime(),
+      workspaceId: uuid({
+        description:
+          'The workspace where the event happened. Always sent; absent only on events stored before contract 0.7.0.',
+      }),
+      data: { type: 'object', additionalProperties: true },
+    },
+    ['workspaceId'],
+  ),
   WebhookStats: obj({
     total: int(),
     sent: int(),
     failed: int(),
     pending: int(),
     delayed: int(),
+  }),
+
+  // --- Workspaces ----------------------------------------------------------
+  Workspace: obj({
+    id: uuid({ description: 'Send it in the `Corvo-Workspace` header.' }),
+    name: str(),
+    externalId: nullable(str({ description: 'Your own reference.' })),
+    monthlyLimit: nullable(
+      int({ description: 'Notes per billing period; null = no limit.' }),
+    ),
+    used: int({ description: 'Notes used in the current billing period.' }),
+    remaining: nullable(
+      int({
+        description: 'Notes left under `monthlyLimit`; null without a limit.',
+      }),
+    ),
+    createdAt: dateTime(),
+  }),
+  WorkspaceUsageRow: obj({
+    id: uuid(),
+    name: str(),
+    externalId: nullable(str()),
+    monthlyLimit: nullable(int()),
+    used: int(),
+    remaining: nullable(int()),
+    isPrincipal: bool({
+      description: 'True for the workspace of the plan itself.',
+    }),
+  }),
+  WorkspaceUsageReport: obj({
+    periodStart: dateTime(),
+    periodEnd: dateTime(),
+    included: nullable(
+      int({
+        description:
+          'Notes of the plan in the period; null with the key of a workspace that uses another one.',
+      }),
+    ),
+    used: int({ description: 'Notes used in the period, all rows together.' }),
+    remaining: nullable(int()),
+    workspaces: array(ref('WorkspaceUsageRow')),
   }),
 
   // --- Credits and billing -------------------------------------------------

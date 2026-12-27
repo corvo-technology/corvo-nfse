@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: workspaces pela API pública (contrato 0.7.0)
+- Uma chave `full_access` cria workspaces que usam o plano dela (`POST /workspaces`), lista, altera limite e `externalId`, consulta o consumo e age em cada um pelo cabeçalho `Corvo-Workspace`. A chave não muda e, sem o cabeçalho, nada muda.
+- Os webhooks do workspace que paga também recebem os eventos dos workspaces que usam o plano, e todo evento passa a ter `workspaceId`.
+- O limite de requisições passa a ser de 300 por minuto por chave e workspace, com teto de 1200 por chave (`RATE_LIMIT_API_KEY_TOTAL`).
+
 ### Added: workspace que usa o plano de outro workspace (API)
 - `POST /workspaces` aceita `billing: "shared"` e `monthlyLimit`; `GET /workspaces/usage`, `PATCH /workspaces/:id` e `POST /workspaces/current/limit-request`.
 - Só a contagem de notas é compartilhada: os dados de cada workspace continuam isolados. Compra e pagamentos ficam no workspace que paga.

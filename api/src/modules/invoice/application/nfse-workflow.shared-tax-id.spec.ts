@@ -163,7 +163,7 @@ function workspace(
       {
         findByTenantIdAndEvent: jest.fn().mockResolvedValue([]),
       } as never,
-      { enqueue: jest.fn() } as never,
+      { enqueue: jest.fn(), publishToPayer: jest.fn() } as never,
     ),
     documents as never,
     {

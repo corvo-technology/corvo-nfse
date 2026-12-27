@@ -17,6 +17,8 @@ export interface NewWorkspace {
   creationKey?: string;
   /** Set for a workspace that spends another one's plan. */
   billingTenantId?: string;
+  /** The API caller's reference, unique among the payer's workspaces. */
+  externalId?: string;
   monthlyNoteLimit?: number | null;
   /** Credit the one-time welcome notes together with the workspace. */
   grantWelcomeNotes: boolean;
@@ -57,6 +59,13 @@ export abstract class IWorkspaceRepository {
     ownerUserId: string,
     creationKey: string,
   ): Promise<{ id: string; name: string | null } | null>;
+  /** Who owns the workspace (see `workspaceOwnerId`). Needs a system scope. */
+  abstract ownerOf(tenantId: string): Promise<string>;
+  /** The payer's workspace with this reference, if any. Needs a system scope. */
+  abstract findShared(
+    payerId: string,
+    externalId: string,
+  ): Promise<{ id: string } | null>;
   /** Plan and payment state of every workspace the person owns and still belongs to. */
   abstract ownedPlans(ownerUserId: string): Promise<OwnedPlan[]>;
   /**

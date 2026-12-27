@@ -36,6 +36,9 @@ import { NotesBalance } from "@/components/dashboard/notes-balance";
 import { SidebarHelp } from "@/components/support/support-contacts";
 import { useSwitchLocale } from "@/components/locale-switcher";
 import { useSignOut } from "@/lib/use-sign-out";
+import { useSharedPlan } from "@/lib/shared-plan";
+import { useWorkspaceUsage } from "@/lib/use-workspace-usage";
+import { LimitBalance } from "@/components/dashboard/notes-balance";
 
 interface NavItem {
   key: string;
@@ -99,10 +102,13 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
   const { deploymentMode } = useDeploymentConfig();
   const canViewBilling = billingEnabled && can("billing.view");
   const showReferrals = useReferralMenu(deploymentMode === "cloud");
+  // On another workspace's plan, only what is left of this one's limit is shown.
+  const shared = useSharedPlan();
+  const usage = useWorkspaceUsage(canViewBilling && shared);
 
   useEffect(() => {
     let cancelled = false;
-    if (!canViewBilling) return;
+    if (!canViewBilling || shared) return;
     billing
       .plan()
       .then((p) => !cancelled && setPlan(p))
@@ -110,7 +116,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
     return () => {
       cancelled = true;
     };
-  }, [canViewBilling, tenantId]);
+  }, [canViewBilling, shared, tenantId]);
 
   const isActive = (href: string) => {
     if (href === "/app") return activePath === "/app";
@@ -122,7 +128,7 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
   const visible = ({ href }: NavItem) => {
     // Same table as the page guard: the menu never shows a page the member cannot open.
     if (!canOpenPath(href, can)) return false;
-    if (!billingEnabled && href === "/app/billing") return false;
+    if ((!billingEnabled || shared || plan?.shared) && href === "/app/billing") return false;
     // The roadmap exists only in the cloud.
     if (deploymentMode !== "cloud" && href === "/app/roadmap") return false;
     // Only with the program on, or for someone with money in it.
@@ -182,7 +188,8 @@ export function Sidebar({ activePath, open, onClose, closeButtonRef }: SidebarPr
           );
         })}
         {!billingEnabled && <p className="px-3 text-[12.5px] text-text-3">{t("Sidebar.selfHosted")}</p>}
-        {billingEnabled && plan && <NotesBalance plan={plan} onNavigate={onClose} billingLink={can("billing.payments.view")} />}
+        {billingEnabled && !shared && plan && !plan.shared && <NotesBalance plan={plan} onNavigate={onClose} billingLink={can("billing.payments.view")} />}
+        {billingEnabled && shared && usage.data?.role === "shared" && usage.data.monthlyLimit !== null && usage.data.remaining !== null && <LimitBalance left={usage.data.remaining} used={usage.data.used} limit={usage.data.monthlyLimit} />}
         <SidebarHelp onNavigate={onClose} />
         {extra.length > 0 && <ul className="flex flex-col gap-0.5">{extra.map(renderItem)}</ul>}
 
