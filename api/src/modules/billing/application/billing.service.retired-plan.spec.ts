@@ -54,7 +54,7 @@ function build(planRow: { id: string; slug: string; active: boolean } | null) {
     repository as unknown as BillingRepository,
     provider as unknown as BillingProvider,
   );
-  return { service, repository };
+  return { service, repository, provider };
 }
 
 describe('BillingService: a Stripe subscription on a retired plan', () => {
@@ -69,5 +69,36 @@ describe('BillingService: a Stripe subscription on a retired plan', () => {
     const f = build({ id: 'plan-equipe', slug: 'equipe', active: true });
     await f.service.webhook(body, 'sig');
     expect(f.repository.saveBilling).toHaveBeenCalled();
+  });
+});
+
+describe('BillingService: the allowance of an existing Stripe price', () => {
+  const paid = async (period: Record<string, unknown>, included: number) => {
+    const f = build({ id: 'plan-empresa', slug: 'empresa', active: true });
+    f.repository.current.mockResolvedValue({
+      plan: { id: 'plan-empresa', slug: 'empresa' },
+      period: { authorized: 0, reserved: 0, ...period },
+    });
+    f.provider.subscription.mockResolvedValue({
+      ...(await f.provider.subscription()),
+      planSlug: 'empresa',
+      paidPlanSlug: 'empresa',
+      included,
+    });
+    await f.service.webhook(body, 'sig');
+    return f.repository.savePeriod;
+  };
+
+  it('never lowers the quota the catalog gives', async () => {
+    const save = await paid({ included: 1200 }, 600);
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ included: 1200 }),
+      'tenant-1',
+    );
+  });
+
+  it('leaves an unlimited period alone', async () => {
+    const save = await paid({ included: 1200, unlimited: true }, 999999);
+    expect(save).not.toHaveBeenCalled();
   });
 });

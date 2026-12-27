@@ -34,7 +34,8 @@ async function provision() {
     const metadata = {
       plan_slug: quote.slug,
       kind: 'base',
-      included: String(quote.monthlyAllowance),
+      // Unlimited plans carry no allowance: the period says it is unlimited by itself.
+      included: String(quote.unlimited ? 0 : quote.monthlyAllowance),
       version: '2',
     };
     const existing = (
