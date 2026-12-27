@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { createTypeOrmOptions } from '@/infra/database/typeorm.options';
 import { SeedRoadmapItems1797000000001 } from '@/infra/database/migrations/1797000000001-SeedRoadmapItems';
 import { RoadmapRepository } from './roadmap.repository';
+import { AddRoadmapArchivedStatus1798100000000 } from '@/infra/database/migrations/1798100000000-AddRoadmapArchivedStatus';
+import { PUBLIC_STATUSES } from '../application/roadmap.service';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 const describePostgres = url ? describe : describe.skip;
@@ -98,6 +100,53 @@ describePostgres('RoadmapRepository (PostgreSQL)', () => {
     const back = await repo.update(a.id, { status: 'planned' });
     expect(back?.launchedAt).toBeNull();
     expect(await repo.update(randomUUID(), { status: 'idea' })).toBeNull();
+  });
+
+  it('archiving keeps launchedAt and coming back to launched reuses it', async () => {
+    const a = await item('launched');
+    await db.query(
+      `UPDATE "${schema}".roadmap_items SET launched_at = '2026-03-01T00:00:00Z' WHERE id = $1`,
+      [a.id],
+    );
+    const archived = await repo.update(a.id, { status: 'archived' });
+    expect(archived?.launchedAt).toBe('2026-03-01T00:00:00.000Z');
+    const edited = await repo.update(a.id, { status: 'archived' });
+    expect(edited?.launchedAt).toBe('2026-03-01T00:00:00.000Z');
+    expect(await repo.listByStatus([...PUBLIC_STATUSES])).toEqual([]);
+    const back = await repo.update(a.id, { status: 'launched' });
+    expect(back?.launchedAt).toBe('2026-03-01T00:00:00.000Z');
+    // Leaving `archived` for anything else clears the date, as before.
+    await repo.update(a.id, { status: 'archived' });
+    const declined = await repo.update(a.id, { status: 'declined' });
+    expect(declined?.launchedAt).toBeNull();
+  });
+
+  it('an item archived before ever launching gets the date when it launches', async () => {
+    const a = await item('idea');
+    const archived = await repo.update(a.id, { status: 'archived' });
+    expect(archived?.launchedAt).toBeNull();
+    const launched = await repo.update(a.id, { status: 'launched' });
+    expect(launched?.launchedAt).not.toBeNull();
+  });
+
+  it('the archived status migration goes down and up again with an archived row', async () => {
+    const a = await item('launched');
+    await repo.update(a.id, { status: 'archived' });
+    const migration = new AddRoadmapArchivedStatus1798100000000();
+    const runner = db.createQueryRunner();
+    try {
+      await migration.down(runner);
+      expect((await repo.find(a.id))?.status).toBe('declined');
+      await expect(repo.update(a.id, { status: 'archived' })).rejects.toThrow(
+        /ck_roadmap_items_status/,
+      );
+      await migration.up(runner);
+      expect((await repo.update(a.id, { status: 'archived' }))?.status).toBe(
+        'archived',
+      );
+    } finally {
+      await runner.release();
+    }
   });
 
   it('remove: has_likes while liked, removed once unliked, not_found for a missing id', async () => {

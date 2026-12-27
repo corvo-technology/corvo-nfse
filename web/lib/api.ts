@@ -448,7 +448,7 @@ export const productFavorites = {
 };
 
 /** The roadmap, as the dashboard member sees it (no author, no workspace: the API never sends them). */
-export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined" | "archived";
 export interface RoadmapItem {
   id: string; status: "idea" | "planned" | "in_progress" | "launched";
   titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;

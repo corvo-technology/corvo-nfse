@@ -113,3 +113,31 @@ describe("AdminRoadmapPage", () => {
     expect(await screen.findByText(t.queueEmpty)).toBeTruthy();
   });
 });
+
+describe("AdminRoadmapPage: archiving", () => {
+  const launchedAt = "2026-11-01T00:00:00Z";
+
+  it("offers archive on launched items and restore on archived ones that were launched", async () => {
+    setup([row({ id: "l1", status: "launched", launchedAt }), row({ id: "z1", status: "archived", launchedAt }), row({ id: "z2", status: "archived" }), row({ id: "b1", status: "idea" })]);
+    const table = within(await screen.findByRole("table", { name: t.listTitle }));
+    const line = (title: string) => within(table.getByText(title).closest("tr")!);
+    expect(line("Titulo l1").getByRole("button", { name: t.archive })).toBeTruthy();
+    expect(line("Titulo l1").queryByRole("button", { name: t.restore })).toBeNull();
+    expect(line("Titulo z1").getByRole("button", { name: t.restore })).toBeTruthy();
+    expect((line("Titulo z1").getByRole("combobox") as HTMLSelectElement).value).toBe("archived");
+    expect(line("Titulo z2").queryByRole("button", { name: t.restore })).toBeNull();
+    expect(line("Titulo b1").queryByRole("button", { name: t.archive })).toBeNull();
+  });
+
+  it("archiving and restoring send only the status", async () => {
+    setup([row({ id: "l1", status: "launched", launchedAt })]);
+    const table = () => within(screen.getByRole("table", { name: t.listTitle }));
+    await screen.findByRole("table", { name: t.listTitle });
+    mocks.update.mockResolvedValueOnce(row({ id: "l1", status: "archived", launchedAt }));
+    fireEvent.click(table().getByRole("button", { name: t.archive }));
+    await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith("l1", { status: "archived" }));
+    mocks.update.mockResolvedValueOnce(row({ id: "l1", status: "launched", launchedAt }));
+    fireEvent.click(await waitFor(() => table().getByRole("button", { name: t.restore })));
+    await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith("l1", { status: "launched" }));
+  });
+});

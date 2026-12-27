@@ -211,7 +211,13 @@ export type CreditGrantResult = {
 };
 
 export type RoadmapStatus =
-  'pending' | 'idea' | 'planned' | 'in_progress' | 'launched' | 'declined';
+  | 'pending'
+  | 'idea'
+  | 'planned'
+  | 'in_progress'
+  | 'launched'
+  | 'declined'
+  | 'archived';
 
 /** An item of the roadmap as the owner sees it. `suggested` tells it came from a customer (who, never). */
 export type PlatformRoadmapItem = {

@@ -7,6 +7,7 @@ const STATUSES = [
   'in_progress',
   'launched',
   'declined',
+  'archived',
 ] as const;
 
 /** Only the shape; the size rules (and the trim) are applied by the service, with a 422. */

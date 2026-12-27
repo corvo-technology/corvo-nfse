@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: roadmap mais curto
+- A coluna "Lançado" mostra os 3 lançamentos mais recentes; "Ver todos" abre o resto, e o total continua no topo da coluna.
+- Novo status `archived` (Arquivado): o item fica guardado e sai do site público e do painel, mantendo a data de lançamento. A migration não arquiva nenhum item.
+
 ### Fixed: tela de exclusão e e-mails em português
 - **Exclusão.** A tela pede o nome atual do workspace mesmo depois de renomear, sem recarregar; o nome não diferencia maiúsculas nem espaços sobrando; o botão diz o que falta; o reenvio do código mostra a contagem regressiva.
 - **E-mails.** Os avisos que saíam em português e inglês passam a sair só em português.
