@@ -12,7 +12,7 @@
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
     "title": "Corvo API",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -13021,6 +13021,10 @@
               "name": {
                 "type": "string"
               },
+              "product_note_allowance": {
+                "nullable": true,
+                "type": "integer"
+              },
               "slug": {
                 "enum": [
                   "free",
@@ -13031,12 +13035,17 @@
                   "escala"
                 ],
                 "type": "string"
+              },
+              "unlimited_notes": {
+                "type": "boolean"
               }
             },
             "required": [
               "slug",
               "name",
               "monthly_allowance",
+              "product_note_allowance",
+              "unlimited_notes",
               "daily_limit",
               "max_active_companies",
               "monthly_price_cents"
@@ -13152,6 +13161,13 @@
               "monthly_allowance": {
                 "type": "integer"
               },
+              "notes_emitted": {
+                "description": "Every note of the period, both types.",
+                "type": "integer"
+              },
+              "pack_remaining": {
+                "type": "integer"
+              },
               "period_end": {
                 "format": "date-time",
                 "type": "string"
@@ -13159,6 +13175,15 @@
               "period_start": {
                 "format": "date-time",
                 "type": "string"
+              },
+              "products": {
+                "$ref": "#/components/schemas/ProductNoteQuota"
+              },
+              "services": {
+                "$ref": "#/components/schemas/NoteQuota"
+              },
+              "unlimited": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -13171,7 +13196,12 @@
               "daily_usage",
               "daily_limit",
               "active_companies",
-              "max_active_companies"
+              "max_active_companies",
+              "unlimited",
+              "services",
+              "products",
+              "pack_remaining",
+              "notes_emitted"
             ],
             "type": "object"
           }
@@ -14731,15 +14761,33 @@
           "hardLimit": {
             "type": "integer"
           },
+          "packRemaining": {
+            "description": "NF-e/NFC-e left in packs already paid with avulsos.",
+            "type": "integer"
+          },
           "planRemaining": {
             "type": "integer"
+          },
+          "products": {
+            "$ref": "#/components/schemas/NoteQuota"
+          },
+          "services": {
+            "$ref": "#/components/schemas/NoteQuota"
+          },
+          "unlimited": {
+            "description": "No limit of notes. `planRemaining` and `hardLimit` then show 999999.",
+            "type": "boolean"
           }
         },
         "required": [
           "balance",
           "planRemaining",
           "avulsoBalance",
-          "hardLimit"
+          "hardLimit",
+          "unlimited",
+          "services",
+          "products",
+          "packRemaining"
         ],
         "type": "object"
       },
@@ -19329,6 +19377,38 @@
           }
         ]
       },
+      "NoteQuota": {
+        "properties": {
+          "included": {
+            "description": "Plan quota of the period; null = no limit.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "remaining": {
+            "description": "Quota notes left, without avulsos and packs; null = no limit.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "reserved": {
+            "description": "Notes still being issued.",
+            "type": "integer"
+          },
+          "unlimited": {
+            "type": "boolean"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "included",
+          "used",
+          "reserved",
+          "remaining",
+          "unlimited"
+        ],
+        "type": "object"
+      },
       "Obligation": {
         "properties": {
           "missingFields": {
@@ -19560,11 +19640,15 @@
             "type": "integer"
           },
           "monthlyCreditAllowance": {
-            "description": "Notes included per month.",
+            "description": "Service notes (NFS-e) included per month; 999999 when unlimited.",
             "type": "integer"
           },
           "name": {
             "type": "string"
+          },
+          "productNoteAllowance": {
+            "description": "NF-e and NFC-e included per month, together.",
+            "type": "integer"
           },
           "slug": {
             "enum": [
@@ -19588,6 +19672,9 @@
           "throughputRps": {
             "type": "number"
           },
+          "unlimitedNotes": {
+            "type": "boolean"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -19599,6 +19686,8 @@
           "name",
           "description",
           "monthlyCreditAllowance",
+          "productNoteAllowance",
+          "unlimitedNotes",
           "dailyLimit",
           "maxActiveCompanies",
           "creditUnitPriceCents",
@@ -19631,7 +19720,7 @@
             "type": "string"
           },
           "monthlyAllowance": {
-            "description": "Notes included per month.",
+            "description": "Service notes (NFS-e) included per month; 999999 when unlimited.",
             "type": "integer"
           },
           "monthlyEquivalentCents": {
@@ -19641,6 +19730,11 @@
           "name": {
             "type": "string"
           },
+          "productNoteAllowance": {
+            "description": "NF-e and NFC-e per month; null = no limit.",
+            "nullable": true,
+            "type": "integer"
+          },
           "slug": {
             "enum": [
               "solo",
@@ -19649,12 +19743,17 @@
               "escala"
             ],
             "type": "string"
+          },
+          "unlimited": {
+            "type": "boolean"
           }
         },
         "required": [
           "slug",
           "name",
           "monthlyAllowance",
+          "productNoteAllowance",
+          "unlimited",
           "basePriceCents",
           "monthlyEquivalentCents",
           "chargeTotalCents",
@@ -20006,6 +20105,40 @@
         ],
         "type": "object"
       },
+      "ProductNoteQuota": {
+        "properties": {
+          "canEmit": {
+            "description": "Whether another NF-e or NFC-e can be issued now.",
+            "type": "boolean"
+          },
+          "included": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "remaining": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "reserved": {
+            "type": "integer"
+          },
+          "unlimited": {
+            "type": "boolean"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "included",
+          "used",
+          "reserved",
+          "remaining",
+          "unlimited",
+          "canEmit"
+        ],
+        "type": "object"
+      },
       "ProxyCertificate": {
         "properties": {
           "companiesCount": {
@@ -20145,6 +20278,9 @@
           "monthlyAllowance": {
             "type": "integer"
           },
+          "packRemaining": {
+            "type": "integer"
+          },
           "periodEnd": {
             "format": "date-time",
             "nullable": true,
@@ -20154,6 +20290,9 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "products": {
+            "$ref": "#/components/schemas/ProductNoteQuota"
           },
           "reason": {
             "description": "Why `canEmit` is false.",
@@ -20166,8 +20305,15 @@
             ],
             "type": "string"
           },
+          "services": {
+            "$ref": "#/components/schemas/NoteQuota"
+          },
           "shared": {
             "description": "Present when the workspace spends the notes of another workspace; the figures are its own.",
+            "type": "boolean"
+          },
+          "unlimited": {
+            "description": "No limit of notes. `creditsRemaining` and `monthlyAllowance` then show 999999.",
             "type": "boolean"
           }
         },
@@ -20183,7 +20329,11 @@
           "activeCompanies",
           "maxActiveCompanies",
           "periodStart",
-          "periodEnd"
+          "periodEnd",
+          "unlimited",
+          "services",
+          "products",
+          "packRemaining"
         ],
         "type": "object"
       },
@@ -22192,6 +22342,9 @@
             "nullable": true,
             "type": "integer"
           },
+          "packRemaining": {
+            "type": "integer"
+          },
           "periodEnd": {
             "format": "date-time",
             "type": "string"
@@ -22200,9 +22353,19 @@
             "format": "date-time",
             "type": "string"
           },
+          "products": {
+            "$ref": "#/components/schemas/NoteQuota"
+          },
           "remaining": {
             "nullable": true,
             "type": "integer"
+          },
+          "services": {
+            "$ref": "#/components/schemas/NoteQuota"
+          },
+          "unlimited": {
+            "description": "No limit of notes. `included` and `remaining` then show 999999.",
+            "type": "boolean"
           },
           "used": {
             "description": "Notes used in the period, all rows together.",
@@ -22221,6 +22384,10 @@
           "included",
           "used",
           "remaining",
+          "unlimited",
+          "services",
+          "products",
+          "packRemaining",
           "workspaces"
         ],
         "type": "object"

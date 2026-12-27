@@ -187,7 +187,7 @@ export class InvoiceLifecycleService {
       this.credits,
       invoice.tenantId,
       'nfse',
-      async () => ({
+      () => ({
         amount: -1,
         type: 'invoice_authorized',
         reservedInvoiceId: invoice.id,

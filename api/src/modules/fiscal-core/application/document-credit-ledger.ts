@@ -33,24 +33,18 @@ export class DocumentCreditLedger {
   /** Spends one quota note (or avulso credit) and records the debit. Throws the billing rule when none is left. */
   async reserve(ref: DocumentRef): Promise<void> {
     if (ref.environment !== 'live') return;
-    await reserveNote(
-      this.usage,
-      this.credits,
-      ref.tenantId,
-      ref.type,
-      async () => ({
-        // One note; what it costs (quota, avulso or pack) is decided by the reservation.
-        amount: -1,
-        type: 'invoice_authorized',
-        ...(ref.type === 'nfse'
-          ? { reservedInvoiceId: ref.id }
-          : { reservedNfeDocumentId: ref.id }),
-        reservedDocumentType: ref.type,
-        isReservation: true,
-        description: `Reservation for ${ref.type} ${ref.id}`,
-        createdAt: new Date(),
-      }),
-    );
+    await reserveNote(this.usage, this.credits, ref.tenantId, ref.type, () => ({
+      // One note; what it costs (quota, avulso or pack) is decided by the reservation.
+      amount: -1,
+      type: 'invoice_authorized',
+      ...(ref.type === 'nfse'
+        ? { reservedInvoiceId: ref.id }
+        : { reservedNfeDocumentId: ref.id }),
+      reservedDocumentType: ref.type,
+      isReservation: true,
+      description: `Reservation for ${ref.type} ${ref.id}`,
+      createdAt: new Date(),
+    }));
   }
 
   /** `from` is the status the document left, `to` the one it reached. */

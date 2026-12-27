@@ -34,6 +34,7 @@ export function readMonitorConfig(config: ConfigService): MonitorConfig {
     rejectionRatePercent: number('MONITOR_REJECTION_RATE_PERCENT', 30),
     rejectionMinInvoices: number('MONITOR_REJECTION_MIN_INVOICES', 5),
     certExpiryDays: number('MONITOR_CERT_EXPIRY_DAYS', 15),
+    fairUseNotes: number('MONITOR_FAIR_USE_NOTES', 10_000),
     billingEnabled,
     pixEnabled: billingEnabled && providers.includes('woovi'),
     appUrl: (config.get<string>('APP_URL') ?? DEFAULT_APP_URL).replace(

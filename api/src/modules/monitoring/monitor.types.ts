@@ -10,6 +10,7 @@ export const MONITOR_CODES = [
   'rejeicao_subindo',
   'fila_emissao_parada',
   'certificado_vencendo',
+  'uso_justo_ultrapassado',
 ] as const;
 export type MonitorCode = (typeof MONITOR_CODES)[number];
 
@@ -28,6 +29,8 @@ export const MONITOR_URGENCY: Record<MonitorCode, 'urgente' | 'pode_esperar'> =
     rejeicao_subindo: 'urgente',
     fila_emissao_parada: 'urgente',
     certificado_vencendo: 'pode_esperar',
+    // Only in the daily digest, once per period: it never blocks anyone.
+    uso_justo_ultrapassado: 'pode_esperar',
   };
 
 export const DEFERRABLE_CODES = MONITOR_CODES.filter(
@@ -45,6 +48,8 @@ export interface MonitorConfig {
   rejectionRatePercent: number;
   rejectionMinInvoices: number;
   certExpiryDays: number;
+  /** Notes in one period above which an account on an unlimited plan is reported. */
+  fairUseNotes: number;
   /** Billing checks run only when the deployment bills (cloud with at least one payment provider). */
   billingEnabled: boolean;
   /** The Pix check needs Woovi among the allowed payment providers. */

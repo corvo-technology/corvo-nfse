@@ -11,16 +11,14 @@ export async function reserveNote(
   credits: ICreditTransactionRepository,
   tenantId: string,
   documentType: string,
-  row: () => Promise<
-    Omit<CreateCreditTransaction, 'periodId' | 'source' | 'tenantId'>
-  >,
+  row: () => Omit<CreateCreditTransaction, 'periodId' | 'source' | 'tenantId'>,
 ): Promise<void> {
   const funding = await usage.reserve(tenantId, documentType);
   const object =
     typeof funding === 'object' && funding !== null ? funding : null;
   const shared = object && 'payerPeriodId' in object ? object : null;
   const product = object && 'bucket' in object ? object : null;
-  const entry = await row();
+  const entry = row();
   const saved = await credits.save(
     {
       ...entry,

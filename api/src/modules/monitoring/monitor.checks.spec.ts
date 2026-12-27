@@ -12,6 +12,7 @@ const cfg: MonitorConfig = {
   rejectionRatePercent: 40,
   rejectionMinInvoices: 7,
   certExpiryDays: 12,
+  fairUseNotes: 10000,
   billingEnabled: true,
   pixEnabled: true,
   appUrl: 'https://app.test/app',
@@ -37,7 +38,7 @@ function fakeQuery(...answers: unknown[][]) {
 }
 
 describe('monitor checks', () => {
-  it('has the nine checks, billing ones marked', () => {
+  it('has the ten checks, billing ones marked', () => {
     const all = buildChecks(cfg, t);
     expect(all.map((c) => c.code)).toEqual([
       'pix_pago_nao_liberado',
@@ -49,11 +50,13 @@ describe('monitor checks', () => {
       'rejeicao_subindo',
       'fila_emissao_parada',
       'certificado_vencendo',
+      'uso_justo_ultrapassado',
     ]);
     expect(all.filter((c) => c.needsBilling).map((c) => c.code)).toEqual([
       'pix_pago_nao_liberado',
       'checkout_com_erro',
       'assinatura_inconsistente',
+      'uso_justo_ultrapassado',
     ]);
     expect(all.find((c) => c.needsPix)?.code).toBe('pix_pago_nao_liberado');
   });
