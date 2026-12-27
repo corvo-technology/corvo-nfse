@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Check, Loader2, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useSharedPlan } from "@/lib/shared-plan";
 import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/input";
@@ -67,6 +68,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
   const td = useTranslations("CompanyDetail");
   const te = useTranslations("ApiErrors");
   const { can, fiscalEnvironment } = useAuth();
+  const shared = useSharedPlan();
   const wizard = !company;
   const canUploadCertificate = can("nfse.certificates.manage");
   const address = company?.address;
@@ -290,7 +292,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
       setFieldErrors(perField);
       if (wizard && Object.keys(perField).length > 0) setStepIndex((index) => (perField.taxId ? 0 : perField.legalName || perField.tradeName || perField.street || perField.zip || perField.city || perField.state || perField.number ? 1 : index));
       if (wizard && (perField.legalName || perField.tradeName || perField.street || perField.zip || perField.city || perField.state || perField.number || perField.district || perField.complement)) setEditing(true);
-      setError(billingEnabled && isCompanyLimitError(cause) ? t("companyLimit") : (_form ?? (Object.keys(perField).length > 0 ? t("fixFields") : apiError(cause, t("failed")))));
+      setError(billingEnabled && isCompanyLimitError(cause) ? t(shared ? "companyLimitShared" : "companyLimit") : (_form ?? (Object.keys(perField).length > 0 ? t("fixFields") : apiError(cause, t("failed")))));
     }
     finally { busy.current = false; setSaving(false); }
   }
@@ -346,7 +348,7 @@ export function CompanyForm({ company, onSave, onCancel, onFinish }: CompanyForm
       {wizard && <div className="sm:col-span-2 -mt-2 flex flex-col gap-3" role="status" aria-live="polite">
         {(cnpjState === "loading" || (cnpjValid && !preflight.ready && cnpjState !== "idle")) && <p className="flex items-center gap-2 text-[13px] text-text-3"><Loader2 size={14} className="animate-spin" aria-hidden />{t("cnpj.loading")}</p>}
         {outcome === "duplicate" && duplicate && <p role="alert" className="banner banner-danger"><span>{t("cnpj.duplicate")}{" "}<Link href={`/app/companies/${duplicate.id}`} className="underline">{t("openCompany")}</Link></span></p>}
-        {outcome === "limit" && <p role="alert" className="banner banner-danger"><span>{t("companyLimit")}{" "}<Link href="/app/billing" className="underline">{t("cnpj.seePlans")}</Link></span></p>}
+        {outcome === "limit" && <p role="alert" className="banner banner-danger"><span>{shared ? t("companyLimitShared") : <>{t("companyLimit")}{" "}<Link href="/app/billing" className="underline">{t("cnpj.seePlans")}</Link></>}</span></p>}
         {outcome === "inactive" && cnpjInfo && <p role="alert" className="banner banner-danger"><ShieldAlert size={16} aria-hidden className="mt-0.5 flex-none" /><span>{t("cnpj.inactive", { situation: cnpjInfo.situation || t("cnpj.inactiveFallback") })}</span></p>}
         {outcome === "not_found" && <div role="alert" className="banner banner-danger flex-wrap items-center justify-between gap-2">
           <span>{t("cnpj.notFound")}</span>

@@ -14,7 +14,8 @@ export type CreditTransactionType =
   | 'adjustment'
   | 'bonus';
 
-export type CreditSource = 'subscription' | 'avulso' | 'bonus';
+/** `shared`: a shared workspace's note, paid by another workspace; never its own balance. */
+export type CreditSource = 'subscription' | 'avulso' | 'bonus' | 'shared';
 
 export interface CreditTransactionProps {
   id: string;

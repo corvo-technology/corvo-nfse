@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useSharedPlan } from "@/lib/shared-plan";
 
 export default function SettingsPage() {
   const t = useTranslations("Settings");
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   const tp = useTranslations("Profile");
   const { error: toastError, success } = useToast();
   const billingEnabled = useBillingEnabled();
+  const shared = useSharedPlan();
   const canManage = can("billing.manage");
   const isAdmin = can("settings.manage");
   const { settings: officeSettings, setSettings: setOfficeSettings } = useOfficeMode(isAdmin);
@@ -44,11 +46,11 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    if (!billingEnabled) return;
+    if (!billingEnabled || shared) return;
     let cancelled = false;
     load(() => cancelled);
     return () => { cancelled = true; };
-  }, [load, billingEnabled]);
+  }, [load, billingEnabled, shared]);
 
   const fail = (cause: unknown) => {
     if (cause instanceof ApiError && cause.status === 429) toastError(tb("errors.ERROR_RATE_LIMIT_EXCEEDED", { seconds: cause.retryAfterSeconds ?? 60 }));
@@ -98,7 +100,7 @@ export default function SettingsPage() {
 
       {isAdmin && officeSettings && (officeSettings.proxyModeAvailable || officeSettings.proxyMode) && <OfficeModeCard settings={officeSettings} onChange={setOfficeSettings} />}
 
-      {billingEnabled && can("billing.payments.view") && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
+      {billingEnabled && !shared && can("billing.payments.view") && <PaymentsCard billing={billing} failed={failed} canManage={canManage} busy={busy} onPortal={() => void openPortal()} onCancelPix={() => void cancelPix()} />}
 
       <DeletionSection key={`deletion-${tenantId}`} />
 
