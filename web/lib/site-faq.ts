@@ -84,6 +84,11 @@ function rawSections(live: boolean): RawSection[] {
   const payNames = names("pay");
   const infoNames = names("info");
   const comingSoon = soon();
+  const one = comingSoon.length === 1;
+  const comingSoonNote = comingSoon.length === 0 ? { pt: "", en: "" } : {
+    pt: `${listOf("pt", comingSoon)} ainda não ${one ? "está" : "estão"} no ar.`,
+    en: `${listOf("en", comingSoon)} ${one ? "is" : "are"} not live yet.`,
+  };
   const sdkNames = SDKS.map((sdk) => sdk.name);
   const m = municipalities.counts;
   const asOf = municipalities.source.date;
@@ -199,8 +204,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "plataformas",
           q: { pt: "Quem vende por Stripe, Hotmart, Kiwify ou Woovi consegue emitir a nota automaticamente?", en: "Can sellers on Stripe, Hotmart, Kiwify or Woovi issue invoices automatically?" },
           a: {
-            pt: `Sim, a Corvo se conecta a ${listOf("pt", payNames)} (pagamentos) e a ${listOf("pt", infoNames)} (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código, e um reembolso pode cancelar a nota se você ligar essa regra. ${listOf("pt", comingSoon)} ainda não estão no ar.`,
-            en: `Yes, Corvo connects to ${listOf("en", payNames)} (payments) and to ${listOf("en", infoNames)} (digital products). Each approved payment becomes an NFS-e by itself, with no code, and a refund can cancel the invoice if you turn that rule on. ${listOf("en", comingSoon)} are not live yet.`,
+            pt: `Sim, a Corvo se conecta a ${listOf("pt", payNames)} (pagamentos) e a ${listOf("pt", infoNames)} (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código, e um reembolso pode cancelar a nota se você ligar essa regra. ${comingSoonNote.pt}`.trimEnd(),
+            en: `Yes, Corvo connects to ${listOf("en", payNames)} (payments) and to ${listOf("en", infoNames)} (digital products). Each approved payment becomes an NFS-e by itself, with no code, and a refund can cancel the invoice if you turn that rule on. ${comingSoonNote.en}`.trimEnd(),
           },
           link: { path: "/integrations", label: { pt: "Ver as integrações", en: "See the integrations" } },
         },

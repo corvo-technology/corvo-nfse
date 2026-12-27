@@ -1,5 +1,6 @@
 "use client";
 
+import { useSharedPlan } from "@/lib/shared-plan";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ interface Props {
 
 export function ScheduleList({ schedules, companyNames, canManage, busy, onAction, renderExtra, renderBelow }: Props) {
   const t = useTranslations("Schedules");
+  const shared = useSharedPlan();
   const locale = useLocale();
   return (
     <ul className="flex flex-col gap-3">
@@ -68,7 +70,7 @@ export function ScheduleList({ schedules, companyNames, canManage, busy, onActio
                 </div>
                 <Badge variant={STATUS_VARIANT[s.status]}>{t(`status.${s.status}`)}</Badge>
               </div>
-              {s.status === "paused" && <p className="text-[13px] text-warn">{s.pauseReason === "failures" ? t("pausedByFailures") : t("pausedByYou")}</p>}
+              {s.status === "paused" && <p className="text-[13px] text-warn">{s.pauseReason === "failures" ? t(shared ? "pausedByFailuresShared" : "pausedByFailures") : t("pausedByYou")}</p>}
               {s.status === "active" && s.attempts > 0 && <p className="text-[13px] text-warn">{t("failures", { count: s.attempts })}</p>}
               {manage && open && (
                 <div className="flex flex-wrap items-center gap-2">

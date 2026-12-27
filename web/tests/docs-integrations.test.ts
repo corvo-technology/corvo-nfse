@@ -49,6 +49,11 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
       expect(text).toContain(term);
   });
 
+  it("documents how to connect Monetizze", () => {
+    for (const term of ["chave_unica", "chaveUnica", "venda.codigo_status", "monetizze:<venda.codigo>", "invoiceValue", "valorRecebido", "x-www-form-urlencoded", "refund_after_invoice", "venda.codigo_status` 5", "assinatura.codigo", "customer_memory_mismatch", "1.457"])
+      expect(text.toLowerCase()).toContain(term.toLowerCase());
+  });
+
   it("documents how to connect Kiwify", () => {
     for (const term of ["?signature=", "HMAC-SHA1", "order_approved", "kiwify:<order_id>", "invoiceValue", "my_commission", "chargeback", "token"])
       expect(text.toLowerCase()).toContain(term.toLowerCase());
@@ -59,8 +64,23 @@ describe.each(["pt", "en"] as const)("payment integrations docs (%s)", (locale) 
       expect(text).toContain(term);
   });
 
+  it("documents how to connect Mercado Pago", () => {
+    for (const term of ["x-signature", "HMAC-SHA256", "accessToken", "webhookSigningSecret", "mercadopago:<", "/v1/payments/{id}", "refunded", "charged_back", "payer.identification", "operation_type", "money_transfer", "collector_id", "partially_refunded", "in_mediation"])
+      expect(text.toLowerCase()).toContain(term.toLowerCase());
+  });
+
   it("documents how to connect Hotmart", () => {
     for (const term of ["hottok", "X-HOTMART-HOTTOK", "PURCHASE_APPROVED", "PURCHASE_COMPLETE", "PURCHASE_REFUNDED", "PURCHASE_CHARGEBACK", "PURCHASE_PROTEST", "hotmart:<transaction>", "invoice_by", "invoiceValue"])
+      expect(text).toContain(term);
+  });
+
+  it("documents how to connect Eduzz", () => {
+    for (const term of ["secretKey", "x-signature", "HMAC-SHA256", "myeduzz.invoice_paid", "myeduzz.invoice_refunded", "myeduzz.invoice_chargeback", "myeduzz.invoice_canceled", "eduzz:<", "data.paid"])
+      expect(text).toContain(term);
+  });
+
+  it("documents how to connect Asaas", () => {
+    for (const term of ["access_token", "asaas-access-token", "PAYMENT_RECEIVED", "PAYMENT_CONFIRMED", "PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "asaas:<", "api-sandbox.asaas.com", "RECEIVED_IN_CASH", "PAYMENT_RECEIVED_IN_CASH_UNDONE", "cus_"])
       expect(text).toContain(term);
   });
 

@@ -8,9 +8,13 @@ import { WooviConnectorModule } from './modules/integrations/connectors/woovi/wo
 import { AbacatePayConnectorModule } from './modules/integrations/connectors/abacatepay/abacatepay.module';
 import { PushinPayConnectorModule } from './modules/integrations/connectors/pushinpay/pushinpay.module';
 import { StripeConnectorModule } from './modules/integrations/connectors/stripe/stripe.module';
+import { AsaasConnectorModule } from './modules/integrations/connectors/asaas/asaas.module';
 import { KiwifyConnectorModule } from './modules/integrations/connectors/kiwify/kiwify.module';
+import { MonetizzeConnectorModule } from './modules/integrations/connectors/monetizze/monetizze.module';
 import { HotmartConnectorModule } from './modules/integrations/connectors/hotmart/hotmart.module';
+import { EduzzConnectorModule } from './modules/integrations/connectors/eduzz/eduzz.module';
 import { PagarmeConnectorModule } from './modules/integrations/connectors/pagarme/pagarme.module';
+import { MercadoPagoConnectorModule } from './modules/integrations/connectors/mercadopago/mercadopago.module';
 import { NfceModule } from './modules/nfce/nfce.module';
 import { NfeModule } from './modules/nfe/nfe.module';
 
@@ -52,10 +56,20 @@ describe('runtime wiring', () => {
     expect(importedModules(WorkerAppModule)).toContain(StripeConnectorModule);
     expect(importedModules(AppModule)).toContain(KiwifyConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(KiwifyConnectorModule);
+    expect(importedModules(AppModule)).toContain(MonetizzeConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(
+      MonetizzeConnectorModule,
+    );
     expect(importedModules(AppModule)).toContain(HotmartConnectorModule);
+    expect(importedModules(AppModule)).toContain(EduzzConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(HotmartConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(EduzzConnectorModule);
     expect(importedModules(AppModule)).toContain(PagarmeConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(PagarmeConnectorModule);
+    expect(importedModules(AppModule)).toContain(MercadoPagoConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(
+      MercadoPagoConnectorModule,
+    );
   });
 
   it('loads the NF-e module in both processes: the API takes the requests, the worker (which runs the outbox relay) the nfe.* messages', () => {
@@ -73,5 +87,10 @@ describe('runtime wiring', () => {
     expect(importedModules(WorkerAppModule)).toContain(
       PushinPayConnectorModule,
     );
+  });
+
+  it('loads the Asaas connector in both processes', () => {
+    expect(importedModules(AppModule)).toContain(AsaasConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(AsaasConnectorModule);
   });
 });

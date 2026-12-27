@@ -184,6 +184,10 @@ export type PlatformAuditEvent = {
   action:
     | 'credit_grant'
     | 'user_viewed'
+    // Admin MCP: origin, connection and tool name; never texts or personal data.
+    | 'mcp.tool_call'
+    | 'mcp.consent_approved'
+    | 'mcp.connection_revoked'
     | 'roadmap.create'
     | 'roadmap.update'
     | 'roadmap.delete'
@@ -226,4 +230,15 @@ export type PlatformRoadmapItem = {
   launchedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** A connection of the administrative MCP. */
+export type PlatformMcpConnectionRow = {
+  id: string;
+  clientName: string;
+  scopes: string[];
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+  status: 'active' | 'expired' | 'revoked';
 };

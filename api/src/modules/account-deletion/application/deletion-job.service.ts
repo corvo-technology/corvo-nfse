@@ -57,6 +57,12 @@ export class DeletionJobService {
    */
   async purgeWorkspace(tenantId: string, now = new Date()): Promise<boolean> {
     const t = (name: string) => this.store.table(name);
+    // A payer is only marked along with its shared workspaces (an account deletion), and can only
+    // be erased after them: nothing of it is touched while one is left.
+    for (const shared of await this.store.sharedWorkspaceIds(tenantId))
+      await this.purgeWorkspace(shared, now);
+    if ((await this.store.sharedWorkspaceIds(tenantId)).length > 0)
+      return false;
     // Taking it closes the way back: an undo and this update cannot both succeed.
     const taken = await this.store.inTenant(tenantId, async (manager) =>
       returned(

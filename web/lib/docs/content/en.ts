@@ -187,6 +187,7 @@ const enWithRetiredCredits: DocsTree = {
           rows: [
             ["`X-API-Key`", "Required for key authentication."],
             ["`Content-Type: application/json`", "JSON bodies."],
+            ["`Corvo-Workspace`", "Optional: ID of the workspace the request acts in."],
             ["`Idempotency-Key`", "Optional on issuance and email requests; recommended for safe retries of those operations."],
           ],
         },
@@ -213,7 +214,40 @@ const enWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "A person may have several workspaces. Each one has its own companies, invoices, team, plan, credits and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team and API keys, and a key only sees the workspace it was created in and, if it is `full_access`, the ones that use its plan. In the dashboard, a signed-in person creates and renames workspaces; an MCP agent with the `workspace:manage` permission can too, always with a preview and a confirmation. For the API, see Workspaces through the API below.",
+        },
+        { kind: "heading", level: 3, body: "Own plan or shared plan" },
+        {
+          kind: "list",
+          items: [
+            "**With its own plan:** the workspace is billed separately, with its own plan and single invoices. It starts with no paid plan.",
+            "**On another workspace's plan:** the owner of the main workspace can create one that uses the invoices of its plan, on a single bill. You can set a monthly invoice limit, change it later and follow the usage in Settings, under the Usage tab.",
+            "Either way, companies, invoices, customers and team stay separate. A workspace on another one's plan shows no prices and no plan total. When the limit runs out, you can ask whoever pays for the plan for more invoices.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Workspaces through the API" },
+        {
+          kind: "text",
+          body: "Use this when one system issues for several clients and each needs its own companies, invoices and customers. Create one workspace per client with `POST /workspaces`: it uses your plan. No new key is created: to act in it, send its ID in the `Corvo-Workspace` header with the same key.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Without the header, the request is about the key's workspace. The environment (`test` or `live`) is still the key's.",
+            "Creating workspaces and acting in them needs a `full_access` key. Creating needs an active paid plan, even with a test key.",
+            "`monthlyLimit` is the number of notes per billing period. Absent or `null` means no limit.",
+            "Sending the same `externalId` to `POST /workspaces` again returns the existing workspace, unchanged.",
+            "Asking in one workspace for something of another answers `404`.",
+            "The webhooks of the workspace that pays for the plan also receive the events of those that use it. The `workspaceId` field says which one.",
+            "`GET /workspaces/usage` shows the usage of the plan and of each workspace.",
+            "Each key has 300 requests per minute in each workspace and 1200 per minute across all of them.",
+          ],
+        },
+        {
+          kind: "code",
+          label: "bash",
+          language: "bash",
+          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_your_key'\n\ncurl -X POST \"$BASE_URL/workspaces\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Example Client\",\"externalId\":\"client-001\",\"monthlyLimit\":50}'\n\ncurl \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H \"Corvo-Workspace: WORKSPACE_ID\"",
         },
         { kind: "heading", level: 2, body: "Scopes" },
         {
@@ -328,7 +362,8 @@ const enWithRetiredCredits: DocsTree = {
           kind: "table",
           head: ["Identity", "Limit per 60-second window"],
           rows: [
-            ["Validated API key (summed across endpoints)", "300"],
+            ["Validated API key, in each workspace (summed across endpoints)", "300"],
+            ["Validated API key, all workspaces together", "1200"],
             ["Public routes, per IP", "120"],
             ["Whole tenant (all keys and sessions together)", "600"],
             ["Pre-authentication protection, per IP", "1200"],
@@ -336,7 +371,7 @@ const enWithRetiredCredits: DocsTree = {
         },
         {
           kind: "text",
-          body: "Sensitive routes have extra per-route budgets on top of the general limit: OTP, magic link, OAuth and Turnstile (10 to 30 per minute per IP), MCP client registration, token and revocation (10 to 30 per minute per IP), and the costly authenticated routes `POST /invoices`, `POST /invoices/calculate` (120 per minute per tenant), `POST /invoices/batches` (10 per minute per tenant) and certificate upload (10 per minute per tenant). Health checks, preflight and Stripe receiving are exempt. Creating more API keys does not raise your ceiling: the tenant-wide limit applies across all of them.",
+          body: "Sensitive routes have extra per-route budgets on top of the general limit: OTP, magic link, OAuth and Turnstile (10 to 30 per minute per IP), MCP client registration, token and revocation (10 to 30 per minute per IP), and the costly authenticated routes `POST /invoices`, `POST /invoices/calculate` (120 per minute per tenant), `POST /invoices/batches` (10 per minute per tenant) and certificate upload (10 per minute per tenant). Health checks, preflight and Stripe receiving are exempt. Creating more API keys does not raise the ceiling of a workspace: the tenant-wide limit applies across all of them.",
         },
         {
           kind: "text",
@@ -2912,7 +2947,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("en"),
     "payment-integrations": {
       title: "Payment integrations",
-      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify or Pagar.me and issue the NFS-e automatically for every confirmed payment.",
+      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Eduzz, Monetizze, Pagar.me, Mercado Pago or Asaas and issue the NFS-e automatically for every confirmed payment.",
       blocks: [
         {
           kind: "text",
@@ -2927,7 +2962,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Corvo checks the notice's authentication, stores the event and answers right away. Processing happens in the background.",
             "If the payment is confirmed and a service rule exists, the invoice is issued. The competence date is the confirmation date (São Paulo time zone).",
             "The same payment never produces two invoices, even if the platform sends the notice again.",
-            "When the notice carries no CPF/CNPJ (such as Pix Automático installments on Woovi), the sale waits for the details only once: when it is issued, Corvo remembers the customer of that subscription and the following charges go out on their own. If a charge's e-mail differs from the remembered e-mail, the sale stops at `customer_memory_mismatch`. With nothing remembered, Corvo still looks in your customers for the single customer with the same e-mail; with none or more than one, the sale keeps waiting for the details.",
+            "When the notice carries no CPF/CNPJ (such as Pix Automático installments on Woovi), the sale waits for the details only once: when it is issued, Corvo remembers the customer of that subscription (on Asaas, of that customer id) and the following charges go out on their own. If a charge's e-mail differs from the remembered e-mail, the sale stops at `customer_memory_mismatch`. With nothing remembered, Corvo still looks in your customers for the single customer with the same e-mail; with none or more than one, the sale keeps waiting for the details.",
           ],
         },
         { kind: "heading", level: 2, body: "By platform" },
@@ -2995,6 +3030,36 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A refund and a chargeback link to the sale by `order_id`. With \"cancel invoice on refund\" on, a refund cancels the invoice; without it (and on a chargeback) the sale is only flagged (`refund_after_invoice`).",
           ],
         },
+        { kind: "heading", level: 3, body: "Mercado Pago" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: `accessToken`, the production Access Token of your Mercado Pago application (Your integrations > Production credentials), and `webhookSigningSecret`, the webhook secret signature. Corvo generates `webhookSecret` and shows the webhook address when the connection is created. Corvo only reads the payment; it does not charge, refund or change anything.",
+            "Steps: (1) create the connection with the Access Token; (2) copy the webhook address; (3) in Mercado Pago, under Webhooks > Configure notifications, paste the address as the production URL and tick the `payment` event; (4) copy the secret signature Mercado Pago shows, paste it in Corvo and activate.",
+            "Corvo checks the `x-signature` header (`ts` and `v1`, HMAC-SHA256 of `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`) and the connection secret in the address. The notice only carries the payment id: Corvo reads `GET /v1/payments/{id}` for the status, amount, buyer and items.",
+            "Each approved payment (`approved`) becomes one invoice, identified by `mercadopago:<payment id>`. Pending, in-review or rejected payments do not issue; a redelivered notice is dropped.",
+            "Only a payment with `operation_type` `regular_payment`, `recurring_payment` or `pos_payment` is a sale (without the field it counts as one). A transfer (`money_transfer`), a deposit to the account (`account_fund`), investment, money exchange, phone top-up and `payment_addition` neither issue nor ask for a tax ID: they are blocked with `seller_not_issuer`. The same happens when `collector_id` is another account, for instance when the connection owner is the buyer.",
+            "The CPF/CNPJ comes from `payer.identification` (type CPF or CNPJ). Without it the sale waits in \"Pending sales\"; without an e-mail the invoice is issued and not e-mailed. BRL only: another currency is blocked with `unsupported_currency`.",
+            "A full refund (`refunded`) and a chargeback (`charged_back`) link to the sale by payment id. With \"cancel invoice on refund\" on, the refund cancels the invoice; without it (and on a chargeback) the sale is only flagged (`refund_after_invoice`). A partial refund (`partially_refunded`) neither cancels the invoice nor issues another.",
+            "An open claim (`in_mediation`) does not flag or cancel anything. If Corvo has not yet received the sale as paid, it waits and the invoice goes out when the payment is back to `approved`. If the sale was already paid (invoiced or waiting for data), nothing changes. If the claim ends in a refund or a chargeback, the item above applies.",
+            "Use a test connection with the test Access Token and the test URL; the panel's \"Simulate\" button is recognized and ignored.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Monetizze" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: `chaveUnica`, the \"Chave única\" (unique key) of your Monetizze account, and optionally `invoiceValue` (`total` or `mine`). Corvo generates the `webhookSecret` and shows the full webhook URL when you create the connection. Copy and save that address.",
+            "Steps: (1) in Monetizze, Ferramentas (Tools) > Postback, register a \"server to server\" postback with the `webhookUrl`, choosing the products; (2) copy the \"Chave única\" (at the bottom of the same screen) and paste it in Corvo; (3) tick the events Finalizada/Aprovada, Completa and Devolvida and make a test sale.",
+            "Monetizze does not sign the postback: Corvo checks the `chave_unica` field of the body and the connection secret in the address, both in constant time. The body may arrive form-encoded (`application/x-www-form-urlencoded`, `venda[valor]=97.90`) or as JSON; both are accepted.",
+            "Each sale with `venda.codigo_status` 2 (Finalizada/Aprovada) or 6 (Completa) becomes one invoice, identified by `monetizze:<venda.codigo>`; the two notices for the same sale produce a single invoice. Only the producer (`tipoPostback` 2) and co-producer (3) notices count; affiliate and system ones are ignored. Waiting (1), Cancelled (3), Blocked (5), abandoned checkouts and subscription status events are ignored.",
+            "Invoice amount: by default the total paid (`venda.valor`). With `invoiceValue` = `mine` it uses your share (`venda.valorRecebido`); if the notice has no such value, the sale goes to attention instead of using the total. The amount is accepted as `1457.00`, `1.457,00`, `1,457.00`, `97` or `97.9`; an ambiguous value such as `1.457` goes to attention.",
+            "Subscriptions: Corvo remembers the customer by the subscription code (`assinatura.codigo`). The next charge of the same subscription without a CPF/CNPJ uses the confirmed one; if the e-mail is different, the sale stops at `customer_memory_mismatch`.",
+            "Buyer (`comprador`): name, e-mail, `cnpj_cpf` and address. The CPF/CNPJ only reaches the producer and co-producer, and only if the checkout asks for it; with none, an invalid document or a buyer from another country, the sale stays pending (`customer_tax_id_missing`), or is issued without a customer if the rule has `allowAnonymousCustomer`.",
+            "Devolvida (`venda.codigo_status` 4) links to the sale by its code. With \"cancel invoice on refund\" on, it cancels the invoice; without it the sale is only flagged (`refund_after_invoice`). Monetizze's documentation lists no chargeback notice.",
+            "Blocked (`venda.codigo_status` 5), which Monetizze describes as a disputed sale, is ignored: Corvo neither flags nor cancels anything. If the dispute ends in a return, the Devolvida notice follows the rule above.",
+          ],
+        },
         { kind: "heading", level: 3, body: "Hotmart" },
         {
           kind: "list",
@@ -3024,6 +3089,37 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "The `chargeback.received` format and whether `document_type` and `customer.address` come in the notice still need to be confirmed with a real sale.",
           ],
         },
+        { kind: "heading", level: 3, body: "Eduzz" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: `secretKey`, the secret key you create in the Eduzz Console (Webhooks > Security). Corvo generates the `webhookSecret` and shows the full webhook URL when you create the connection. Copy and save that address.",
+            "Steps: (1) in the Eduzz Console, create the secret key and paste it in Corvo; (2) create the webhook with the `webhookUrl` and the Invoice events: paid, refunded, chargeback and canceled; (3) activate the URL and send a test.",
+            "Corvo checks the `x-signature` header (HMAC-SHA256 of the raw body, key = `secretKey`) and the connection secret in the address, in constant time. Events Corvo does not handle get a success response and are ignored.",
+            "Each paid invoice (`myeduzz.invoice_paid`) becomes one NFS-e, identified by `eduzz:<invoice id>`. It uses the amount paid (`data.paid`) and the buyer's CPF/CNPJ, e-mail, name and address.",
+            "BRL only. A foreign buyer, or a document that is not a CPF/CNPJ, goes to complete data (`customer_tax_id_missing`). The CPF/CNPJ only arrives if the checkout asks for it.",
+            "Invoice amount: always the amount paid (`data.paid`; if the notice comes without it, `data.price`). \"My share only\" is not available on Eduzz, because the paid sale notice does not report that amount.",
+            "A full refund (`myeduzz.invoice_refunded`) and a canceled invoice (`myeduzz.invoice_canceled`) cancel the NFS-e only if the rule has automatic cancellation on; a partial refund is ignored. A chargeback (`myeduzz.invoice_chargeback`) only flags the sale, without cancelling, because the dispute can be won.",
+            "Eduzz does not report the environment in the notice: the environment chosen on the connection applies. The notice fields still need to be confirmed with a real sale.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Asaas" },
+        {
+          kind: "list",
+          items: [
+            "Credential: `access_token`, the Asaas API key (optional but recommended; under Integrations > API keys). Corvo uses the key only to look up the charge's customer (`GET /v3/customers/{id}`): name, tax ID, e-mail and address. Corvo generates the `webhookToken`, shown once when the connection is created. Copy and keep that token and the `webhookUrl`.",
+            "Steps: (1) in Asaas, under Integrations > Webhooks, create a Charges webhook with the `webhookUrl`; (2) paste the `webhookToken` in \"Authentication token\"; (3) select the events `PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`, `PAYMENT_REFUNDED` and `PAYMENT_CHARGEBACK_REQUESTED`; (4) make a test charge in the sandbox (use a `test` connection, which calls `api-sandbox.asaas.com`).",
+            "Asaas does not sign the notice: Corvo compares the `asaas-access-token` header with the `webhookToken` in constant time. The token Corvo generates has 32 characters, within what Asaas requires (32 to 255 characters, no spaces and no simple sequences).",
+            "Keep Asaas's own invoice issuing turned off, or the invoice is issued twice.",
+            "Each paid charge becomes one invoice, identified by `asaas:<charge id>`. `PAYMENT_CONFIRMED` (paid, balance not yet available) and `PAYMENT_RECEIVED` (balance available) are the same sale and never produce a duplicate invoice. Works with Pix, boleto, card and cash receipts (`PAYMENT_RECEIVED` with `billingType` `RECEIVED_IN_CASH`). The invoice amount is the charge `value`.",
+            "The notice only carries the customer id. With the key, Corvo fetches name, tax ID, e-mail and address. Without the key, or if the customer has no CPF/CNPJ, the sale stays pending (`customer_tax_id_missing`) or is issued without a customer if the rule has `allowAnonymousCustomer`. Without an e-mail, the invoice is issued without sending.",
+            "Installment sales: in Asaas each installment is a charge of its own, so one invoice is issued for each paid installment, for the installment amount. A sale in 12 installments produces 12 invoices, not one invoice for the total.",
+            "Without the key, you enter the CPF/CNPJ once in Pending sales: Corvo remembers that Asaas customer (`cus_...`) and their next charges go out on their own, including the ones already waiting. This applies to rules without `allowAnonymousCustomer`. If a charge arrives with an e-mail different from the remembered one, the sale stops with `customer_memory_mismatch`.",
+            "The service description on the invoice is the charge `description`; without it, the rule's or the company default applies. BRL only.",
+            "Refund: `PAYMENT_REFUNDED` (full) links to the sale by the charge id and cancels the invoice only if the rule has automatic cancellation on; `PAYMENT_PARTIALLY_REFUNDED` is ignored. `PAYMENT_CHARGEBACK_REQUESTED` only flags the sale, without cancelling. An undone cash receipt (`PAYMENT_RECEIVED_IN_CASH_UNDONE`) is not handled: if the invoice was already issued, cancel it in Corvo; if the sale is still pending, ignore it. Other events are ignored.",
+            "The notices were built from the examples in Asaas's documentation and still need to be confirmed with a real sale.",
+          ],
+        },
         { kind: "heading", level: 2, body: "Sales that need attention" },
         {
           kind: "text",
@@ -3033,8 +3129,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "What to do"],
           rows: [
-            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale (you can search a saved customer by name, CPF/CNPJ or e-mail and fill the form with one click) and issue from the dashboard. On platforms with subscriptions, Corvo remembers the customer for the next charges."],
-            ["`customer_memory_mismatch`", "The sale's e-mail differs from the e-mail of the customer Corvo remembered for that subscription. Check who paid and enter the CPF/CNPJ in the dashboard; the confirmed customer then applies to the next charges."],
+            ["`customer_tax_id_missing`", "The platform did not send a full CPF/CNPJ. Complete the customer details on the sale (you can search a saved customer by name, CPF/CNPJ or e-mail and fill the form with one click) and issue from the dashboard. On platforms with subscriptions or a customer id, Corvo remembers the customer for the next charges."],
+            ["`customer_memory_mismatch`", "The sale's e-mail differs from the e-mail of the customer Corvo remembered for that subscription or platform record. Check who paid and enter the CPF/CNPJ in the dashboard; the confirmed customer then applies to the next charges."],
             ["`no_rule` / `ambiguous_rule`", "Create or adjust the rules, then retry from the dashboard."],
             ["`invoice_rejected`", "Fiscal validation refused the request. The message names the field; fix it and retry from the dashboard."],
             ["`quota_exceeded`", "No credits or plan limit reached. After fixing it, retry from the dashboard."],

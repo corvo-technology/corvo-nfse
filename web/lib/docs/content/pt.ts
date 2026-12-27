@@ -189,6 +189,7 @@ const ptWithRetiredCredits: DocsTree = {
           rows: [
             ["`X-API-Key`", "Obrigatório para autenticação por chave."],
             ["`Content-Type: application/json`", "Corpos JSON."],
+            ["`Corvo-Workspace`", "Opcional: ID do workspace em que a requisição age."],
             [
               "`Idempotency-Key`",
               "Opcional na emissão e na solicitação de email; recomendado para repetição segura dessas operações.",
@@ -218,7 +219,40 @@ const ptWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe, plano, créditos e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada. Criar e renomear workspace é feito no painel, por uma pessoa conectada, ou por um agente MCP com a permissão `workspace:manage`, sempre com prévia e confirmação. Chaves de API não criam nem renomeiam workspaces.",
+          body: "Uma pessoa pode ter vários workspaces. Cada um tem empresas, notas, equipe e chaves de API próprios, e uma chave só enxerga o workspace em que foi criada e, se for `full_access`, os que usam o plano dele. No painel, quem cria e renomeia workspace é uma pessoa conectada; um agente MCP com a permissão `workspace:manage` também pode, sempre com prévia e confirmação. Pela API, veja Workspaces pela API abaixo.",
+        },
+        { kind: "heading", level: 3, body: "Plano próprio ou compartilhado" },
+        {
+          kind: "list",
+          items: [
+            "**Com plano próprio:** o workspace tem fatura separada, com plano e notas avulsas só dele. Começa sem plano pago.",
+            "**No plano de outro workspace:** quem é dono do principal pode criar um workspace que usa as notas do plano dele, em uma fatura só. Dá para definir um limite de notas por mês, mudar o limite depois e acompanhar o uso em Configurações, na aba Uso.",
+            "Nos dois casos, empresas, notas, clientes e equipe ficam separados. No workspace que usa o plano de outro não aparecem preços nem o total do plano. Quando o limite acaba, dá para pedir mais notas a quem paga o plano.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Workspaces pela API" },
+        {
+          kind: "text",
+          body: "Use quando um só sistema emite para vários clientes e cada um precisa de empresas, notas e clientes separados. Crie um workspace por cliente com `POST /workspaces`: ele usa o seu plano. Nenhuma chave nova é criada: para agir nele, mande o ID no cabeçalho `Corvo-Workspace` com a mesma chave.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Sem o cabeçalho, a requisição é do workspace da chave. O ambiente (`test` ou `live`) continua sendo o da chave.",
+            "Para criar workspaces e agir neles é preciso uma chave `full_access`. Criar exige plano pago ativo, mesmo com chave de teste.",
+            "`monthlyLimit` é o limite de notas por período de cobrança. Ausente ou `null`, não há limite.",
+            "Repetir o mesmo `externalId` em `POST /workspaces` devolve o workspace que já existe, sem alterar nada.",
+            "Pedir em um workspace algo que é de outro responde `404`.",
+            "Os webhooks do workspace que paga o plano também recebem os eventos dos que usam o plano. O campo `workspaceId` diz de qual veio.",
+            "`GET /workspaces/usage` mostra o consumo do plano e de cada workspace.",
+            "Cada chave tem 300 requisições por minuto em cada workspace e 1200 por minuto somando todos.",
+          ],
+        },
+        {
+          kind: "code",
+          label: "bash",
+          language: "bash",
+          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_sua_chave'\n\ncurl -X POST \"$BASE_URL/workspaces\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Cliente Exemplo\",\"externalId\":\"cliente-001\",\"monthlyLimit\":50}'\n\ncurl \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H \"Corvo-Workspace: ID_DO_WORKSPACE\"",
         },
         { kind: "heading", level: 2, body: "Escopos" },
         {
@@ -337,7 +371,8 @@ const ptWithRetiredCredits: DocsTree = {
           kind: "table",
           head: ["Identidade", "Limite em janela de 60 segundos"],
           rows: [
-            ["API key validada (somada entre endpoints)", "300"],
+            ["API key validada, em cada workspace (somada entre endpoints)", "300"],
+            ["API key validada, somando todos os workspaces", "1200"],
             ["Rotas públicas, por IP", "120"],
             ["Tenant inteiro (todas as chaves e sessões somadas)", "600"],
             ["Proteção anterior à autenticação, por IP", "1200"],
@@ -345,7 +380,7 @@ const ptWithRetiredCredits: DocsTree = {
         },
         {
           kind: "text",
-          body: "Rotas sensíveis têm orçamentos adicionais por rota, somados ao limite geral: OTP, magic link, OAuth e Turnstile (10 a 30 por minuto por IP), registro, token e revogação de clientes MCP (10 a 30 por minuto por IP) e as rotas autenticadas custosas `POST /invoices`, `POST /invoices/calculate` (120 por minuto por tenant), `POST /invoices/batches` (10 por minuto por tenant) e upload de certificado (10 por minuto por tenant). Health checks, preflight e o recebimento Stripe são isentos. Criar mais API keys não aumenta o teto: o limite do tenant vale para todas somadas.",
+          body: "Rotas sensíveis têm orçamentos adicionais por rota, somados ao limite geral: OTP, magic link, OAuth e Turnstile (10 a 30 por minuto por IP), registro, token e revogação de clientes MCP (10 a 30 por minuto por IP) e as rotas autenticadas custosas `POST /invoices`, `POST /invoices/calculate` (120 por minuto por tenant), `POST /invoices/batches` (10 por minuto por tenant) e upload de certificado (10 por minuto por tenant). Health checks, preflight e o recebimento Stripe são isentos. Criar mais API keys não aumenta o teto de um workspace: o limite do tenant vale para todas somadas.",
         },
         {
           kind: "text",
@@ -2889,7 +2924,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("pt"),
     "payment-integrations": {
       title: "Integrações de pagamento",
-      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify ou Pagar.me e emita a NFS-e automaticamente a cada pagamento confirmado.",
+      description: "Conecte Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Eduzz, Monetizze, Pagar.me, Mercado Pago ou Asaas e emita a NFS-e automaticamente a cada pagamento confirmado.",
       blocks: [
         {
           kind: "text",
@@ -2904,7 +2939,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A Corvo confere a autenticação do aviso, guarda o evento e responde na hora. O processamento acontece em segundo plano.",
             "Se o pagamento está confirmado e existe uma regra de serviço, a nota é emitida. A competência é a data da confirmação (fuso de São Paulo).",
             "O mesmo pagamento nunca gera duas notas, mesmo que a plataforma reenvie o aviso.",
-            "Quando o aviso não traz o CPF/CNPJ (como as parcelas do Pix Automático na Woovi), a venda espera os dados uma única vez: ao emitir, a Corvo lembra o cliente daquela assinatura e as próximas cobranças saem sozinhas. Se o e-mail de uma cobrança for diferente do e-mail lembrado, a venda para em `customer_memory_mismatch`. Sem lembrança, a Corvo ainda procura no cadastro de clientes um único cliente com o mesmo e-mail; havendo zero ou mais de um, a venda continua esperando os dados.",
+            "Quando o aviso não traz o CPF/CNPJ (como as parcelas do Pix Automático na Woovi), a venda espera os dados uma única vez: ao emitir, a Corvo lembra o cliente daquela assinatura (no Asaas, daquele cliente) e as próximas cobranças saem sozinhas. Se o e-mail de uma cobrança for diferente do e-mail lembrado, a venda para em `customer_memory_mismatch`. Sem lembrança, a Corvo ainda procura no cadastro de clientes um único cliente com o mesmo e-mail; havendo zero ou mais de um, a venda continua esperando os dados.",
           ],
         },
         { kind: "heading", level: 2, body: "Por plataforma" },
@@ -2972,6 +3007,36 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Reembolso e chargeback ligam à venda pelo `order_id`. Com \"cancelar nota no reembolso\" ligado, o reembolso cancela a nota; sem isso (e no chargeback) a venda só é sinalizada (`refund_after_invoice`).",
           ],
         },
+        { kind: "heading", level: 3, body: "Mercado Pago" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: `accessToken`, o Access Token de produção da sua aplicação no Mercado Pago (Suas integrações > Credenciais de produção), e `webhookSigningSecret`, a assinatura secreta do webhook. A Corvo gera o `webhookSecret` e exibe o endereço do webhook ao criar a conexão. A Corvo só lê o pagamento; não cobra, não estorna e não altera nada.",
+            "Passo a passo: (1) crie a conexão com o Access Token; (2) copie o endereço do webhook; (3) no Mercado Pago, em Webhooks > Configurar notificações, cole o endereço na URL de produção e marque o evento `payment` (Pagamentos); (4) copie a assinatura secreta mostrada pelo Mercado Pago, cole na Corvo e ative.",
+            "A Corvo confere o cabeçalho `x-signature` (`ts` e `v1`, HMAC-SHA256 do texto `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`) e o segredo da conexão no endereço. O aviso só traz o id do pagamento: a Corvo consulta `GET /v1/payments/{id}` para saber o status, o valor, o comprador e os itens.",
+            "Cada pagamento aprovado (`approved`) vira uma nota, identificada por `mercadopago:<id do pagamento>`. Pagamentos pendentes, em análise ou recusados não emitem; o reenvio do mesmo aviso é barrado.",
+            "Só é venda o pagamento com `operation_type` `regular_payment`, `recurring_payment` ou `pos_payment` (sem o campo, conta como venda). Transferência (`money_transfer`), depósito na conta (`account_fund`), investimento, câmbio, recarga e `payment_addition` não emitem nem pedem CPF: ficam bloqueados com `seller_not_issuer`. O mesmo vale quando o `collector_id` é de outra conta, por exemplo quando o dono da conexão é o comprador.",
+            "O CPF/CNPJ vem de `payer.identification` (tipo CPF ou CNPJ). Sem ele a venda fica em \"Vendas pendentes\"; sem e-mail a nota sai sem envio por e-mail. Só BRL: outra moeda fica bloqueada com `unsupported_currency`.",
+            "Reembolso total (`refunded`) e chargeback (`charged_back`) ligam à venda pelo id do pagamento. Com \"cancelar nota no reembolso\" ligado, o reembolso cancela a nota; sem isso (e no chargeback) a venda só é sinalizada (`refund_after_invoice`). Reembolso parcial (`partially_refunded`) não cancela a nota nem gera outra.",
+            "Reclamação aberta (`in_mediation`) não marca nem cancela nada. Se a Corvo ainda não recebeu a venda como paga, ela espera e a nota sai quando o pagamento voltar para `approved`. Se a venda já estava paga (com a nota emitida ou esperando dados), nada muda. Se a reclamação terminar em reembolso ou chargeback, vale o item acima.",
+            "Use uma conexão de teste com o Access Token de teste e a URL de teste; o botão \"Simular\" do painel é reconhecido e ignorado.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Monetizze" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: `chaveUnica`, a \"Chave única\" da sua conta Monetizze, e, opcionalmente, `invoiceValue` (`total` ou `mine`). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo \"server to server\" com o `webhookUrl`, escolhendo os produtos; (2) copie a \"Chave única\" (no fim da mesma tela) e cole na Corvo; (3) marque os eventos Finalizada/Aprovada, Completa e Devolvida e faça uma venda de teste.",
+            "A Monetizze não assina o postback: a Corvo confere o campo `chave_unica` do corpo e o segredo da conexão no endereço, os dois em tempo constante. O corpo pode chegar como formulário (`application/x-www-form-urlencoded`, `venda[valor]=97.90`) ou JSON; os dois são aceitos.",
+            "Cada venda com `venda.codigo_status` 2 (Finalizada/Aprovada) ou 6 (Completa) vira uma nota, identificada por `monetizze:<venda.codigo>`; os dois avisos da mesma venda geram uma só nota. Só valem os avisos do produtor (`tipoPostback` 2) e do coprodutor (3); afiliado e sistema são ignorados. Aguardando (1), Cancelada (3), Bloqueada (5), abandono de checkout e avisos sobre o status da assinatura são ignorados.",
+            "Valor da nota: por padrão o total pago (`venda.valor`). Com `invoiceValue` = `mine` usa a sua parte (`venda.valorRecebido`); se o aviso não trouxer esse valor, a venda vai para atenção em vez de usar o total. O valor é aceito como `1457.00`, `1.457,00`, `1,457.00`, `97` ou `97.9`; um valor ambíguo como `1.457` vai para atenção.",
+            "Assinatura: a Corvo lembra o cliente pelo código da assinatura (`assinatura.codigo`). A próxima cobrança da mesma assinatura sem CPF/CNPJ usa o já confirmado; se o e-mail for outro, a venda para em `customer_memory_mismatch`.",
+            "Comprador (`comprador`): nome, e-mail, `cnpj_cpf` e endereço. O CPF/CNPJ só chega para produtor e coprodutor, e só se o checkout pedir; sem ele, com documento inválido ou comprador de outro país, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`.",
+            "Devolvida (`venda.codigo_status` 4) liga à venda pelo código. Com \"cancelar nota no reembolso\" ligado, cancela a nota; sem isso a venda só é sinalizada (`refund_after_invoice`). A documentação da Monetizze não lista um aviso de chargeback.",
+            "Bloqueada (`venda.codigo_status` 5), que a Monetizze descreve como venda em disputa, é ignorada: a Corvo não sinaliza nem cancela nada. Se a disputa terminar em devolução, o aviso Devolvida segue a regra acima.",
+          ],
+        },
         { kind: "heading", level: 3, body: "Hotmart" },
         {
           kind: "list",
@@ -3001,6 +3066,37 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "O formato do `chargeback.received` e a presença de `document_type` e `customer.address` no aviso ainda precisam ser confirmados com uma venda real.",
           ],
         },
+        { kind: "heading", level: 3, body: "Eduzz" },
+        {
+          kind: "list",
+          items: [
+            "Credenciais: `secretKey`, a chave secreta que você cria no Console da Eduzz (Webhooks > Segurança). A Corvo gera o `webhookSecret` e exibe o endereço completo do webhook ao criar a conexão. Copie e guarde esse endereço.",
+            "Passo a passo: (1) no Console da Eduzz, crie a chave secreta e cole na Corvo; (2) crie o webhook com o `webhookUrl` e os eventos de Fatura: paga, reembolsada, chargeback e cancelada; (3) ative a URL e envie um teste.",
+            "A Corvo confere o cabeçalho `x-signature` (HMAC-SHA256 do corpo cru, chave = `secretKey`) e o segredo da conexão no endereço, em tempo constante. Eventos que a Corvo não trata recebem resposta de sucesso e são ignorados.",
+            "Cada fatura paga (`myeduzz.invoice_paid`) vira uma nota, identificada por `eduzz:<id da fatura>`. A nota usa o valor pago (`data.paid`), o CPF/CNPJ, o e-mail, o nome e o endereço do comprador.",
+            "Só BRL. Comprador estrangeiro, ou documento que não seja CPF/CNPJ, vai para completar dados (`customer_tax_id_missing`). O CPF/CNPJ só chega se o checkout pedir esse dado.",
+            "Valor da nota: sempre o valor pago (`data.paid`; se o aviso vier sem ele, `data.price`). \"Só a minha parte\" não está disponível na Eduzz, porque o aviso de venda paga não informa esse valor.",
+            "Reembolso total (`myeduzz.invoice_refunded`) e fatura cancelada (`myeduzz.invoice_canceled`) cancelam a nota só se a regra tiver o cancelamento automático ligado; reembolso parcial é ignorado. Chargeback (`myeduzz.invoice_chargeback`) só sinaliza a venda, sem cancelar, porque a disputa pode ser ganha.",
+            "A Eduzz não informa o ambiente no aviso: vale o ambiente escolhido na conexão. Os campos dos avisos ainda precisam ser confirmados com uma venda real.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Asaas" },
+        {
+          kind: "list",
+          items: [
+            "Credencial: `access_token`, a chave de API do Asaas (opcional, mas recomendada; em Integrações > Chaves de API). A Corvo usa a chave só para consultar o cliente da cobrança (`GET /v3/customers/{id}`): nome, CPF/CNPJ, e-mail e endereço. A Corvo gera o `webhookToken`, exibido uma única vez ao criar a conexão. Copie e guarde esse token e o `webhookUrl`.",
+            "Passo a passo: (1) no Asaas, em Integrações > Webhooks, crie um webhook de Cobranças com o `webhookUrl`; (2) cole o `webhookToken` em \"Token de autenticação\"; (3) marque os eventos `PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`, `PAYMENT_REFUNDED` e `PAYMENT_CHARGEBACK_REQUESTED`; (4) faça uma cobrança de teste no sandbox (use uma conexão `test`, que consulta `api-sandbox.asaas.com`).",
+            "O Asaas não assina o aviso: a Corvo confere o cabeçalho `asaas-access-token` com o `webhookToken` em tempo constante. O token que a Corvo gera tem 32 caracteres, dentro do que o Asaas exige (de 32 a 255 caracteres, sem espaços e sem sequências simples).",
+            "Mantenha desligada a emissão de nota fiscal do próprio Asaas, senão a nota sai duas vezes.",
+            "Cada cobrança paga vira uma nota, identificada por `asaas:<id da cobrança>`. `PAYMENT_CONFIRMED` (pago, saldo ainda não disponível) e `PAYMENT_RECEIVED` (saldo disponível) são a mesma venda e nunca geram nota dobrada. Funciona com Pix, boleto, cartão e recebimento em dinheiro (`PAYMENT_RECEIVED` com `billingType` `RECEIVED_IN_CASH`). O valor da nota é o `value` da cobrança.",
+            "O aviso só traz o código do cliente. Com a chave, a Corvo busca nome, CPF/CNPJ, e-mail e endereço. Sem a chave, ou se o cliente não tiver CPF/CNPJ, a venda fica pendente (`customer_tax_id_missing`) ou sai sem tomador se a regra tiver `allowAnonymousCustomer`. Sem e-mail, a nota sai sem envio.",
+            "Venda parcelada: no Asaas cada parcela é uma cobrança própria, então sai uma nota para cada parcela paga, no valor da parcela. Uma venda em 12 vezes gera 12 notas, e não uma nota com o total.",
+            "Sem a chave, você informa o CPF/CNPJ uma vez em Vendas pendentes: a Corvo lembra esse cliente do Asaas (`cus_...`) e as próximas cobranças dele saem sozinhas, inclusive as que já estavam esperando. Isso vale para regras sem `allowAnonymousCustomer`. Se uma cobrança vier com um e-mail diferente do lembrado, a venda para em `customer_memory_mismatch`.",
+            "A descrição do serviço na nota é a `description` da cobrança; sem ela, vale a da regra ou o padrão da empresa. Só BRL.",
+            "Reembolso: `PAYMENT_REFUNDED` (total) liga à venda pelo código da cobrança e cancela a nota só se a regra tiver o cancelamento automático ligado; `PAYMENT_PARTIALLY_REFUNDED` é ignorado. `PAYMENT_CHARGEBACK_REQUESTED` só sinaliza a venda, sem cancelar. Recebimento em dinheiro desfeito (`PAYMENT_RECEIVED_IN_CASH_UNDONE`) não é tratado: se a nota já saiu, cancele na Corvo; se a venda ainda está pendente, ignore a venda. Os demais eventos são ignorados.",
+            "Os avisos foram montados dos exemplos da documentação do Asaas e ainda precisam ser confirmados com uma venda real.",
+          ],
+        },
         { kind: "heading", level: 2, body: "Vendas que precisam de atenção" },
         {
           kind: "text",
@@ -3010,8 +3106,8 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
           kind: "table",
           head: ["blockReason", "O que fazer"],
           rows: [
-            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura, a Corvo lembra o cliente para as próximas cobranças."],
-            ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
+            ["`customer_tax_id_missing`", "A plataforma não enviou CPF/CNPJ completo. Complete os dados do tomador na venda (dá para buscar um cliente do cadastro por nome, CPF/CNPJ ou e-mail e preencher o formulário com um clique) e emita pelo painel. Em plataformas com assinatura ou com id de cliente, a Corvo lembra o cliente para as próximas cobranças."],
+            ["`customer_memory_mismatch`", "O e-mail da venda é diferente do e-mail do cliente que a Corvo lembrava para essa assinatura ou esse cadastro na plataforma. Confira quem pagou e informe o CPF/CNPJ pelo painel; o cliente confirmado passa a valer para as próximas cobranças."],
             ["`no_rule` / `ambiguous_rule`", "Crie ou ajuste as regras e tente novamente pelo painel."],
             ["`invoice_rejected`", "A validação fiscal recusou o pedido. A mensagem explica o campo; corrija e tente novamente pelo painel."],
             ["`quota_exceeded`", "Sem créditos ou limite do plano. Depois de resolver, tente novamente pelo painel."],

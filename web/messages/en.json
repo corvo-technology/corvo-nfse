@@ -18,8 +18,12 @@
       "pushinpay": "Sale (PushinPay)",
       "stripe": "Sale (Stripe)",
       "kiwify": "Sale (Kiwify)",
+      "eduzz": "Sale (Eduzz)",
+      "monetizze": "Sale (Monetizze)",
       "pagarme": "Sale (Pagar.me)",
+      "mercadopago": "Sale (Mercado Pago)",
       "hotmart": "Sale (Hotmart)",
+      "asaas": "Sale (Asaas)",
       "generic": "Integration sale"
     }
   },
@@ -140,7 +144,8 @@
     "planLine": "Plan: {left} of {total}",
     "avulsoLine": "Single: {count}",
     "buyNotes": "Buy invoices",
-    "developers": "For developers"
+    "developers": "For developers",
+    "limitLine": "{left} of {total} left in the limit"
   },
   "Support": {
     "help": "Help",
@@ -785,7 +790,8 @@
     "tabs": {
       "label": "Settings sections",
       "general": "General",
-      "audit": "Audit"
+      "audit": "Audit",
+      "usage": "Usage"
     },
     "title": "Settings",
     "subtitle": "Environment and billing settings.",
@@ -863,7 +869,8 @@
         "created": "Created the workspace",
         "renamed": "Renamed the workspace",
         "deletion_requested": "Requested workspace deletion",
-        "deletion_cancelled": "Undid workspace deletion"
+        "deletion_cancelled": "Undid workspace deletion",
+        "limit_changed": "Changed the invoice limit of a workspace"
       },
       "account": {"deletion_requested": "Requested account deletion", "deletion_cancelled": "Undid account deletion"}
     }
@@ -2314,7 +2321,8 @@
     "rateInvalid": "Enter a number, for example 6.54.",
     "rateRange": "The rate must be between 0 and 100.",
     "rateDecimals": "Use at most 2 decimal places.",
-    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies."
+    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies.",
+    "companyLimitShared": "This workspace has reached the number of companies allowed. Talk to whoever manages the plan."
   },
   "Onboarding": {
     "note": {
@@ -2894,6 +2902,7 @@
     "api_key_expired": "The API key has expired.",
     "api_key_not_found": "API key not found.",
     "api_key_not_allowed": "This feature is not available with an API key.",
+    "api_key_required": "This feature only works with an API key. Use a key to continue.",
     "environment_invalid": "Select the environment: test or live.",
     "unknown_permission": "Unknown permission.",
     "human_verification_required": "Confirm you are human to continue.",
@@ -2904,6 +2913,8 @@
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
+    "mcp_invalid_client": "The app requesting access was not recognized.",
+    "mcp_invalid_redirect_uri": "The app's return address is not allowed.",
     "customer_already_exists": "Another saved customer already has this country and name. Add the tax id (NIF) or change the name.",
     "member_already_exists": "This person is already a member of the workspace.",
     "member_not_found": "Member not found.",
@@ -3094,7 +3105,18 @@
     "deletion_already_requested": "The deletion was already requested.",
     "deletion_not_reversible": "There is no deletion that can still be undone.",
     "account_deletion_pending": "Your account is scheduled for deletion. Undo that first.",
-    "deletion_session_required": "Only a person signed in to the dashboard can do this."
+    "deletion_session_required": "Only a person signed in to the dashboard can do this.",
+    "workspace_limit_reached": "This workspace's invoice limit for the month is used up.",
+    "workspace_plan_shared": "This workspace uses the plan of another workspace, so this cannot be done here.",
+    "workspace_pays_for_others": "Other workspaces use this one's plan, so this cannot be done now.",
+    "shared_no_notes": "The plan's invoices have run out. Talk to whoever manages the plan.",
+    "workspace_not_shared": "This workspace has its own plan.",
+    "workspace_limit_not_allowed": "Only a workspace that uses another one's plan has a monthly limit.",
+    "workspace_sharing_unavailable": "This installation cannot share a plan.",
+    "workspace_not_found": "Workspace not found. Check the ID you sent.",
+    "workspace_key_not_allowed": "This key cannot reach other workspaces. Use a full access key.",
+    "workspace_header_not_allowed": "The Corvo-Workspace header is not accepted here. Send the request without it.",
+    "workspace_external_id_taken": "Another workspace already uses this external ID. Choose a different one."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3651,8 +3673,12 @@
       "pushinpay": "Pix, boleto and recurring Pix paid on PushinPay.",
       "stripe": "Card, Pix and boleto paid on Stripe.",
       "kiwify": "Approved sales on Kiwify.",
+      "eduzz": "Digital product sales paid on Eduzz.",
+      "monetizze": "Finalized sales on Monetizze.",
       "pagarme": "Orders paid on Pagar.me (card, Pix and boleto).",
+      "mercadopago": "Approved payments on Mercado Pago (Pix, card and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
+      "asaas": "Pix, boleto and card payments received on Asaas.",
       "other": "Confirmed payments."
     },
     "status": {
@@ -3682,6 +3708,7 @@
       },
       "hints": {
         "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\".",
+        "access_token": "Optional but recommended. Create the key under Integrations > API keys in Asaas. Corvo only looks up the charge's customer (name, tax ID, e-mail and address); it does not create, charge or change anything. Without it, the sale waits for the tax ID in \"Pending sales\"; once issued, Corvo remembers the customer for their next charges.",
         "appId": "Optional. The Woovi AppID, created in the applications area (API/Plugins) of your Woovi account. Corvo only uses it to read who paid the Pix of a Pix Automático installment (name, CPF/CNPJ and e-mail), because the notice for that installment does not carry the payer. Without it, the sale waits for the details once and Corvo remembers the subscription customer."
       },
       "awaitingSecret": {
@@ -3869,7 +3896,7 @@
         "action": "Enter the customer's document and issue the invoice."
       },
       "customer_memory_mismatch": {
-        "title": "This sale's e-mail differs from the e-mail of the customer we remember for this subscription.",
+        "title": "This sale's e-mail differs from the e-mail of the customer we remember for this subscription or platform record.",
         "action": "Check who paid and enter the customer's CPF or CNPJ to issue the invoice."
       },
       "refund_after_invoice": {
@@ -3956,7 +3983,7 @@
       "pickCustomer": "Search saved customers",
       "pickCustomerHint": "Optional. Pick a saved customer and the form is filled in; you can still edit everything or type by hand.",
       "pickedNote": "Filled in from the saved customer {name}. Check it before issuing.",
-      "rememberNote": "When you issue, Corvo remembers this customer for the next charges of this subscription: they go out on their own, without asking for the details again. If a charge comes with another e-mail, it stops so you can check.",
+      "rememberNote": "When you issue, Corvo remembers this customer for the next charges of the same subscription or platform record: they go out on their own, without asking for the details again. If a charge comes with another e-mail, it stops so you can check.",
       "emit": "Issue invoice",
       "issued": "Invoice issued.",
       "viewInvoice": "View invoice",
@@ -3972,7 +3999,8 @@
       "noPermission": "To complete the sale, ask for the permission to manage integrations.",
       "anonymousTip": "Prefer to always issue without the customer's document? Turn on \"Issue even without the customer's CPF/CNPJ\" in the integration settings. It is faster, but the invoice has no identified customer.",
       "settingsLink": "Open the integration settings"
-    }
+    },
+    "sharedQuotaAction": "Talk to whoever manages the plan and try again."
   },
   "LandingFaq": {
     "title": "Frequently asked questions",
@@ -4134,7 +4162,8 @@
       "history": "History",
       "purchaseOrder": "Purchase order",
       "notes": "Notes on the invoice"
-    }
+    },
+    "pausedByFailuresShared": "Paused after 3 failed attempts. Solve the cause and resume."
   },
   "Imports": {
     "title": "Import spreadsheet",
@@ -4257,7 +4286,8 @@
       "amountsLabel": "Amounts",
       "authorizedAmount": "Authorized amount",
       "pendingAmount": "Amount in progress",
-      "failedAmount": "Amount with errors"
+      "failedAmount": "Amount with errors",
+      "bodyPausedShared": "The other invoices have been issued. Once invoices are available, issue the rest without sending the spreadsheet again."
     },
     "rowError": {
       "ERROR_IMPORT_COMPANY_MISMATCH": "This row's CNPJ is not the chosen company's.",
@@ -4269,7 +4299,9 @@
       "ERROR_INSUFFICIENT_CREDITS": "Waiting for credits: top up and issue again.",
       "ERROR_QUOTA_EXCEEDED": "Waiting for credits: top up and issue again.",
       "ERROR_VALIDATION": "A field in this row is invalid.",
-      "fallback": "This row has a problem."
+      "fallback": "This row has a problem.",
+      "shared": "Waiting for invoices to be available. Issue again later.",
+      "ERROR_WORKSPACE_LIMIT_REACHED": "Waiting: this month's invoice limit is used up."
     },
     "recent": {
       "title": "Recent imports",
@@ -4290,7 +4322,8 @@
       "loadError": "Could not load the imports.",
       "retry": "Try again",
       "pendingBanner": "{count, plural, one {# import is waiting for credits} other {# imports are waiting for credits}}",
-      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off."
+      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off.",
+      "pendingHintShared": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Continue once invoices are available."
     },
     "live": {
       "live": "Live",
@@ -4974,6 +5007,32 @@
     "readOnly": "Only members who issue NF-e can change the marketplaces.",
     "store": "Store: {storeId}"
   },
+  "AdminMcpAuthorize": {
+    "loading": "Loading…",
+    "wants": "{name} wants to access the Corvo administration",
+    "returnTo": "After you decide, you go back to {host}.",
+    "scopesTitle": "Permissions",
+    "scopes": {
+      "read": "Read the platform",
+      "readHint": "Numbers, health, pending items, users and history, with personal data masked.",
+      "roadmap": "Change the roadmap",
+      "roadmapHint": "Create and edit items, always with a preview and a confirmation."
+    },
+    "sendCode": "Send code",
+    "resend": "Send another code",
+    "code": "Confirmation code",
+    "codeHint": "We sent a code to {target}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "allowed": "Connected. You can go back to your agent.",
+    "denied": "Access denied.",
+    "errors": {
+      "invalid": "This authorization request is invalid. Start again from the app.",
+      "code": "Invalid or expired code. Ask for another one.",
+      "wait": "Too many attempts. Wait a little.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "Admin": {
     "title": "Admin",
     "navLabel": "Admin sections",
@@ -4981,6 +5040,7 @@
       "overview": "Overview",
       "users": "Users",
       "attention": "Needs attention",
+      "mcp": "MCP",
       "audit": "History",
       "health": "Health",
       "roadmap": "Roadmap",
@@ -5209,6 +5269,11 @@
         "result": "Result"
       },
       "actions": {
+        "mcp": {
+          "tool_call": "Called a tool over MCP",
+          "consent_approved": "Authorized an app on MCP",
+          "connection_revoked": "Revoked an MCP connection"
+        },
         "credit_grant": "Gave extra invoices",
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
@@ -5372,16 +5437,39 @@
       "retry": "Try again",
       "reloadFailed": "It could not be refreshed. What you see may be out of date.",
       "paidThisMonthNone": "No payouts paid"
+    },
+    "mcp": {
+      "title": "Admin MCP connections",
+      "columns": {
+        "app": "App",
+        "scopes": "Scopes",
+        "created": "Connected",
+        "expires": "Expires",
+        "used": "Last used",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "empty": "No connections yet.",
+      "off": "The admin MCP is switched off on this installation.",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke connection",
+      "revokeBody": "{name} loses access on its next call.",
+      "revokeConfirm": "Revoke access",
+      "revokeFailed": "Could not revoke. Try again."
     }
   },
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Hotmart or Kiwify. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago, Asaas, Pagar.me, Eduzz and Monetizze are coming soon."
+      "description": "Connect Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels."
     },
     "crumb": "Integrations",
     "hero": {
-      "eyebrow": "Integrations · {count} live, {soon} coming soon",
+      "eyebrow": "Integrations · {count} live{soon, plural, =0 {} other {, # coming soon}}",
       "title": "Connect where you get paid. An invoice goes out for every paid sale.",
       "lead": "Copy an address, paste it in your platform and you are done. Paid, Corvo issues. Refunded, Corvo cancels, if you turn that rule on.",
       "cta": "Connect my platform",
@@ -5391,7 +5479,7 @@
       "title": "All integrations",
       "groupLabel": "Filter by type",
       "connect": "Connect {name}",
-      "cancelNote": "Automatic cancellation is a rule you turn on for each connection. Integrations marked \"Coming soon\" are not live yet.",
+      "cancelNote": "Automatic cancellation is a rule you turn on for each connection.",
     "soon": "Coming soon",
     "details": "See how it works"
     },
@@ -5415,7 +5503,7 @@
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
-        "extra": "With the Access Token, looks up the tax ID, e-mail and items of the payment (read only)",
+        "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
       "stripe": {
@@ -5427,7 +5515,7 @@
       },
       "asaas": {
         "pays": "Pix, boleto and card",
-        "emit": "Payment received or confirmed: issues the invoice",
+        "emit": "Charge received or confirmed: issues the invoice (one per paid installment in an installment sale)",
         "cancel": "Refund: cancels the invoice. Chargeback requested: the sale is flagged for you to decide",
         "extra": "Turn off Asaas's own invoice so it does not go out twice",
         "note": "Token generated by Corvo"
@@ -5477,14 +5565,14 @@
       "eduzz": {
         "pays": "Invoices",
         "emit": "Paid invoice: issues the invoice",
-        "cancel": "Refund, chargeback or canceled invoice: cancels the invoice",
-        "extra": "Invoice for the full amount or only your share",
+        "cancel": "Refund or canceled invoice: cancels the invoice. Chargeback: the sale is flagged for you to decide",
+        "extra": "Invoice for the amount paid. Partial refunds are ignored",
         "note": "Secret key (x-signature)"
       },
       "monetizze": {
         "pays": "Sales",
         "emit": "Finished or complete sale: issues the invoice",
-        "cancel": "Returned sale: cancels the invoice",
+        "cancel": "Returned sale: cancels the invoice. Blocked (disputed) sale: nothing changes",
         "extra": "Invoice for the full amount or only your share",
         "note": "Unique key"
       }
@@ -5523,7 +5611,7 @@
         },
         "share": {
           "title": "Full amount or only your share",
-          "body": "On Hotmart and Kiwify you choose: invoice for the full amount or only your share."
+          "body": "On Hotmart, Kiwify and Monetizze you choose: invoice for the full amount or only your share."
         },
         "once": {
           "title": "Never twice",
@@ -5645,6 +5733,14 @@
         "connect": "In Corvo, pick Stripe and the company. Copy the webhook address and add it in Stripe, under Developers > Webhooks, with the events charge.succeeded, charge.refunded and charge.dispute.created. Paste the signing secret (whsec) in Corvo. The restricted key is optional: read-only, it is used to look up the tax ID, email and items.",
         "verify": "Corvo checks the Stripe signature (the Stripe-Signature header, with the whsec secret) and the secret in the webhook address. A call without a valid signature is refused."
       },
+      "asaas": {
+        "title": "Automatic NFS-e invoice for Asaas sales",
+        "desc": "Connect Asaas to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
+        "lead": "Connect Asaas and Corvo issues the NFS-e for every paid charge. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who charges by Pix, boleto or card on Asaas and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Asaas and the company. Copy the webhook address and the token. In Asaas, under Integrations > Webhooks, create a Charges webhook with the events PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED and PAYMENT_CHARGEBACK_REQUESTED. The API key is optional: Corvo uses it to look up the customer's name, CPF/CNPJ, email and address.",
+        "verify": "Asaas sends, in the asaas-access-token header, the token you set on the webhook. Corvo generates that token and checks it on every call. A call without the right token is refused."
+      },
       "woovi": {
         "title": "Automatic NFS-e invoice for Woovi sales",
         "desc": "Connect Woovi to Corvo and issue the NFS-e for every paid Pix charge, with no code. A full Pix refund cancels the invoice. For MEI and Simples Nacional.",
@@ -5684,6 +5780,30 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "monetizze": {
+        "title": "Automatic NFS-e invoice for Monetizze sales",
+        "desc": "Connect Monetizze to Corvo and issue the NFS-e for every finalized sale, with no code. A returned sale cancels the invoice if you turn the rule on.",
+        "lead": "Connect Monetizze and Corvo issues the NFS-e for every finalized sale. Returned, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers and co-producers who sell on Monetizze and need to issue their own invoice, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Monetizze and the company. In Monetizze, under Ferramentas (Tools) > Postback, register a server to server postback with the connection address and pick the products. Copy the unique key (Chave única), paste it in Corvo and tick Finalizada/Aprovada, Completa and Devolvida.",
+        "verify": "Monetizze does not sign the call. Corvo checks the unique key (Chave única) sent in the call and the secret in the webhook address."
+      },
+      "eduzz": {
+        "title": "Automatic NFS-e invoice for Eduzz sales",
+        "desc": "Connect Eduzz to Corvo and issue the NFS-e for every paid invoice, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Eduzz and Corvo issues the NFS-e for every paid invoice. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers who sell on Eduzz and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In the Eduzz Console, under Webhooks > Security, create a secret key. In Corvo, pick Eduzz and the company and paste the key. Then, in Eduzz, create a webhook with the connection address and select the paid, refunded, chargeback and canceled invoice events.",
+        "verify": "Eduzz signs the call with your secret key (HMAC-SHA256). Corvo checks that signature and the secret in the webhook address."
+      },
+      "mercadopago": {
+        "title": "Automatic NFS-e invoice for Mercado Pago sales",
+        "desc": "Connect Mercado Pago to Corvo and issue the NFS-e for every approved payment, with no code. A refund cancels the invoice if you turn the rule on.",
+        "lead": "Connect Mercado Pago and Corvo issues the NFS-e for every approved payment. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells and gets paid through Mercado Pago and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Mercado Pago and the company and paste the production Access Token. Copy the webhook address, add it under Webhooks > Configure notifications in your application and tick the Payments event. Paste in Corvo the secret signature Mercado Pago shows. Corvo only reads the payment; it does not charge, refund or change anything.",
+        "verify": "Corvo checks the Mercado Pago signature (the x-signature header, with the secret signature) and the secret in the webhook address. A call without a valid signature is refused."
       }
     }
   },
@@ -6691,7 +6811,7 @@
     "unnamed": "My workspace",
     "create": "Create workspace",
     "rename": "Rename workspace",
-    "createTitle": "New workspace",
+    "createTitle": "Create workspace",
     "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
     "ownPlanHint": "Each workspace has its own plan: subscribe to a plan or buy loose invoices.",
     "owner": "You own it",
@@ -6699,7 +6819,7 @@
     "ownerWithoutPlan": "You own it · No plan",
     "guest": "Guest · {role}",
     "nameLabel": "Workspace name",
-    "submit": "Create",
+    "submit": "Create workspace",
     "createFailed": "Could not create the workspace.",
     "planRequired": "To create another workspace, one of yours needs an active paid plan.",
     "seePlans": "See plans",
@@ -6707,7 +6827,8 @@
     "cardSubtitle": "Shown in the switcher to the whole team.",
     "save": "Save",
     "saved": "Name saved.",
-    "renameFailed": "Could not rename the workspace."
+    "renameFailed": "Could not rename the workspace.",
+    "separateHint": "Each workspace has its own companies, invoices and team."
   },
   "Deletion": {
     "workspace": {
@@ -6735,9 +6856,14 @@
     "nameLabel": "Type {name} to confirm",
     "code": "Code sent by e-mail",
     "codeHint": "Request the code and type the 6 digits.",
-    "codeSent": "We sent the code to your e-mail.",
+    "codeSent": "We sent the code to your e-mail. If you request another, only the last one works.",
     "sendCode": "Send code",
     "resendCode": "Resend",
+    "resendIn": "Resend in {seconds}s",
+    "needName": "Type the workspace name.",
+    "nameMismatch": "The name does not match.",
+    "needCode": "Request the code by e-mail.",
+    "needDigits": "Type the 6 digits of the code.",
     "undoNote": "Undoing reopens the workspace but does not turn the plan, API keys, connections, integrations or schedules back on.",
     "undone": "Deletion undone. Turn on again what you want to use.",
     "failed": "Could not complete the request. Try again.",
@@ -6746,7 +6872,7 @@
   "SiteSales": {
     "meta": {
       "title": "Automatic invoices for online sales in Brazil",
-      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Stripe, Woovi, AbacatePay or PushinPay and the NFS-e issues itself."
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Mercado Pago or Asaas and the NFS-e issues itself."
     },
     "crumb": "Online sales",
     "hero": {
@@ -6786,10 +6912,25 @@
           "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
           "know": "Invoices the full amount or just your share."
         },
+        "eduzz": {
+          "when": "An invoice is paid.",
+          "quit": "A refund or canceled invoice cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the amount paid."
+        },
+        "monetizze": {
+          "when": "A sale is finalized or complete.",
+          "quit": "A returned sale cancels the invoice. A disputed sale changes nothing.",
+          "know": "Invoices the full amount or just your share."
+        },
         "stripe": {
           "when": "A charge is paid.",
           "quit": "A refund cancels the invoice. A dispute flags the sale for you to decide.",
           "know": "Looks up CPF or CNPJ, email and items with an optional read-only key."
+        },
+        "asaas": {
+          "when": "A charge is received or confirmed.",
+          "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "An installment sale gets one invoice per paid installment."
         },
         "woovi": {
           "when": "A Pix charge is paid.",
@@ -6805,6 +6946,11 @@
           "when": "A charge is paid, by Pix or boleto.",
           "quit": "A charge canceled after payment cancels the invoice.",
           "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        },
+        "mercadopago": {
+          "when": "A payment is approved.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Transfers and deposits to the account do not create invoices."
         }
       },
       "rule": "Automatic cancellation is a rule you turn on for each connection.",
@@ -6813,7 +6959,7 @@
     },
     "share": {
       "title": "Have a co-producer or affiliate?",
-      "lead": "On Hotmart and Kiwify, you choose whether the invoice covers the total paid or only the part you keep.",
+      "lead": "On Hotmart, Kiwify and Monetizze, you choose whether the invoice covers the total paid or only the part you keep.",
       "paid": "The customer paid",
       "paidAmount": "R$ 497.00",
       "partner": "Co-producer's share",
@@ -6987,7 +7133,11 @@
       "planRenews": "The plan renews on {date}.",
       "planEnds": "The plan ends on {date}.",
       "planBlocked": "The plan is paused and cannot issue invoices.",
-      "buy": "Buy invoices"
+      "buy": "Buy invoices",
+      "limit": "{name} has used {used} of its {total} invoices.",
+      "changeLimit": "Change limit",
+      "changeLimitName": "Change limit: {name}",
+      "unnamedWorkspace": "My workspace"
     },
     "authorized": {
       "title": "Authorized invoices",
@@ -7132,6 +7282,92 @@
         "examples": "Shop, café. The customer takes it right away.",
         "note": "Consumer receipt, NFC-e"
       }
+    }
+  },
+  "SharedPlan": {
+    "create": {
+      "source": "Where the invoices come from",
+      "sharedTitle": "From the {name} plan",
+      "sharedText": "One single bill.",
+      "sharedTextRemaining": "One single bill. {count, plural, =0 {No invoices left} one {# invoice left} other {# invoices left}} this month.",
+      "ownTitle": "From its own plan",
+      "ownText": "Billed separately. Starts with no paid plan.",
+      "separate": "Either way, companies, invoices, customers and team stay separate from your other workspaces."
+    },
+    "limit": {
+      "optionalLabel": "Monthly limit (optional)",
+      "label": "Monthly limit",
+      "suffix": "invoices",
+      "createHint": "With no limit, this workspace can use every invoice of the plan.",
+      "changeHint": "Applies from now on. Leave empty for no limit.",
+      "invalid": "Type a whole number from 1 to 999,999, or leave it empty.",
+      "title": "Invoice limit: {name}",
+      "used": "{count, plural, =0 {No invoices used} one {# invoice used} other {# invoices used}} this month.",
+      "save": "Save limit",
+      "saveFailed": "The limit could not be saved."
+    },
+    "switcher": {
+      "plan": "{plan} plan",
+      "planLeft": "{plan} plan, {count, plural, =0 {no invoices left} one {# invoice left} other {# invoices left}}",
+      "sharedPlan": "Shared plan",
+      "principal": "Main",
+      "untilLimit": "{count, plural, =0 {No invoices before the limit} one {# invoice before the limit} other {# invoices before the limit}}",
+      "noLimit": "No limit",
+      "usesPlanOf": "Uses the {name} plan",
+      "ownPlan": "With their own plan",
+      "guests": "As a guest"
+    },
+    "usage": {
+      "title": "Usage",
+      "loadFailed": "Usage could not be loaded.",
+      "planTitle": "Plan invoices this month",
+      "monthTitle": "Invoices this month",
+      "ofTotal": "of {total} used",
+      "usedNoLimit": "used",
+      "barLabel": "{used} of {total} invoices used",
+      "left": "{count, plural, =0 {No invoices left.} one {# left.} other {# left.}}",
+      "leftForAll": "{count, plural, =0 {No invoices left for the plan's workspaces.} one {# left for all the plan's workspaces.} other {# left for all the plan's workspaces.}}",
+      "renews": "Renews on {date}.",
+      "limitRenews": "The limit renews on {date}.",
+      "buy": "Buy invoices",
+      "changePlan": "Change plan",
+      "whoUses": "Who uses this plan",
+      "columns": {
+        "workspace": "Workspace",
+        "used": "Used",
+        "limit": "Monthly limit",
+        "action": "Action"
+      },
+      "isPrincipal": "The main one",
+      "usedOfLimit": "{used} of {total}",
+      "usedCount": "{count} used",
+      "noLimit": "No limit",
+      "rowBar": "{name}: {used} of {total} invoices of the limit",
+      "changeLimit": "Change limit",
+      "setLimit": "Set limit",
+      "changeLimitOf": "Change limit: {name}",
+      "setLimitOf": "Set limit: {name}",
+      "avulsas": "Single invoices",
+      "avulsasText": "Used by everyone once the plan's invoices run out.",
+      "inviteTitle": "Use this plan in another workspace",
+      "inviteText": "Create a workspace with its own companies, invoices and team, on the same bill.",
+      "whoPays": "Who pays for the plan",
+      "whoPaysText": "This workspace uses the plan of another workspace. For more invoices, talk to {name}.",
+      "whoPaysUnknown": "This workspace uses the plan of another workspace. For more invoices, talk to whoever manages the plan."
+    },
+    "reached": {
+      "title": "This month's limit is used up",
+      "used": "The {name} workspace has used the {count} invoices of its limit.",
+      "usedUnknown": "The {name} workspace has used every invoice of its limit.",
+      "renews": "The limit renews on {date}.",
+      "ask": "To issue before then, ask {payer} to raise the limit.",
+      "askUnknown": "To issue before then, ask whoever manages the plan to raise the limit.",
+      "button": "Ask for more invoices",
+      "sent": "Request sent.",
+      "requestFailed": "The request could not be sent. Try again.",
+      "planTitle": "No invoices available",
+      "planText": "The plan's invoices have run out. To issue, talk to {payer}.",
+      "planTextUnknown": "The plan's invoices have run out. To issue, talk to whoever manages the plan."
     }
   }
 }

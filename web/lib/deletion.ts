@@ -14,7 +14,7 @@ const call = async <T>(path: string, init?: RequestInit) => unwrap(await request
 
 export const deletion = {
   status: (signal?: AbortSignal) => call<DeletionStatus>("/account-deletion", { signal }),
-  sendCode: (target: DeletionTarget) => call<{ challengeId: string }>("/account-deletion/code", { method: "POST", body: JSON.stringify({ target }) }),
+  sendCode: (target: DeletionTarget) => call<{ challengeId: string; resendAvailableAt: string }>("/account-deletion/code", { method: "POST", body: JSON.stringify({ target }) }),
   confirm: (target: DeletionTarget, input: DeletionConfirmation) => call<DeletionStatus>(`/account-deletion/${target}`, { method: "POST", body: JSON.stringify(input) }),
   undo: (target: DeletionTarget) => call<DeletionStatus>(`/account-deletion/${target}`, { method: "DELETE" }),
 };

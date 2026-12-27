@@ -1,5 +1,6 @@
 "use client";
 
+import { useSharedPlan } from "@/lib/shared-plan";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Download, Info, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -30,6 +31,7 @@ interface Props {
 /** Step three: look at the rows, fix or download the ones with errors, then issue. All optional but "issue". */
 export function ImportReview({ job, duplicateOf, onChanged, onEmitted, onDiscarded }: Props) {
   const t = useTranslations("Imports");
+  const shared = useSharedPlan();
   const locale = useLocale();
   const toast = useToast();
   const [filter, setFilter] = useState<Filter>(job.counters.invalid > 0 ? "invalid" : "all");
@@ -52,7 +54,7 @@ export function ImportReview({ job, duplicateOf, onChanged, onEmitted, onDiscard
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const problem = (row: ImportRow) => rowProblem(row, t);
+  const problem = (row: ImportRow) => rowProblem(row, t, shared);
 
   async function run(kind: "emit" | "discard", action: () => Promise<unknown>, done: () => void, failure: string) {
     if (inFlight.current) return;
@@ -164,15 +166,19 @@ export function ImportReview({ job, duplicateOf, onChanged, onEmitted, onDiscard
   );
 }
 
+const SHORT_OF_NOTES = /(PLAN_BLOCKED|MONTHLY_LIMIT_EXCEEDED|INSUFFICIENT_CREDITS|QUOTA_EXCEEDED)$/;
 type Translate = ReturnType<typeof useTranslations<"Imports">>;
 /** The problem of a row in plain words: our wording for the codes we know, the API's message otherwise. */
-function rowProblem(row: ImportRow, t: Translate): string {
+function rowProblem(row: ImportRow, t: Translate, shared: boolean): string {
+  // On another workspace's plan there is nothing to top up.
+  if (shared && SHORT_OF_NOTES.test(row.errorCode ?? "")) return t("rowError.shared");
   const key = `rowError.${row.errorCode}` as Parameters<Translate["has"]>[0];
   return row.errorCode && t.has(key) ? t(key as never) : row.errorMessage || t("rowError.fallback");
 }
 
 function RowEditor({ row, problem, importId, onSaved, onCancel }: { row: ImportRow; problem: string | null; importId: string; onSaved: (row: ImportRow) => boolean; onCancel: () => void }) {
   const t = useTranslations("Imports");
+  const shared = useSharedPlan();
   const [fields, setFields] = useState<RowFields>(() => rowFields(row));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(problem);
@@ -184,7 +190,7 @@ function RowEditor({ row, problem, importId, onSaved, onCancel }: { row: ImportR
     setBusy(true); setMessage(null);
     try {
       const updated = await imports.updateRow(importId, row.line, rowPatch(fields));
-      if (onSaved(updated)) setMessage(`${t("edit.stillInvalid")} ${rowProblem(updated, t)}`);
+      if (onSaved(updated)) setMessage(`${t("edit.stillInvalid")} ${rowProblem(updated, t, shared)}`);
     } catch (cause) {
       setMessage(cause instanceof ApiError && cause.status === 409 ? t("edit.locked") : cause instanceof ApiError ? cause.message : t("edit.failed"));
     } finally { setBusy(false); }

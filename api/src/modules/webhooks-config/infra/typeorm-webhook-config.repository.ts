@@ -7,6 +7,7 @@ import {
 import { CursorPage, CursorQuery } from '@/shared/http/pagination';
 import { queryCursorPage } from '@/shared/http/keyset-pagination';
 
+import { TenantOrmEntity } from '@/infra/persistence/typeorm/entities/tenant.orm-entity';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ArrayContains, IsNull, Repository } from 'typeorm';
@@ -45,6 +46,17 @@ export class TypeOrmWebhookConfigRepository implements IWebhookConfigRepository 
     @InjectRepository(WebhookConfigEntity)
     private readonly repo: Repository<WebhookConfigEntity>,
   ) {}
+
+  async payerOf(tenantId: string): Promise<string | null> {
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const workspace = await this.repo.manager.findOne(TenantOrmEntity, {
+        select: { id: true, billingTenantId: true },
+        where: { id: tenantId },
+      });
+      return workspace?.billingTenantId ?? null;
+    });
+  }
 
   async findByTenantId(tenantId: string): Promise<WebhookConfig[]> {
     return runWithTenant(tenantId, async () => {

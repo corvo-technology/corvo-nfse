@@ -29,6 +29,8 @@ import { FixCompanyDialog, type CompanyFix } from "@/components/invoices/fix-com
 import { clearInvoiceDraft, readInvoiceDraft, writeInvoiceDraft } from "@/lib/invoice-draft";
 import { Select } from "@/components/ui/select";
 import { ForeignTradeFields } from "@/components/dashboard/foreign-trade-fields";
+import { blockedReason, LimitReachedAlert, type Blocked } from "@/components/workspaces/limit-reached-alert";
+import { useSharedPlan } from "@/lib/shared-plan";
 import { buildForeignTrade, emptyForeignTrade, foreignTradeErrors, type ForeignTradeForm } from "@/lib/foreign-trade";
 
 const posthogConfigured = Boolean(
@@ -105,6 +107,8 @@ export default function NewInvoicePage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const shared = useSharedPlan();
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [fixOnCompany, setFixOnCompany] = useState(false);
   const [certError, setCertError] = useState(false);
   const [fixOpen, setFixOpen] = useState(false);
@@ -391,6 +395,7 @@ export default function NewInvoicePage() {
     inFlight.current = true;
     setSubmitting(true);
     setError(null);
+    setBlocked(null);
     setFieldErrors({});
     try {
       const created = await invoicesApi.create(request.input, key);
@@ -422,7 +427,10 @@ export default function NewInvoicePage() {
       setFixOnCompany(errorCodes.some((code) => FIX_ON_COMPANY.has(code)));
       setCertError(errorCodes.some((code) => code.startsWith("certificate_")));
       setFocusTick((tick) => tick + 1);
-      setError(_form ?? (Object.keys(perField).length > 0 ? t("fields.fixFields") : apiErrorMessage(err, te.has, te, t("fields.createFailed"))));
+      const reason = blockedReason(err, shared);
+      setBlocked(reason);
+      // The alert above the form says it all.
+      setError(reason ? null : _form ?? (Object.keys(perField).length > 0 ? t("fields.fixFields") : apiErrorMessage(err, te.has, te, t("fields.createFailed"))));
     } finally { inFlight.current = false; setSubmitting(false); }
   }
 
@@ -563,6 +571,7 @@ export default function NewInvoicePage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form id={FORM_ID} noValidate onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-5" aria-busy={submitting}>
+          {blocked && <LimitReachedAlert reason={blocked} />}
           {showCompanyField && (
             <div className="flex flex-col gap-3">
               <Field label={t("fields.company")} error={fieldErrors.companyId || undefined}>
@@ -849,7 +858,7 @@ export default function NewInvoicePage() {
               <span className="truncate text-[13px] text-text-3">{customerLine}</span>
               <span className="truncate text-[18px] font-semibold tabular-nums text-text">{value}</span>
             </div>
-            <Button type="submit" form={FORM_ID} loading={submitting} disabled={uncertain || loading} className="btn-issue">
+            <Button type="submit" form={FORM_ID} loading={submitting} disabled={uncertain || loading} variant={blocked ? "secondary" : "primary"} className={blocked ? "min-h-12" : "btn-issue"}>
               {!submitting && <Check size={18} aria-hidden />}
               {submitLabel}
             </Button>
