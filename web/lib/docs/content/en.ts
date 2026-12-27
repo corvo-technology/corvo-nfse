@@ -2947,7 +2947,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("en"),
     "payment-integrations": {
       title: "Payment integrations",
-      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Monetizze or Pagar.me and issue the NFS-e automatically for every confirmed payment.",
+      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Eduzz, Monetizze or Pagar.me and issue the NFS-e automatically for every confirmed payment.",
       blocks: [
         {
           kind: "text",
@@ -3072,6 +3072,20 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A refund (`charge.refunded`) and a cancelled order (`order.canceled`) link to the sale by charge or order id and cancel the invoice only if the rule has automatic cancellation on. A chargeback (`chargeback.received`, and also the older `charge.chargedback`, which Pagar.me discontinued) only flags the sale (`refund_after_invoice`), without cancelling. A partial refund (`charge.partial_canceled`) is ignored.",
             "Order paid with more than one charge (for example two cards): a refund or chargeback of one charge changes neither the sale nor the invoice. The notice shows on the connection as a refund of a payment that is not a Corvo sale (`refund_sale_not_found`). Only `order.canceled` reaches the sale. If you refund every charge without canceling the order, cancel the invoice manually.",
             "The `chargeback.received` format and whether `document_type` and `customer.address` come in the notice still need to be confirmed with a real sale.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Eduzz" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: `secretKey`, the secret key you create in the Eduzz Console (Webhooks > Security). Corvo generates the `webhookSecret` and shows the full webhook URL when you create the connection. Copy and save that address.",
+            "Steps: (1) in the Eduzz Console, create the secret key and paste it in Corvo; (2) create the webhook with the `webhookUrl` and the Invoice events: paid, refunded, chargeback and canceled; (3) activate the URL and send a test.",
+            "Corvo checks the `x-signature` header (HMAC-SHA256 of the raw body, key = `secretKey`) and the connection secret in the address, in constant time. Events Corvo does not handle get a success response and are ignored.",
+            "Each paid invoice (`myeduzz.invoice_paid`) becomes one NFS-e, identified by `eduzz:<invoice id>`. It uses the amount paid (`data.paid`) and the buyer's CPF/CNPJ, e-mail, name and address.",
+            "BRL only. A foreign buyer, or a document that is not a CPF/CNPJ, goes to complete data (`customer_tax_id_missing`). The CPF/CNPJ only arrives if the checkout asks for it.",
+            "Invoice amount: always the amount paid (`data.paid`; if the notice comes without it, `data.price`). \"My share only\" is not available on Eduzz, because the paid sale notice does not report that amount.",
+            "A full refund (`myeduzz.invoice_refunded`) and a canceled invoice (`myeduzz.invoice_canceled`) cancel the NFS-e only if the rule has automatic cancellation on; a partial refund is ignored. A chargeback (`myeduzz.invoice_chargeback`) only flags the sale, without cancelling, because the dispute can be won.",
+            "Eduzz does not report the environment in the notice: the environment chosen on the connection applies. The notice fields still need to be confirmed with a real sale.",
           ],
         },
         { kind: "heading", level: 2, body: "Sales that need attention" },

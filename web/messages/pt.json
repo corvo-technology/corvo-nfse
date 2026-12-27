@@ -18,6 +18,7 @@
       "pushinpay": "Venda (PushinPay)",
       "stripe": "Venda (Stripe)",
       "kiwify": "Venda (Kiwify)",
+      "eduzz": "Venda (Eduzz)",
       "monetizze": "Venda (Monetizze)",
       "pagarme": "Venda (Pagar.me)",
       "hotmart": "Venda (Hotmart)",
@@ -3670,6 +3671,7 @@
       "pushinpay": "Pix, boleto e Pix recorrente pagos na PushinPay.",
       "stripe": "Cartão, Pix e boleto pagos no Stripe.",
       "kiwify": "Vendas aprovadas na Kiwify.",
+      "eduzz": "Vendas de infoprodutos pagas na Eduzz.",
       "monetizze": "Vendas finalizadas na Monetizze.",
       "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
@@ -5458,7 +5460,7 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago, Asaas e Eduzz em breve."
+      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago e Asaas em breve."
     },
     "crumb": "Integrações",
     "hero": {
@@ -5558,8 +5560,8 @@
       "eduzz": {
         "pays": "Faturas",
         "emit": "Fatura paga: emite a nota",
-        "cancel": "Reembolso, chargeback ou fatura cancelada: cancela a nota",
-        "extra": "Nota pelo valor total ou só pela sua parte",
+        "cancel": "Reembolso ou fatura cancelada: cancela a nota. Chargeback: a venda fica marcada para você decidir",
+        "extra": "Nota pelo valor pago. Reembolso parcial é ignorado",
         "note": "Chave secreta (x-signature)"
       },
       "monetizze": {
@@ -5773,6 +5775,14 @@
         "who": "Para produtores e coprodutores que vendem na Monetizze e precisam emitir a própria nota, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Monetizze e a empresa. Na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo server to server com o endereço da conexão e escolha os produtos. Copie a Chave única, cole na Corvo e marque Finalizada/Aprovada, Completa e Devolvida.",
         "verify": "A Monetizze não assina o aviso. A Corvo confere a Chave única que vem no aviso e o segredo que vai no endereço do webhook."
+      },
+      "eduzz": {
+        "title": "Nota fiscal automática na Eduzz",
+        "desc": "Conecte a Eduzz à Corvo e emita a NFS-e de cada fatura paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte a Eduzz e a Corvo emite a NFS-e de cada fatura paga. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores que vendem na Eduzz e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
+        "connect": "No Console da Eduzz, em Webhooks > Segurança, crie uma chave secreta. Na Corvo, escolha a Eduzz e a empresa e cole a chave. Depois, na Eduzz, crie um webhook com o endereço da conexão e marque as faturas paga, reembolsada, chargeback e cancelada.",
+        "verify": "A Eduzz assina o aviso com a sua chave secreta (HMAC-SHA256). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
       }
     }
   },
@@ -6836,7 +6846,7 @@
   "SiteSales": {
     "meta": {
       "title": "Nota fiscal automática para vendas online",
-      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Monetizze, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me e a NFS-e sai sozinha."
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me e a NFS-e sai sozinha."
     },
     "crumb": "Vendas online",
     "hero": {
@@ -6875,6 +6885,11 @@
           "when": "Compra aprovada.",
           "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
           "know": "Emite pelo valor total ou só pela sua parte."
+        },
+        "eduzz": {
+          "when": "Fatura paga.",
+          "quit": "Reembolso ou fatura cancelada cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Emite pelo valor pago."
         },
         "monetizze": {
           "when": "Venda finalizada ou completa.",

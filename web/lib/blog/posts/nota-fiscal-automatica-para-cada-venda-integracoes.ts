@@ -100,7 +100,7 @@ export const post: BlogPost = {
     },
     {
       q: "Quais plataformas de pagamento a Corvo aceita?",
-      a: "Stripe, Woovi, AbacatePay, PushinPay e Pagar.me, além de Hotmart, Kiwify e Monetizze para infoprodutos. Mercado Pago, Asaas e Eduzz chegam em breve.",
+      a: "Stripe, Woovi, AbacatePay, PushinPay e Pagar.me, além de Hotmart, Kiwify, Eduzz e Monetizze para infoprodutos. Mercado Pago e Asaas chegam em breve.",
     },
     {
       q: "A nota pode sair duas vezes para a mesma venda?",

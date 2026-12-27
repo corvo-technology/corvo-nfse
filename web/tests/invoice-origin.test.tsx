@@ -32,6 +32,7 @@ describe("invoiceOrigin", () => {
     ["integ_abc", "kiwify:9b1c2d3e-0000-4000-8000-000000000001", "Sale (Kiwify) · charge 9b1c2d3e"],
     ["integ_abc", "pagarme:or_Wm4sXk2LbQe9RtYa", "Sale (Pagar.me) · charge or_Wm4sX"],
     ["integ_abc", "hotmart:HP16015479281022", "Sale (Hotmart) · charge HP160154"],
+    ["integ_abc", "eduzz:12345678", "Sale (Eduzz) · charge 12345678"],
     ["integ_abc", "monetizze:9000001234", "Sale (Monetizze) · charge 9000001234"],
     ["integ_abc", "weird", "Integration sale"],
     ["schedule:s1:2026-01-05", null, "Schedule"],

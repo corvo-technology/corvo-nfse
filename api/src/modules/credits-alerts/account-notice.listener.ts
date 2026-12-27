@@ -60,6 +60,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   woovi: 'Woovi',
   stripe: 'Stripe',
   hotmart: 'Hotmart',
+  eduzz: 'Eduzz',
   kiwify: 'Kiwify',
   monetizze: 'Monetizze',
   abacatepay: 'AbacatePay',

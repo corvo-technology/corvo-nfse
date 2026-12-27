@@ -42,14 +42,14 @@ describe("online sales page", () => {
     wrap("pt");
     const list = screen.getByRole("tablist", { name: "Plataformas de venda" });
     const tabs = within(list).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Hotmart", "Kiwify", "Monetizze", "Stripe", "Woovi", "AbacatePay", "PushinPay", "Pagar.me"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Hotmart", "Kiwify", "Eduzz", "Monetizze", "Stripe", "Woovi", "AbacatePay", "PushinPay", "Pagar.me"]);
     expect(tabs).toHaveLength(LIVE_INTEGRATIONS.length);
-    fireEvent.click(tabs[4]);
-    const panel = document.getElementById(tabs[4].getAttribute("aria-controls")!)!;
+    fireEvent.click(tabs[5]);
+    const panel = document.getElementById(tabs[5].getAttribute("aria-controls")!)!;
     expect(panel.style.visibility).toBe("");
     expect(panel.textContent).toContain("Devolução parcial é ignorada.");
     expect(panel.querySelector("a")!.getAttribute("href")).toBe("/pt/integrations/woovi");
-    expect(screen.getByText(/Em breve: Mercado Pago, Asaas e Eduzz\./)).toBeTruthy();
+    expect(screen.getByText(/Em breve: Mercado Pago e Asaas\./)).toBeTruthy();
   });
 
   it.each(["pt", "en"] as const)("shows every FAQ answer that goes into the structured data, in %s", (locale) => {
