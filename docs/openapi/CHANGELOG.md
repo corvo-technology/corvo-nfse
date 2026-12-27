@@ -4,9 +4,17 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
-## Unreleased
+## 0.7.0 (2026-12-25)
 
-Additive, no version bump yet.
+Contract `0.7.0` adds **workspaces** to the public API: one for each company or client of your system, all using your plan. Every change is additive: nothing from 0.6.0 was removed or renamed, and a request without the new header behaves as before. Treat `code` and enum values as open strings.
+
+- **New operations:** `workspaces_create` (`POST /workspaces`), `workspaces_list` (`GET /workspaces`), `workspaces_get` (`GET /workspaces/{id}`), `workspaces_update` (`PATCH /workspaces/{id}`) and `workspaces_usage` (`GET /workspaces/usage`), with the new schemas `Workspace`, `WorkspaceUsageReport` and `WorkspaceUsageRow`. They need a `full_access` key. `POST /workspaces` needs an active paid plan (with a test key too), answers 201 when it creates and 200 when the same `externalId` or `Idempotency-Key` already made one, and never creates an API key. There is no delete, payment or plan change in the API.
+- **`Corvo-Workspace` header:** optional on every other API-key operation; names a workspace that uses your plan. Without it the workspace of the key is used. It is refused (`400`) on `/workspaces*` routes and in session requests. Every answer to a key request carries `Corvo-Workspace` with the workspace used.
+- **Webhooks:** every event envelope gains the top-level `workspaceId`. The webhooks of the workspace that pays also receive the events of the workspaces that use its plan. `WebhookDelivery` gains the optional `workspaceId` (only on those copies) and its `payload` is now described by the schema `WebhookEvent`.
+- **Rate limits:** 300 requests per minute per key and workspace (it was per key), with a ceiling of 1200 per minute per key. The per-workspace limit counts the workspace named in the header.
+- **New error codes:** `ERROR_WORKSPACE_NOT_FOUND` (404), `ERROR_WORKSPACE_KEY_NOT_ALLOWED` (403), `ERROR_WORKSPACE_HEADER_NOT_ALLOWED` (400), `ERROR_WORKSPACE_PLAN_REQUIRED` (403), `ERROR_WORKSPACE_PLAN_SHARED` (403), `ERROR_WORKSPACE_EXTERNAL_ID_TAKEN` (409), `ERROR_WORKSPACE_PENDING_DELETION` (409), `ERROR_WORKSPACE_SHARING_UNAVAILABLE` (400, self-hosted) and `ERROR_ACCOUNT_DELETION_PENDING` (409).
+
+Also in this version:
 
 - **One list of every type:** `InvoiceSummary` (`invoices_list` with `type=all`) gains `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` and `errorMessage` (all nullable). `type=all` now accepts `origin` with `integration`, `schedule` or `import`; `dashboard` and `api` stay NFS-e only.
 - **Integrations, sale detail:** `IntegrationOperationDetail` (`integrationOperations_get`) gains `remembersCustomer` (boolean): true when the platform names a subscription that always bills the same customer, so confirming the customer on this sale also covers the next charges of that subscription. New `blockReason` `customer_memory_mismatch` (free text field, no schema change): the sale's e-mail differs from the customer remembered for its subscription.

@@ -2897,6 +2897,7 @@
     "api_key_expired": "A chave de API venceu.",
     "api_key_not_found": "Chave de API não encontrada.",
     "api_key_not_allowed": "Esta função não está disponível com chave de API.",
+    "api_key_required": "Esta função só funciona com chave de API. Use uma chave para continuar.",
     "environment_invalid": "Selecione o ambiente: teste ou produção.",
     "unknown_permission": "Permissão desconhecida.",
     "human_verification_required": "Confirme que você é uma pessoa para continuar.",
@@ -3104,7 +3105,11 @@
     "shared_no_notes": "As notas do plano acabaram. Fale com quem cuida do plano.",
     "workspace_not_shared": "Este workspace tem o próprio plano.",
     "workspace_limit_not_allowed": "Só um workspace que usa o plano de outro tem limite por mês.",
-    "workspace_sharing_unavailable": "Não é possível compartilhar um plano nesta instalação."
+    "workspace_sharing_unavailable": "Não é possível compartilhar um plano nesta instalação.",
+    "workspace_not_found": "Workspace não encontrado. Confira o ID informado.",
+    "workspace_key_not_allowed": "Esta chave não tem acesso a outros workspaces. Use uma chave com acesso completo.",
+    "workspace_header_not_allowed": "O cabeçalho Corvo-Workspace não é aceito aqui. Envie o pedido sem ele.",
+    "workspace_external_id_taken": "Outro workspace já usa este ID externo. Escolha outro."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",

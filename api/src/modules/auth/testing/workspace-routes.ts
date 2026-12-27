@@ -21,7 +21,10 @@ export function routesWithParameters(app: INestApplication): string[] {
 }
 
 /** `GET companies/:id` for every controller method registered in the application. */
-export function allRoutes(app: INestApplication): string[] {
+export function allRoutes(
+  app: INestApplication,
+  only: (handler: object, controller: object) => boolean = () => true,
+): string[] {
   const { container } = app as unknown as {
     container: {
       getModules(): Map<
@@ -44,7 +47,7 @@ export function allRoutes(app: INestApplication): string[] {
         if (typeof handler !== 'function') continue;
         const method = Reflect.getMetadata(METHOD_METADATA, handler) as
           RequestMethod | undefined;
-        if (method === undefined) continue;
+        if (method === undefined || !only(handler, metatype)) continue;
         const paths = [
           Reflect.getMetadata(PATH_METADATA, handler) as string | string[],
         ].flat();
@@ -86,10 +89,6 @@ const cancellation = () => ({
  * API key or the connection of workspace A, the id of workspace B must answer 403 or 404.
  */
 export const TENANT_ROUTES: Record<string, TenantRoute> = {
-  'PATCH workspaces/:id': {
-    params: (b) => [b.workspace],
-    body: () => ({ monthlyLimit: 1 }),
-  },
   'GET companies/:id': { params: company, ownerReads: true },
   'PATCH companies/:id': {
     params: company,
@@ -322,6 +321,11 @@ export const TENANT_ROUTES: Record<string, TenantRoute> = {
     body: none,
   },
 
+  'GET workspaces/:id': { params: (b) => [b.workspace] },
+  'PATCH workspaces/:id': {
+    params: (b) => [b.workspace],
+    body: () => ({ monthlyLimit: 5 }),
+  },
   'DELETE auth/api-keys/:id': { params: (b) => [b.apiKey] },
   'POST auth/invitations/:id/resend': {
     params: (b) => [b.invitation],

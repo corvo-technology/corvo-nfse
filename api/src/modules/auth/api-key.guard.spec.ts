@@ -6,7 +6,10 @@ describe('ApiKeyGuard', () => {
     ({
       getHandler: () => class Handler {},
       getClass: () => class Controller {},
-      switchToHttp: () => ({ getRequest: () => request }),
+      switchToHttp: () => ({
+        getRequest: () => request,
+        getResponse: () => ({ setHeader: jest.fn(), vary: jest.fn() }),
+      }),
     }) as never;
 
   it('rejects an API key on an endpoint not marked for API-key access', async () => {
@@ -26,6 +29,7 @@ describe('ApiKeyGuard', () => {
       reflector as never,
       service as never,
       authContext as never,
+      {} as never,
     );
 
     await expect(
@@ -53,6 +57,7 @@ describe('ApiKeyGuard', () => {
       reflector as never,
       service as never,
       authContext as never,
+      {} as never,
     );
 
     const err = await guard
@@ -79,6 +84,7 @@ describe('ApiKeyGuard', () => {
       reflector as never,
       service as never,
       { buildForApiKey: jest.fn() } as never,
+      {} as never,
     );
 
     const err = await guard
@@ -112,6 +118,7 @@ describe('ApiKeyGuard', () => {
       reflector as never,
       service as never,
       authContext as never,
+      {} as never,
     );
     const request = { headers: { 'x-api-key': 'corvo_live_test' } };
 

@@ -32,6 +32,7 @@ export class InvoiceWebhookPublisher {
         type,
         environment: invoice.environment,
         createdAt: new Date().toISOString(),
+        workspaceId: invoice.tenantId,
         data: {
           invoiceId: invoice.id,
           companyId: invoice.companyId,
@@ -51,6 +52,7 @@ export class InvoiceWebhookPublisher {
             payload: event,
             secret: config.secret,
           });
+      await this.outbox.publishToPayer(event);
     } catch (error: unknown) {
       this.logger.error(
         { err: error, invoiceId: invoice.id },

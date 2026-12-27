@@ -107,7 +107,7 @@ describe('NfseWorkflowService when the fiscal portal is down', () => {
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
     webhooks: { findByTenantIdAndEvent: jest.fn() },
-    outbox: { enqueue: jest.fn() },
+    outbox: { enqueue: jest.fn(), publishToPayer: jest.fn() },
     documentStorage: { saveXml: jest.fn() },
     profiles: { findEffective: jest.fn() },
     fiscalSnapshots: { findByInvoiceId: jest.fn() },

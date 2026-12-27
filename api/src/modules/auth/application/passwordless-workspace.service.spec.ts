@@ -33,10 +33,12 @@ function build(mode: 'cloud' | 'self_hosted' = 'cloud') {
     selfHostedPlanId: jest.fn().mockResolvedValue('self-hosted-plan'),
     claimWelcomeNotes: jest.fn().mockResolvedValue(true),
     findByCreationKey: jest.fn(),
-    ownedPlans: jest.fn().mockResolvedValue([]),
-    rename: jest.fn(),
+    ownerOf: jest.fn(),
+    findShared: jest.fn(),
     lockPayer: jest.fn(),
     payersOf: jest.fn(),
+    ownedPlans: jest.fn().mockResolvedValue([]),
+    rename: jest.fn(),
     create: jest.fn(async () => {
       expect(active).toBe(true);
     }),

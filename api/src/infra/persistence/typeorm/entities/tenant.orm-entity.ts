@@ -30,6 +30,10 @@ import {
 @Index('idx_tenants_owner_creation_key', ['ownerUserId', 'creationKey'], {
   unique: true,
 })
+@Index('idx_tenants_billing_external_id', ['billingTenantId', 'externalId'], {
+  unique: true,
+  where: 'external_id IS NOT NULL',
+})
 @ForeignKey('AuthUserOrmEntity', ['ownerUserId'], ['id'], {
   name: 'fk_tenants_owner',
   onDelete: 'SET NULL',
@@ -95,6 +99,10 @@ export class TenantOrmEntity {
   /** The job started erasing: it can no longer be undone. */
   @Column({ name: 'deletion_started_at', type: 'timestamptz', nullable: true })
   deletionStartedAt?: Date | null;
+
+  /** The API caller's own reference; unique among the workspaces of one payer. */
+  @Column({ name: 'external_id', type: 'varchar', length: 100, nullable: true })
+  externalId?: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

@@ -187,6 +187,7 @@ const enWithRetiredCredits: DocsTree = {
           rows: [
             ["`X-API-Key`", "Required for key authentication."],
             ["`Content-Type: application/json`", "JSON bodies."],
+            ["`Corvo-Workspace`", "Optional: ID of the workspace the request acts in."],
             ["`Idempotency-Key`", "Optional on issuance and email requests; recommended for safe retries of those operations."],
           ],
         },
@@ -213,7 +214,7 @@ const enWithRetiredCredits: DocsTree = {
         { kind: "heading", level: 2, body: "Workspaces" },
         {
           kind: "text",
-          body: "A person may have several workspaces. Each one has its own companies, invoices, team and API keys, and a key only sees the workspace it was created in. Workspaces are created and renamed in the dashboard by a signed-in person, or by an MCP agent with the `workspace:manage` permission, always with a preview and a confirmation. API keys never create or rename workspaces.",
+          body: "A person may have several workspaces. Each one has its own companies, invoices, team and API keys, and a key only sees the workspace it was created in and, if it is `full_access`, the ones that use its plan. In the dashboard, a signed-in person creates and renames workspaces; an MCP agent with the `workspace:manage` permission can too, always with a preview and a confirmation. For the API, see Workspaces through the API below.",
         },
         { kind: "heading", level: 3, body: "Own plan or shared plan" },
         {
@@ -223,6 +224,30 @@ const enWithRetiredCredits: DocsTree = {
             "**On another workspace's plan:** the owner of the main workspace can create one that uses the invoices of its plan, on a single bill. You can set a monthly invoice limit, change it later and follow the usage in Settings, under the Usage tab.",
             "Either way, companies, invoices, customers and team stay separate. A workspace on another one's plan shows no prices and no plan total. When the limit runs out, you can ask whoever pays for the plan for more invoices.",
           ],
+        },
+        { kind: "heading", level: 3, body: "Workspaces through the API" },
+        {
+          kind: "text",
+          body: "Use this when one system issues for several clients and each needs its own companies, invoices and customers. Create one workspace per client with `POST /workspaces`: it uses your plan. No new key is created: to act in it, send its ID in the `Corvo-Workspace` header with the same key.",
+        },
+        {
+          kind: "list",
+          items: [
+            "Without the header, the request is about the key's workspace. The environment (`test` or `live`) is still the key's.",
+            "Creating workspaces and acting in them needs a `full_access` key. Creating needs an active paid plan, even with a test key.",
+            "`monthlyLimit` is the number of notes per billing period. Absent or `null` means no limit.",
+            "Sending the same `externalId` to `POST /workspaces` again returns the existing workspace, unchanged.",
+            "Asking in one workspace for something of another answers `404`.",
+            "The webhooks of the workspace that pays for the plan also receive the events of those that use it. The `workspaceId` field says which one.",
+            "`GET /workspaces/usage` shows the usage of the plan and of each workspace.",
+            "Each key has 300 requests per minute in each workspace and 1200 per minute across all of them.",
+          ],
+        },
+        {
+          kind: "code",
+          label: "bash",
+          language: "bash",
+          code: "export BASE_URL='https://api.corvo.tech/v1'\nexport CORVO_API_KEY='corvo_test_your_key'\n\ncurl -X POST \"$BASE_URL/workspaces\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Example Client\",\"externalId\":\"client-001\",\"monthlyLimit\":50}'\n\ncurl \"$BASE_URL/companies\" \\\n  -H \"X-API-Key: $CORVO_API_KEY\" \\\n  -H \"Corvo-Workspace: WORKSPACE_ID\"",
         },
         { kind: "heading", level: 2, body: "Scopes" },
         {
@@ -337,7 +362,8 @@ const enWithRetiredCredits: DocsTree = {
           kind: "table",
           head: ["Identity", "Limit per 60-second window"],
           rows: [
-            ["Validated API key (summed across endpoints)", "300"],
+            ["Validated API key, in each workspace (summed across endpoints)", "300"],
+            ["Validated API key, all workspaces together", "1200"],
             ["Public routes, per IP", "120"],
             ["Whole tenant (all keys and sessions together)", "600"],
             ["Pre-authentication protection, per IP", "1200"],
@@ -345,7 +371,7 @@ const enWithRetiredCredits: DocsTree = {
         },
         {
           kind: "text",
-          body: "Sensitive routes have extra per-route budgets on top of the general limit: OTP, magic link, OAuth and Turnstile (10 to 30 per minute per IP), MCP client registration, token and revocation (10 to 30 per minute per IP), and the costly authenticated routes `POST /invoices`, `POST /invoices/calculate` (120 per minute per tenant), `POST /invoices/batches` (10 per minute per tenant) and certificate upload (10 per minute per tenant). Health checks, preflight and Stripe receiving are exempt. Creating more API keys does not raise your ceiling: the tenant-wide limit applies across all of them.",
+          body: "Sensitive routes have extra per-route budgets on top of the general limit: OTP, magic link, OAuth and Turnstile (10 to 30 per minute per IP), MCP client registration, token and revocation (10 to 30 per minute per IP), and the costly authenticated routes `POST /invoices`, `POST /invoices/calculate` (120 per minute per tenant), `POST /invoices/batches` (10 per minute per tenant) and certificate upload (10 per minute per tenant). Health checks, preflight and Stripe receiving are exempt. Creating more API keys does not raise the ceiling of a workspace: the tenant-wide limit applies across all of them.",
         },
         {
           kind: "text",
