@@ -64,9 +64,6 @@ export type WorkspaceUsage =
       used: number;
       monthlyLimit: number | null;
       remaining: number | null;
-      unlimited: boolean;
-      services: NoteQuota;
-      products: NoteQuota;
       periodEnd: Date;
       payerContactName: string | null;
       workspaces: [];
@@ -98,9 +95,6 @@ export class WorkspacePlanService {
         used,
         monthlyLimit: limit,
         remaining: limit === null ? null : Math.max(limit - used, 0),
-        unlimited: status.unlimited,
-        services: status.services,
-        products: status.products,
         periodEnd: status.period.periodEnd,
         payerContactName: await this.ownerName(status.shared.payerTenantId),
         workspaces: [],
