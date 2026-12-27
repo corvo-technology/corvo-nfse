@@ -20,6 +20,9 @@ const SENSITIVE_LOG_FIELD_NAMES = [
   'token',
   'access_token',
   'refresh_token',
+  'code_verifier',
+  'otp_code',
+  'confirmation_token',
   'taxID',
   'taxId',
   'tax_id',
@@ -65,7 +68,7 @@ export const SENSITIVE_LOG_REDACTION_PATHS = [
     `req.query.*.${field}`,
   ]),
   // MCP tool calls carry the A1 file and its password in JSON-RPC arguments.
-  ...['password', 'pfx_base64'].flatMap((field) => [
+  ...['password', 'pfx_base64', 'confirmation_token'].flatMap((field) => [
     `req.body.params.arguments.${field}`,
     `req.body.*.params.arguments.${field}`,
   ]),

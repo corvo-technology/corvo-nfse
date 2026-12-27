@@ -8,6 +8,10 @@ import { PlatformAdminAuditOrmEntity } from './platform-admin-audit.orm-entity';
 export type PlatformAuditAction =
   | 'credit_grant'
   | 'user_viewed'
+  // Admin MCP: origin, connection and tool name; never texts or personal data.
+  | 'mcp.tool_call'
+  | 'mcp.consent_approved'
+  | 'mcp.connection_revoked'
   // Roadmap moderation: the payload has the item id and its status before and after, never the text.
   | 'roadmap.create'
   | 'roadmap.update'
