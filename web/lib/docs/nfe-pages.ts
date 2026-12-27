@@ -294,7 +294,7 @@ function errors(locale: DocsLocale): DocSection {
           ["`NFE_VALIDATION_FAILED`", l("Fields with problems; see `details` (path, code and message of each).", "Campos com problema; veja `details` (caminho, código e mensagem de cada um).")],
           ["`COMPANY_NFE_INCOMPLETE`", l("The company lacks address, IE or CRT; `details` lists them.", "Falta endereço, IE ou CRT na empresa; `details` lista o que falta.")],
           ["`STATE_REGISTRATION_INVALID`", l("The IE is not valid for the state of the company.", "A IE não vale para o estado da empresa.")],
-          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in Corvo yet (today only SP). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na Corvo (hoje só SP). A NF-e não tem esse limite.")],
+          ["`UF_NOT_ENABLED`", l("A NFC-e for a state that has no NFC-e addresses in Corvo yet (today AM and MA). The NF-e has no such limit.", "Uma NFC-e de um estado que ainda não tem endereços de NFC-e na Corvo (hoje AM e MA). A NF-e não tem esse limite.")],
           ["`NFE_PRODUCTION_DISABLED`", l("A live company asked for NF-e, but production is switched off in this instance (`NFE_PRODUCTION_ENABLED`). Use a test key.", "Uma empresa de produção pediu NF-e, mas a produção está desligada nesta instalação (`NFE_PRODUCTION_ENABLED`). Use uma chave de teste.")],
           ["`CERTIFICATE_UNUSABLE`", l("The A1 certificate is expired or invalid.", "O certificado A1 está vencido ou inválido.")],
           ["`IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID`, `IDEMPOTENCY_KEY_REUSED`", l("Missing header, wrong size, or one key used with two bodies.", "Cabeçalho ausente, tamanho errado ou uma chave usada com dois corpos.")],
@@ -483,8 +483,8 @@ function nfce(locale: DocsLocale): DocSection {
   return {
     title: l("NFC-e: consumer sale", "NFC-e: venda ao consumidor"),
     description: l(
-      "Issue the NFC-e (model 65), the note for a sale to the final consumer, through the same /v1/invoices routes, in test (homologação) or in production, starting in SP.",
-      "Emita a NFC-e (modelo 65), a nota da venda ao consumidor final, pelas mesmas rotas /v1/invoices, em teste (homologação) ou em produção, começando por SP.",
+      "Issue the NFC-e (model 65), the note for a sale to the final consumer, through the same /v1/invoices routes, in test (homologação) or in production, in every state except AM and MA.",
+      "Emita a NFC-e (modelo 65), a nota da venda ao consumidor final, pelas mesmas rotas /v1/invoices, em teste (homologação) ou em produção, em todos os estados menos AM e MA.",
     ),
     blocks: [
       text(l(
@@ -492,8 +492,8 @@ function nfce(locale: DocsLocale): DocSection {
         "A NFC-e é a nota da venda no balcão, para um consumidor que muitas vezes não dá nem o nome. Ela vive nas mesmas rotas da NF-e e da NFS-e: `/v1/invoices`. Mande `type: \"nfce\"` para criar ou validar, e `?type=nfce` para listar. Uma chamada sem `type` continua sendo NFS-e. A NFS-e e a NF-e não mudam.",
       )),
       callout("warn", l(
-        "**Only SP for now.** A test key issues in the SEFAZ homologação (no fiscal value); a live key issues in the SEFAZ production. Corvo starts with **SP**; another state only enters after its own homologation. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
-        "**Só SP por enquanto.** Uma chave de teste emite na homologação da SEFAZ (sem valor fiscal); uma chave live emite na produção da SEFAZ. A Corvo começa por **SP**; outro estado só entra depois da homologação dele. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
+        "**Every state except AM and MA.** A test key issues in the SEFAZ homologação (no fiscal value); a live key issues in the SEFAZ production. Corvo has the NFC-e addresses of these states, but a configured address does not prove that a note gets authorized: test your state in homologação before relying on it in production. Only Simples Nacional and MEI companies, with CSOSN 102, 101, 400 or 500. **Corvo calculates the Simples credit (CSOSN 101) and the approximate value of the taxes**; you inform the CFOP, the NCM and the CSOSN of each item.",
+        "**Todos os estados, menos AM e MA.** Uma chave de teste emite na homologação da SEFAZ (sem valor fiscal); uma chave live emite na produção da SEFAZ. A Corvo tem os endereços de NFC-e desses estados, mas endereço cadastrado não prova que a nota é autorizada: teste o seu estado em homologação antes de contar com ele em produção. Só empresas do Simples Nacional e MEI, com CSOSN 102, 101, 400 ou 500. **A Corvo calcula o crédito do Simples (CSOSN 101) e o valor aproximado dos tributos**; o CFOP, o NCM e o CSOSN de cada item você informa.",
       )),
       heading(l("Availability and accreditation", "Disponibilidade e credenciamento")),
       list([

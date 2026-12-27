@@ -23,6 +23,13 @@ import {
   name: 'fk_webhook_deliveries_config',
   onDelete: 'CASCADE',
 })
+@ForeignKey('TenantOrmEntity', ['workspaceId'], ['id'], {
+  name: 'fk_webhook_deliveries_workspace',
+  onDelete: 'CASCADE',
+})
+@Index('idx_webhook_deliveries_workspace', ['workspaceId'], {
+  where: 'workspace_id IS NOT NULL',
+})
 @Index('idx_webhook_deliveries_tenant_created_at', ['tenantId', 'createdAt'])
 @Index('idx_webhook_deliveries_retry', ['status', 'nextRetryAt'])
 @Index('idx_webhook_deliveries_finished', ['createdAt'], {
@@ -40,6 +47,10 @@ export class WebhookDeliveryOrmEntity {
 
   @Column({ name: 'webhook_config_id', type: 'uuid' })
   webhookConfigId!: string;
+
+  /** On a payer's copy: the workspace, using its plan, where the event happened. */
+  @Column({ name: 'workspace_id', type: 'uuid', nullable: true })
+  workspaceId?: string | null;
 
   /** The invoice the event is about, when there is one. */
   @Column({ name: 'invoice_id', type: 'uuid', nullable: true })

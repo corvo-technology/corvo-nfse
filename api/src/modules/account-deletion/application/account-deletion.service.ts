@@ -24,7 +24,7 @@ import {
   type WorkspaceDeletionState,
 } from '../infra/deletion.store';
 import { DeletionNotifier } from './deletion-notifier';
-import { WorkspaceMarker } from './workspace-marker';
+import { paysForOthers, WorkspaceMarker } from './workspace-marker';
 
 export type Confirmation = {
   /** The name of the workspace in scope, typed by the person. */
@@ -129,6 +129,9 @@ export class AccountDeletionService {
         'DELETION_ALREADY_REQUESTED',
         'This workspace is already waiting to be deleted',
       );
+    // Before the code is spent; the marker checks again under the row lock.
+    if ((await this.store.sharedWorkspaceIds(tenantId)).length > 0)
+      throw paysForOthers();
     await this.confirm(person, 'workspace', tenantId, workspace, input);
     const scheduledAt = new Date(now.getTime() + this.days * DAY_MS);
     await this.marker.mark({

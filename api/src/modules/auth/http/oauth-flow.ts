@@ -7,6 +7,7 @@ const DEFAULT_NEXT = '/app';
 /** Same allowlist as the login screen: pages the dashboard may resume after sign-in. */
 const ALLOWED_NEXT_PATHS = new Set([
   '/mcp/authorize',
+  '/mcp/admin/authorize',
   '/accept-invite',
   '/app/referrals',
 ]);

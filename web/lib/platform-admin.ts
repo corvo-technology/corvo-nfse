@@ -57,7 +57,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "mcp.tool_call" | "mcp.consent_approved" | "mcp.connection_revoked" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -73,7 +73,24 @@ export interface PlatformRoadmapItem {
 }
 export interface PlatformRoadmapInput { status: PlatformRoadmapStatus; titlePt: string; descriptionPt: string; titleEn?: string | null; descriptionEn?: string | null }
 
+/** A connection of the administrative MCP. Mirrors `PlatformMcpConnectionRow` of the API contract. */
+export interface PlatformMcpConnection {
+  id: string; clientName: string; scopes: string[]; createdAt: string; expiresAt: string; lastUsedAt: string | null; status: "active" | "expired" | "revoked";
+}
+/** The authorization request of the administrative MCP, as it arrives in the consent page URL. */
+export interface PlatformMcpConsentParams {
+  client_id: string; redirect_uri: string; scope?: string; state: string; code_challenge: string; code_challenge_method: string;
+}
+export interface PlatformMcpConsent { client: { id: string; name: string }; redirect_host: string; scopes: { name: string; required: boolean }[] }
+
 export const platformAdmin = {
+  mcpConsent: async (params: PlatformMcpConsentParams, signal?: AbortSignal) => unwrap(await request<Envelope<PlatformMcpConsent>>(`/platform/mcp-consent${query(params)}`, { signal })),
+  mcpConsentCode: async (params: PlatformMcpConsentParams, scopes: string[]) =>
+    unwrap(await request<Envelope<{ challengeId: string; targetMasked: string }>>("/platform/mcp-consent/code", { method: "POST", body: JSON.stringify({ ...params, scopes }) })),
+  mcpConsentDecide: async (params: PlatformMcpConsentParams, decision: "allow" | "deny", proof: { scopes?: string[]; challenge_id?: string; otp_code?: string }) =>
+    unwrap(await request<Envelope<{ redirect_url: string }>>("/platform/mcp-consent", { method: "POST", body: JSON.stringify({ ...params, ...proof, decision }) })),
+  mcpConnections: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformMcpConnection[]>>("/platform/mcp-connections", { signal })),
+  mcpRevoke: async (id: string): Promise<void> => { await request<null>(`/platform/mcp-connections/${idPath(id)}`, { method: "DELETE" }); },
   overview: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformOverview>>("/platform/overview", { signal })),
   business: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformBusiness>>("/platform/overview/business", { signal })),
   health: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformHealth>>("/platform/health", { signal })),

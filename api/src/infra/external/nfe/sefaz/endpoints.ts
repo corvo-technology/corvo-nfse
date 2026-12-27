@@ -272,8 +272,9 @@ export const ENDPOINTS: EndpointRow[] = [
 ];
 
 /**
- * NFC-e 4.00, modelo 65, emissão normal (tpEmis 1). SP, GO and RJ (kept apart
- * from `ENDPOINTS`, which holds the model 55 rows of every authority).
+ * NFC-e 4.00, modelo 65, emissão normal (tpEmis 1), one block per authorizer of model 65 (kept apart
+ * from `ENDPOINTS`, which holds the model 55 rows of every authority). The UF -> authorizer map is
+ * in `uf.ts`.
  *
  * Source (verified 2026-11-26): SEFAZ-SP "Web Services da NFC-e",
  * https://portal.fazenda.sp.gov.br/servicos/nfce/Paginas/WebServices.aspx. The SOAP actions are the
@@ -282,12 +283,86 @@ export const ENDPOINTS: EndpointRow[] = [
  * https://goias.gov.br/economia/nota-fiscal-de-consumidor-eletronica-nfc-e-disponivel-em-ambiente-de-homologacao/
  * (read 2026-12-03). Derive GO rows from ENDPOINTS to keep the service versions and SOAP actions
  * together. Endpoint configuration is not proof of authorization: the GO runbook still needs A1/IE.
- * SVRS (RJ): https://dfe-portal.svrs.rs.gov.br/NFCe/Servicos (verified 2026-12-14).
+ * MS, MT, PR, RS and SVRS: https://dfe-portal.svrs.rs.gov.br/NFCe/Servicos (read 2026-12-26).
+ * MG: https://nfce.encat.org/desenvolvedor/webservices-p/ and
+ * https://nfce.encat.org/desenvolvedor/webservices-h/ (read 2026-12-26).
+ * Namespace and SOAP operation follow model 55 of the same state; as there, PR answers the
+ * `NfeRetAutorizacao` with the method `nfeRetAutorizacao` (without `Lote`).
  * Sharing an authorizer does not enable another UF: its QR URLs must also be configured.
  */
 /* prettier-ignore */
 export const ENDPOINTS_65: EndpointRow[] = [
   ...ENDPOINTS.filter((e) => e.authority === 'GO').map((e): EndpointRow => ({ ...e, model: 65 })),
+  // MG homologação
+  row65('MG', 2, 'NfeStatusServico', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MG', 2, 'NfeAutorizacao', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MG', 2, 'NfeRetAutorizacao', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MG', 2, 'NfeConsultaProtocolo', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MG', 2, 'NfeInutilizacao', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MG', 2, 'RecepcaoEvento', 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // MG produção
+  row65('MG', 1, 'NfeStatusServico', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MG', 1, 'NfeAutorizacao', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MG', 1, 'NfeRetAutorizacao', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MG', 1, 'NfeConsultaProtocolo', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MG', 1, 'NfeInutilizacao', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MG', 1, 'RecepcaoEvento', 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // MS homologação
+  row65('MS', 2, 'NfeStatusServico', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MS', 2, 'NfeAutorizacao', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MS', 2, 'NfeRetAutorizacao', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MS', 2, 'NfeConsultaProtocolo', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MS', 2, 'NfeInutilizacao', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MS', 2, 'RecepcaoEvento', 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // MS produção
+  row65('MS', 1, 'NfeStatusServico', 'https://nfce.sefaz.ms.gov.br/ws/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MS', 1, 'NfeAutorizacao', 'https://nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MS', 1, 'NfeRetAutorizacao', 'https://nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MS', 1, 'NfeConsultaProtocolo', 'https://nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MS', 1, 'NfeInutilizacao', 'https://nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MS', 1, 'RecepcaoEvento', 'https://nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // MT homologação
+  row65('MT', 2, 'NfeStatusServico', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MT', 2, 'NfeAutorizacao', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MT', 2, 'NfeRetAutorizacao', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MT', 2, 'NfeConsultaProtocolo', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeConsulta4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MT', 2, 'NfeInutilizacao', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MT', 2, 'RecepcaoEvento', 'https://homologacao.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // MT produção
+  row65('MT', 1, 'NfeStatusServico', 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('MT', 1, 'NfeAutorizacao', 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('MT', 1, 'NfeRetAutorizacao', 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('MT', 1, 'NfeConsultaProtocolo', 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeConsulta4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('MT', 1, 'NfeInutilizacao', 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('MT', 1, 'RecepcaoEvento', 'https://nfce.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // PR homologação
+  row65('PR', 2, 'NfeStatusServico', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('PR', 2, 'NfeAutorizacao', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('PR', 2, 'NfeRetAutorizacao', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacao'),
+  row65('PR', 2, 'NfeConsultaProtocolo', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('PR', 2, 'NfeInutilizacao', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('PR', 2, 'RecepcaoEvento', 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // PR produção
+  row65('PR', 1, 'NfeStatusServico', 'https://nfce.sefa.pr.gov.br/nfce/NFeStatusServico4', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('PR', 1, 'NfeAutorizacao', 'https://nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('PR', 1, 'NfeRetAutorizacao', 'https://nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacao'),
+  row65('PR', 1, 'NfeConsultaProtocolo', 'https://nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('PR', 1, 'NfeInutilizacao', 'https://nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('PR', 1, 'RecepcaoEvento', 'https://nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // RS homologação
+  row65('RS', 2, 'NfeStatusServico', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('RS', 2, 'NfeAutorizacao', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('RS', 2, 'NfeRetAutorizacao', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('RS', 2, 'NfeConsultaProtocolo', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('RS', 2, 'NfeInutilizacao', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('RS', 2, 'RecepcaoEvento', 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
+  // RS produção
+  row65('RS', 1, 'NfeStatusServico', 'https://nfce.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
+  row65('RS', 1, 'NfeAutorizacao', 'https://nfce.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),
+  row65('RS', 1, 'NfeRetAutorizacao', 'https://nfce.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx', '4.00', 'NFeRetAutorizacao4', 'nfeRetAutorizacaoLote'),
+  row65('RS', 1, 'NfeConsultaProtocolo', 'https://nfce.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx', '4.00', 'NFeConsultaProtocolo4', 'nfeConsultaNF'),
+  row65('RS', 1, 'NfeInutilizacao', 'https://nfce.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx', '4.00', 'NFeInutilizacao4', 'nfeInutilizacaoNF'),
+  row65('RS', 1, 'RecepcaoEvento', 'https://nfce.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx', '1.00', 'NFeRecepcaoEvento4', 'nfeRecepcaoEvento'),
   // SVRS homologação
   row65('SVRS', 2, 'NfeStatusServico', 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx', '4.00', 'NFeStatusServico4', 'nfeStatusServicoNF'),
   row65('SVRS', 2, 'NfeAutorizacao', 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx', '4.00', 'NFeAutorizacao4', 'nfeAutorizacaoLote'),

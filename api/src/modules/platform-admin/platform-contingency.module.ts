@@ -8,5 +8,6 @@ import { PlatformAdminCoreModule } from './platform-admin-core.module';
   imports: [PlatformAdminCoreModule, NfeModule],
   controllers: [PlatformContingencyController],
   providers: [PlatformContingencyService],
+  exports: [PlatformContingencyService],
 })
 export class PlatformContingencyModule {}

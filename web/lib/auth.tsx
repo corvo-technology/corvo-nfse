@@ -2,7 +2,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { pendingLoginDiscarder, promotePendingLogin } from "./last-login";
 import { posthogConfigured, withPostHog } from "./posthog";
-import { ApiError, auth, workspaces, onUnauthorized, onWorkspaceChanged, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload } from "./api";
+import { ApiError, auth, workspaces, onUnauthorized, onWorkspaceChanged, setCsrfToken, setFiscalEnvironment, getFiscalEnvironment, type SessionPayload, type WorkspacePlanChoice } from "./api";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 interface AuthContextType {
@@ -12,7 +12,7 @@ interface AuthContextType {
   refreshSession: () => Promise<void>;
   verifyCode: (email: string, challengeId: string, code: string, onVerified?: (isNewUser: boolean) => void) => Promise<void>;
   logout: () => Promise<void>; switchTenant: (tenantId: string) => Promise<void>;
-  createWorkspace: (name: string, creationKey: string) => Promise<void>; renameWorkspace: (name: string) => Promise<void>;
+  createWorkspace: (name: string, creationKey: string, plan?: WorkspacePlanChoice) => Promise<void>; renameWorkspace: (name: string) => Promise<void>;
   can: (permission: string) => boolean;
 }
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -137,8 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw cause;
     } finally { transition.current = false; }
   };
-  const createWorkspace = async (name: string, creationKey: string) => {
-    const created = await workspaces.create(name, creationKey);
+  const createWorkspace = async (name: string, creationKey: string, plan?: WorkspacePlanChoice) => {
+    const created = await workspaces.create(name, creationKey, plan);
     // The server already moved the session: this loads the new workspace from scratch.
     await switchTenant(created.id);
   };

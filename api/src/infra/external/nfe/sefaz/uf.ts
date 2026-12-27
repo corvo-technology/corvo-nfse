@@ -11,10 +11,14 @@ export interface UfInfo {
   /** Authority that serves model 55 for this UF. */
   authorizer55: AuthorityId;
   /**
-   * Authority that serves model 65 (NFC-e) for this UF. SP has its own NFC-e services; GO uses
-   * its model 55 services and RJ uses SVRS (sources next to ENDPOINTS_65). Other SVRS
-   * assignments are unverified: their NFC-e intake remains blocked by `UF_NOT_ENABLED`
-   * until the state's QR URLs are configured and its own homologation is completed.
+   * Authority that serves model 65 (NFC-e) for this UF. The SVRS service page
+   * (https://dfe-portal.svrs.rs.gov.br/NFCe/Servicos, read on 2026-12-26) lists own NFC-e
+   * authorizers for AM, GO, MS, MT, PR, RS and SP, plus the SVRS; ENCAT
+   * (https://nfce.encat.org/desenvolvedor/webservices-p/ and .../webservices-h/) also lists MG.
+   * Every other UF is `SVRS` by deduction, because neither list gives it an authorizer of its own.
+   * CE: ENCAT still shows an old server of its own in homologação (version 2/3.10, no 4.00, absent
+   * from the SVRS page), so it goes to the SVRS. AM has no rows in `ENDPOINTS_65` yet (no NFC-e
+   * addresses configured). A UF without them answers `UF_NOT_ENABLED`.
    */
   authorizer65: AuthorityId;
   /** Civil offset of the UF (Brazil has no DST since 2019). */
@@ -48,7 +52,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   AM: {
     cUF: '13',
     authorizer55: 'AM',
-    authorizer65: 'SVRS',
+    authorizer65: 'AM',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
@@ -104,21 +108,21 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   MG: {
     cUF: '31',
     authorizer55: 'MG',
-    authorizer65: 'SVRS',
+    authorizer65: 'MG',
     utcOffset: '-03:00',
     svc: 'SVCAN',
   },
   MS: {
     cUF: '50',
     authorizer55: 'MS',
-    authorizer65: 'SVRS',
+    authorizer65: 'MS',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
   MT: {
     cUF: '51',
     authorizer55: 'MT',
-    authorizer65: 'SVRS',
+    authorizer65: 'MT',
     utcOffset: '-04:00',
     svc: 'SVCRS',
   },
@@ -153,7 +157,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   PR: {
     cUF: '41',
     authorizer55: 'PR',
-    authorizer65: 'SVRS',
+    authorizer65: 'PR',
     utcOffset: '-03:00',
     svc: 'SVCRS',
   },
@@ -188,7 +192,7 @@ export const UF_TABLE: Record<Uf, UfInfo> = {
   RS: {
     cUF: '43',
     authorizer55: 'RS',
-    authorizer65: 'SVRS',
+    authorizer65: 'RS',
     utcOffset: '-03:00',
     svc: 'SVCAN',
   },

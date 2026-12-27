@@ -302,6 +302,8 @@ export const envSchema = z
       .min(1)
       .default('corvo-checkpoint'),
     RATE_LIMIT_AUTHENTICATED: z.coerce.number().int().positive().default(300),
+    /** All the workspaces one API key acts in, together. */
+    RATE_LIMIT_API_KEY_TOTAL: z.coerce.number().int().positive().default(1200),
     RATE_LIMIT_PUBLIC: z.coerce.number().int().positive().default(120),
     RATE_LIMIT_TENANT: z.coerce.number().int().positive().default(600),
     MAX_CONCURRENT_REQUESTS: z.coerce.number().int().min(0).default(200),
@@ -551,6 +553,8 @@ export const envSchema = z
     DEPLOYMENT_MODE: z.enum(['cloud', 'self_hosted']).default('cloud'),
     /** Comma-separated, lowercase e-mails that are platform admins (verified e-mail required). Empty = nobody. */
     PLATFORM_ADMIN_EMAILS: z.string().optional(),
+    /** The administrative MCP (`/v1/platform-mcp`). Off: all of its routes answer 404. */
+    PLATFORM_MCP_ENABLED: booleanFromEnv.default(false),
     /** Who may create an account. Defaults to `open` in cloud and `closed` in self_hosted. */
     AUTH_SIGNUP_MODE: z.enum(['open', 'allowlist', 'closed']).optional(),
     /** With AUTH_SIGNUP_MODE=allowlist: comma-separated e-mails or @domains that may create an account. */

@@ -10,5 +10,6 @@ import { PlatformRoadmapService } from './roadmap/platform-roadmap.service';
   // The roadmap is a cloud feature: a self-hosted install has no such route (404).
   controllers: IS_SELF_HOSTED ? [] : [PlatformRoadmapController],
   providers: [PlatformRoadmapService],
+  exports: [PlatformRoadmapService],
 })
 export class PlatformRoadmapModule {}

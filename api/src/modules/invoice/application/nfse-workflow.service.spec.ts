@@ -48,11 +48,11 @@ describe('NfseWorkflowService email webhooks', () => {
     url: 'https://example.com/hook',
     secret: 'secret',
   };
-  let outbox: { enqueue: jest.Mock };
+  let outbox: { enqueue: jest.Mock; publishToPayer: jest.Mock };
   let service: NfseWorkflowService;
 
   beforeEach(() => {
-    outbox = { enqueue: jest.fn() };
+    outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
     const webhooks = {
       findByTenantIdAndEvent: jest.fn().mockResolvedValue([config]),
     };
@@ -377,7 +377,7 @@ describe('NfseWorkflowService preparedDps from the fiscal snapshot', () => {
     lifecycle: { transition: jest.fn() },
     queues: { add: jest.fn() },
     webhooks: { findByTenantIdAndEvent: jest.fn() },
-    outbox: { enqueue: jest.fn() },
+    outbox: { enqueue: jest.fn(), publishToPayer: jest.fn() },
     documentStorage: { saveXml: jest.fn() },
     profiles: { findEffective: jest.fn() },
     fiscalSnapshots: { findByInvoiceId: jest.fn() },

@@ -39,6 +39,7 @@ export class FiscalWebhookPublisher {
         type,
         environment,
         createdAt: new Date().toISOString(),
+        workspaceId: tenantId,
         data: { environment, ...data },
       };
       for (const config of configs)
@@ -52,6 +53,7 @@ export class FiscalWebhookPublisher {
             payload: event,
             secret: config.secret,
           });
+      await this.outbox.publishToPayer(event);
     } catch (error: unknown) {
       this.logger.error(
         { err: error, tenantId, type },
@@ -76,6 +78,7 @@ export class FiscalWebhookPublisher {
         type,
         environment: ref.environment,
         createdAt: new Date().toISOString(),
+        workspaceId: ref.tenantId,
         data: {
           documentType: ref.type,
           documentId: ref.id,
@@ -95,6 +98,7 @@ export class FiscalWebhookPublisher {
             payload: event,
             secret: config.secret,
           });
+      await this.outbox.publishToPayer(event);
     } catch (error: unknown) {
       // Never fails the fiscal operation that already happened.
       this.logger.error(

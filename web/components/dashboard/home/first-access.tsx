@@ -1,5 +1,6 @@
 "use client";
 
+import { useSharedPlan } from "@/lib/shared-plan";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,6 +15,7 @@ const A1_GUIDE = "/pt/blog/certificado-digital-a1-o-que-e-quando-precisa";
 /** Takes the place of the home screen until the account issues its first note. */
 export function FirstAccess({ state, children }: { state: Extract<GettingStarted, { status: "ready" }>; children?: React.ReactNode }) {
   const t = useTranslations("FirstAccess");
+  const shared = useSharedPlan();
   const locale = useLocale();
   const { fiscalEnvironment } = useAuth();
   const billing = useBillingEnabled();
@@ -33,7 +35,7 @@ export function FirstAccess({ state, children }: { state: Extract<GettingStarted
       case "invoice":
         return test
           ? { title: t("invoice.testTitle"), text: t(billing ? "invoice.testText" : "invoice.testTextNoBilling"), action: t("invoice.testAction") }
-          : { title: t("invoice.liveTitle"), text: t(billing ? "invoice.liveText" : "invoice.liveTextNoBilling"), action: t("invoice.liveAction") };
+          : { title: t("invoice.liveTitle"), text: t(billing && !shared ? "invoice.liveText" : "invoice.liveTextNoBilling"), action: t("invoice.liveAction") };
     }
   };
 
