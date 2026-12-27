@@ -21,6 +21,8 @@ import type { BillingPlan } from "@/lib/types";
 import { useInvoiceErrorText } from "@/lib/use-api-error";
 import { useGettingStarted } from "@/lib/use-getting-started";
 import { usePendingSales } from "@/lib/use-pending-sales";
+import { sharersOf, useSharedPlan } from "@/lib/shared-plan";
+import { useWorkspaceUsage } from "@/lib/use-workspace-usage";
 
 /** The authority's own message may open with its code ("E0014 - ..."); the home screen shows only the sentence. */
 const withoutCode = (text: string) => text.replace(/^\s*[A-Z]{0,3}\d{3,4}\s*[-–:]\s*/, "");
@@ -30,7 +32,7 @@ export default function OverviewPage() {
   const th = useTranslations("AppHome");
   const tSales = useTranslations("Integrations.pendingSales");
   const invoiceError = useInvoiceErrorText();
-  const { can, tenantId, fiscalEnvironment } = useAuth();
+  const { session, can, tenantId, fiscalEnvironment } = useAuth();
   const invoiceView = can("nfse.invoices.view");
   const billingEnabled = useBillingEnabled();
   const billingView = billingEnabled && can("billing.view");
@@ -47,6 +49,9 @@ export default function OverviewPage() {
   const error = Boolean(overview?.error);
   const start = useGettingStarted();
   const { sales } = usePendingSales();
+  const shared = useSharedPlan();
+  // Only a principal has other workspaces to watch.
+  const usage = useWorkspaceUsage(billingView && sharersOf(tenantId, session?.availableTenants ?? []).length > 0);
 
   useEffect(() => {
     if (!invoiceView || !tenantId) return;
@@ -134,7 +139,7 @@ export default function OverviewPage() {
     });
   }
   const plan = billingView ? billing?.data : undefined;
-  if (plan && can("billing.payments.view")) {
+  if (plan && !plan.shared && !shared && can("billing.payments.view")) {
     const { creditsUsed, creditsRemaining, monthlyAllowance, avulsoBalance, periodEnd } = plan.usage;
     if (monthlyAllowance > 0 && creditsUsed / monthlyAllowance >= 0.8 && avulsoBalance === 0) {
       const { blocked, cancelAtPeriodEnd } = plan.subscription;
@@ -147,6 +152,17 @@ export default function OverviewPage() {
         action: { label: th("attention.buy"), href: "/app/billing" },
       });
     }
+  }
+
+  for (const row of usage.data?.role === "payer" ? usage.data.workspaces : []) {
+    if (row.isPrincipal || !row.monthlyLimit || row.used / row.monthlyLimit < 0.8) continue;
+    const name = row.name || th("attention.unnamedWorkspace");
+    items.push({
+      key: `limit:${row.id}`,
+      title: th("attention.limit", { name, used: row.used, total: row.monthlyLimit }),
+      text: null,
+      action: { label: th("attention.changeLimit"), name: th("attention.changeLimitName", { name }), href: `/app/settings/usage?limit=${encodeURIComponent(row.id)}` },
+    });
   }
 
   return (

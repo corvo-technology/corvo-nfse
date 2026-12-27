@@ -104,6 +104,8 @@ const allowlist: Record<string, string> = {
     'the key prefix is the credential: it is how the tenant is discovered (runAsSystem credential-lookup)',
   'modules/auth/infra/typeorm-workspace.repository.ts#findByCreationKey#findOne':
     'scoped by the owner: the workspace this person already created with the same key (runAsSystem workspace-bootstrap)',
+  'modules/auth/infra/typeorm-workspace.repository.ts#findShared#findOne':
+    'scoped by the payer (billingTenantId): one of its workspaces by the caller reference (runAsSystem workspace-bootstrap)',
   'modules/auth/infra/typeorm-workspace.repository.ts#freePlanId#findOneByOrFail':
     'plans is a global catalog',
   'modules/auth/infra/typeorm-workspace.repository.ts#selfHostedPlanId#findOneByOrFail':

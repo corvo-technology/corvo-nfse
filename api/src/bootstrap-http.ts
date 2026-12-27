@@ -41,6 +41,9 @@ export const GLOBAL_PREFIX_EXCLUDES = [
   '/.well-known/oauth-protected-resource/v1/mcp',
   '/.well-known/oauth-protected-resource/mcp',
   '/.well-known/oauth-authorization-server',
+  // Discovery of the administrative MCP (path-suffixed, RFC 8414 and 9728).
+  '/.well-known/oauth-protected-resource/v1/platform-mcp',
+  '/.well-known/oauth-authorization-server/v1/platform-mcp',
   // The download links of the invoice e-mails: the page and the two files.
   '/d/:token',
   '/d/:token/pdf',

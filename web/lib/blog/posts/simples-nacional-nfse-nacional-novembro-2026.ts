@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Desde 1º de novembro de 2026, ME e EPP do Simples Nacional emitem a NFS-e no padrão nacional. Entenda o que isso significa e o que fazer agora.",
   publishedAt: "2026-11-10",
-  updatedAt: "2026-11-10",
+  updatedAt: "2026-12-26",
   cluster: "regras",
   keywords: [
     "NFS-e Simples Nacional",
@@ -84,7 +84,7 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo atende empresas do Simples Nacional?",
-      a: "Sim. A Corvo emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e, só em São Paulo por enquanto) também são para MEI e Simples Nacional.",
+      a: "Sim. A Corvo emite NFS-e para MEI e para empresas do Simples Nacional. Ela não atende outros regimes. A nota de produto (NF-e) e a de balcão (NFC-e, em todos os estados menos AM e MA) também são para MEI e Simples Nacional.",
     },
     {
       q: "Quem informa a alíquota do Simples Nacional?",

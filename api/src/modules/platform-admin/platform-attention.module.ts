@@ -8,5 +8,6 @@ import { PlatformAdminCoreModule } from './platform-admin-core.module';
   imports: [PlatformAdminCoreModule],
   controllers: [PlatformAttentionController],
   providers: [PlatformAttentionReadRepository, PlatformHealthReadRepository],
+  exports: [PlatformAttentionReadRepository, PlatformHealthReadRepository],
 })
 export class PlatformAttentionModule {}

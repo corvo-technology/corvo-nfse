@@ -12,7 +12,9 @@ import {
   Headers,
   Param,
   Logger,
+  UseGuards,
 } from '@nestjs/common';
+import { OwnPlanGuard } from './http/own-plan.guard';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
@@ -62,20 +64,33 @@ export class BillingController {
         message: 'No plan assigned',
       });
 
-    // Payment dates and methods are only for who may see the payments.
-    const payments = req.authContext!.permissions.includes(
-      'billing.payments.view',
-    );
+    // Payment dates and methods are only for who may see the payments, and never from a
+    // shared workspace: they are the payer's.
+    const payments =
+      !billing.shared &&
+      req.authContext!.permissions.includes('billing.payments.view');
 
     return data({
-      plan: {
-        slug: plan.slug,
-        name: plan.name,
-        monthly_allowance: plan.monthlyCreditAllowance,
-        daily_limit: plan.dailyLimit,
-        max_active_companies: plan.maxActiveCompanies,
-        monthly_price_cents: this.pricingService.monthlyPriceCents(plan.slug),
-      },
+      ...(billing.shared ? { shared: true } : {}),
+      plan: billing.shared
+        ? {
+            slug: 'shared',
+            name: 'Plano compartilhado',
+            monthly_allowance: status.monthlyAllowance,
+            daily_limit: status.dailyLimit,
+            max_active_companies: status.maxActiveCompanies,
+            monthly_price_cents: 0,
+          }
+        : {
+            slug: plan.slug,
+            name: plan.name,
+            monthly_allowance: plan.monthlyCreditAllowance,
+            daily_limit: plan.dailyLimit,
+            max_active_companies: plan.maxActiveCompanies,
+            monthly_price_cents: this.pricingService.monthlyPriceCents(
+              plan.slug,
+            ),
+          },
       subscription: payments
         ? await this.subscriptionDetails(tenantId, billing)
         : {
@@ -149,6 +164,7 @@ export class BillingController {
   }
 
   @Get('payments')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async payments(@Req() req: RequestWithAuthContext) {
     return data(
@@ -158,6 +174,7 @@ export class BillingController {
 
   /** Polled by the Pix screen: tenant-scoped, so another account's payment id answers 404. */
   @Get('payments/:paymentId/status')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async paymentStatus(
     @Param() params: PaymentStatusParams,
@@ -186,6 +203,7 @@ export class BillingController {
   }
 
   @Post(['checkout', 'subscribe'])
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.manage')
   async checkout(
     @Body() body: CheckoutDto,
@@ -234,6 +252,7 @@ export class BillingController {
   }
 
   @Get('checkout/:sessionId')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async checkoutStatus(
     @Param() params: CheckoutSessionParams,
@@ -248,6 +267,7 @@ export class BillingController {
   }
 
   @Post('pix/cancel')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async cancelPix(@Req() req: RequestWithAuthContext) {
@@ -256,6 +276,7 @@ export class BillingController {
   }
 
   @Post('portal')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async portal(@Req() req: RequestWithAuthContext) {
@@ -263,6 +284,7 @@ export class BillingController {
   }
 
   @Post('upgrade')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async upgrade(
@@ -278,6 +300,7 @@ export class BillingController {
   }
 
   @Post('downgrade')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async downgrade(

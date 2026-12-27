@@ -21,6 +21,8 @@ interface NfeSummaryProps {
   issueLabel: string;
   busy: "validate" | "submit" | null;
   productionLocked: boolean;
+  /** Refused for lack of notes: the alert holds the main button, so this one steps back. */
+  blocked?: boolean;
   onValidate: () => void;
   calculation: TaxCalculation;
   items: NfeItemInput[];
@@ -37,7 +39,7 @@ function SummaryRow({ label, value, mono }: NfeSummaryRow) {
 }
 
 /** The "Resumo da nota" column of the NF-e and NFC-e screens: same look and same buttons as the NFS-e one. */
-export function NfeSummary({ formId, isLive, total, hasTotal, rows, missing, issueLabel, busy, productionLocked, onValidate, calculation, items }: NfeSummaryProps) {
+export function NfeSummary({ formId, isLive, total, hasTotal, rows, missing, issueLabel, busy, productionLocked, blocked = false, onValidate, calculation, items }: NfeSummaryProps) {
   const t = useTranslations("Nfe.form.summary");
   const tc = useTranslations("Common");
   const router = useRouter();
@@ -69,7 +71,7 @@ export function NfeSummary({ formId, isLive, total, hasTotal, rows, missing, iss
         <p id="nfe-missing" role="status" className={`text-[13px] leading-5 ${missing.length ? "text-text-3" : "text-accent"}`}>
           {missing.length ? t("missing", { fields: missing.join(", ") }) : t("ready")}
         </p>
-        <Button type="submit" form={formId} variant="accent" loading={busy === "submit"} disabled={busy !== null || productionLocked} aria-describedby="nfe-missing" className="w-full">{issueLabel}</Button>
+        <Button type="submit" form={formId} variant={blocked ? "secondary" : "accent"} loading={busy === "submit"} disabled={busy !== null || productionLocked} aria-describedby="nfe-missing" className="w-full">{issueLabel}</Button>
         <Button variant="secondary" loading={busy === "validate"} disabled={busy !== null} onClick={onValidate} className="w-full">{t("validate")}</Button>
         <Button variant="ghost" onClick={() => void calculation.calculate()} loading={calculation.calculating} disabled={!calculation.ready || busy !== null} className="w-full">
           {calculation.calculating ? t("calculating") : t("calculate")}
