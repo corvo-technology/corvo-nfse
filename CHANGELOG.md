@@ -5,6 +5,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: tela de exclusão e e-mails em português
+- **Exclusão.** A tela pede o nome atual do workspace mesmo depois de renomear, sem recarregar; o nome não diferencia maiúsculas nem espaços sobrando; o botão diz o que falta; o reenvio do código mostra a contagem regressiva.
+- **E-mails.** Os avisos que saíam em português e inglês passam a sair só em português.
+
 ### Added: workspaces pela API pública (contrato 0.7.0)
 - Uma chave `full_access` cria workspaces que usam o plano dela (`POST /workspaces`), lista, altera limite e `externalId`, consulta o consumo e age em cada um pelo cabeçalho `Corvo-Workspace`. A chave não muda e, sem o cabeçalho, nada muda.
 - Os webhooks do workspace que paga também recebem os eventos dos workspaces que usam o plano, e todo evento passa a ter `workspaceId`.
