@@ -13,6 +13,7 @@ import { MonetizzeConnectorModule } from './modules/integrations/connectors/mone
 import { HotmartConnectorModule } from './modules/integrations/connectors/hotmart/hotmart.module';
 import { EduzzConnectorModule } from './modules/integrations/connectors/eduzz/eduzz.module';
 import { PagarmeConnectorModule } from './modules/integrations/connectors/pagarme/pagarme.module';
+import { MercadoPagoConnectorModule } from './modules/integrations/connectors/mercadopago/mercadopago.module';
 import { NfceModule } from './modules/nfce/nfce.module';
 import { NfeModule } from './modules/nfe/nfe.module';
 
@@ -64,6 +65,10 @@ describe('runtime wiring', () => {
     expect(importedModules(WorkerAppModule)).toContain(EduzzConnectorModule);
     expect(importedModules(AppModule)).toContain(PagarmeConnectorModule);
     expect(importedModules(WorkerAppModule)).toContain(PagarmeConnectorModule);
+    expect(importedModules(AppModule)).toContain(MercadoPagoConnectorModule);
+    expect(importedModules(WorkerAppModule)).toContain(
+      MercadoPagoConnectorModule,
+    );
   });
 
   it('loads the NF-e module in both processes: the API takes the requests, the worker (which runs the outbox relay) the nfe.* messages', () => {

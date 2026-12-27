@@ -21,6 +21,7 @@
       "eduzz": "Venda (Eduzz)",
       "monetizze": "Venda (Monetizze)",
       "pagarme": "Venda (Pagar.me)",
+      "mercadopago": "Venda (Mercado Pago)",
       "hotmart": "Venda (Hotmart)",
       "generic": "Venda pela integração"
     }
@@ -3674,6 +3675,7 @@
       "eduzz": "Vendas de infoprodutos pagas na Eduzz.",
       "monetizze": "Vendas finalizadas na Monetizze.",
       "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
+      "mercadopago": "Pagamentos aprovados no Mercado Pago (Pix, cartão e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
       "other": "Pagamentos confirmados."
     },
@@ -5460,7 +5462,7 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago e Asaas em breve."
+      "description": "Conecte Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Asaas em breve."
     },
     "crumb": "Integrações",
     "hero": {
@@ -5498,7 +5500,7 @@
         "pays": "Pagamentos",
         "emit": "Pagamento aprovado: emite a nota",
         "cancel": "Reembolso: cancela a nota. Chargeback: a venda fica marcada para você decidir",
-        "extra": "Com o Access Token, busca CPF/CNPJ, e-mail e itens do pagamento (só consulta)",
+        "extra": "Com o Access Token, lê CPF/CNPJ, e-mail e itens do pagamento (só consulta). Transferências e depósitos não geram nota",
         "note": "Assinatura x-signature"
       },
       "stripe": {
@@ -5783,6 +5785,14 @@
         "who": "Para produtores que vendem na Eduzz e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "No Console da Eduzz, em Webhooks > Segurança, crie uma chave secreta. Na Corvo, escolha a Eduzz e a empresa e cole a chave. Depois, na Eduzz, crie um webhook com o endereço da conexão e marque as faturas paga, reembolsada, chargeback e cancelada.",
         "verify": "A Eduzz assina o aviso com a sua chave secreta (HMAC-SHA256). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "mercadopago": {
+        "title": "Nota fiscal automática no Mercado Pago",
+        "desc": "Conecte o Mercado Pago à Corvo e emita a NFS-e de cada pagamento aprovado, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples.",
+        "lead": "Conecte o Mercado Pago e a Corvo emite a NFS-e de cada pagamento aprovado. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem vende e recebe pelo Mercado Pago e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha o Mercado Pago e a empresa e cole o Access Token de produção. Copie o endereço do webhook, cadastre em Webhooks > Configurar notificações da sua aplicação e marque o evento Pagamentos. Cole na Corvo a assinatura secreta que o Mercado Pago mostra. A Corvo só lê o pagamento; não cobra, não estorna e não altera nada.",
+        "verify": "A Corvo confere a assinatura do Mercado Pago (cabeçalho x-signature, com a assinatura secreta) e o segredo que vai no endereço do webhook. Aviso sem assinatura válida é recusado."
       }
     }
   },
@@ -6846,7 +6856,7 @@
   "SiteSales": {
     "meta": {
       "title": "Nota fiscal automática para vendas online",
-      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me e a NFS-e sai sozinha."
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me ou Mercado Pago e a NFS-e sai sozinha."
     },
     "crumb": "Vendas online",
     "hero": {
@@ -6915,6 +6925,11 @@
           "when": "Cobrança paga, por Pix ou boleto.",
           "quit": "Cobrança cancelada depois de paga cancela a nota.",
           "know": "A plataforma não manda o e-mail do comprador, então a nota não segue sozinha por e-mail."
+        },
+        "mercadopago": {
+          "when": "Pagamento aprovado.",
+          "quit": "Reembolso total cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Transferências e depósitos na conta não geram nota."
         }
       },
       "rule": "O cancelamento automático é uma regra que você liga em cada conexão.",

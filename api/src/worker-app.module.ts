@@ -33,6 +33,7 @@ import { MonetizzeConnectorModule } from '@/modules/integrations/connectors/mone
 import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmart/hotmart.module';
 import { EduzzConnectorModule } from '@/modules/integrations/connectors/eduzz/eduzz.module';
 import { PagarmeConnectorModule } from '@/modules/integrations/connectors/pagarme/pagarme.module';
+import { MercadoPagoConnectorModule } from '@/modules/integrations/connectors/mercadopago/mercadopago.module';
 import { EventProcessorScheduler } from '@/modules/integrations/jobs/event-processor.scheduler';
 import { FiscalEngineModule } from '@/modules/invoice/application/fiscal/fiscal-engine.module';
 import { CompanyModule } from '@/modules/company/company.module';
@@ -112,6 +113,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     HotmartConnectorModule,
     EduzzConnectorModule,
     PagarmeConnectorModule,
+    MercadoPagoConnectorModule,
     FiscalEngineModule,
     CompanyModule,
     CertificateModule,

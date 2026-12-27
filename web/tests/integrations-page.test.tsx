@@ -27,6 +27,7 @@ const pushinpay = { id: "pushinpay", name: "PushinPay", version: "1", credential
 const stripe = { id: "stripe", name: "Stripe", version: "1", credentialFields: [{ key: "apiKey", label: "Stripe restricted key", secret: true, optional: true }, { key: "webhookSigningSecret", label: "Webhook signing secret", secret: true, optional: true, afterUrl: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Add a webhook endpoint on Stripe." }, webhookEvents: ["charge.succeeded", "charge.refunded"], supportedFlows: ["charge"] };
 const kiwify = { id: "kiwify", name: "Kiwify", version: "1", credentialFields: [{ key: "token", label: "Webhook token", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Create a webhook on Kiwify without affiliations or co-productions." }, supportedFlows: ["order"] };
 const pagarme = { id: "pagarme", name: "Pagar.me", version: "1", credentialFields: [{ key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "webhookUser", label: "Webhook user (basic authentication)", secret: true, generate: true, revealOnce: true }, { key: "webhookPassword", label: "Webhook password (basic authentication)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Create a webhook on Pagar.me with the order.paid event." }, supportedFlows: ["order"] };
+const mercadopago = { id: "mercadopago", name: "Mercado Pago", version: "1", credentialFields: [{ key: "accessToken", label: "Mercado Pago production Access Token", secret: true }, { key: "webhookSigningSecret", label: "Webhook secret signature", secret: true, afterUrl: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Add the webhook on Mercado Pago and tick payment." }, supportedFlows: ["payment"] };
 const hotmart = { id: "hotmart", name: "Hotmart", version: "1", credentialFields: [{ key: "hottok", label: "Hotmart hottok", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Add the webhook on Hotmart, paste your hottok and send a test." }, supportedFlows: ["purchase"] };
 const eduzz = { id: "eduzz", name: "Eduzz", version: "1", credentialFields: [{ key: "secretKey", label: "Eduzz secret key", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Create the secret key and the webhook on Eduzz." }, webhookEvents: ["myeduzz.invoice_paid", "myeduzz.invoice_refunded"], supportedFlows: ["invoice"] };
 const monetizze = { id: "monetizze", name: "Monetizze", version: "1", credentialFields: [{ key: "chaveUnica", label: "Chave única", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Register the postback in Monetizze." }, supportedFlows: ["sale"] };
@@ -462,6 +463,27 @@ describe("Connect page", () => {
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "eduzz", credentials: { secretKey: "fake-key" } }));
     expect(screen.getByText(/webhookSecret=S5/)).toBeTruthy();
     expect(screen.getByText("Create the secret key and the webhook on Eduzz.")).toBeTruthy();
+  });
+
+  it("Mercado Pago asks for the Access Token first, the signing secret only after the address, and shows the guide", async () => {
+    mocks.providers.mockResolvedValue([mercadopago]);
+    mocks.create.mockResolvedValue(connection({ provider: "mercadopago", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S5", secrets: { webhookSecret: "S5" } }));
+    mocks.search = "provider=mercadopago";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Access Token/);
+    expect(screen.queryByLabelText(/signature/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.change(screen.getByLabelText(/Access Token/), { target: { value: "APP_USR-fake" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText(/webhookSecret=S5/);
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "mercadopago", credentials: { accessToken: "APP_USR-fake" } }));
+    expect(screen.getByText("Add the webhook on Mercado Pago and tick payment.")).toBeTruthy();
+  });
+
+  it("lists Mercado Pago among the platforms with its own description", async () => {
+    mocks.providers.mockResolvedValue([woovi, mercadopago]);
+    wrap(<NewIntegrationPage />);
+    expect(await screen.findByText("Approved payments on Mercado Pago (Pix, card and boleto).")).toBeTruthy();
   });
 
   it("lists Eduzz among the platforms with its own description", async () => {

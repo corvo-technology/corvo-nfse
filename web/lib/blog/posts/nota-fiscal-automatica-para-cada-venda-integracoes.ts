@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "Nota fiscal automática para cada venda: como conectar Stripe e Pix à Corvo",
   seoTitle: "Nota fiscal automática: Stripe e Pix",
   description:
-    "Conecte Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me à Corvo e a nota fiscal sai sozinha a cada venda paga. Mercado Pago e Asaas em breve.",
+    "Conecte Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me à Corvo e a nota fiscal sai sozinha a cada venda paga. Asaas em breve.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-12-15",
   cluster: "rotina",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "integração nota fiscal pagamento",
   ],
   answer:
-    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Stripe, Woovi, AbacatePay, PushinPay e Pagar.me. Mercado Pago e Asaas chegam em breve. O reembolso cancela a nota, se você ligar essa regra.",
+    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay e Pagar.me. O Asaas chega em breve. O reembolso cancela a nota, se você ligar essa regra.",
   blocks: [
     {
       kind: "p",
@@ -43,7 +43,7 @@ export const post: BlogPost = {
       kind: "table",
       head: ["Plataforma", "O que paga", "A nota sai quando"],
       rows: [
-        ["Mercado Pago (em breve)", "Pagamentos", "O pagamento é aprovado"],
+        ["Mercado Pago", "Pagamentos", "O pagamento é aprovado"],
         ["Stripe", "Cobranças", "A cobrança é paga"],
         ["Asaas (em breve)", "Pix, boleto e cartão", "O pagamento é recebido ou confirmado"],
         ["Pagar.me", "Pedidos", "O pedido é pago"],
@@ -56,7 +56,7 @@ export const post: BlogPost = {
     {
       kind: "ul",
       items: [
-        "**Mercado Pago (em breve):** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta.",
+        "**Mercado Pago:** com o Access Token, a Corvo busca CPF ou CNPJ, e-mail e itens do pagamento. É só consulta. Transferências e depósitos na conta não geram nota.",
         "**Stripe:** você pode criar uma chave restrita, só de leitura, para a Corvo buscar CPF ou CNPJ, e-mail e itens. Ela é opcional.",
         "**Asaas (em breve):** desligue a emissão de nota do próprio Asaas, para a nota não sair duas vezes.",
         "**Pagar.me:** o reembolso parcial é ignorado. Em pedido com mais de uma cobrança, o reembolso de uma delas não mexe na nota: só o cancelamento do pedido conta.",
@@ -100,7 +100,7 @@ export const post: BlogPost = {
     },
     {
       q: "Quais plataformas de pagamento a Corvo aceita?",
-      a: "Stripe, Woovi, AbacatePay, PushinPay e Pagar.me, além de Hotmart, Kiwify, Eduzz e Monetizze para infoprodutos. Mercado Pago e Asaas chegam em breve.",
+      a: "Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay e Pagar.me, além de Hotmart, Kiwify, Eduzz e Monetizze para infoprodutos. O Asaas chega em breve.",
     },
     {
       q: "A nota pode sair duas vezes para a mesma venda?",
@@ -116,7 +116,7 @@ export const post: BlogPost = {
     },
     {
       q: "O reembolso cancela a nota?",
-      a: "Cancela, se você ligar a regra de cancelamento automático da conexão. Reembolsos parciais são ignorados no Pagar.me e na Woovi.",
+      a: "Cancela, se você ligar a regra de cancelamento automático da conexão. Reembolsos parciais são ignorados no Mercado Pago, no Pagar.me e na Woovi.",
     },
   ],
   readNext: [

@@ -38,20 +38,20 @@ import { IntegrationsCatalog, type CatalogGroup } from "@/components/marketing/i
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 afterEach(cleanup);
 
-const LIVE_NAMES = ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify", "Eduzz", "Monetizze", "Pagar.me"];
-const SOON_NAMES = ["Mercado Pago", "Asaas"];
+const LIVE_NAMES = ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify", "Eduzz", "Monetizze", "Pagar.me", "Mercado Pago"];
+const SOON_NAMES = ["Asaas"];
 
 describe("integrations page", () => {
-  it("lists the 11 platforms: the 9 live ones link to sign up and to their page, the 2 others say Em breve", async () => {
+  it("lists the 11 platforms: the 10 live ones link to sign up and to their page, the 1 other says Em breve", async () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("pt")));
     for (const name of LIVE_NAMES) expect(html).toContain(`Conectar ${name}`);
     for (const name of SOON_NAMES) {
       expect(html).toContain(name);
       expect(html).not.toContain(`Conectar ${name}`);
     }
-    expect(html.match(/Em breve<\/p>/g)).toHaveLength(2);
-    for (const id of ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
-    expect(html).toContain("Integrações · 9 no ar, 2 em breve");
+    expect(html.match(/Em breve<\/p>/g)).toHaveLength(1);
+    for (const id of ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme", "mercadopago"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
+    expect(html).toContain("Integrações · 10 no ar, 1 em breve");
     expect(html).toContain('href="/login?mode=signup"');
     expect(html).toContain("pela sua parte");
     expect(html).toContain('href="/pt/api-docs"');

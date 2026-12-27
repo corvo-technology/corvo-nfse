@@ -21,6 +21,7 @@
       "eduzz": "Sale (Eduzz)",
       "monetizze": "Sale (Monetizze)",
       "pagarme": "Sale (Pagar.me)",
+      "mercadopago": "Sale (Mercado Pago)",
       "hotmart": "Sale (Hotmart)",
       "generic": "Integration sale"
     }
@@ -3674,6 +3675,7 @@
       "eduzz": "Digital product sales paid on Eduzz.",
       "monetizze": "Finalized sales on Monetizze.",
       "pagarme": "Orders paid on Pagar.me (card, Pix and boleto).",
+      "mercadopago": "Approved payments on Mercado Pago (Pix, card and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
       "other": "Confirmed payments."
     },
@@ -5460,7 +5462,7 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago and Asaas are coming soon."
+      "description": "Connect Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels. Asaas is coming soon."
     },
     "crumb": "Integrations",
     "hero": {
@@ -5498,7 +5500,7 @@
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
-        "extra": "With the Access Token, looks up the tax ID, e-mail and items of the payment (read only)",
+        "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
       "stripe": {
@@ -5783,6 +5785,14 @@
         "who": "For producers who sell on Eduzz and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In the Eduzz Console, under Webhooks > Security, create a secret key. In Corvo, pick Eduzz and the company and paste the key. Then, in Eduzz, create a webhook with the connection address and select the paid, refunded, chargeback and canceled invoice events.",
         "verify": "Eduzz signs the call with your secret key (HMAC-SHA256). Corvo checks that signature and the secret in the webhook address."
+      },
+      "mercadopago": {
+        "title": "Automatic NFS-e invoice for Mercado Pago sales",
+        "desc": "Connect Mercado Pago to Corvo and issue the NFS-e for every approved payment, with no code. A refund cancels the invoice if you turn the rule on.",
+        "lead": "Connect Mercado Pago and Corvo issues the NFS-e for every approved payment. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells and gets paid through Mercado Pago and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Mercado Pago and the company and paste the production Access Token. Copy the webhook address, add it under Webhooks > Configure notifications in your application and tick the Payments event. Paste in Corvo the secret signature Mercado Pago shows. Corvo only reads the payment; it does not charge, refund or change anything.",
+        "verify": "Corvo checks the Mercado Pago signature (the x-signature header, with the secret signature) and the secret in the webhook address. A call without a valid signature is refused."
       }
     }
   },
@@ -6846,7 +6856,7 @@
   "SiteSales": {
     "meta": {
       "title": "Automatic invoices for online sales in Brazil",
-      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay or Pagar.me and the NFS-e issues itself."
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me or Mercado Pago and the NFS-e issues itself."
     },
     "crumb": "Online sales",
     "hero": {
@@ -6915,6 +6925,11 @@
           "when": "A charge is paid, by Pix or boleto.",
           "quit": "A charge canceled after payment cancels the invoice.",
           "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        },
+        "mercadopago": {
+          "when": "A payment is approved.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Transfers and deposits to the account do not create invoices."
         }
       },
       "rule": "Automatic cancellation is a rule you turn on for each connection.",
