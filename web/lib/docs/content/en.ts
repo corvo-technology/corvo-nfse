@@ -2912,7 +2912,7 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
     ...nfePages("en"),
     "payment-integrations": {
       title: "Payment integrations",
-      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify or Eduzz and issue the NFS-e automatically for every confirmed payment.",
+      description: "Connect Woovi, AbacatePay, Stripe, PushinPay, Hotmart, Kiwify, Eduzz, Monetizze or Pagar.me and issue the NFS-e automatically for every confirmed payment.",
       blocks: [
         {
           kind: "text",
@@ -2995,6 +2995,21 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "A refund and a chargeback link to the sale by `order_id`. With \"cancel invoice on refund\" on, a refund cancels the invoice; without it (and on a chargeback) the sale is only flagged (`refund_after_invoice`).",
           ],
         },
+        { kind: "heading", level: 3, body: "Monetizze" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: `chaveUnica`, the \"Chave única\" (unique key) of your Monetizze account, and optionally `invoiceValue` (`total` or `mine`). Corvo generates the `webhookSecret` and shows the full webhook URL when you create the connection. Copy and save that address.",
+            "Steps: (1) in Monetizze, Ferramentas (Tools) > Postback, register a \"server to server\" postback with the `webhookUrl`, choosing the products; (2) copy the \"Chave única\" (at the bottom of the same screen) and paste it in Corvo; (3) tick the events Finalizada/Aprovada, Completa and Devolvida and make a test sale.",
+            "Monetizze does not sign the postback: Corvo checks the `chave_unica` field of the body and the connection secret in the address, both in constant time. The body may arrive form-encoded (`application/x-www-form-urlencoded`, `venda[valor]=97.90`) or as JSON; both are accepted.",
+            "Each sale with `venda.codigo_status` 2 (Finalizada/Aprovada) or 6 (Completa) becomes one invoice, identified by `monetizze:<venda.codigo>`; the two notices for the same sale produce a single invoice. Only the producer (`tipoPostback` 2) and co-producer (3) notices count; affiliate and system ones are ignored. Waiting (1), Cancelled (3), Blocked (5), abandoned checkouts and subscription status events are ignored.",
+            "Invoice amount: by default the total paid (`venda.valor`). With `invoiceValue` = `mine` it uses your share (`venda.valorRecebido`); if the notice has no such value, the sale goes to attention instead of using the total. The amount is accepted as `1457.00`, `1.457,00`, `1,457.00`, `97` or `97.9`; an ambiguous value such as `1.457` goes to attention.",
+            "Subscriptions: Corvo remembers the customer by the subscription code (`assinatura.codigo`). The next charge of the same subscription without a CPF/CNPJ uses the confirmed one; if the e-mail is different, the sale stops at `customer_memory_mismatch`.",
+            "Buyer (`comprador`): name, e-mail, `cnpj_cpf` and address. The CPF/CNPJ only reaches the producer and co-producer, and only if the checkout asks for it; with none, an invalid document or a buyer from another country, the sale stays pending (`customer_tax_id_missing`), or is issued without a customer if the rule has `allowAnonymousCustomer`.",
+            "Devolvida (`venda.codigo_status` 4) links to the sale by its code. With \"cancel invoice on refund\" on, it cancels the invoice; without it the sale is only flagged (`refund_after_invoice`). Monetizze's documentation lists no chargeback notice.",
+            "Blocked (`venda.codigo_status` 5), which Monetizze describes as a disputed sale, is ignored: Corvo neither flags nor cancels anything. If the dispute ends in a return, the Devolvida notice follows the rule above.",
+          ],
+        },
         { kind: "heading", level: 3, body: "Hotmart" },
         {
           kind: "list",
@@ -3008,6 +3023,20 @@ export function verifyWebhook(rawBody, signatureHeader, secret) {
             "Invoice amount: `total` uses the amount paid (`full_price`); `mine` (\"my share\") subtracts coproducer and affiliate commissions. If the notice has no commissions, the sale goes to attention and does not issue.",
             "A refund (`PURCHASE_REFUNDED`) and a chargeback (`PURCHASE_CHARGEBACK`) cancel the invoice only if the rule has automatic cancellation on; a partial refund is ignored. A protest (`PURCHASE_PROTEST`) only flags the sale, without cancelling.",
             "Hotmart does not report the environment in the notice: the environment chosen on the connection applies. The notice fields still need to be confirmed with a real notice.",
+          ],
+        },
+        { kind: "heading", level: 3, body: "Pagar.me" },
+        {
+          kind: "list",
+          items: [
+            "Credentials: none required. Corvo generates the `webhookSecret` (already inside the `webhookUrl`), the `webhookUser` and the `webhookPassword` (basic authentication), shown only once when the connection is created. Copy and keep them.",
+            "Steps: (1) in the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with the `webhookUrl` and the events `order.paid`, `charge.refunded`, `order.canceled` and `chargeback.received`; (2) if there are user and password fields, fill them with the `webhookUser` and `webhookPassword`; (3) make a test sale. Corvo never calls the Pagar.me API: everything comes in the notice.",
+            "Authentication: the Pagar.me v5 docs describe no webhook signature. Corvo requires the connection secret in the address (constant-time comparison); if the call carries basic authentication (`Authorization: Basic`), it must match the `webhookUser` and `webhookPassword`.",
+            "Each paid order (`order.paid`, `status` `paid`) becomes one invoice, identified by `pagarme:<order id>`. The amount is the order total (`amount`, in cents, shipping and discounts included). Items come from `items` (description and quantity). The tax ID comes from `customer.document`; without it, or with a document that is not a CPF/CNPJ (`document_type`), the sale goes to \"Pending sales\" (`customer_tax_id_missing`). The address comes from `customer.address`, or the shipping address.",
+            "BRL only: another currency is blocked with `unsupported_currency`. If the buyer has no e-mail, the invoice is issued without sending.",
+            "A refund (`charge.refunded`) and a cancelled order (`order.canceled`) link to the sale by charge or order id and cancel the invoice only if the rule has automatic cancellation on. A chargeback (`chargeback.received`, and also the older `charge.chargedback`, which Pagar.me discontinued) only flags the sale (`refund_after_invoice`), without cancelling. A partial refund (`charge.partial_canceled`) is ignored.",
+            "Order paid with more than one charge (for example two cards): a refund or chargeback of one charge changes neither the sale nor the invoice. The notice shows on the connection as a refund of a payment that is not a Corvo sale (`refund_sale_not_found`). Only `order.canceled` reaches the sale. If you refund every charge without canceling the order, cancel the invoice manually.",
+            "The `chargeback.received` format and whether `document_type` and `customer.address` come in the notice still need to be confirmed with a real sale.",
           ],
         },
         { kind: "heading", level: 3, body: "Eduzz" },
