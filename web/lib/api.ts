@@ -148,7 +148,7 @@ export type WorkspacePlanChoice = { billing: "own" } | { billing: "shared"; mont
 export interface WorkspaceUsageRow { id: string; name: string; isPrincipal: boolean; used: number; monthlyLimit: number | null; remaining: number | null }
 export type WorkspaceUsage =
   | { role: "payer"; planName: string; planSlug: string; included: number; used: number; remaining: number; avulsoBalance: number; periodStart: string; periodEnd: string; workspaces: WorkspaceUsageRow[]; unlimited?: boolean; services?: NoteQuota; products?: NoteQuota; packRemaining?: number; emitted?: number }
-  | { role: "shared"; used: number; monthlyLimit: number | null; remaining: number | null; periodEnd: string; payerContactName: string; unlimited?: boolean };
+  | { role: "shared"; used: number; monthlyLimit: number | null; remaining: number | null; periodEnd: string; payerContactName: string };
 /** Every value may be missing: an older answer must not break the screen. */
 function adaptUsage(wire: Partial<Record<string, unknown>>): WorkspaceUsage {
   const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
@@ -159,7 +159,7 @@ function adaptUsage(wire: Partial<Record<string, unknown>>): WorkspaceUsage {
     const q = value as Partial<Record<string, unknown>>;
     return { included: optional(q.included), used: count(q.used), reserved: count(q.reserved), remaining: optional(q.remaining), unlimited: q.unlimited === true };
   };
-  if (wire?.role === "shared") return { unlimited: wire.unlimited === true, role: "shared", used: count(wire.used), monthlyLimit: optional(wire.monthlyLimit), remaining: optional(wire.remaining), periodEnd: text(wire.periodEnd), payerContactName: text(wire.payerContactName) };
+  if (wire?.role === "shared") return { role: "shared", used: count(wire.used), monthlyLimit: optional(wire.monthlyLimit), remaining: optional(wire.remaining), periodEnd: text(wire.periodEnd), payerContactName: text(wire.payerContactName) };
   if (wire?.role !== "payer") throw new ApiError(502, "Invalid response payload.");
   const rows = Array.isArray(wire.workspaces) ? (wire.workspaces as Array<Partial<Record<string, unknown>>>) : [];
   return {
