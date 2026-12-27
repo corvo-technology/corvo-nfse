@@ -31,6 +31,7 @@ import { StripeConnectorModule } from '@/modules/integrations/connectors/stripe/
 import { KiwifyConnectorModule } from '@/modules/integrations/connectors/kiwify/kiwify.module';
 import { MonetizzeConnectorModule } from '@/modules/integrations/connectors/monetizze/monetizze.module';
 import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmart/hotmart.module';
+import { PagarmeConnectorModule } from '@/modules/integrations/connectors/pagarme/pagarme.module';
 import { EventProcessorScheduler } from '@/modules/integrations/jobs/event-processor.scheduler';
 import { FiscalEngineModule } from '@/modules/invoice/application/fiscal/fiscal-engine.module';
 import { CompanyModule } from '@/modules/company/company.module';
@@ -108,6 +109,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     KiwifyConnectorModule,
     MonetizzeConnectorModule,
     HotmartConnectorModule,
+    PagarmeConnectorModule,
     FiscalEngineModule,
     CompanyModule,
     CertificateModule,

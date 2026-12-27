@@ -62,6 +62,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   monetizze: 'Monetizze',
   abacatepay: 'AbacatePay',
   pushinpay: 'PushinPay',
+  pagarme: 'Pagar.me',
 };
 
 /** Turns account events into e-mails for the workspace admins. A failure never affects the action that caused it. */

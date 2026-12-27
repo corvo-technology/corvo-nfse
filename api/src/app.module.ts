@@ -34,6 +34,7 @@ import { StripeConnectorModule } from '@/modules/integrations/connectors/stripe/
 import { KiwifyConnectorModule } from '@/modules/integrations/connectors/kiwify/kiwify.module';
 import { MonetizzeConnectorModule } from '@/modules/integrations/connectors/monetizze/monetizze.module';
 import { HotmartConnectorModule } from '@/modules/integrations/connectors/hotmart/hotmart.module';
+import { PagarmeConnectorModule } from '@/modules/integrations/connectors/pagarme/pagarme.module';
 import { PublicConfigModule } from '@/modules/public-config/public-config.module';
 import { McpModule } from '@/modules/mcp/mcp.module';
 import { PlatformAdminModule } from '@/modules/platform-admin/platform-admin.module';
@@ -87,6 +88,7 @@ import { AccountDeletionModule } from '@/modules/account-deletion/account-deleti
     KiwifyConnectorModule,
     MonetizzeConnectorModule,
     HotmartConnectorModule,
+    PagarmeConnectorModule,
     McpModule,
     PlatformAdminModule,
     RoadmapModule,

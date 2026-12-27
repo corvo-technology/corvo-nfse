@@ -23,6 +23,9 @@ import { PageHeader } from "@/components/ui/page-header";
 /** Looks again while the SEFAZ or Corvo is still working; slower when it is only waiting to check. */
 const pollMs = (nfe: NfeDocument) => (nfe.status === "reconciliation_required" ? 30000 : 5000);
 
+/** `urlChave` is the text the SEFAZ registered, often without a scheme; only the link gets one. */
+const consultHref = (url: string) => (/^https?:\/\//i.test(url) ? url : `http://${url}`);
+
 export default function NfeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("Nfe.detail");
@@ -175,7 +178,7 @@ export default function NfeDetailPage() {
           <div className="flex flex-wrap items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL made in the browser */}
             <img src={qrImage} alt={t("qrAlt")} width={112} height={112} className="rounded-md bg-white p-1" />
-            {nfe.urlChave && <a href={nfe.urlChave} target="_blank" rel="noopener noreferrer" className="text-sm text-accent hover:underline">{t("consultLink")}</a>}
+            {nfe.urlChave && <a href={consultHref(nfe.urlChave)} target="_blank" rel="noopener noreferrer" className="text-sm text-accent hover:underline">{t("consultLink")}</a>}
           </div>
         )}
         {consumerNote && nfe.status === "authorized" && <p role="note" className="text-sm text-text-3">{t("cancelWindow")}</p>}

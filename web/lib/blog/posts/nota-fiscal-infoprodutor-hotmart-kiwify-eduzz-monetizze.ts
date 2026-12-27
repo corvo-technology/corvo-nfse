@@ -5,7 +5,7 @@ export const post: BlogPost = {
   title: "Nota fiscal para infoprodutor: Hotmart e Kiwify, pelo valor total ou só pela sua parte",
   seoTitle: "Nota fiscal para infoprodutor: Hotmart e Kiwify",
   description:
-    "Vende curso ou e-book na Hotmart ou na Kiwify? Veja como a Corvo emite a nota a cada venda, pelo valor total ou só pela sua parte. Eduzz e Monetizze em breve.",
+    "Vende curso ou e-book na Hotmart, na Kiwify ou na Monetizze? Veja como a Corvo emite a nota a cada venda, pelo valor total ou só pela sua parte. Eduzz em breve.",
   publishedAt: "2026-11-27",
   updatedAt: "2026-12-15",
   cluster: "rotina",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "nota fiscal valor total ou parte",
   ],
   answer:
-    "Conecte a Hotmart ou a Kiwify à Corvo (a Eduzz e a Monetizze chegam em breve) e cada venda aprovada vira uma nota fiscal de serviço. Em cada conexão, você escolhe se a nota sai pelo valor total da venda ou só pela sua parte. Qual escolher depende do seu contrato e da sua situação: confirme com o seu contador.",
+    "Conecte a Hotmart, a Kiwify ou a Monetizze à Corvo (a Eduzz chega em breve) e cada venda aprovada vira uma nota fiscal de serviço. Em cada conexão, você escolhe se a nota sai pelo valor total da venda ou só pela sua parte. Qual escolher depende do seu contrato e da sua situação: confirme com o seu contador.",
   blocks: [
     {
       kind: "p",
@@ -43,7 +43,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Valor total ou só a sua parte: qual escolher" },
     {
       kind: "p",
-      text: "Na Hotmart e na Kiwify (e, quando chegarem, na Eduzz e na Monetizze), você escolhe entre dois modos:",
+      text: "Na Hotmart, na Kiwify e na Monetizze (e, quando chegar, na Eduzz), você escolhe entre dois modos:",
     },
     {
       kind: "ul",
@@ -62,7 +62,7 @@ export const post: BlogPost = {
       items: [
         "Cadastre a empresa na Corvo e, para emitir de verdade, envie o [certificado A1](/pt/blog/certificado-digital-a1-o-que-e-quando-precisa).",
         "Abra as [integrações](/pt/integrations), escolha a plataforma e a empresa que vai emitir.",
-        "Copie o endereço de aviso e cole na sua plataforma. A tela mostra o passo a passo. Cada plataforma tem a sua forma de conferir o aviso: o Hottok na Hotmart e o token do aviso na Kiwify. A Eduzz (chave secreta) e a Monetizze (chave única) chegam em breve.",
+        "Copie o endereço de aviso e cole na sua plataforma. A tela mostra o passo a passo. Cada plataforma tem a sua forma de conferir o aviso: o Hottok na Hotmart, o token do aviso na Kiwify e a chave única na Monetizze. A Eduzz (chave secreta) chega em breve.",
         "Escolha **valor total** ou **só a sua parte**.",
         "Decida se liga o cancelamento automático em caso de reembolso.",
         "Faça uma venda de teste e confira a nota.",
@@ -100,11 +100,11 @@ export const post: BlogPost = {
     },
     {
       q: "A Corvo funciona com a Hotmart, a Kiwify, a Eduzz e a Monetizze?",
-      a: "Hoje, com a Hotmart e a Kiwify. A Eduzz e a Monetizze chegam em breve. Nelas, a nota sai quando a venda é aprovada ou paga, e você escolhe entre valor total e só a sua parte.",
+      a: "Hoje, com a Hotmart, a Kiwify e a Monetizze. A Eduzz chega em breve. Nelas, a nota sai quando a venda é aprovada ou paga, e você escolhe entre valor total e só a sua parte.",
     },
     {
       q: "O chargeback cancela a nota?",
-      a: "Na Hotmart, sim: o chargeback conta como reembolso. Na Kiwify, a venda só fica marcada para você decidir. Na Eduzz e na Monetizze, quando chegarem, o chargeback conta como reembolso na Eduzz e o cancelamento acontece na Monetizze quando a venda é devolvida.",
+      a: "Na Hotmart, sim: o chargeback conta como reembolso. Na Kiwify, a venda só fica marcada para você decidir. Na Monetizze, o cancelamento acontece quando a venda é devolvida. Na Eduzz, quando chegar, o chargeback conta como reembolso.",
     },
     {
       q: "O que acontece se o comprador não deixou CPF?",

@@ -19,6 +19,7 @@
       "stripe": "Sale (Stripe)",
       "kiwify": "Sale (Kiwify)",
       "monetizze": "Sale (Monetizze)",
+      "pagarme": "Sale (Pagar.me)",
       "hotmart": "Sale (Hotmart)",
       "generic": "Integration sale"
     }
@@ -3652,6 +3653,7 @@
       "stripe": "Card, Pix and boleto paid on Stripe.",
       "kiwify": "Approved sales on Kiwify.",
       "monetizze": "Finalized sales on Monetizze.",
+      "pagarme": "Orders paid on Pagar.me (card, Pix and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
       "other": "Confirmed payments."
     },
@@ -5377,7 +5379,7 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Hotmart or Kiwify. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago, Asaas, Pagar.me, Eduzz and Monetizze are coming soon."
+      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago, Asaas and Eduzz are coming soon."
     },
     "crumb": "Integrations",
     "hero": {
@@ -5436,7 +5438,7 @@
         "pays": "Orders",
         "emit": "Paid order: issues the invoice",
         "cancel": "Refund or canceled order: cancels the invoice. Chargeback: the sale is flagged",
-        "extra": "Partial refunds are ignored",
+        "extra": "Partial refunds are ignored. Orders with several charges: only canceling the order counts",
         "note": "Webhook user and password"
       },
       "woovi": {
@@ -5523,7 +5525,7 @@
         },
         "share": {
           "title": "Full amount or only your share",
-          "body": "On Hotmart and Kiwify you choose: invoice for the full amount or only your share."
+          "body": "On Hotmart, Kiwify and Monetizze you choose: invoice for the full amount or only your share."
         },
         "once": {
           "title": "Never twice",
@@ -5629,6 +5631,14 @@
       "back": "See all integrations"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Automatic NFS-e invoice for Pagar.me sales",
+        "desc": "Connect Pagar.me to Corvo and issue the NFS-e for every paid order, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Pagar.me and Corvo issues the NFS-e for every paid order. Refunded or canceled, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells on Pagar.me by card, Pix or boleto and needs to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Pagar.me and the company. Corvo generates the webhook address, a user and a password, shown only once. In the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with the address and select order.paid, charge.refunded, order.canceled and chargeback.received. If there are user and password fields, fill them with the values shown.",
+        "verify": "The Pagar.me v5 docs describe no signature for its calls. Corvo checks the secret in the webhook address and, when the call carries basic authentication, the user and password."
+      },
       "stripe": {
         "title": "Automatic NFS-e invoice for Stripe sales",
         "desc": "Connect Stripe to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
@@ -6746,7 +6756,7 @@
   "SiteSales": {
     "meta": {
       "title": "Automatic invoices for online sales in Brazil",
-      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Stripe, Woovi, AbacatePay or PushinPay and the NFS-e issues itself."
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Monetizze, Stripe, Woovi, AbacatePay, PushinPay or Pagar.me and the NFS-e issues itself."
     },
     "crumb": "Online sales",
     "hero": {
@@ -6771,6 +6781,11 @@
       },
       "more": "See the {name} integration",
       "items": {
+        "pagarme": {
+          "when": "An order is paid.",
+          "quit": "A refund or canceled order cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Partial refunds are ignored. For an order with several charges, only canceling the order counts."
+        },
         "hotmart": {
           "when": "A purchase is approved or completed.",
           "quit": "A refund or chargeback cancels the invoice.",
@@ -6813,7 +6828,7 @@
     },
     "share": {
       "title": "Have a co-producer or affiliate?",
-      "lead": "On Hotmart and Kiwify, you choose whether the invoice covers the total paid or only the part you keep.",
+      "lead": "On Hotmart, Kiwify and Monetizze, you choose whether the invoice covers the total paid or only the part you keep.",
       "paid": "The customer paid",
       "paidAmount": "R$ 497.00",
       "partner": "Co-producer's share",

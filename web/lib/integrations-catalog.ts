@@ -22,7 +22,7 @@ export const INTEGRATION_PLATFORMS: readonly IntegrationPlatform[] = [
   { id: "mercadopago", name: "Mercado Pago", initial: "MP", group: "pay", status: "soon" },
   { id: "stripe", name: "Stripe", initial: "S", group: "pay", status: "live" },
   { id: "asaas", name: "Asaas", initial: "A", group: "pay", status: "soon" },
-  { id: "pagarme", name: "Pagar.me", initial: "P", group: "pay", status: "soon" },
+  { id: "pagarme", name: "Pagar.me", initial: "P", group: "pay", status: "live" },
   { id: "woovi", name: "Woovi", initial: "W", group: "pay", status: "live" },
   { id: "abacatepay", name: "AbacatePay", initial: "Ab", group: "pay", status: "live" },
   { id: "pushinpay", name: "PushinPay", initial: "Pu", group: "pay", status: "live" },
