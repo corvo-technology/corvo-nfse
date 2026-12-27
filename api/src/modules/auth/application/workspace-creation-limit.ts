@@ -19,3 +19,21 @@ export async function assertWorkspaceCreationRate(
       HttpStatus.TOO_MANY_REQUESTS,
     );
 }
+
+/** Enough to register a system's existing clients. */
+const API_CREATIONS_PER_MINUTE = 60;
+
+export async function assertApiWorkspaceCreationRate(
+  limiter: Pick<RedisRateLimiter, 'check'>,
+  apiKeyId: string,
+): Promise<void> {
+  const limit = await limiter.check(`workspace-create:key:${apiKeyId}`, {
+    max: API_CREATIONS_PER_MINUTE,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed)
+    throw new HttpException(
+      { code: 'ERROR_RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+}

@@ -46,6 +46,7 @@ export const AUDIT_ACTIONS = [
   "integration.credentials_changed",
   "workspace.created",
   "workspace.renamed",
+  "workspace.limit_changed",
   "workspace.deletion_requested",
   "workspace.deletion_cancelled",
   "account.deletion_requested",

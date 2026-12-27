@@ -9,7 +9,9 @@ import {
   GoneException,
   BadRequestException,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
+import { OwnPlanGuard } from '@/modules/billing/http/own-plan.guard';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
@@ -45,6 +47,7 @@ export class CreditsController {
   }
 
   @Get('plans')
+  @UseGuards(OwnPlanGuard)
   @ApiKeyEndpoint()
   @RequirePermission('credits.view')
   @ApiOperation({ summary: 'List all plans (free + paid tiers)' })
@@ -54,6 +57,7 @@ export class CreditsController {
   }
 
   @Get('purchase/preview')
+  @UseGuards(OwnPlanGuard)
   @ApiKeyEndpoint()
   @RequirePermission('credits.view')
   @ApiOperation({
@@ -71,6 +75,7 @@ export class CreditsController {
   }
 
   @Post('purchase/confirm')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('credits.manage')
   @ApiOperation({ summary: 'Moved: buy notes through POST /billing/checkout' })
   confirmPurchase() {
