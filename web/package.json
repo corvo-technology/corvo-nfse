@@ -26,7 +26,7 @@
     "@posthog/nextjs-config": "^1.14.0",
     "clsx": "^2.1.1",
     "cross-spawn": "^8.0.0",
-    "lucide-react": "^1.83.0",
+    "lucide-react": "^1.91.0",
     "motion": "^14.14.0",
     "next": "16.5.1",
     "next-intl": "^4.16.2",
@@ -34,7 +34,7 @@
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "semver": "^6.3.1",
+    "semver": "^7.8.6",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
@@ -49,13 +49,13 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
-    "jsdom": "30",
+    "jsdom": "31",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "5.1.2"
   },
   "resolutions": {
-    "vitest/vite": "7.3.7",
-    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.9"
+    "vitest/vite": "7.3.8",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10"
   }
 }
