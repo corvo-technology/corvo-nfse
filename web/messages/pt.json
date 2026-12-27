@@ -18,6 +18,7 @@
       "pushinpay": "Venda (PushinPay)",
       "stripe": "Venda (Stripe)",
       "kiwify": "Venda (Kiwify)",
+      "monetizze": "Venda (Monetizze)",
       "pagarme": "Venda (Pagar.me)",
       "hotmart": "Venda (Hotmart)",
       "generic": "Venda pela integração"
@@ -3669,6 +3670,7 @@
       "pushinpay": "Pix, boleto e Pix recorrente pagos na PushinPay.",
       "stripe": "Cartão, Pix e boleto pagos no Stripe.",
       "kiwify": "Vendas aprovadas na Kiwify.",
+      "monetizze": "Vendas finalizadas na Monetizze.",
       "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
       "other": "Pagamentos confirmados."
@@ -5456,7 +5458,7 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Hotmart ou Kiwify. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago, Asaas, Pagar.me, Eduzz e Monetizze em breve."
+      "description": "Conecte Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Mercado Pago, Asaas e Eduzz em breve."
     },
     "crumb": "Integrações",
     "hero": {
@@ -5563,7 +5565,7 @@
       "monetizze": {
         "pays": "Vendas",
         "emit": "Venda finalizada ou completa: emite a nota",
-        "cancel": "Venda devolvida: cancela a nota",
+        "cancel": "Venda devolvida: cancela a nota. Venda bloqueada (em disputa): nada muda",
         "extra": "Nota pelo valor total ou só pela sua parte",
         "note": "Chave única"
       }
@@ -5602,7 +5604,7 @@
         },
         "share": {
           "title": "Total ou só a sua parte",
-          "body": "Na Hotmart e na Kiwify você escolhe: nota pelo valor total ou só pela sua parte."
+          "body": "Na Hotmart, na Kiwify e na Monetizze você escolhe: nota pelo valor total ou só pela sua parte."
         },
         "once": {
           "title": "Nunca em dobro",
@@ -5763,6 +5765,14 @@
         "who": "Para produtores que vendem na Kiwify e precisam emitir a nota das próprias vendas, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha a Kiwify e a empresa. Na Kiwify, em Apps > Webhooks, crie um webhook com o endereço da conexão, sem vendas de afiliado nem de coprodução. Escolha um token, cole o mesmo na Corvo e marque Compra aprovada, Compra reembolsada e Chargeback.",
         "verify": "A Kiwify assina o aviso com o seu token (HMAC-SHA1). A Corvo confere essa assinatura e o segredo que vai no endereço do webhook."
+      },
+      "monetizze": {
+        "title": "Nota fiscal automática na Monetizze",
+        "desc": "Conecte a Monetizze à Corvo e emita a NFS-e de cada venda finalizada, sem código. Venda devolvida cancela a nota se você ligar a regra.",
+        "lead": "Conecte a Monetizze e a Corvo emite a NFS-e de cada venda finalizada. Venda devolvida, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para produtores e coprodutores que vendem na Monetizze e precisam emitir a própria nota, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha a Monetizze e a empresa. Na Monetizze, em Ferramentas > Postback, cadastre um postback do tipo server to server com o endereço da conexão e escolha os produtos. Copie a Chave única, cole na Corvo e marque Finalizada/Aprovada, Completa e Devolvida.",
+        "verify": "A Monetizze não assina o aviso. A Corvo confere a Chave única que vem no aviso e o segredo que vai no endereço do webhook."
       }
     }
   },
@@ -6826,7 +6836,7 @@
   "SiteSales": {
     "meta": {
       "title": "Nota fiscal automática para vendas online",
-      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Stripe, Woovi, AbacatePay ou PushinPay e a NFS-e sai sozinha."
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Monetizze, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me e a NFS-e sai sozinha."
     },
     "crumb": "Vendas online",
     "hero": {
@@ -6866,6 +6876,11 @@
           "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
           "know": "Emite pelo valor total ou só pela sua parte."
         },
+        "monetizze": {
+          "when": "Venda finalizada ou completa.",
+          "quit": "Venda devolvida cancela a nota. Venda em disputa não muda nada.",
+          "know": "Emite pelo valor total ou só pela sua parte."
+        },
         "stripe": {
           "when": "Cobrança paga.",
           "quit": "Reembolso cancela a nota. Disputa marca a venda para você decidir.",
@@ -6893,7 +6908,7 @@
     },
     "share": {
       "title": "Tem coprodutor ou afiliado?",
-      "lead": "Na Hotmart e na Kiwify, você escolhe se a nota sai pelo total pago ou só pela parte que ficou com você.",
+      "lead": "Na Hotmart, na Kiwify e na Monetizze, você escolhe se a nota sai pelo total pago ou só pela parte que ficou com você.",
       "paid": "O cliente pagou",
       "paidAmount": "R$ 497,00",
       "partner": "Parte do coprodutor",
