@@ -103,5 +103,7 @@ export interface WebhookEvent {
   type: WebhookEventType;
   environment: WebhookEnvironment;
   createdAt: string;
+  /** The workspace where the event happened. */
+  workspaceId: string;
   data: Record<string, unknown>;
 }

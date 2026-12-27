@@ -23,6 +23,8 @@ import { CustomerPicker } from "@/components/invoices/customer-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { blockedReason, LimitReachedAlert, type Blocked } from "@/components/workspaces/limit-reached-alert";
+import { useSharedPlan } from "@/lib/shared-plan";
 
 interface NfeFormProps {
   companies: Company[];
@@ -50,6 +52,8 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const [form, setForm] = useState<NfeFormState>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
+  const shared = useSharedPlan();
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [when, setWhen] = useState<NfeWhen>(ISSUE_NOW);
   const scheduling = resubmitId === undefined && when.mode !== "now";
   const [preview, setPreview] = useState<string | null>(null);
@@ -122,6 +126,9 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
   const translate = (code: string, fallback: string) => (te.has(code) ? te(code) : fallback);
 
   function show(cause: unknown) {
+    const reason = blockedReason(cause, shared);
+    setBlocked(reason);
+    if (reason) return;
     const found = issueErrors(cause, translate);
     setErrors(found);
     const unplaced = fieldIssues(cause).filter((issue) => !isPlaced(issue.field)).map((issue) => `${issue.field}: ${translate(issue.code.replace(/^ERROR_/i, "").toLowerCase(), issue.message)}`);
@@ -131,7 +138,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
 
   async function run(kind: "validate" | "submit") {
     if (inFlight.current) return;
-    inFlight.current = true; setBusy(kind); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
+    inFlight.current = true; setBusy(kind); setBlocked(null); setBanner(null); setErrors({}); setPreview(null); setValidateWarnings([]);
     try {
       const input = toCreateInput({ ...form, items });
       if (kind === "validate") {
@@ -172,6 +179,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
     <form id={FORM_ID} noValidate onSubmit={(event) => { event.preventDefault(); void run("submit"); }} className="flex min-w-0 flex-col gap-6">
       {fiscalEnvironment === "test" && <p role="note" className="banner">{t("homologation")}</p>}
       {productionLocked && <p role="note" className="banner banner-warn">{t("productionLocked")}</p>}
+      {blocked && <LimitReachedAlert reason={blocked} />}
       {banner && <p role="alert" className="banner banner-danger">{banner}</p>}
       {preview && <p role="status" className="banner banner-ok">{t("validOk", { key: preview })}</p>}
       <MeiLimitNotice warnings={validateWarnings} />
@@ -299,7 +307,7 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         { label: t("summary.itemCount"), value: String(items.length) },
         { label: t("summary.state"), value: r.state.toUpperCase(), mono: true },
       ]}
-      missing={missing} issueLabel={issueLabel} busy={busy} productionLocked={productionLocked}
+      missing={missing} issueLabel={issueLabel} busy={busy} productionLocked={productionLocked} blocked={blocked !== null}
       onValidate={() => void run("validate")} calculation={calculation} items={previewInput.items}
     />
     </div>

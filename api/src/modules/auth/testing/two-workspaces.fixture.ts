@@ -5,6 +5,7 @@ import type { DataSource } from 'typeorm';
 export const MARKER = 'bsecret';
 
 export type WorkspaceResources = Record<
+  | 'workspace'
   | 'company'
   | 'certificate'
   | 'nfse'
@@ -75,6 +76,7 @@ export async function seedWorkspaceResources(
     ].map((key) => [key, randomUUID()]),
   ) as WorkspaceResources;
   id.member = memberUserId;
+  id.workspace = tenantId;
   id.customerTaxId = '52998224725';
   id.externalId = `${MARKER}-external`;
   id.nfseXKey = '3'.repeat(50);

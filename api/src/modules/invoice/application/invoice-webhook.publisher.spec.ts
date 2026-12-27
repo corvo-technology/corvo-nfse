@@ -21,7 +21,7 @@ const invoice = {
 
 describe('InvoiceWebhookPublisher', () => {
   it('enqueues one delivery per active subscription with the invoice state', async () => {
-    const outbox = { enqueue: jest.fn() };
+    const outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
     const configs = [
       { id: 'cfg-1', active: true, url: 'https://a.test', secret: 's1' },
       { id: 'cfg-2', active: false, url: 'https://b.test', secret: 's2' },
@@ -44,6 +44,9 @@ describe('InvoiceWebhookPublisher', () => {
       invoice.environment,
     );
     expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+    expect(outbox.publishToPayer).toHaveBeenCalledWith(
+      expect.objectContaining({ workspaceId: invoice.tenantId }),
+    );
     expect((outbox.enqueue.mock.calls as unknown[][])[0][0]).toMatchObject({
       webhookConfigId: 'cfg-1',
       eventType: 'nfse.invoice.cancelled',
@@ -64,7 +67,7 @@ describe('InvoiceWebhookPublisher', () => {
       {
         findByTenantIdAndEvent: jest.fn().mockRejectedValue(new Error('db')),
       } as never,
-      { enqueue: jest.fn() } as never,
+      { enqueue: jest.fn(), publishToPayer: jest.fn() } as never,
     );
     await expect(
       publisher.publish(invoice, 'nfse.invoice.cancelled'),
@@ -76,7 +79,7 @@ describe('InvoiceWebhookPublisher', () => {
       stateOverride?: { emailStatus: 'sent' },
       lastEmailStatus: 'queued' | null = 'queued',
     ) {
-      const outbox = { enqueue: jest.fn() };
+      const outbox = { enqueue: jest.fn(), publishToPayer: jest.fn() };
       const publisher = new InvoiceWebhookPublisher(
         {
           findByTenantIdAndEvent: jest

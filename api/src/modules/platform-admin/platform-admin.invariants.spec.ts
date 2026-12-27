@@ -149,6 +149,8 @@ describe('route table invariant', () => {
       'PlatformAuditController',
       'PlatformContingencyController',
       'PlatformCreditGrantController',
+      'PlatformMcpConnectionsController',
+      'PlatformMcpConsentController',
       'PlatformOverviewController',
       'PlatformRoadmapController',
       'PlatformUserDetailController',

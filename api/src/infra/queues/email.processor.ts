@@ -153,16 +153,17 @@ export class EmailProcessor extends WorkerHost {
         environment,
       );
 
+      const event: WebhookEvent = {
+        id: `evt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        type: eventType as WebhookEvent['type'],
+        environment,
+        createdAt: new Date().toISOString(),
+        workspaceId: tenantId,
+        data,
+      };
+
       for (const config of configs) {
         if (!config.active) continue;
-
-        const event: WebhookEvent = {
-          id: `evt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-          type: eventType as WebhookEvent['type'],
-          environment,
-          createdAt: new Date().toISOString(),
-          data,
-        };
 
         await this.outboxService.enqueue({
           tenantId,
@@ -178,6 +179,7 @@ export class EmailProcessor extends WorkerHost {
           `email.failed webhook enqueued to ${config.url} (env: ${environment})`,
         );
       }
+      await this.outboxService.publishToPayer(event);
     } catch (e: unknown) {
       this.logger.error(
         `Failed to emit email.failed webhook: ${e instanceof Error ? e.message : String(e)}`,

@@ -30,7 +30,9 @@ export function toPage<T>(body: { data: T[]; pagination?: { limit?: number; hasM
 }
 export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string;
   /** Sent with the session: whether the person owns it and, for an owner in the cloud, whether its plan is active. */
-  isOwner?: boolean; planActive?: boolean | null }
+  isOwner?: boolean; planActive?: boolean | null;
+  /** Uses the plan of another workspace (`payerTenantId`). The last two are null for who does not own it. All absent on an older API. */
+  sharesPlan?: boolean; payerTenantId?: string | null; planName?: string | null }
 export interface AuthContext { authUserId: string; activeTenantId: string; role: string; permissions: string[]; availableTenants: AvailableTenant[] }
 export interface Profile { name: string; email: string; weeklySummary?: boolean }
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
@@ -141,9 +143,31 @@ export function query(params: object): string {
   return qs.size ? `?${qs}` : "";
 }
 export interface Workspace { id: string; name: string }
+/** Where the notes of a new workspace come from; left out, the workspace has its own plan. */
+export type WorkspacePlanChoice = { billing: "own" } | { billing: "shared"; monthlyLimit: number | null };
+export interface WorkspaceUsageRow { id: string; name: string; isPrincipal: boolean; used: number; monthlyLimit: number | null; remaining: number | null }
+export type WorkspaceUsage =
+  | { role: "payer"; planName: string; planSlug: string; included: number; used: number; remaining: number; avulsoBalance: number; periodStart: string; periodEnd: string; workspaces: WorkspaceUsageRow[] }
+  | { role: "shared"; used: number; monthlyLimit: number | null; remaining: number | null; periodEnd: string; payerContactName: string };
+/** Every value may be missing: an older answer must not break the screen. */
+function adaptUsage(wire: Partial<Record<string, unknown>>): WorkspaceUsage {
+  const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  const optional = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  if (wire?.role === "shared") return { role: "shared", used: count(wire.used), monthlyLimit: optional(wire.monthlyLimit), remaining: optional(wire.remaining), periodEnd: text(wire.periodEnd), payerContactName: text(wire.payerContactName) };
+  if (wire?.role !== "payer") throw new ApiError(502, "Invalid response payload.");
+  const rows = Array.isArray(wire.workspaces) ? (wire.workspaces as Array<Partial<Record<string, unknown>>>) : [];
+  return {
+    role: "payer", planName: text(wire.planName), planSlug: text(wire.planSlug), included: count(wire.included), used: count(wire.used), remaining: count(wire.remaining), avulsoBalance: count(wire.avulsoBalance), periodStart: text(wire.periodStart), periodEnd: text(wire.periodEnd),
+    workspaces: rows.filter((row) => typeof row?.id === "string").map((row) => ({ id: text(row.id), name: text(row.name), isPrincipal: row.isPrincipal === true, used: count(row.used), monthlyLimit: optional(row.monthlyLimit), remaining: optional(row.remaining) })),
+  };
+}
 export const workspaces = {
   /** Creates a workspace and moves the session into it; the same key never creates two. */
-  create: async (name: string, creationKey: string) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name }), headers: { "Idempotency-Key": creationKey } })),
+  create: async (name: string, creationKey: string, plan?: WorkspacePlanChoice) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name, ...plan }), headers: { "Idempotency-Key": creationKey } })),
+  usage: async (signal?: AbortSignal) => adaptUsage(unwrap(await request<Envelope<Partial<Record<string, unknown>>>>("/workspaces/usage", { signal }))),
+  setLimit: async (id: string, monthlyLimit: number | null) => { await request<unknown>(`/workspaces/${idPath(id)}`, json({ monthlyLimit }, "PATCH")); },
+  requestLimit: async () => unwrap(await request<Envelope<{ requested?: boolean; alreadyRequested?: boolean }>>("/workspaces/current/limit-request", { method: "POST" })),
   rename: async (name: string) => unwrap(await request<Envelope<Workspace>>("/workspaces/current", json({ name }, "PATCH"))),
 };
 export const auth = {
@@ -345,10 +369,11 @@ export const invoices = {
   },
   email: async (id: string, idempotencyKey: string, to?: string) => (await request<Envelope<{ emailId: string; status: string }>>(`/invoices/${idPath(id)}/email`, { ...json(to ? { email: to } : {}), headers: { "idempotency-key": idempotencyKey } })).data,
 };
-interface BillingWire { plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }
+interface BillingWire { shared?: boolean; plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }
 export function adaptBilling(wire: BillingWire): BillingPlan {
-  const u = wire.usage;
-  return { slug: wire.plan.slug, name: wire.plan.name, monthlyPriceCents: wire.plan.monthly_price_cents, subscription: { status: wire.subscription?.status ?? "none", paidUntil: wire.subscription?.paid_until ?? null, cancelAtPeriodEnd: wire.subscription?.cancel_at_period_end ?? false, scheduledPlan: wire.subscription?.scheduled_plan ?? null, blocked: wire.subscription?.blocked ?? false, pixSubscription: wire.subscription?.pix_subscription ?? null, stripePortalAvailable: wire.subscription?.stripe_portal_available ?? false, stripeSubscription: wire.subscription?.stripe_subscription ?? false }, usage: { creditsUsed: u.credits_used, creditsReserved: u.credits_reserved, creditsRemaining: u.credits_remaining, monthlyAllowance: u.monthly_allowance, dailyUsage: u.daily_usage, dailyLimit: u.daily_limit, activeCompanies: u.active_companies, maxActiveCompanies: u.max_active_companies, periodStart: u.period_start ?? "", periodEnd: u.period_end ?? "", avulsoBalance: u.avulso_balance ?? 0 } };
+  // A workspace that uses another one's plan answers `shared: true`, without the plan's own figures.
+  const u = wire.usage ?? ({} as BillingWire["usage"]);
+  return { ...(wire.shared ? { shared: true } : {}), slug: wire.plan?.slug ?? "", name: wire.plan?.name ?? "", monthlyPriceCents: wire.plan?.monthly_price_cents ?? 0, subscription: { status: wire.subscription?.status ?? "none", paidUntil: wire.subscription?.paid_until ?? null, cancelAtPeriodEnd: wire.subscription?.cancel_at_period_end ?? false, scheduledPlan: wire.subscription?.scheduled_plan ?? null, blocked: wire.subscription?.blocked ?? false, pixSubscription: wire.subscription?.pix_subscription ?? null, stripePortalAvailable: wire.subscription?.stripe_portal_available ?? false, stripeSubscription: wire.subscription?.stripe_subscription ?? false }, usage: { creditsUsed: u.credits_used, creditsReserved: u.credits_reserved, creditsRemaining: u.credits_remaining, monthlyAllowance: u.monthly_allowance, dailyUsage: u.daily_usage, dailyLimit: u.daily_limit, activeCompanies: u.active_companies, maxActiveCompanies: u.max_active_companies, periodStart: u.period_start ?? "", periodEnd: u.period_end ?? "", avulsoBalance: u.avulso_balance ?? 0 } };
 }
 export const billing = {
   plan: async (signal?: AbortSignal) => adaptBilling(unwrap(await request<Envelope<BillingWire>>("/billing/plan", { signal }))),

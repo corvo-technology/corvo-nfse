@@ -566,6 +566,8 @@ describeReal('isolation between the workspaces of one account', () => {
       'POST mcp',
       'DELETE mcp/connections/:id',
       'POST mcp/consent',
+      // Any member of a shared workspace may ask its payer for more notes.
+      'POST workspaces/current/limit-request',
       // A link to a document the viewer may already download.
       'POST invoices/:id/download-url',
       'POST security/otp/challenges',

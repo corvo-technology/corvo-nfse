@@ -142,7 +142,8 @@
     "planLine": "Plano: {left} de {total}",
     "avulsoLine": "Avulsas: {count}",
     "buyNotes": "Comprar notas",
-    "developers": "Para desenvolvedores"
+    "developers": "Para desenvolvedores",
+    "limitLine": "{left, plural, one {Resta #} =0 {Restam 0} other {Restam #}} de {total} do limite"
   },
   "Support": {
     "help": "Ajuda",
@@ -787,7 +788,8 @@
     "tabs": {
       "label": "Seções de configurações",
       "general": "Geral",
-      "audit": "Auditoria"
+      "audit": "Auditoria",
+      "usage": "Uso"
     },
     "title": "Configurações",
     "subtitle": "Configurações de ambiente e faturamento.",
@@ -865,7 +867,8 @@
         "created": "Criou o workspace",
         "renamed": "Renomeou o workspace",
         "deletion_requested": "Pediu a exclusão do workspace",
-        "deletion_cancelled": "Desfez a exclusão do workspace"
+        "deletion_cancelled": "Desfez a exclusão do workspace",
+        "limit_changed": "Mudou o limite de notas de um workspace"
       },
       "account": {"deletion_requested": "Pediu a exclusão da conta", "deletion_cancelled": "Desfez a exclusão da conta"}
     }
@@ -2316,7 +2319,8 @@
     "rateInvalid": "Informe um número, por exemplo 6.54.",
     "rateRange": "A alíquota deve estar entre 0 e 100.",
     "rateDecimals": "Use no máximo 2 casas decimais.",
-    "companyLimit": "Sem plano a conta pode ter 1 empresa. Assine um plano para cadastrar empresas ilimitadas."
+    "companyLimit": "Sem plano a conta pode ter 1 empresa. Assine um plano para cadastrar empresas ilimitadas.",
+    "companyLimitShared": "Este workspace já chegou ao número de empresas permitido. Fale com quem cuida do plano."
   },
   "Onboarding": {
     "note": {
@@ -2896,6 +2900,7 @@
     "api_key_expired": "A chave de API venceu.",
     "api_key_not_found": "Chave de API não encontrada.",
     "api_key_not_allowed": "Esta função não está disponível com chave de API.",
+    "api_key_required": "Esta função só funciona com chave de API. Use uma chave para continuar.",
     "environment_invalid": "Selecione o ambiente: teste ou produção.",
     "unknown_permission": "Permissão desconhecida.",
     "human_verification_required": "Confirme que você é uma pessoa para continuar.",
@@ -2906,6 +2911,8 @@
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
+    "mcp_invalid_client": "O aplicativo que pediu acesso não foi reconhecido.",
+    "mcp_invalid_redirect_uri": "O endereço de retorno do aplicativo não é permitido.",
     "customer_already_exists": "Já existe outro cliente salvo com esse país e esse nome. Informe o NIF ou mude o nome.",
     "member_already_exists": "Esta pessoa já faz parte do espaço de trabalho.",
     "member_not_found": "Membro não encontrado.",
@@ -3096,7 +3103,18 @@
     "deletion_already_requested": "A exclusão já foi pedida.",
     "deletion_not_reversible": "Não há exclusão que ainda possa ser desfeita.",
     "account_deletion_pending": "Sua conta está marcada para exclusão. Desfaça isso primeiro.",
-    "deletion_session_required": "Só uma pessoa logada no painel pode fazer isso."
+    "deletion_session_required": "Só uma pessoa logada no painel pode fazer isso.",
+    "workspace_limit_reached": "O limite de notas do mês deste workspace acabou.",
+    "workspace_plan_shared": "Este workspace usa o plano de outro workspace, por isso isso não pode ser feito aqui.",
+    "workspace_pays_for_others": "Outros workspaces usam o plano deste, por isso isso não pode ser feito agora.",
+    "shared_no_notes": "As notas do plano acabaram. Fale com quem cuida do plano.",
+    "workspace_not_shared": "Este workspace tem o próprio plano.",
+    "workspace_limit_not_allowed": "Só um workspace que usa o plano de outro tem limite por mês.",
+    "workspace_sharing_unavailable": "Não é possível compartilhar um plano nesta instalação.",
+    "workspace_not_found": "Workspace não encontrado. Confira o ID informado.",
+    "workspace_key_not_allowed": "Esta chave não tem acesso a outros workspaces. Use uma chave com acesso completo.",
+    "workspace_header_not_allowed": "O cabeçalho Corvo-Workspace não é aceito aqui. Envie o pedido sem ele.",
+    "workspace_external_id_taken": "Outro workspace já usa este ID externo. Escolha outro."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -3976,7 +3994,8 @@
       "noPermission": "Para completar a venda, peça a permissão de gerenciar integrações.",
       "anonymousTip": "Prefere emitir sempre sem o documento do cliente? Ligue \"Emitir mesmo sem CPF/CNPJ do cliente\" nas configurações da integração. Fica mais rápido, mas a nota sai sem tomador identificado.",
       "settingsLink": "Abrir configurações da integração"
-    }
+    },
+    "sharedQuotaAction": "Fale com quem cuida do plano e tente de novo."
   },
   "LandingFaq": {
     "title": "Perguntas frequentes",
@@ -4138,7 +4157,8 @@
       "history": "Histórico",
       "purchaseOrder": "Nº do pedido",
       "notes": "Observações na nota"
-    }
+    },
+    "pausedByFailuresShared": "Pausada depois de 3 tentativas que falharam. Resolva a causa e retome."
   },
   "Imports": {
     "title": "Importar planilha",
@@ -4261,7 +4281,8 @@
       "amountsLabel": "Valores",
       "authorizedAmount": "Valor autorizado",
       "pendingAmount": "Valor em processamento",
-      "failedAmount": "Valor com erro"
+      "failedAmount": "Valor com erro",
+      "bodyPausedShared": "As outras notas já foram emitidas. Quando houver notas disponíveis, emita as que faltam, sem enviar a planilha de novo."
     },
     "rowError": {
       "ERROR_IMPORT_COMPANY_MISMATCH": "O CNPJ desta linha não é o da empresa escolhida.",
@@ -4273,7 +4294,9 @@
       "ERROR_INSUFFICIENT_CREDITS": "Aguardando créditos: recarregue e emita de novo.",
       "ERROR_QUOTA_EXCEEDED": "Aguardando créditos: recarregue e emita de novo.",
       "ERROR_VALIDATION": "Há um campo inválido nesta linha.",
-      "fallback": "Esta linha tem um problema."
+      "fallback": "Esta linha tem um problema.",
+      "shared": "Aguardando notas disponíveis. Emita de novo depois.",
+      "ERROR_WORKSPACE_LIMIT_REACHED": "Aguardando: o limite de notas do mês acabou."
     },
     "recent": {
       "title": "Importações recentes",
@@ -4294,7 +4317,8 @@
       "loadError": "Não foi possível carregar as importações.",
       "retry": "Tentar de novo",
       "pendingBanner": "{count, plural, one {# importação está aguardando créditos} other {# importações estão aguardando créditos}}",
-      "pendingHint": "{notes, plural, =1 {# nota} other {# notas}} esperando ({amount}). Recarregue e continue de onde parou."
+      "pendingHint": "{notes, plural, =1 {# nota} other {# notas}} esperando ({amount}). Recarregue e continue de onde parou.",
+      "pendingHintShared": "{notes, plural, =1 {# nota} other {# notas}} esperando ({amount}). Continue quando houver notas disponíveis."
     },
     "live": {
       "live": "Ao vivo",
@@ -4978,6 +5002,32 @@
     "readOnly": "Só quem emite NF-e pode alterar os marketplaces.",
     "store": "Loja: {storeId}"
   },
+  "AdminMcpAuthorize": {
+    "loading": "Carregando…",
+    "wants": "{name} quer acessar a administração da Corvo",
+    "returnTo": "Depois de decidir, você volta para {host}.",
+    "scopesTitle": "Permissões",
+    "scopes": {
+      "read": "Consultar a plataforma",
+      "readHint": "Números, saúde, pendências, usuários e histórico, com dados pessoais mascarados.",
+      "roadmap": "Alterar o roadmap",
+      "roadmapHint": "Criar e editar itens, sempre com prévia e confirmação."
+    },
+    "sendCode": "Enviar código",
+    "resend": "Enviar outro código",
+    "code": "Código de confirmação",
+    "codeHint": "Enviamos um código para {target}.",
+    "allow": "Permitir",
+    "deny": "Negar",
+    "allowed": "Conectado. Você já pode voltar ao seu agente.",
+    "denied": "Acesso negado.",
+    "errors": {
+      "invalid": "Este pedido de autorização é inválido. Comece de novo pelo aplicativo.",
+      "code": "Código inválido ou expirado. Peça outro.",
+      "wait": "Muitas tentativas. Aguarde um pouco.",
+      "generic": "Algo deu errado. Tente de novo."
+    }
+  },
   "Admin": {
     "title": "Admin",
     "navLabel": "Seções do admin",
@@ -4985,6 +5035,7 @@
       "overview": "Visão geral",
       "users": "Usuários",
       "attention": "Precisa de atenção",
+      "mcp": "MCP",
       "audit": "Histórico",
       "health": "Saúde",
       "roadmap": "Roadmap",
@@ -5213,6 +5264,11 @@
         "result": "Resultado"
       },
       "actions": {
+        "mcp": {
+          "tool_call": "Chamou uma ferramenta pelo MCP",
+          "consent_approved": "Autorizou um app no MCP",
+          "connection_revoked": "Revogou uma conexão MCP"
+        },
         "credit_grant": "Deu notas avulsas",
         "user_viewed": "Abriu um usuário",
         "nfe_access_changed": "Mudou a liberação da NF-e",
@@ -5376,6 +5432,29 @@
       "retry": "Tentar de novo",
       "reloadFailed": "Não foi possível atualizar. O que aparece pode estar desatualizado.",
       "paidThisMonthNone": "Nenhum saque pago"
+    },
+    "mcp": {
+      "title": "Conexões do MCP administrativo",
+      "columns": {
+        "app": "Aplicativo",
+        "scopes": "Escopos",
+        "created": "Conectado em",
+        "expires": "Expira em",
+        "used": "Último uso",
+        "status": "Situação"
+      },
+      "status": {
+        "active": "Ativa",
+        "expired": "Expirada",
+        "revoked": "Revogada"
+      },
+      "empty": "Nenhuma conexão ainda.",
+      "off": "O MCP administrativo está desligado nesta instalação.",
+      "revoke": "Revogar",
+      "revokeTitle": "Revogar conexão",
+      "revokeBody": "{name} perde o acesso na próxima chamada.",
+      "revokeConfirm": "Revogar acesso",
+      "revokeFailed": "Não foi possível revogar. Tente de novo."
     }
   },
   "IntegrationsPage": {
@@ -5890,8 +5969,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e por API: o cupom fiscal do seu caixa",
-      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, começando por SP.",
-      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, começando por SP."
+      "description": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em teste (homologação) e em produção, em todos os estados menos AM e MA.",
+      "descriptionLive": "Emita NFC-e (modelo 65) pela API da Corvo, com QR Code, cupom em 80 mm ou A4 e contingência off-line. Disponível em produção, em todos os estados menos AM e MA."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5903,7 +5982,7 @@
       "scope": "CPF do consumidor é opcional. Para empresas do Simples Nacional e MEI, com a inscrição estadual credenciada para NFC-e.",
       "note": "Disponível em teste (homologação). A produção é ligada com NFE_PRODUCTION_ENABLED=true numa instalação própria.",
       "noteLive": "Disponível em produção, com valor fiscal.",
-      "release": "Começa por São Paulo. Os outros estados chegam em breve."
+      "release": "Em todos os estados, menos AM e MA. Teste no seu estado em homologação antes de usar em produção."
     },
     "receipt": {
       "label": "Exemplo de cupom NFC-e",
@@ -6711,7 +6790,7 @@
     "unnamed": "Meu workspace",
     "create": "Criar workspace",
     "rename": "Renomear workspace",
-    "createTitle": "Novo workspace",
+    "createTitle": "Criar workspace",
     "createHint": "Cada workspace tem empresas, notas, equipe, plano e créditos próprios. O novo começa sem plano pago.",
     "ownPlanHint": "Cada workspace tem o próprio plano: assine um plano ou compre notas avulsas.",
     "owner": "Você é dono",
@@ -6719,7 +6798,7 @@
     "ownerWithoutPlan": "Você é dono · Sem plano",
     "guest": "Convidado · {role}",
     "nameLabel": "Nome do workspace",
-    "submit": "Criar",
+    "submit": "Criar workspace",
     "createFailed": "Não foi possível criar o workspace.",
     "planRequired": "Para criar outro workspace, um dos seus precisa estar com um plano pago ativo.",
     "seePlans": "Ver planos",
@@ -6727,7 +6806,8 @@
     "cardSubtitle": "Aparece no seletor para toda a equipe.",
     "save": "Salvar",
     "saved": "Nome salvo.",
-    "renameFailed": "Não foi possível renomear o workspace."
+    "renameFailed": "Não foi possível renomear o workspace.",
+    "separateHint": "Cada workspace tem empresas, notas e equipe próprias."
   },
   "Deletion": {
     "workspace": {
@@ -7017,7 +7097,11 @@
       "planRenews": "O plano renova em {date}.",
       "planEnds": "O plano termina em {date}.",
       "planBlocked": "O plano está parado e não emite notas.",
-      "buy": "Comprar notas"
+      "buy": "Comprar notas",
+      "limit": "{name} já usou {used} das {total} notas.",
+      "changeLimit": "Mudar limite",
+      "changeLimitName": "Mudar limite: {name}",
+      "unnamedWorkspace": "Meu workspace"
     },
     "authorized": {
       "title": "Notas autorizadas",
@@ -7162,6 +7246,92 @@
         "examples": "Loja, café. O cliente leva na hora.",
         "note": "Cupom do consumidor, NFC-e"
       }
+    }
+  },
+  "SharedPlan": {
+    "create": {
+      "source": "De onde saem as notas",
+      "sharedTitle": "Do plano do {name}",
+      "sharedText": "Uma fatura só.",
+      "sharedTextRemaining": "Uma fatura só. {count, plural, =0 {Não restam notas} one {Resta # nota} other {Restam # notas}} neste mês.",
+      "ownTitle": "De um plano próprio",
+      "ownText": "Tem fatura separada. Começa sem plano pago.",
+      "separate": "Nos dois casos, empresas, notas, clientes e equipe ficam separados dos outros workspaces."
+    },
+    "limit": {
+      "optionalLabel": "Limite por mês (opcional)",
+      "label": "Limite por mês",
+      "suffix": "notas",
+      "createHint": "Sem limite, este workspace pode usar todas as notas do plano.",
+      "changeHint": "Vale a partir de agora. Deixe vazio para não ter limite.",
+      "invalid": "Digite um número inteiro de 1 a 999.999, ou deixe vazio.",
+      "title": "Limite de notas: {name}",
+      "used": "{count, plural, =0 {Ainda não usou notas} one {Já usou # nota} other {Já usou # notas}} neste mês.",
+      "save": "Salvar limite",
+      "saveFailed": "Não foi possível salvar o limite."
+    },
+    "switcher": {
+      "plan": "Plano {plan}",
+      "planLeft": "Plano {plan}, {count, plural, =0 {nenhuma nota restante} one {# nota restante} other {# notas restantes}}",
+      "sharedPlan": "Plano compartilhado",
+      "principal": "Principal",
+      "untilLimit": "{count, plural, =0 {Nenhuma nota até o limite} one {# nota até o limite} other {# notas até o limite}}",
+      "noLimit": "Sem limite",
+      "usesPlanOf": "Usa o plano do {name}",
+      "ownPlan": "Com plano próprio",
+      "guests": "Como convidado"
+    },
+    "usage": {
+      "title": "Uso",
+      "loadFailed": "Não foi possível carregar o uso.",
+      "planTitle": "Notas do plano neste mês",
+      "monthTitle": "Notas deste mês",
+      "ofTotal": "de {total} usadas",
+      "usedNoLimit": "{count, plural, one {usada} other {usadas}}",
+      "barLabel": "{used} de {total} notas usadas",
+      "left": "{count, plural, =0 {Não restam notas.} one {Resta #.} other {Restam #.}}",
+      "leftForAll": "{count, plural, =0 {Não restam notas para os workspaces do plano.} one {Resta # para todos os workspaces do plano.} other {Restam # para todos os workspaces do plano.}}",
+      "renews": "Renova em {date}.",
+      "limitRenews": "O limite renova em {date}.",
+      "buy": "Comprar notas",
+      "changePlan": "Mudar de plano",
+      "whoUses": "Quem usa este plano",
+      "columns": {
+        "workspace": "Workspace",
+        "used": "Usadas",
+        "limit": "Limite por mês",
+        "action": "Ação"
+      },
+      "isPrincipal": "É o principal",
+      "usedOfLimit": "{used} de {total}",
+      "usedCount": "{count, plural, one {# usada} other {# usadas}}",
+      "noLimit": "Sem limite",
+      "rowBar": "{name}: {used} de {total} notas do limite",
+      "changeLimit": "Mudar limite",
+      "setLimit": "Definir limite",
+      "changeLimitOf": "Mudar limite: {name}",
+      "setLimitOf": "Definir limite: {name}",
+      "avulsas": "Notas avulsas",
+      "avulsasText": "Usadas por todos depois que as do plano acabam.",
+      "inviteTitle": "Use este plano em outro workspace",
+      "inviteText": "Crie um workspace com empresas, notas e equipe separadas, na mesma fatura.",
+      "whoPays": "Quem paga o plano",
+      "whoPaysText": "Este workspace usa o plano de outro workspace. Para ter mais notas, fale com {name}.",
+      "whoPaysUnknown": "Este workspace usa o plano de outro workspace. Para ter mais notas, fale com quem cuida do plano."
+    },
+    "reached": {
+      "title": "O limite deste mês acabou",
+      "used": "O workspace {name} já usou as {count} notas do limite.",
+      "usedUnknown": "O workspace {name} já usou todas as notas do limite.",
+      "renews": "O limite renova em {date}.",
+      "ask": "Para emitir antes disso, peça para {payer} aumentar o limite.",
+      "askUnknown": "Para emitir antes disso, peça para quem cuida do plano aumentar o limite.",
+      "button": "Pedir mais notas",
+      "sent": "Pedido enviado.",
+      "requestFailed": "Não foi possível enviar o pedido. Tente de novo.",
+      "planTitle": "Sem notas disponíveis",
+      "planText": "As notas do plano acabaram. Para emitir, fale com {payer}.",
+      "planTextUnknown": "As notas do plano acabaram. Para emitir, fale com quem cuida do plano."
     }
   }
 }

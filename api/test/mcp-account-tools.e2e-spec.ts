@@ -481,7 +481,6 @@ describe('MCP referral, workspace and team tools (e2e)', () => {
       ['get', '/v1/referrals/payouts'],
       ['post', '/v1/referrals/link'],
       ['post', '/v1/referrals/payouts'],
-      ['post', '/v1/workspaces'],
       ['patch', '/v1/workspaces/current'],
     ] as const)('%s %s refuses x-api-key', async (method, path) => {
       await request(app.getHttpServer())
@@ -490,6 +489,19 @@ describe('MCP referral, workspace and team tools (e2e)', () => {
         .set('Idempotency-Key', randomUUID())
         .send({ name: 'Nova', termsVersion: REFERRAL_TERMS_VERSION })
         .expect(403);
+    });
+
+    it('post /v1/workspaces accepts x-api-key and never creates a key', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/v1/workspaces')
+        .set(apiKeyHeader(ctx.apiKey))
+        .send({ name: 'Nova' })
+        .expect(201);
+      const keys: unknown[] = await ctx.dataSource.query(
+        `SELECT 1 FROM "${process.env.DB_SCHEMA}".api_keys WHERE tenant_id = $1`,
+        [response.body.data.id],
+      );
+      expect(keys).toEqual([]);
     });
   });
 });
