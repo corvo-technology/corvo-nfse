@@ -56,6 +56,9 @@ function toUsage(u: Row | undefined): Workspace['usage'] {
     authorized: Number(u.authorized),
     reserved: Number(u.reserved),
     periodEnd: iso(u.period_end)!,
+    unlimited: u.unlimited === true,
+    productIncluded: Number(u.product_included ?? 0),
+    productUsed: Number(u.product_used ?? 0),
   };
 }
 
@@ -175,8 +178,14 @@ export class PlatformUserDetailReadRepository {
 
     const usage = groupByTenant(
       await q(
-        `SELECT DISTINCT ON (tenant_id) tenant_id, included, authorized, reserved, period_end
-           FROM ${t('billing_usage_periods')}
+        `SELECT DISTINCT ON (tenant_id) tenant_id, included, authorized, reserved, period_end,
+                unlimited, product_included,
+                (SELECT count(*) FROM ${t('credit_transactions')} c
+                  WHERE c.tenant_id = p.tenant_id AND c.product_period_id = p.id AND c.type = 'invoice_authorized'
+                    AND NOT EXISTS (SELECT 1 FROM ${t('credit_transactions')} r
+                                     WHERE r.tenant_id = c.tenant_id AND r.related_transaction_id = c.id
+                                       AND r.type = 'invoice_rejected'))::int AS product_used
+           FROM ${t('billing_usage_periods')} p
           WHERE tenant_id = ANY($1::uuid[]) AND period_start <= now() AND period_end > now()
           ORDER BY tenant_id, period_start DESC`,
         [tenantIds],

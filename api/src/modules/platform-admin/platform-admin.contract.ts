@@ -90,6 +90,11 @@ export type PlatformUserDetail = {
       authorized: number;
       reserved: number;
       periodEnd: string;
+      /** No limit of notes; `included` is then only the stored allowance. */
+      unlimited: boolean;
+      /** NF-e and NFC-e. `authorized` and `reserved` above are service notes. */
+      productIncluded: number;
+      productUsed: number;
     } | null;
     avulsoBalance: number;
     companies: {
