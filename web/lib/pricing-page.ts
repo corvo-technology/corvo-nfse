@@ -20,12 +20,12 @@ export function brl(cents: number): string {
 export function pricingParams(locale: SeoLocale) {
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
   const monthly = PLANS.map((plan) => plan.monthlyCents);
-  const notes = PLANS.map((plan) => plan.credits);
+  const solo = PLANS[0].quota!;
   return {
     from: brl(Math.min(...monthly)),
     to: brl(Math.max(...monthly)),
-    minNotes: nf.format(Math.min(...notes)),
-    maxNotes: nf.format(Math.max(...notes)),
+    soloServices: nf.format(solo.services),
+    soloProducts: nf.format(solo.products),
     unit: brl(AVULSO_UNIT_CENTS),
     price: brl(AVULSO_UNIT_CENTS),
     min: String(AVULSO_MIN_UNITS),

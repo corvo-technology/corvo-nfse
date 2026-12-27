@@ -93,7 +93,7 @@ describe("BillingSummary", () => {
     expect(screen.getByText(/Avulsas: 21/)).toBeTruthy();
   });
 
-  it("with a plan: available = plan left + avulso, the usage bar, the price and the paid-until date", () => {
+  it("with a plan: the quota with its bar, the avulsas, the price and the paid-until date", () => {
     renderIt(
       plan({
         slug: "equipe",
@@ -108,11 +108,11 @@ describe("BillingSummary", () => {
         },
       }),
     );
-    expect(available()).toBe("205");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "50",
     );
-    expect(screen.getByText(/Plano: 200 de 250/)).toBeTruthy();
+    expect(screen.getByText("50 de 250")).toBeTruthy();
+    expect(screen.getByText(/suas avulsas: você tem 5/)).toBeTruthy();
     expect(screen.getByText(/119,90/)).toBeTruthy();
     expect(screen.getByText(/Pago até 01\/12\/2026/)).toBeTruthy();
   });

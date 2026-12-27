@@ -3,13 +3,12 @@ import { AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, perMonthCents, recommendFor
 import { readPricingCatalog } from "./helpers/pricing-catalog";
 
 describe("plan catalog", () => {
-  // The quotas are compared again once the site shows both of them (notes of service and of product).
-  it("matches the billing catalog in the API (slugs, monthly and annual price)", () => {
+  it("matches the billing catalog in the API (slugs, quotas, monthly and annual price)", () => {
     const catalog = readPricingCatalog();
     expect(catalog.map((e) => e.slug)).toEqual(PLANS.map((p) => p.slug));
     for (const entry of catalog) {
       const plan = PLANS.find((p) => p.slug === entry.slug)!;
-      expect([plan.monthlyCents, plan.annualMonthlyCents]).toEqual([entry.basePriceCents, entry.annualMonthlyCents]);
+      expect([plan.quota, plan.monthlyCents, plan.annualMonthlyCents]).toEqual([entry.allowance, entry.basePriceCents, entry.annualMonthlyCents]);
     }
   });
 

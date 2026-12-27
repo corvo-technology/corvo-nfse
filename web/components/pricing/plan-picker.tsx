@@ -8,6 +8,7 @@ import {
   AVULSO_UNIT_CENTS,
   MAX_CALCULATOR_NOTES,
   PLANS,
+  planNotes,
   chargeTotalCents,
   perMonthCents,
   recommendForNotes,
@@ -38,17 +39,14 @@ export interface PickerActionContext {
 }
 
 export const DEFAULT_NOTES = 100;
+/** Where the ladder lands on a plan without limit: a volume no quota covers. */
+const UNLIMITED_EXAMPLE = { services: 3000, products: 20000 };
+const volumeOf = (plan: PlanTier) => plan.quota ?? UNLIMITED_EXAMPLE;
 export const DEFAULT_CYCLE: BillingCycle = "annual";
 
 const INCLUDES = ["nfse", "companies", "email", "mcp", "webhooks", "downloads"] as const;
 const planTitle = (slug: PlanSlug) => slug.charAt(0).toUpperCase() + slug.slice(1);
 const zoneKey = (slug: PlanSlug | null) => slug ?? "avulso";
-
-/** Cost of one note, rounded to the cent (R$ 0,42). */
-export function formatBRLPerNote(cents: number): string {
-  const reais = cents / 100;
-  return `R$ ${reais.toFixed(2).replace(".", ",")}`;
-}
 
 function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: BillingCycle) => void }) {
   const t = useTranslations("Pricing");
@@ -96,10 +94,10 @@ function notesToPos(notes: number): number {
 const thumbOffset = (p: number) => `calc(${p * 100}% + ${(0.5 - p) * THUMB}px)`;
 
 /** First volume where each option becomes the cheapest: drives the zones on the track. */
-function buildZones(cycle: BillingCycle) {
+function buildZones(cycle: BillingCycle, products: number) {
   const starts: { slug: PlanSlug | null; from: number }[] = [];
   for (let n = SLIDER_MIN; n <= SLIDER_MAX; n++) {
-    const slug = recommendForNotes(n, cycle)!.option.planSlug;
+    const slug = recommendForNotes(n, cycle, products)!.option.planSlug;
     if (starts.length === 0 || starts[starts.length - 1].slug !== slug) starts.push({ slug, from: n });
   }
   return starts.map((z, i) => ({
@@ -113,13 +111,11 @@ function buildZones(cycle: BillingCycle) {
 
 function FeaturedOption({
   option,
-  notes,
   cycle,
   isCurrent,
   action,
 }: {
   option: NotesOption;
-  notes: number;
   cycle: BillingCycle;
   isCurrent: boolean;
   action: ReactNode;
@@ -151,9 +147,6 @@ function FeaturedOption({
         <span className="text-[48px] font-semibold leading-[0.9] tracking-[-0.03em] text-text tabular-nums @lg:text-[64px] @5xl:text-[76px]">{formatBRL(option.totalCents)}</span>
         <span className="mb-2 text-[15px] text-text-3">{t("perMonth")}</span>
       </div>
-      <p className="mt-3 text-[15px] text-text-2">
-        {t("featured.effective")} <span className="font-semibold text-text">{formatBRLPerNote(option.totalCents / notes)} {t("featured.perNote")}</span>
-      </p>
       {plan && cycle === "annual" && <p className="mt-1 text-[13px] text-text-3">{t("billedOnce", { total: formatBRL(chargeTotalCents(plan, cycle)) })}</p>}
 
       <div className="mt-6">
@@ -165,7 +158,7 @@ function FeaturedOption({
           {plan && (
             <li className="flex items-center gap-2">
               <i className="inline-block h-2 w-2 rounded-full bg-accent" />
-              {t("featured.planLine", { count: nf.format(plan.credits) })} <span className="text-text">{formatBRL(planCents)}</span>
+              {t("featured.planLine")} <span className="text-text">{formatBRL(planCents)}</span>
             </li>
           )}
           {option.avulsoUnits > 0 && (
@@ -197,17 +190,16 @@ function FeaturedOption({
 
 /* ── Ladder: every option, click to jump the slider ──────────── */
 
-function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; cycle: BillingCycle; currentSlug?: string; onPick: (notes: number) => void }) {
+function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; cycle: BillingCycle; currentSlug?: string; onPick: (services: number, products: number) => void }) {
   const t = useTranslations("Pricing");
   const locale = useLocale();
-  const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
   const rowCls = (on: boolean) =>
     cn("flex w-full items-center justify-between gap-4 rounded-[12px] border px-5 py-4 text-left transition-colors", on ? "border-accent/30 bg-white/[0.04]" : "border-transparent hover:bg-white/[0.03]");
   return (
     <div className="rounded-[16px] border border-white/10 p-4 @lg:p-6">
       <p className="px-2 pb-3 font-mono text-[11px] tracking-[0.14em] text-text-3">{t("featured.allPlans")}</p>
       <div className="flex flex-col gap-1">
-        <button type="button" data-plan="avulso" aria-current={activeKey === "avulso"} onClick={() => onPick(SLIDER_MIN)} className={rowCls(activeKey === "avulso")}>
+        <button type="button" data-plan="avulso" aria-current={activeKey === "avulso"} onClick={() => onPick(SLIDER_MIN, 0)} className={rowCls(activeKey === "avulso")}>
           <span>
             <span className="block font-mono text-[12px] tracking-[0.14em] text-text">{t("featured.avulsoName")}</span>
             <span className="mt-1 block text-[13px] text-text-3">{t("featured.avulsoBestFor")}</span>
@@ -215,14 +207,14 @@ function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; 
           <span className="text-right text-[15px] font-semibold text-text tabular-nums">{formatBRL(AVULSO_UNIT_CENTS)}<span className="block text-[11px] font-normal text-text-3">{t("featured.perNote")}</span></span>
         </button>
         {PLANS.map((plan) => (
-          <button key={plan.slug} type="button" data-plan={plan.slug} aria-current={activeKey === plan.slug} onClick={() => onPick(plan.credits)} className={rowCls(activeKey === plan.slug)}>
+          <button key={plan.slug} type="button" data-plan={plan.slug} aria-current={activeKey === plan.slug} onClick={() => onPick(volumeOf(plan).services, volumeOf(plan).products)} className={rowCls(activeKey === plan.slug)}>
             <span>
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[12px] tracking-[0.14em] text-text">{t(`plans.${plan.slug}.name`)}</span>
                 {BADGED_PLANS.has(plan.slug) && <span className="rounded-full border border-accent/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">{t(`plans.${plan.slug}.badge`)}</span>}
                 {plan.slug === currentSlug && <span className="text-[11px] text-accent">{t("currentPlan")}</span>}
               </span>
-              <span className="mt-1 block text-[13px] text-text-3">{t("notesPerMonth", { count: nf.format(plan.credits) })}</span>
+              <span className="mt-1 block text-[13px] text-text-3">{planNotes(plan, locale)}</span>
             </span>
             <span className="text-right text-[15px] font-semibold text-text tabular-nums">
               {cycle === "annual" && <s className="mr-2 text-[12px] font-normal text-text-3">{formatBRL(plan.monthlyCents)}</s>}
@@ -252,10 +244,12 @@ export function PlanPicker({
     // An account that already has a plan opens on it; everyone else on 100 notes, annual.
   const currentPlan = PLANS.find((p) => p.slug === currentSlug);
   const [cycle, setCycle] = useState<BillingCycle>(currentPlan ? (currentCycle ?? DEFAULT_CYCLE) : DEFAULT_CYCLE);
-  const [notes, setNotes] = useState(currentPlan ? currentPlan.credits : DEFAULT_NOTES);
+  const [notes, setNotes] = useState(currentPlan ? volumeOf(currentPlan).services : DEFAULT_NOTES);
+  const [products, setProducts] = useState(currentPlan ? volumeOf(currentPlan).products : 0);
   const [draft, setDraft] = useState<string | null>(null);
-  const zones = useMemo(() => buildZones(cycle), [cycle]);
-  const result = recommendForNotes(notes, cycle)!;
+  const zones = useMemo(() => buildZones(cycle, products), [cycle, products]);
+  // Nothing of either type has no price: the smallest purchase stands for it.
+  const result = recommendForNotes(notes, cycle, products) ?? recommendForNotes(SLIDER_MIN, cycle)!;
   const active = zoneKey(result.option.planSlug);
   const plan = result.option.planSlug ? PLANS.find((p) => p.slug === result.option.planSlug)! : null;
   const pos = notesToPos(notes);
@@ -266,7 +260,7 @@ export function PlanPicker({
     const digits = value.replace(/\D/g, "");
     setDraft(digits);
     const n = Number(digits);
-    if (digits !== "" && Number.isInteger(n) && n >= 1 && n <= MAX_CALCULATOR_NOTES) setNotes(n);
+    if (digits !== "" && Number.isInteger(n) && n >= 0 && n <= MAX_CALCULATOR_NOTES) setNotes(n);
   }
 
   return (
@@ -294,6 +288,22 @@ export function PlanPicker({
             className="border-b border-dashed border-white/15 bg-transparent text-center text-[56px] font-semibold leading-none tracking-[-0.045em] text-text tabular-nums transition-colors focus:border-accent focus:outline-none"
           />
           <span className="text-[15px] text-text-3">{t("calculator.unit")}</span>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <label htmlFor="picker-products" className="text-[14px] text-text-2">{t("calculator.productsLabel")}</label>
+          <input
+            id="picker-products"
+            type="text"
+            inputMode="numeric"
+            value={nf.format(products)}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              const n = Number(e.target.value.replace(/\D/g, ""));
+              if (n <= MAX_CALCULATOR_NOTES) setProducts(n);
+            }}
+            className="min-h-11 w-32 rounded-[8px] border border-white/15 bg-transparent text-center text-[20px] font-semibold text-text tabular-nums focus:border-accent focus:outline-none"
+          />
         </div>
 
         <div className="relative mt-10">
@@ -356,12 +366,11 @@ export function PlanPicker({
       <div className="mt-12 grid gap-4 @4xl:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
         <FeaturedOption
           option={result.option}
-          notes={notes}
           cycle={cycle}
           isCurrent={plan?.slug === currentSlug}
           action={renderAction({ plan, cycle, avulsoUnits: result.option.avulsoUnits, isCurrent: plan?.slug === currentSlug })}
         />
-        <Ladder activeKey={active} cycle={cycle} currentSlug={currentSlug} onPick={(n) => { setDraft(null); setNotes(n); }} />
+        <Ladder activeKey={active} cycle={cycle} currentSlug={currentSlug} onPick={(n, p) => { setDraft(null); setNotes(n); setProducts(p); }} />
       </div>
     </div>
   );

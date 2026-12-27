@@ -5,7 +5,7 @@ import { MarketingShell } from "@/components/marketing/blocks";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ABOUT_PATH, ABOUT_UPDATED_AT, aboutCopy, aboutFacts, aboutJsonLd, type AboutValue } from "@/lib/about";
 import { LLMS_PATHS } from "@/lib/llms";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, perMonthCents } from "@/lib/plans-catalog";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, chargeTotalCents, perMonthCents, planNotes } from "@/lib/plans-catalog";
 import { PRICING_PATH, brl } from "@/lib/pricing-page";
 import { SITE_NAME, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
@@ -109,7 +109,7 @@ export default async function AboutPage({ params }: Props) {
                 {PLANS.map((plan) => (
                   <tr key={plan.slug} className="border-b border-white/[0.06]">
                     <th scope="row" className={`${cell} font-medium capitalize text-text`}>{plan.slug}</th>
-                    <td className={cell}>{new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US").format(plan.credits)}</td>
+                    <td className={cell}>{planNotes(plan, locale)}</td>
                     <td className={cell}>{brl(perMonthCents(plan, "monthly"))}</td>
                     <td className={cell}>{brl(perMonthCents(plan, "annual"))}</td>
                     <td className={cell}>{brl(chargeTotalCents(plan, "annual"))}</td>

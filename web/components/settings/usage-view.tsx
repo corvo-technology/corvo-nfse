@@ -11,9 +11,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LimitDialog } from "@/components/workspaces/limit-dialog";
 import { UsageBar } from "@/components/workspaces/usage-bar";
+import { QuotaLines } from "@/components/billing/quota-lines";
+import { hasQuota, quotaLine, type Quotas } from "@/lib/quotas";
 
 type Payer = Extract<WorkspaceUsage, { role: "payer" }>;
 type Shared = Extract<WorkspaceUsage, { role: "shared" }>;
+
+/** The quotas of the payer; an answer without them by type reads as service notes only. */
+function quotasOfPayer(usage: Payer): Quotas {
+  return {
+    unlimited: usage.unlimited === true,
+    services: usage.services ? quotaLine(usage.services) : { used: usage.used, total: usage.included, left: usage.remaining },
+    products: usage.products ? quotaLine(usage.products) : null,
+    pack: usage.packRemaining ?? 0,
+    emitted: usage.emitted ?? usage.used,
+  };
+}
 
 /** The large number of the month, what it is out of, and its bar. */
 function Figure({ used, total, caption, barLabel }: { used: number; total: number | null; caption: string; barLabel: string }) {
@@ -58,6 +71,7 @@ export function SharedUsage({ usage }: { usage: Shared }) {
 export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer; initialLimitOf: string | null; onChanged: () => void }) {
   const t = useTranslations("SharedPlan.usage");
   const tw = useTranslations("Workspace");
+  const tq = useTranslations("Quota");
   const locale = useLocale();
   const { session, can } = useAuth();
   const isOwner = activeTenant(session)?.isOwner === true;
@@ -68,6 +82,7 @@ export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer;
   const rows = [...usage.workspaces].sort((a, b) => Number(b.isPrincipal) - Number(a.isPrincipal));
   const edited = isOwner ? rows.find((row) => row.id === editing && !row.isPrincipal) : undefined;
   const name = (row: WorkspaceUsageRow) => row.name || tw("unnamed");
+  const quotas = quotasOfPayer(usage);
 
   const action = (row: WorkspaceUsageRow) =>
     !row.isPrincipal && isOwner ? (
@@ -84,7 +99,8 @@ export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer;
     <div className="flex items-center justify-between gap-4">
       <div>
         <h3 className="text-[14px] font-medium text-text">{t("avulsas")}</h3>
-        <p className="text-[13px] text-text-3">{t("avulsasText")}</p>
+        {/* On an unlimited plan the card above already says they are kept. */}
+        {!quotas.unlimited && <p className="text-[13px] text-text-3">{t("avulsasText")}</p>}
       </div>
       <span data-testid="avulso-balance" className="text-[20px] font-semibold tabular-nums text-text">{usage.avulsoBalance}</span>
     </div>
@@ -94,11 +110,12 @@ export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer;
     <>
       <Card className="flex flex-col gap-4 p-5 sm:p-6">
         <h2 className="text-[15px] font-medium text-text">{t("planTitle")}</h2>
-        <Figure used={usage.used} total={usage.included} caption={t("ofTotal", { total: usage.included })} barLabel={t("barLabel", { used: usage.used, total: usage.included })} />
-        <p className="text-[14px] text-text-2">
-          {t(shared ? "leftForAll" : "left", { count: usage.remaining })}
-          {date && <> {t("renews", { date })}</>}
-        </p>
+        {hasQuota(quotas) ? (
+          <QuotaLines quotas={quotas} avulso={usage.avulsoBalance} />
+        ) : (
+          <p className="text-[14px] text-text-2">{tq("noPlan", { count: usage.avulsoBalance })}</p>
+        )}
+        {date && <p className="text-[14px] text-text-2">{t("renews", { date })}</p>}
         {can("billing.payments.view") && (
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Link href="/app/billing" className="btn btn-accent min-h-11 justify-center">{t("buy")}</Link>

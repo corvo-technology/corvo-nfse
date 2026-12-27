@@ -51,8 +51,9 @@ describe("Uso on the principal", () => {
   it("shows the plan's month, who uses it and the avulsas", async () => {
     wrap(<UsagePage />);
     expect(await screen.findByText("Notas do plano neste mês")).toBeTruthy();
-    expect(screen.getByText("de 250 usadas")).toBeTruthy();
-    expect(screen.getByText(/Restam 180 para todos os workspaces do plano\. Renova em 5 de janeiro\./)).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Notas de serviço: 70 de 250" })).toBeTruthy();
+    expect(screen.getByText("Se uma cota acabar, a Corvo usa suas avulsas: você tem 7.")).toBeTruthy();
+    expect(screen.getByText("Renova em 5 de janeiro.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Comprar notas" }).getAttribute("href")).toBe("/app/billing");
     const table = screen.getByRole("table");
     const lines = within(table).getAllByRole("row").slice(1);

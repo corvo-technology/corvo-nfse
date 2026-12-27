@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, ArrowRight, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { billing } from "@/lib/api";
+import { quotasOf } from "@/lib/quotas";
 import type { BillingPlan } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -148,14 +149,21 @@ function Steps({ state }: { state: State }) {
 
 function Summary({ plan }: { plan: BillingPlan | null }) {
   const t = useTranslations("Billing.success");
+  const tq = useTranslations("Quota");
   const tp = useTranslations("Pricing");
   const locale = useLocale();
   const intl = locale === "pt" ? "pt-BR" : "en-US";
   const known = plan && ["free", "developer", "growth", "scale", "volume"].includes(plan.slug);
+  const allowance = (current: BillingPlan) => {
+    const quotas = quotasOf(current.usage);
+    const nf = new Intl.NumberFormat(intl);
+    if (quotas.unlimited) return tq("allowanceUnlimited");
+    return quotas.products ? tq("allowanceBoth", { services: nf.format(quotas.services.total), products: nf.format(quotas.products.total) }) : nf.format(quotas.services.total);
+  };
   const rows: [string, string][] = plan
     ? [
         [t("summary.plan"), known ? tp(`plans.${plan.slug}.name`) : plan.name],
-        [t("summary.allowance"), new Intl.NumberFormat(intl).format(plan.usage.monthlyAllowance)],
+        [t("summary.allowance"), allowance(plan)],
         [t("summary.price"), new Intl.NumberFormat(intl, { style: "currency", currency: "BRL" }).format(plan.monthlyPriceCents / 100)],
         [t("summary.renews"), plan.subscription.paidUntil ? new Date(plan.subscription.paidUntil).toLocaleDateString(intl, { day: "2-digit", month: "long", year: "numeric" }) : "—"],
       ]

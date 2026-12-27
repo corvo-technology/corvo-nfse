@@ -37,7 +37,7 @@ export interface PlatformUserRow {
 }
 export interface PlatformWorkspace {
   tenantId: string; role: string; isOwn: boolean; plan: { slug: string; name: string } | null;
-  usage: { included: number; authorized: number; reserved: number; periodEnd: string } | null;
+  usage: { included: number; authorized: number; reserved: number; periodEnd: string; unlimited?: boolean; productIncluded?: number; productUsed?: number } | null;
   avulsoBalance: number;
   companies: { id: string; taxId: string; legalName: string; municipalityCode: string; environment: string; certificateValidUntil: string | null }[];
   recentInvoices: { id: string; status: string; amount: number; environment: string; lastErrorCode: string | null; createdAt: string }[];
