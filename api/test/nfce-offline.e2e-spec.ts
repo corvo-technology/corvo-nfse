@@ -283,32 +283,32 @@ describe('off-line NFC-e (e2e)', () => {
   });
 
   it('a state with no NFC-e addresses (so no off-line QR Code either) answers 422 UF_NOT_ENABLED and saves nothing', async () => {
-    const mgCompany = randomUUID();
+    const amCompany = randomUUID();
     await db.query(
       `INSERT INTO "${schema}".nfse_companies
          (id, tenant_id, legal_name, tax_id, municipality_code, environment, status,
           address_street, address_number, address_district, address_zip, address_city, address_state,
           created_at, updated_at)
-       VALUES ($1, $2, 'Empresa MG LTDA', '22333444000181', '3106200', 'test', 'ready',
-          'Avenida Afonso Pena', '10', 'Centro', '30130000', 'Belo Horizonte', 'MG', NOW(), NOW())`,
-      [mgCompany, tenantId],
+       VALUES ($1, $2, 'Empresa AM LTDA', '22333444000181', '1302603', 'test', 'ready',
+          'Avenida Eduardo Ribeiro', '10', 'Centro', '69005000', 'Manaus', 'AM', NOW(), NOW())`,
+      [amCompany, tenantId],
     );
-    await api('put', `/companies/${mgCompany}/nfe-settings`)
-      .send({ stateRegistration: '0623079040081', crt: 1 })
+    await api('put', `/companies/${amCompany}/nfe-settings`)
+      .send({ stateRegistration: '042345675', crt: 1 })
       .expect(200);
     const before = await db.query(
       `SELECT count(*)::int AS n FROM "${schema}".nfe_documents WHERE company_id = $1`,
-      [mgCompany],
+      [amCompany],
     );
     const res = await create(
-      nfceBody(mgCompany, { contingency: 'offline' }),
-      'off-mg-1',
+      nfceBody(amCompany, { contingency: 'offline' }),
+      'off-am-1',
     );
     expect(res.status).toBe(422);
     expect(res.body.code).toBe('ERROR_UF_NOT_ENABLED');
     const after = await db.query(
       `SELECT count(*)::int AS n FROM "${schema}".nfe_documents WHERE company_id = $1`,
-      [mgCompany],
+      [amCompany],
     );
     expect(after[0].n).toBe(before[0].n);
   });
