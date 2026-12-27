@@ -23,6 +23,7 @@
       "pagarme": "Venda (Pagar.me)",
       "mercadopago": "Venda (Mercado Pago)",
       "hotmart": "Venda (Hotmart)",
+      "asaas": "Venda (Asaas)",
       "generic": "Venda pela integração"
     }
   },
@@ -3677,6 +3678,7 @@
       "pagarme": "Pedidos pagos na Pagar.me (cartão, Pix e boleto).",
       "mercadopago": "Pagamentos aprovados no Mercado Pago (Pix, cartão e boleto).",
       "hotmart": "Compras de produtos digitais pagas na Hotmart.",
+      "asaas": "Pix, boleto e cartão pagos no Asaas.",
       "other": "Pagamentos confirmados."
     },
     "status": {
@@ -3706,6 +3708,7 @@
       },
       "hints": {
         "apiKey": "Opcional. Não use a chave secreta (sk_). Crie uma chave restrita (rk_) só de leitura: a Corvo só consulta CPF/CNPJ, e-mail e itens da venda; não consegue cobrar, estornar nem alterar nada. Sem ela, vendas sem CPF/CNPJ vão para \"Vendas pendentes\".",
+        "access_token": "Opcional, mas recomendado. Crie a chave em Integrações > Chaves de API do Asaas. A Corvo só consulta o cliente da cobrança (nome, CPF/CNPJ, e-mail e endereço); não cria, cobra nem altera nada. Sem ela, a venda espera o CPF/CNPJ em \"Vendas pendentes\"; ao emitir, a Corvo lembra o cliente para as próximas cobranças.",
         "appId": "Opcional. O AppID da Woovi, criado na área de aplicações (API/Plugins) da sua conta Woovi. A Corvo só o usa para ler quem pagou o Pix de uma parcela do Pix Automático (nome, CPF/CNPJ e e-mail), porque o aviso dessa parcela não traz o pagador. Sem ele, a venda espera os dados uma vez e a Corvo lembra o cliente da assinatura."
       },
       "awaitingSecret": {
@@ -3893,7 +3896,7 @@
         "action": "Informe o documento do cliente e emita a nota."
       },
       "customer_memory_mismatch": {
-        "title": "O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura.",
+        "title": "O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura ou este cadastro na plataforma.",
         "action": "Confira quem pagou e informe o CPF ou CNPJ do cliente para emitir a nota."
       },
       "refund_after_invoice": {
@@ -3980,7 +3983,7 @@
       "pickCustomer": "Buscar no cadastro de clientes",
       "pickCustomerHint": "Opcional. Escolha um cliente já salvo e o formulário é preenchido; você ainda pode editar tudo ou digitar à mão.",
       "pickedNote": "Dados preenchidos com o cadastro de {name}. Confira antes de emitir.",
-      "rememberNote": "Ao emitir, a Corvo lembra este cliente para as próximas cobranças desta assinatura: elas saem sozinhas, sem pedir os dados de novo. Se uma cobrança vier com outro e-mail, ela para para você conferir.",
+      "rememberNote": "Ao emitir, a Corvo lembra este cliente para as próximas cobranças da mesma assinatura ou do mesmo cadastro na plataforma: elas saem sozinhas, sem pedir os dados de novo. Se uma cobrança vier com outro e-mail, ela para para você conferir.",
       "emit": "Emitir nota",
       "issued": "Nota emitida.",
       "viewInvoice": "Ver nota",
@@ -5462,11 +5465,11 @@
   "IntegrationsPage": {
     "meta": {
       "title": "Integrações de pagamento e infoprodutos",
-      "description": "Conecte Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela. Asaas em breve."
+      "description": "Conecte Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz ou Monetizze. Pagou, a Corvo emite a nota. Reembolsou, ela cancela."
     },
     "crumb": "Integrações",
     "hero": {
-      "eyebrow": "Integrações · {count} no ar, {soon} em breve",
+      "eyebrow": "Integrações · {count} no ar{soon, plural, =0 {} other {, # em breve}}",
       "title": "Conecte onde você recebe. A nota sai a cada venda paga.",
       "lead": "Copie um endereço, cole na sua plataforma e pronto. Pagou, a Corvo emite. Reembolsou, a Corvo cancela, se você ligar essa regra.",
       "cta": "Conectar minha plataforma",
@@ -5476,7 +5479,7 @@
       "title": "Todas as integrações",
       "groupLabel": "Filtrar por tipo",
       "connect": "Conectar {name}",
-      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão. As integrações marcadas como \"Em breve\" ainda não estão no ar.",
+      "cancelNote": "O cancelamento automático é uma regra que você liga em cada conexão.",
     "soon": "Em breve",
     "details": "Ver como funciona"
     },
@@ -5512,7 +5515,7 @@
       },
       "asaas": {
         "pays": "Pix, boleto e cartão",
-        "emit": "Pagamento recebido ou confirmado: emite a nota",
+        "emit": "Cobrança recebida ou confirmada: emite a nota (na venda parcelada, uma por parcela paga)",
         "cancel": "Reembolso: cancela a nota. Chargeback pedido: a venda fica marcada para você decidir",
         "extra": "Desligue a nota do próprio Asaas para ela não sair duas vezes",
         "note": "Token gerado pela Corvo"
@@ -5729,6 +5732,14 @@
         "who": "Para quem recebe pelo Stripe e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
         "connect": "Na Corvo, escolha o Stripe e a empresa. Copie o endereço do webhook e cadastre no Stripe, em Desenvolvedores > Webhooks, com os eventos charge.succeeded, charge.refunded e charge.dispute.created. Cole na Corvo o segredo de assinatura (whsec). A chave restrita é opcional: só de leitura, serve para buscar CPF/CNPJ, e-mail e itens.",
         "verify": "A Corvo confere a assinatura do Stripe (cabeçalho Stripe-Signature, com o segredo whsec) e o segredo que vai no endereço do webhook. Aviso sem assinatura válida é recusado."
+      },
+      "asaas": {
+        "title": "Nota fiscal automática no Asaas",
+        "desc": "Conecte o Asaas à Corvo e emita a NFS-e de cada cobrança paga, sem código. Reembolso cancela a nota se você ligar a regra. Para MEI e Simples Nacional.",
+        "lead": "Conecte o Asaas e a Corvo emite a NFS-e de cada cobrança paga. Reembolsou, ela cancela a nota, se você ligar essa regra.",
+        "who": "Para quem cobra por Pix, boleto ou cartão no Asaas e precisa emitir NFS-e, como MEI ou empresa do Simples Nacional.",
+        "connect": "Na Corvo, escolha o Asaas e a empresa. Copie o endereço do webhook e o token. No Asaas, em Integrações > Webhooks, crie um webhook de Cobranças com os eventos PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED e PAYMENT_CHARGEBACK_REQUESTED. A chave de API é opcional: a Corvo a usa para consultar o nome, o CPF/CNPJ, o e-mail e o endereço do cliente.",
+        "verify": "O Asaas manda no cabeçalho asaas-access-token o token que você cadastrou no webhook. A Corvo gera esse token e confere em cada aviso. Aviso sem o token certo é recusado."
       },
       "woovi": {
         "title": "Nota fiscal automática na Woovi",
@@ -6856,7 +6867,7 @@
   "SiteSales": {
     "meta": {
       "title": "Nota fiscal automática para vendas online",
-      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me ou Mercado Pago e a NFS-e sai sozinha."
+      "description": "Curso, mentoria, assinatura ou serviço vendido pela internet: conecte Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Mercado Pago ou Asaas e a NFS-e sai sozinha."
     },
     "crumb": "Vendas online",
     "hero": {
@@ -6910,6 +6921,11 @@
           "when": "Cobrança paga.",
           "quit": "Reembolso cancela a nota. Disputa marca a venda para você decidir.",
           "know": "Busca CPF ou CNPJ, e-mail e itens com uma chave só de leitura, opcional."
+        },
+        "asaas": {
+          "when": "Cobrança recebida ou confirmada.",
+          "quit": "Reembolso cancela a nota. Chargeback marca a venda para você decidir.",
+          "know": "Venda parcelada gera uma nota por parcela paga."
         },
         "woovi": {
           "when": "Cobrança Pix paga.",

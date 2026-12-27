@@ -67,6 +67,7 @@ const PLATFORM_NAMES: Record<string, string> = {
   pushinpay: 'PushinPay',
   pagarme: 'Pagar.me',
   mercadopago: 'Mercado Pago',
+  asaas: 'Asaas',
 };
 
 /** Turns account events into e-mails for the workspace admins. A failure never affects the action that caused it. */

@@ -28,6 +28,7 @@ const stripe = { id: "stripe", name: "Stripe", version: "1", credentialFields: [
 const kiwify = { id: "kiwify", name: "Kiwify", version: "1", credentialFields: [{ key: "token", label: "Webhook token", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Create a webhook on Kiwify without affiliations or co-productions." }, supportedFlows: ["order"] };
 const pagarme = { id: "pagarme", name: "Pagar.me", version: "1", credentialFields: [{ key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "webhookUser", label: "Webhook user (basic authentication)", secret: true, generate: true, revealOnce: true }, { key: "webhookPassword", label: "Webhook password (basic authentication)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Create a webhook on Pagar.me with the order.paid event." }, supportedFlows: ["order"] };
 const mercadopago = { id: "mercadopago", name: "Mercado Pago", version: "1", credentialFields: [{ key: "accessToken", label: "Mercado Pago production Access Token", secret: true }, { key: "webhookSigningSecret", label: "Webhook secret signature", secret: true, afterUrl: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Add the webhook on Mercado Pago and tick payment." }, supportedFlows: ["payment"] };
+const asaas = { id: "asaas", name: "Asaas", version: "1", credentialFields: [{ key: "access_token", label: "Asaas API key", secret: true, optional: true }, { key: "webhookToken", label: "Webhook token (asaas-access-token header)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Create a Charges webhook on Asaas and keep Asaas invoice issuing off." }, webhookEvents: ["PAYMENT_RECEIVED"], supportedFlows: ["pix"] };
 const hotmart = { id: "hotmart", name: "Hotmart", version: "1", credentialFields: [{ key: "hottok", label: "Hotmart hottok", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Add the webhook on Hotmart, paste your hottok and send a test." }, supportedFlows: ["purchase"] };
 const eduzz = { id: "eduzz", name: "Eduzz", version: "1", credentialFields: [{ key: "secretKey", label: "Eduzz secret key", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Create the secret key and the webhook on Eduzz." }, webhookEvents: ["myeduzz.invoice_paid", "myeduzz.invoice_refunded"], supportedFlows: ["invoice"] };
 const monetizze = { id: "monetizze", name: "Monetizze", version: "1", credentialFields: [{ key: "chaveUnica", label: "Chave única", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Register the postback in Monetizze." }, supportedFlows: ["sale"] };
@@ -496,6 +497,25 @@ describe("Connect page", () => {
     mocks.providers.mockResolvedValue([woovi, pagarme]);
     wrap(<NewIntegrationPage />);
     expect(await screen.findByText("Orders paid on Pagar.me (card, Pix and boleto).")).toBeTruthy();
+  });
+
+  it("Asaas has an optional API key, shows the generated token once and lists Asaas among the platforms", async () => {
+    mocks.providers.mockResolvedValue([woovi, asaas]);
+    mocks.create.mockResolvedValue(connection({ provider: "asaas", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB", secrets: { webhookToken: "TK-ASAAS" } }));
+    mocks.validate.mockResolvedValue(connection());
+    mocks.putRules.mockResolvedValue([]);
+    mocks.activate.mockResolvedValue(connection());
+    mocks.search = "provider=asaas";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Company that issues the invoice/);
+    expect(screen.getByLabelText(/Asaas API key/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Webhook token/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText("Connected!");
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "asaas", credentials: {} }));
+    expect(screen.getByText("TK-ASAAS")).toBeTruthy();
+    expect(screen.getByText(/keep Asaas invoice issuing off/)).toBeTruthy();
   });
 
   it("Hotmart asks for the hottok, offers the invoice amount option (total by default) and shows the guide", async () => {

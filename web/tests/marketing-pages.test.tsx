@@ -38,20 +38,15 @@ import { IntegrationsCatalog, type CatalogGroup } from "@/components/marketing/i
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 afterEach(cleanup);
 
-const LIVE_NAMES = ["Stripe", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify", "Eduzz", "Monetizze", "Pagar.me", "Mercado Pago"];
-const SOON_NAMES = ["Asaas"];
+const LIVE_NAMES = ["Stripe", "Asaas", "Woovi", "AbacatePay", "PushinPay", "Hotmart", "Kiwify", "Eduzz", "Monetizze", "Pagar.me", "Mercado Pago"];
 
 describe("integrations page", () => {
-  it("lists the 11 platforms: the 10 live ones link to sign up and to their page, the 1 other says Em breve", async () => {
+  it("lists the 11 platforms, all live, each linking to sign up and to its page", async () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("pt")));
     for (const name of LIVE_NAMES) expect(html).toContain(`Conectar ${name}`);
-    for (const name of SOON_NAMES) {
-      expect(html).toContain(name);
-      expect(html).not.toContain(`Conectar ${name}`);
-    }
-    expect(html.match(/Em breve<\/p>/g)).toHaveLength(1);
-    for (const id of ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme", "mercadopago"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
-    expect(html).toContain("Integrações · 10 no ar, 1 em breve");
+    expect(html).not.toContain("Em breve");
+    for (const id of ["stripe", "asaas", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme", "mercadopago"]) expect(html).toContain(`href="/pt/integrations/${id}"`);
+    expect(html).toContain("Integrações · 11 no ar");
     expect(html).toContain('href="/login?mode=signup"');
     expect(html).toContain("pela sua parte");
     expect(html).toContain('href="/pt/api-docs"');
@@ -62,8 +57,7 @@ describe("integrations page", () => {
     const html = renderToStaticMarkup(await IntegrationsPage(params("en")));
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("Connect Kiwify");
-    expect(html).not.toContain("Connect Asaas");
-    expect(html).toContain("Coming soon");
+    expect(html).not.toContain("Coming soon");
   });
 
   it("is indexable with canonical and hreflang", async () => {
