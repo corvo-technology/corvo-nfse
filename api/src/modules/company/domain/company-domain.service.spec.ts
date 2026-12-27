@@ -23,7 +23,7 @@ describe('CompanyDomainService', () => {
     it('requires the rate of a Simples Nacional company', () => {
       expect(() =>
         service.validateAndNormalizeCreate(
-          validCreate({ simplesRate: undefined }) as any,
+          validCreate({ simplesRate: undefined }),
         ),
       ).toThrow(FiscalValidationError);
     });
@@ -32,9 +32,7 @@ describe('CompanyDomainService', () => {
       'rejects the invalid Simples rate %p',
       (simplesRate) => {
         expect(() =>
-          service.validateAndNormalizeCreate(
-            validCreate({ simplesRate }) as any,
-          ),
+          service.validateAndNormalizeCreate(validCreate({ simplesRate })),
         ).toThrow(FiscalValidationError);
       },
     );
@@ -42,7 +40,7 @@ describe('CompanyDomainService', () => {
     it('rejects an ISS rate outside the Simples bracket range', () => {
       expect(() =>
         service.validateAndNormalizeCreate(
-          validCreate({ simplesIssRate: '9.00' }) as any,
+          validCreate({ simplesIssRate: '9.00' }),
         ),
       ).toThrow(FiscalValidationError);
     });
@@ -70,9 +68,7 @@ describe('CompanyDomainService', () => {
       'rejects missing or invalid municipality %p',
       (municipalityCode) => {
         expect(() =>
-          service.validateAndNormalizeCreate(
-            validCreate({ municipalityCode }) as any,
-          ),
+          service.validateAndNormalizeCreate(validCreate({ municipalityCode })),
         ).toThrow(FiscalValidationError);
       },
     );
