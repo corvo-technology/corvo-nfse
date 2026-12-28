@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { EmailService } from '@/modules/email/application/email.service';
 import { TurnstileVerificationService } from '@/modules/security/application/turnstile-verification.service';
 import type { ImplementationRequest } from '../domain/implementation-request';
-import { ImplementationRequestRepository } from '../infra/implementation-request.repository';
+import { ImplementationRequestRepository } from '../domain/implementation-request.repository';
 import { implementationRequestEmail } from './implementation-request-email';
 
 /** The action the web widget declares; a token solved for something else is refused. */

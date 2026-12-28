@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
-import { PlatformAdminAuditRepository } from '@/modules/platform-admin/infra/platform-admin-audit.repository';
 import type { PlatformAdminActor } from '@/modules/platform-admin/platform-admin.guard';
 import type { CursorQuery } from '@/shared/http/pagination';
 import type {
   RequestStatus,
   StoredImplementationRequest,
 } from '../domain/implementation-request';
-import { ImplementationRequestRepository } from '../infra/implementation-request.repository';
+import { ImplementationRequestAdminAudit } from '../domain/implementation-request-admin-audit';
+import { ImplementationRequestRepository } from '../domain/implementation-request.repository';
 
 const notFound = () =>
   new NotFoundException({
@@ -23,7 +23,7 @@ const notFound = () =>
 export class ImplementationRequestAdminService {
   constructor(
     private readonly requests: ImplementationRequestRepository,
-    private readonly audit: PlatformAdminAuditRepository,
+    private readonly audit: ImplementationRequestAdminAudit,
     private readonly unitOfWork: UnitOfWorkPort,
   ) {}
 
@@ -47,7 +47,10 @@ export class ImplementationRequestAdminService {
       if (current.status === status) return current;
       const statusChangedAt = new Date();
       await this.requests.setStatus(id, status, statusChangedAt);
-      await this.record(actor, 'implementation_request.status', id, status);
+      await this.audit.record(actor, 'implementation_request.status', {
+        requestId: id,
+        status,
+      });
       return { ...current, status, statusChangedAt };
     });
   }
@@ -57,28 +60,10 @@ export class ImplementationRequestAdminService {
       const current = await this.requests.findForUpdate(id);
       if (!current) throw notFound();
       await this.requests.remove(id);
-      await this.record(
-        actor,
-        'implementation_request.delete',
-        id,
-        current.status,
-      );
-    });
-  }
-
-  private async record(
-    actor: PlatformAdminActor,
-    action: 'implementation_request.status' | 'implementation_request.delete',
-    requestId: string,
-    status: RequestStatus,
-  ): Promise<void> {
-    await this.audit.insert({
-      actorUserId: actor.authUserId,
-      actorEmail: actor.email,
-      action,
-      payload: { requestId, status },
-      success: true,
-      ipHash: actor.ipHash,
+      await this.audit.record(actor, 'implementation_request.delete', {
+        requestId: id,
+        status: current.status,
+      });
     });
   }
 }

@@ -16,7 +16,7 @@ import { implementationRequestEmail } from './application/implementation-request
 import { ImplementationRequestService } from './application/implementation-request.service';
 import { brazilianPhone } from './domain/brazilian-phone';
 import { ImplementationRequestsController } from './http/implementation-requests.controller';
-import { ImplementationRequestRepository } from './infra/implementation-request.repository';
+import { ImplementationRequestRepository } from './domain/implementation-request.repository';
 
 const PATH = '/public/implementation-requests';
 const VALID = {

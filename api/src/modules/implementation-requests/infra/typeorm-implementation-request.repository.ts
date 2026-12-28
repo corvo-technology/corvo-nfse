@@ -15,6 +15,7 @@ import {
   type ServerAnswer,
   type StoredImplementationRequest,
 } from '../domain/implementation-request';
+import { ImplementationRequestRepository } from '../domain/implementation-request.repository';
 import { ImplementationRequestOrmEntity } from './implementation-request.orm-entity';
 
 /** The same data sent again within this window is the same request. */
@@ -39,17 +40,18 @@ function toRequest(
 }
 
 @Injectable()
-export class ImplementationRequestRepository {
+export class TypeOrmImplementationRequestRepository extends ImplementationRequestRepository {
   constructor(
     private readonly db: TypeOrmRepositoryHelper,
     private readonly unitOfWork: UnitOfWorkPort,
-  ) {}
+  ) {
+    super();
+  }
 
   private rows() {
     return this.db.repository(ImplementationRequestOrmEntity);
   }
 
-  /** `false` when the same data already arrived within the window: nothing is stored again. */
   insertUnlessRepeated(input: ImplementationRequest): Promise<boolean> {
     const fields = {
       name: input.name,
@@ -88,7 +90,6 @@ export class ImplementationRequestRepository {
     });
   }
 
-  /** Newest first. */
   listPage(
     status: RequestStatus | undefined,
     options: CursorQuery,
@@ -117,7 +118,6 @@ export class ImplementationRequestRepository {
     return counts;
   }
 
-  /** Locks the row, so two changes at once cannot read the same previous status. */
   async findForUpdate(id: string): Promise<StoredImplementationRequest | null> {
     const row = await this.rows().findOne({
       where: { id },
