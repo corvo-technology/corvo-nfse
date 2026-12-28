@@ -1,7 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomInt } from 'node:crypto';
-import { v4 as uuidv4 } from 'uuid';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { AppConfiguration, OtpConfig } from '@/infra/config/configuration';
 import {
   OtpIssueCooldownError,
@@ -36,7 +35,7 @@ export class OtpChallengeService {
     private readonly generateCode: () => string = () =>
       String(randomInt(100000, 1000000)),
     @Optional()
-    private readonly uuid: () => string = () => uuidv4(),
+    private readonly uuid: () => string = () => randomUUID(),
     @Optional()
     private readonly now: () => number = () => Date.now(),
   ) {}
