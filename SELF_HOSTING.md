@@ -198,7 +198,7 @@ Worker settings are optional and already have defaults, all listed in `deploy/.e
 
 ### Other optional settings
 
-Optional settings include `STRIPE_PORTAL_CONFIGURATION_ID` (cloud mode only), Turnstile credentials for endpoints that use it, Sentry, and OpenTelemetry. Keep `TURNSTILE_DEVELOPMENT_BYPASS_ENABLED=false` in production. The current email-code login does not use Turnstile.
+Optional settings include `STRIPE_PORTAL_CONFIGURATION_ID` (cloud mode only), Turnstile credentials for endpoints that use it, Sentry, and OpenTelemetry. Keep `TURNSTILE_DEVELOPMENT_BYPASS_ENABLED=false` in production. The email-code login uses Turnstile only with `TURNSTILE_LOGIN_ENABLED=true` (off by default), which needs `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and the login page's hostname in `TURNSTILE_ALLOWED_HOSTNAMES`.
 
 ```bash
 node scripts/check-deploy-env.mjs

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOUD_DEFAULT_CONFIG, fetchDeploymentConfig } from "@/lib/deployment-config";
 
-const selfHosted = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const selfHosted = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 
 describe("fetchDeploymentConfig", () => {
   beforeEach(() => { vi.stubEnv("API_BASE_URL", "http://api.test"); });
@@ -14,6 +14,13 @@ describe("fetchDeploymentConfig", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe("http://api.test/v1/config");
     expect(init.next).toEqual({ revalidate: 60 });
+  });
+
+  it("reads the login check as on only when the API says so", async () => {
+    for (const [answer, expected] of [[{ ...selfHosted, turnstileLogin: true }, true], [{ ...selfHosted, turnstileLogin: undefined }, false]] as const) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(answer), { status: 200 })));
+      await expect(fetchDeploymentConfig()).resolves.toMatchObject({ turnstileLogin: expected });
+    }
   });
 
   it("falls back to cloud with billing when the request fails", async () => {

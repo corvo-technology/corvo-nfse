@@ -27,7 +27,7 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ can: () => true, tenantId: "t1", fiscalEnvironment: "live" }),
 }));
 
-const selfHosted: DeploymentConfig = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const selfHosted: DeploymentConfig = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 const plan = {
   slug: "solo", name: "Solo", monthlyPriceCents: 0,
   subscription: { status: "active", paidUntil: null, cancelAtPeriodEnd: false, scheduledPlan: null, blocked: false, pixSubscription: false },

@@ -111,6 +111,9 @@ async function proxyRequest(request: NextRequest, context: { params: Promise<{ p
   for (const name of ["accept", "content-type", "origin", "sec-fetch-site", "x-csrf-token", "idempotency-key", "x-corvo-environment"]) {
     const value = request.headers.get(name); if (value) headers.set(name, value);
   }
+  // The login's Turnstile proof, only where the API reads it.
+  const turnstileToken = route === "auth/magic-link/request" ? request.headers.get("x-turnstile-token") : null;
+  if (turnstileToken) headers.set("x-turnstile-token", turnstileToken);
   // The API only believes this IP when the shared secret matches; otherwise every visitor looks like this server.
   const proxySecret = process.env.PROXY_SHARED_SECRET; const clientIp = browserIp(request);
   if (proxySecret && clientIp) { headers.set("x-corvo-proxy-secret", proxySecret); headers.set("x-corvo-client-ip", clientIp); }

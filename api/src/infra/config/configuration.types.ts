@@ -189,6 +189,7 @@ export type TurnstileConfig = {
   secretKey: string;
   allowedHostnames: string[];
   developmentBypassEnabled: boolean;
+  loginEnabled: boolean;
 };
 
 export type LoggingConfig = {

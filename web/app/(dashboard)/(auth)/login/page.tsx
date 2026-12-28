@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
 import { trackMeta } from "@/components/MetaPixel";
 import { CorvoWordmark } from "@/components/ui/corvo-logo";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useDeploymentConfig } from "@/lib/deployment-config-context";
+import { LoginHumanCheck } from "@/components/login-human-check";
+import type { TurnstileHandle } from "@/components/turnstile";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -29,7 +32,7 @@ const PERK_KEYS = ["nfse", "multiCompany", "automation", "simpleApi"] as const;
 const socialBtn =
   "group relative flex items-center justify-center gap-2.5 w-full rounded-[10px] border border-white/[0.09] bg-white/[0.03] px-4 py-3 text-[14px] font-medium text-text transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:border-white/20 hover:bg-white/[0.06] active:scale-[0.99] cursor-pointer";
 
-function ErrorBox({ message }: { message: string }) {
+function ErrorBox({ message, action }: { message: string; action?: { label: string; onClick: () => void; disabled: boolean } }) {
   return (
     <motion.div
       role="alert"
@@ -40,7 +43,14 @@ function ErrorBox({ message }: { message: string }) {
       <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-danger/20 text-[10px] font-bold text-danger">
         !
       </span>
-      <span className="text-[13px] leading-relaxed text-danger">{message}</span>
+      <span className="text-[13px] leading-relaxed text-danger">
+        {message}
+        {action && (
+          <button type="button" onClick={action.onClick} disabled={action.disabled} className="mt-1 block cursor-pointer font-medium underline underline-offset-4 disabled:opacity-50">
+            {action.label}
+          </button>
+        )}
+      </span>
     </motion.div>
   );
 }
@@ -90,6 +100,10 @@ function LoginPageContent() {
   const [providers, setProviders] = useState<OAuthProviders>({ google: false, github: false });
   const [loading, setLoading] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
+  const { turnstileLogin, turnstileSiteKey } = useDeploymentConfig();
+  const siteKey = turnstileLogin ? turnstileSiteKey : null;
+  const humanCheck = useRef<TurnstileHandle>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
   const router = useRouter();
   // Where to go after login (e.g. back to the AI-agent consent screen).
   const afterLogin = safeNextPath(searchParams.get("next")) ?? "/app";
@@ -121,8 +135,13 @@ function LoginPageContent() {
     markPendingLogin(provider);
     window.location.assign(auth.oauthStartUrl(provider, afterLogin === "/app" ? undefined : afterLogin));
   };
+  const failCheck = () => { setCheckFailed(true); setError(t("errors.humanCheck")); };
   const showError = (cause: unknown) => {
-    if (cause instanceof ApiError && cause.status === 429) {
+    if (cause instanceof ApiError && cause.status === 403 && cause.code?.startsWith("HUMAN_VERIFICATION_")) {
+      // The page may be older than the switch that turned the check on: read the config again.
+      if (!siteKey) router.refresh();
+      failCheck();
+    } else if (cause instanceof ApiError && cause.status === 429) {
       setCooldownUntil(Date.now() + (cause.retryAfterSeconds ?? 60) * 1000);
       setError(t("errors.tooManyAttempts"));
     } else if (cause instanceof ApiError && cause.status === 401) {
@@ -141,21 +160,27 @@ function LoginPageContent() {
     if (!email.trim() || busy.current || Date.now() < cooldownUntil) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(t("errors.invalidEmail")); return; }
     const isFirstSend = mode === "signup" && !challenge;
-    busy.current = true; setError(""); setLoading(true);
+    busy.current = true; setError(""); setCheckFailed(false); setLoading(true);
     // From here on the tab stays put, even if what the browser remembers changes.
     setMode(mode);
     try {
-      const issued = await auth.magicLinkRequest(email.trim());
+      let proof: string | undefined;
+      if (siteKey) {
+        const token = await humanCheck.current?.token();
+        if (!token) return failCheck();
+        proof = token;
+      }
+      const issued = await auth.magicLinkRequest(email.trim(), proof);
       if (isFirstSend) trackMeta("Lead", {}, crypto.randomUUID());
       setChallenge(issued); setCooldownUntil(Date.parse(issued.resendAvailableAt));
       setNow(Date.now()); setCode(""); setCookieIssued(false); setStep("code");
     } catch (cause) { showError(cause); }
-    finally { busy.current = false; setLoading(false); }
+    finally { humanCheck.current?.reset(); busy.current = false; setLoading(false); }
   };
   const handleVerifyCode = async (candidate = code) => {
     if (!challenge || candidate.length !== 6 || busy.current || cookieIssued) return;
     if (Date.now() >= Date.parse(challenge.expiresAt)) { setError(t("errors.expiredCode")); return; }
-    busy.current = true; setError(""); setLoading(true);
+    busy.current = true; setError(""); setCheckFailed(false); setLoading(true);
     try {
       await verifyCode(email.trim(), challenge.challengeId, candidate, (isNewUser) => {
         setCookieIssued(true);
@@ -178,8 +203,10 @@ function LoginPageContent() {
     if (busy.current) return;
     // The active tab keeps the form as it is; it only pins the choice.
     if (next === mode) { setMode(next); return; }
-    setMode(next); setTabPicks((n) => n + 1); setStep("email"); setEmail(""); setCode(""); setChallenge(null); setError(""); setCookieIssued(false);
+    setMode(next); setTabPicks((n) => n + 1); setStep("email"); setEmail(""); setCode(""); setChallenge(null); setError(""); setCheckFailed(false); setCookieIssued(false);
   };
+
+  const retryCheck = checkFailed ? { label: t("errors.retryCheck"), onClick: () => void handleSendCode(), disabled: loading || waitSeconds > 0 } : undefined;
 
   const title =
     step === "code"
@@ -325,17 +352,20 @@ function LoginPageContent() {
                       className="mb-4 w-full rounded-[10px] border border-white/[0.09] bg-[#101010] px-4 py-3 text-[14.5px] text-text outline-none transition-[border-color,box-shadow,background-color] placeholder:text-text-5 focus:border-accent/60 focus:shadow-[0_0_0_4px_rgba(52,211,153,0.08)]"
                     />
 
-                    {error && <ErrorBox message={error} />}
+                    {error && <ErrorBox message={error} action={retryCheck} />}
 
-                    <button
-                      type="button"
-                      onClick={handleSendCode}
-                      disabled={loading || !email.trim() || waitSeconds > 0}
-                      className="relative w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] shadow-[inset_0_-1px_0_rgba(0,0,0,0.15)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#ededec]/40"
-                    >
-                      {loading ? t("magicLink.sending") : t("magicLink.sendCode")}
-                      {mode === "login" && lastLogin === "email" && <LastUsedBadge className="border-transparent bg-[#0a0a0a] text-accent" />}
-                    </button>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={handleSendCode}
+                        disabled={loading || !email.trim() || waitSeconds > 0}
+                        className="relative w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] shadow-[inset_0_-1px_0_rgba(0,0,0,0.15)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#ededec]/40"
+                      >
+                        {loading ? t("magicLink.sending") : t("magicLink.sendCode")}
+                        {mode === "login" && lastLogin === "email" && <LastUsedBadge className="border-transparent bg-[#0a0a0a] text-accent" />}
+                      </button>
+                      {siteKey && <LoginHumanCheck ref={humanCheck} siteKey={siteKey} locale={locale} />}
+                    </div>
                   </>
                 )}
 
@@ -386,17 +416,20 @@ function LoginPageContent() {
                       />
                     </div>
 
-                    {(error || expired) && <ErrorBox message={error || t("errors.expiredCode")} />}
+                    {(error || expired) && <ErrorBox message={error || t("errors.expiredCode")} action={retryCheck} />}
                     {cookieIssued && <button className="btn btn-secondary mb-4 w-full" onClick={() => void refreshSession()}>{t("retrySession")}</button>}
 
-                    <button
-                      type="button"
-                      onClick={() => void handleVerifyCode()}
-                      disabled={loading || code.length !== 6 || expired || cookieIssued}
-                      className="mb-4 w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {loading ? t("magicLink.sending") : t("magicLink.verifyCode")}
-                    </button>
+                    <div className="relative mb-4">
+                      <button
+                        type="button"
+                        onClick={() => void handleVerifyCode()}
+                        disabled={loading || code.length !== 6 || expired || cookieIssued}
+                        className="w-full cursor-pointer rounded-[10px] bg-[#ededec] p-3 text-center text-[14.5px] font-medium text-[#0a0a0a] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {loading ? t("magicLink.sending") : t("magicLink.verifyCode")}
+                      </button>
+                      {siteKey && <LoginHumanCheck ref={humanCheck} siteKey={siteKey} locale={locale} lazy />}
+                    </div>
 
                     <div className="flex items-center justify-between text-[13px]">
                       <button

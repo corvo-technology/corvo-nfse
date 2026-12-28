@@ -9,6 +9,8 @@ import type { AppConfiguration } from '@/infra/config/configuration.types';
 export type TurnstileVerificationInput = {
   token: string;
   remoteIp?: string;
+  /** Gives up on Cloudflare after this long, as `HUMAN_VERIFICATION_UNAVAILABLE`. */
+  timeoutMs?: number;
 };
 
 export type TurnstileVerificationResult =
@@ -72,6 +74,9 @@ export class TurnstileVerificationService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        ...(input.timeoutMs
+          ? { signal: AbortSignal.timeout(input.timeoutMs) }
+          : {}),
       });
       if (!response.ok) {
         throw new Error(
