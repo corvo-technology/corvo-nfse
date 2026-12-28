@@ -225,7 +225,7 @@ export function UsageStatement({ shared, divided }: { shared: boolean; divided: 
             type="button"
             aria-pressed={filter === value}
             onClick={() => change(() => setFilter(value))}
-            className={cn("min-h-11 min-w-11 rounded-[10px] border px-2.5 text-[13px] transition-colors sm:px-3.5", filter === value ? "border-accent-border bg-accent-surface font-medium text-text" : "border-border text-text-3 hover:text-text-2")}
+            className={cn("min-h-11 min-w-11 rounded-[10px] border px-2.5 text-[13px] transition-colors sm:px-3.5", filter === value ? "border-accent-border! bg-accent-surface font-medium text-text" : "border-border text-text-3 hover:text-text-2")}
           >
             {t(`filters.${value}`)}
           </button>

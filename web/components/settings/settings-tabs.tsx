@@ -37,7 +37,8 @@ export function SettingsTabs() {
           aria-current={tab === current ? "page" : undefined}
           className={cn(
             "-mb-px flex min-h-11 min-w-11 items-center justify-center border-b-2 px-3 text-[13.5px] transition-colors",
-            tab === current ? "border-accent text-text" : "border-transparent text-text-3 hover:text-text-2",
+            // The global border color in globals.css is unlayered, so these need `!` to apply.
+            tab === current ? "border-accent! font-medium text-text" : "border-transparent! text-text-3 hover:text-text-2",
           )}
         >
           {tab.label}
