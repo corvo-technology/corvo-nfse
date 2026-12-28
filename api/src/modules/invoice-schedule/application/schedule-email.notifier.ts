@@ -137,10 +137,32 @@ function isProcurationCode(code: string): boolean {
 
 const PROCURATION_BUTTON = 'Ver a procuração da empresa';
 
+/** Refusals whose message the API already writes in Portuguese (ours, the city's, Receita's or SEFAZ's). */
+const PORTUGUESE_REASON_CODE =
+  /^(ERROR_)?(E\d{4}|STATE_REGISTRATION_NOT_ENABLED|COMPANY_NFE_INCOMPLETE|UF_NOT_ENABLED|NFE_PRODUCTION_DISABLED)$/;
+
+const INVALID_DATA =
+  'algum dado da nota ou do cadastro da empresa não passou na conferência. Confira o agendamento e o cadastro da empresa';
+
+const REASONS: Record<string, string> = {
+  ERROR_VALIDATION: INVALID_DATA,
+  ERROR_NFE_VALIDATION_FAILED: INVALID_DATA,
+  ERROR_BAD_REQUEST: INVALID_DATA,
+  ERROR_COMPANY_NOT_READY:
+    'o cadastro da empresa está incompleto. Complete o cadastro para voltar a emitir',
+  ERROR_COMPANY_BLOCKED: 'a empresa está bloqueada',
+  ERROR_COMPANY_NOT_FOUND: 'a empresa deste agendamento não foi encontrada',
+  ERROR_TAX_REGIME_NOT_SUPPORTED:
+    'a Corvo emite notas só para empresas MEI ou do Simples Nacional. Confira o regime no cadastro da empresa',
+};
+
+const UNKNOWN_REASON =
+  'não foi possível emitir, e o motivo está no agendamento, no painel';
+
 /**
- * Billing refusals get a plain explanation. The batch reports them as `monthly_limit_exceeded`,
- * `daily_limit_exceeded` and `plan_blocked` (with or without the ERROR_ prefix); the HTTP path as
- * ERROR_QUOTA_EXCEEDED. Anything else carries the refusal message.
+ * The e-mail is in Portuguese only, so the API's English message never reaches it. The batch
+ * reports billing refusals as `monthly_limit_exceeded`, `daily_limit_exceeded` and `plan_blocked`
+ * (with or without the ERROR_ prefix); the HTTP path as ERROR_QUOTA_EXCEEDED.
  */
 function reasonText(item: FailedScheduleItem): string {
   if (/CERTIFICATE_EXPIRED/i.test(item.code))
@@ -161,7 +183,12 @@ function reasonText(item: FailedScheduleItem): string {
     return 'o limite diário de emissão foi atingido';
   if (/MONTHLY_LIMIT|QUOTA|CREDIT/i.test(item.code))
     return 'não há notas disponíveis na sua conta';
-  return item.reason;
+  return otherReason(item);
+}
+
+function otherReason({ code, reason }: FailedScheduleItem): string {
+  if (PORTUGUESE_REASON_CODE.test(code)) return reason;
+  return REASONS[code] ?? UNKNOWN_REASON;
 }
 
 /** The invoice's total, from `amount` or from the itemized services. */
