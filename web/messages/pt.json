@@ -3153,7 +3153,7 @@
   },
   "Privacy": {
     "title": "Aviso de Privacidade",
-    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
+    "effectiveDate": "Última atualização: 28 de dezembro de 2026",
     "description": "Como a Corvo trata dados de conta, documentos fiscais, certificados e dados pessoais na emissão de NFS-e.",
     "sections": {
       "s1": {
@@ -3162,7 +3162,7 @@
       },
       "s2": {
         "title": "2. Dados tratados",
-        "content": "Tratamos dados de conta e workspace, como nome, e-mail, integrantes e permissões; dados de empresas emissoras e tomadores, como CPF ou CNPJ, inscrição municipal, nome, endereço e contato; e dados fiscais, como descrição do serviço, valores, tributos, competência, identificadores, status, XML e PDF. Também tratamos certificados digitais e suas senhas quando enviados para emissão, configurações e entregas de webhooks, registros de autenticação e acesso, informações de cobrança e comunicações de suporte. Envie apenas dados necessários à operação; evite incluir dados pessoais sensíveis na descrição dos serviços."
+        "content": "Tratamos dados de conta e workspace, como nome, e-mail, integrantes e permissões; dados de empresas emissoras e tomadores, como CPF ou CNPJ, inscrição municipal, nome, endereço e contato; e dados fiscais, como descrição do serviço, valores, tributos, competência, identificadores, status, XML e PDF. Também tratamos certificados digitais e suas senhas quando enviados para emissão, configurações e entregas de webhooks, registros de autenticação e acesso, informações de cobrança e comunicações de suporte. Envie apenas dados necessários à operação; evite incluir dados pessoais sensíveis na descrição dos serviços. Quando uma empresa pede a implantação pelo formulário do site, gravamos o nome, a empresa, o e-mail, o WhatsApp e as respostas sobre o que emite, o volume de notas e o servidor, somente para responder ao pedido e preparar a proposta. Também recebemos o pedido por e-mail. O registro é apagado 12 meses depois do último andamento; quando o pedido vira contrato, ele é mantido. O endereço IP é usado para proteção contra robôs e para limitar o número de envios, e não é gravado com o pedido."
       },
       "s3": {
         "title": "3. Finalidades e bases legais",
