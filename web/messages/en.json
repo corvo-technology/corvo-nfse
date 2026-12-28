@@ -2931,6 +2931,7 @@
     "otp_invalid_or_expired": "Invalid or expired code.",
     "otp_too_many_requests": "Too many code requests. Wait a bit and try again.",
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
+    "implementation_request_unavailable": "We could not receive your request right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
     "mcp_invalid_client": "The app requesting access was not recognized.",

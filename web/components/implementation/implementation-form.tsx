@@ -50,7 +50,7 @@ type Failure = "network" | "unavailable" | "robot" | "tooMany" | "invalid";
 const INPUT =
   "min-h-12 w-full rounded-[8px] border border-[#6b6b6b] bg-bg px-3.5 text-[16px] text-white focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent aria-[invalid=true]:border-danger";
 const CHOICE =
-  "flex min-h-[46px] min-w-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#6b6b6b] bg-bg px-1.5 text-center text-[15px] font-semibold text-text has-[:checked]:border-accent has-[:checked]:bg-[#17382d] has-[:checked]:text-[#7ff0c9] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-accent";
+  "flex min-h-[46px] min-w-0 cursor-pointer items-center justify-center rounded-[8px] border border-[#6b6b6b] bg-bg px-0.5 text-center text-[15px] font-semibold text-text has-[:checked]:border-accent has-[:checked]:bg-[#17382d] has-[:checked]:text-[#7ff0c9] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-accent";
 const LABEL = "text-[15px] font-semibold";
 const OPTIONAL = "font-normal text-[#a8a8a8]";
 
@@ -78,7 +78,7 @@ function Choices<T extends string>({ name, type, legend, note, options, labels, 
   return (
     <fieldset className="min-w-0" aria-describedby={error ? `${name}-error` : undefined}>
       <legend className={cn(LABEL, "mb-2")}>{legend} <span className={OPTIONAL}>{note}</span></legend>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {options.map((option) => (
           <label key={option} className={cn(CHOICE, error && "border-danger")}>
             <input

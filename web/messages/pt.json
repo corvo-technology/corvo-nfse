@@ -2931,6 +2931,7 @@
     "otp_invalid_or_expired": "Código inválido ou expirado.",
     "otp_too_many_requests": "Muitas solicitações de código. Aguarde um pouco e tente de novo.",
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
+    "implementation_request_unavailable": "Não foi possível receber o pedido agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
     "mcp_invalid_client": "O aplicativo que pediu acesso não foi reconhecido.",
