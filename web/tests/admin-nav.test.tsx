@@ -19,11 +19,11 @@ function setup(pathname: string) {
 afterEach(cleanup);
 
 describe("AdminNav", () => {
-  it("shows the seven sections as links", () => {
+  it("shows every section as a link", () => {
     setup("/app/admin");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/roadmap", "/app/admin/referrals", "/app/admin/mcp", "/app/admin/audit"]);
-    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.roadmap, en.Admin.nav.referrals, en.Admin.nav.mcp, en.Admin.nav.audit]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/admin", "/app/admin/users", "/app/admin/attention", "/app/admin/saude", "/app/admin/roadmap", "/app/admin/referrals", "/app/admin/implementations", "/app/admin/mcp", "/app/admin/audit"]);
+    expect(links.map((a) => a.textContent)).toEqual([en.Admin.nav.overview, en.Admin.nav.users, en.Admin.nav.attention, en.Admin.nav.health, en.Admin.nav.roadmap, en.Admin.nav.referrals, en.Admin.nav.implementations, en.Admin.nav.mcp, en.Admin.nav.audit]);
   });
 
   it.each([
@@ -34,6 +34,7 @@ describe("AdminNav", () => {
     ["/app/admin/saude", en.Admin.nav.health],
     ["/app/admin/roadmap", en.Admin.nav.roadmap],
     ["/app/admin/referrals", en.Admin.nav.referrals],
+    ["/app/admin/implementations", en.Admin.nav.implementations],
     ["/app/admin/mcp", en.Admin.nav.mcp],
     ["/app/admin/audit", en.Admin.nav.audit],
   ])("marks the active tab for %s", (path, label) => {
@@ -72,13 +73,14 @@ describe("Admin plurals", () => {
 });
 
 describe("AdminNav on a self-hosted instance", () => {
-  it("hides the roadmap tab (the API has no such route there)", () => {
+  it("hides the cloud-only tabs (the API has no such routes there)", () => {
     mocks.pathname = "/app/admin";
     render(
       <NextIntlClientProvider locale="en" messages={en}>
         <DeploymentConfigProvider config={{ ...CLOUD_DEFAULT_CONFIG, deploymentMode: "self_hosted", billingEnabled: false }}><AdminNav /></DeploymentConfigProvider>
       </NextIntlClientProvider>,
     );
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).not.toContain("/app/admin/roadmap");
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    for (const tab of ["roadmap", "referrals", "implementations"]) expect(hrefs).not.toContain(`/app/admin/${tab}`);
   });
 });

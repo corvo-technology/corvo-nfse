@@ -58,6 +58,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/admin/audit": `${t("Admin.title")} / ${t("Admin.audit.title")}`,
     "/app/admin/roadmap": `${t("Admin.title")} / ${t("Admin.roadmap.title")}`,
     "/app/admin/referrals": `${t("Admin.title")} / ${t("Admin.referrals.title")}`,
+    "/app/admin/implementations": `${t("Admin.title")} / ${t("Admin.implementations.title")}`,
   };
   // A page inside a section (a company, a note) shows the section it belongs to: the longest known prefix.
   const section = parentSection(pathname, Object.keys(pathToPage));
