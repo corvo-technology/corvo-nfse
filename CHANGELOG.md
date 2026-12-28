@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: página de implantação em empresas
+- **Site (só na nuvem).** `/pt/implementation` e `/en/implementation`: uma empresa pede a Corvo instalada no próprio servidor. Links no rodapé e em `/open-source`.
+- **API.** Rota pública `POST /v1/public/implementation-requests`, fora do contrato público, com Turnstile e limite por IP. O pedido é gravado e avisado por e-mail.
+- **Configuração.** Nova variável `IMPLEMENTATION_REQUEST_EMAIL`. Sem ela, o pedido é gravado e não sai e-mail.
+- **Admin.** Aba Implantações: lista os pedidos, muda a situação e apaga. Pedidos não fechados são apagados 12 meses depois da última mudança de situação.
+- **Migration.** `1798400000000-CreateImplementationRequests` (tabela nova).
+
 ### Added: página de status com medição
 - `/status` mostra se a API, o painel e a emissão estão no ar, com o histórico de um monitor externo (90 dias no computador, 30 no celular), o estado dos sistemas do governo e o que já aconteceu. Falhas do governo não entram na conta. A página existe só na nuvem.
 - **API.** `GET /v1/health/api` e `/v1/health/emission` respondem 503 quando há problema; `/v1/health/government` resume o que foi observado. `live` e `ready` não mudam. Fora do contrato público.

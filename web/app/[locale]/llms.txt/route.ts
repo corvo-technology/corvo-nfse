@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { buildLlmsTxt, loadRoadmapForLlms, markdownResponse } from "@/lib/llms";
+import { buildLlmsTxt, loadImplementationForLlms, loadRoadmapForLlms, markdownResponse } from "@/lib/llms";
 import { fetchReferralRules } from "@/lib/referral-rules";
 import { isSeoLocale } from "@/lib/seo";
 
@@ -16,5 +16,5 @@ export function generateStaticParams() {
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isSeoLocale(locale)) notFound();
-  return markdownResponse(buildLlmsTxt(locale, await loadRoadmapForLlms(locale), (await fetchReferralRules()) !== null));
+  return markdownResponse(buildLlmsTxt(locale, await loadRoadmapForLlms(locale), (await fetchReferralRules()) !== null, await loadImplementationForLlms()));
 }

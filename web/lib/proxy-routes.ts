@@ -125,6 +125,8 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^platform\/tenants\/[^/]+\/credit-grants$/, ["POST"]],
   [/^platform\/roadmap$/, ["GET", "POST"]],
   [/^platform\/roadmap\/[^/]+$/, ["PATCH", "DELETE"]],
+  [/^platform\/implementation-requests$/, ["GET"]],
+  [/^platform\/implementation-requests\/[^/]+$/, ["PATCH", "DELETE"]],
   [/^platform\/mcp-consent$/, ["GET", "POST"]],
   [/^platform\/mcp-consent\/code$/, ["POST"]],
   [/^platform\/mcp-connections$/, ["GET"]],
@@ -137,5 +139,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^referrals-admin\/(payouts|commissions)$/, ["GET"]],
   [/^referrals-admin\/payouts\/[^/]+\/(pix-key|paid|reject)$/, ["POST"]],
   [/^referrals-admin\/commissions\/[^/]+\/cancel$/, ["POST"]],
+  // The public on-premises setup form (no session).
+  [/^public\/implementation-requests$/, ["POST"]],
   [/^health\/(live|ready)$/, ["GET"]],
 ];

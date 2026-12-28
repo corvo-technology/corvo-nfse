@@ -240,6 +240,24 @@ export class EmailService {
     );
   }
 
+  /**
+   * Tells the team about a request of the on-premises setup page (the database is its record).
+   * Retried for about an hour; a job that failed for good is not kept, like the other notices.
+   */
+  async enqueueImplementationRequest(
+    to: string,
+    email: RenderedEmail,
+  ): Promise<void> {
+    const emailId = `implementation_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    await this.queue.add('email', 'implementation-request', data, {
+      attempts: 8,
+      backoffMs: 30_000,
+      removeOnComplete: true,
+      removeOnFail: 0,
+    });
+  }
+
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */
   async enqueueNotice(
     to: string,

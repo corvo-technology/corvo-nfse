@@ -1475,6 +1475,7 @@
     }
   },
   "Footer": {
+    "implementation": "On-premises setup",
     "brand": "© Corvo. All rights reserved.",
     "product": "Product",
     "pricing": "Pricing",
@@ -2930,6 +2931,8 @@
     "otp_invalid_or_expired": "Invalid or expired code.",
     "otp_too_many_requests": "Too many code requests. Wait a bit and try again.",
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
+    "implementation_request_not_found": "This request no longer exists.",
+    "implementation_request_unavailable": "We could not receive your request right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
     "mcp_invalid_client": "The app requesting access was not recognized.",
@@ -3150,7 +3153,7 @@
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -3159,7 +3162,7 @@
       },
       "s2": {
         "title": "2. Data processed",
-        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions."
+        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions. When a company requests an on-premises setup through the website form, we store the name, company, email, WhatsApp number and the answers about what it issues, its invoice volume and its server, only to answer the request and prepare a proposal. We also receive the request by email. The record is deleted 12 months after its last progress; when the request becomes a contract, it is kept. The IP address is used for protection against bots and to limit the number of submissions, and is not stored with the request."
       },
       "s3": {
         "title": "3. Purposes and legal bases",
@@ -3644,6 +3647,7 @@
       "guide": "Self-hosting guide"
     },
     "table": {
+      "implementation": "Want it delivered ready? Ask for an on-premises setup",
       "title": "Corvo Cloud or self-hosted",
       "caption": "Comparison between Corvo Cloud (corvo.tech) and an installation on your own server",
       "topic": "Item",
@@ -5063,7 +5067,57 @@
       "audit": "History",
       "health": "Health",
       "roadmap": "Roadmap",
-      "referrals": "Referrals"
+      "referrals": "Referrals",
+      "implementations": "Setup requests"
+    },
+    "implementations": {
+      "title": "Setup requests",
+      "subtitle": "Companies that want Corvo on their own server.",
+      "filterLabel": "Filter by status",
+      "all": "All",
+      "statuses": {
+        "new": "New",
+        "talking": "Talking",
+        "won": "Won",
+        "discarded": "Discarded"
+      },
+      "columns": {
+        "company": "Company",
+        "contact": "Contact",
+        "issues": "Issues",
+        "volume": "Invoices a month",
+        "server": "Has a server",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "issueOptions": {
+        "nfse": "Service",
+        "nfe": "NF-e",
+        "nfce": "Receipt"
+      },
+      "volumeOptions": {
+        "up_to_500": "Up to 500",
+        "500_to_5000": "500 to 5,000",
+        "over_5000": "Over 5,000"
+      },
+      "serverOptions": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not sure"
+      },
+      "notGiven": "Not given",
+      "whatsapp": "WhatsApp {number}",
+      "changeStatus": "Status of the request from {company}",
+      "delete": "Delete",
+      "deleteLabel": "Delete the request from {company}",
+      "deleteTitle": "Delete request",
+      "deleteBody": "Delete the request from {company}? This cannot be undone.",
+      "deleteConfirm": "Delete request",
+      "empty": "No requests yet.",
+      "emptyFiltered": "No requests with this status.",
+      "loadFailed": "Could not load the requests.",
+      "retry": "Try again",
+      "actionFailed": "Could not save. Try again."
     },
     "business": {
       "title": "This month's numbers",
@@ -5294,6 +5348,10 @@
         "result": "Result"
       },
       "actions": {
+        "implementation_request": {
+          "status": "Changed the status of a setup request",
+          "delete": "Deleted a setup request"
+        },
         "mcp": {
           "tool_call": "Called a tool over MCP",
           "consent_approved": "Authorized an app on MCP",
@@ -7567,5 +7625,191 @@
     "emptyFiltered": "Nothing with this filter in this month.",
     "failed": "The statement could not be loaded.",
     "loadMore": "Show more"
+  },
+  "SiteImplementation": {
+    "meta": {
+      "title": "Corvo set up on your company's own server",
+      "description": "We install, configure and train your team to issue Brazilian service invoices, NF-e and receipts on your server. One-time payment, no monthly fee."
+    },
+    "crumb": "On-premises setup",
+    "hero": {
+      "title": "Corvo installed on your company's server.",
+      "lead": "We install it, configure it and train your team to issue service invoices, NF-e and receipts.",
+      "bullets": {
+        "once": "You pay for the setup once, with no monthly fee",
+        "data": "Invoices, certificates and customers stay on your server",
+        "limits": "No limit on invoices, companies or users"
+      }
+    },
+    "form": {
+      "title": "Ask for a proposal",
+      "lead": "Tell us the basics. We reply by WhatsApp or email.",
+      "name": "Your name",
+      "company": "Company",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "optional": "(optional)",
+      "issues": "What you issue",
+      "issuesHint": "pick one or more",
+      "issueOptions": {
+        "nfse": "Services",
+        "nfe": "NF-e",
+        "nfce": "Receipts"
+      },
+      "volume": "Invoices per month",
+      "volumeOptions": {
+        "up_to_500": "Up to 500",
+        "500_to_5000": "500 to 5,000",
+        "over_5000": "Over 5,000"
+      },
+      "server": "Do you have a server?",
+      "serverOptions": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not sure"
+      },
+      "submit": "Ask for a proposal",
+      "sending": "Sending…",
+      "retry": "Try again",
+      "privacy": "We use your data only to answer this request.",
+      "privacyLink": "Privacy Notice",
+      "errors": {
+        "name": "Enter your name.",
+        "company": "Enter the company name.",
+        "email": "Enter your email.",
+        "emailInvalid": "Check the email. The format is name@company.com.",
+        "whatsapp": "Check the number: a Brazilian area code and phone, like (11) 98765-4321. Or leave it empty.",
+        "issues": "Pick at least one: Services, NF-e or Receipts.",
+        "network": "We could not reach the server. Check your connection and try again. What you typed is still here. You can also write to {email}.",
+        "unavailable": "We could not receive your request right now. What you typed is still here. Try again or write to {email}.",
+        "robot": "We could not confirm you are not a robot. Try again or write to {email}.",
+        "tooMany": "Too many attempts in a row. Wait a few minutes and try again, or write to {email}.",
+        "invalid": "Something was not accepted. Check the fields and try again, or write to {email}."
+      },
+      "success": {
+        "title": "Request received",
+        "body": "We will get in touch to understand how your company issues invoices today. Then we send you a proposal with a fixed price.",
+        "edit": "Fix my details"
+      }
+    },
+    "included": {
+      "title": "What the setup includes.",
+      "items": {
+        "install": {
+          "title": "Installation",
+          "body": "We put Corvo on your server, in the cloud you already use or on a company machine, with its own address and security."
+        },
+        "setup": {
+          "title": "Configuration",
+          "body": "We register the companies, certificates, numbering and the sending of invoices by email. We test everything before it counts."
+        },
+        "training": {
+          "title": "Training",
+          "body": "We show your team how to issue, cancel, correct and find an invoice. Developers learn to use the API."
+        }
+      }
+    },
+    "steps": {
+      "title": "From first contact to first invoice.",
+      "label": "Step {number}",
+      "items": {
+        "talk": {
+          "title": "Conversation",
+          "body": "We learn what you issue, in what volume and with which systems."
+        },
+        "proposal": {
+          "title": "Proposal",
+          "body": "You get the fixed price and what is included, in writing."
+        },
+        "install": {
+          "title": "Installation and test",
+          "body": "We install and issue test invoices with your data, with no fiscal value."
+        },
+        "start": {
+          "title": "Training and go-live",
+          "body": "We train the team and follow the first real invoices."
+        }
+      }
+    },
+    "compare": {
+      "title": "Which of the two is for you?",
+      "columns": {
+        "topic": "Compare",
+        "self": "On your server",
+        "cloud": "On Corvo Cloud"
+      },
+      "rows": {
+        "payment": {
+          "label": "How you pay",
+          "self": "Once, for the setup",
+          "cloud": "Monthly or yearly"
+        },
+        "volume": {
+          "label": "Number of invoices",
+          "self": "No limit",
+          "cloud": "Depends on the plan"
+        },
+        "data": {
+          "label": "Where the data lives",
+          "self": "On your server",
+          "cloud": "On Corvo's servers"
+        },
+        "care": {
+          "label": "Who looks after the server and updates",
+          "self": "Your company",
+          "cloud": "Corvo"
+        },
+        "start": {
+          "label": "To get started",
+          "self": "After installation",
+          "cloud": "Right away, with 5 free invoices"
+        }
+      },
+      "plans": "Issuing only a few, or would rather not run a server?",
+      "plansLink": "See the cloud plans"
+    },
+    "yours": {
+      "title": "What your company takes care of.",
+      "items": {
+        "server": {
+          "title": "Server",
+          "body": "The machine or cloud where Corvo will run. We help you choose its size."
+        },
+        "certificate": {
+          "title": "A1 digital certificate",
+          "body": "One per issuing company, bought from a certificate authority."
+        },
+        "services": {
+          "title": "Email sending and backups",
+          "body": "The service that sends the invoices and the place for the backups. We set up both."
+        }
+      }
+    },
+    "faq": {
+      "title": "Common questions.",
+      "items": {
+        "monthly": {
+          "q": "Is there a monthly fee?",
+          "a": "No. You pay for the setup once. The costs that continue are your company's: server, certificate and email sending."
+        },
+        "updates": {
+          "q": "Are updates included?",
+          "a": "No. The setup delivers Corvo in the version of the installation day. New versions are open and free, and your team can install them by following the guide. This matters when the government changes an invoice rule."
+        },
+        "support": {
+          "q": "What if something stops working?",
+          "a": "Support is included for the first 90 days. After that, you can hire support when you need it."
+        },
+        "own": {
+          "q": "Can I install it myself?",
+          "a": "Yes. Corvo's code is open and the installation guide is free. The setup is for those who would rather get everything ready."
+        }
+      }
+    },
+    "closing": {
+      "title": "Want Corvo in-house?",
+      "lead": "Tell us how your company issues invoices today and get a proposal.",
+      "cta": "Ask for a proposal"
+    }
   }
 }

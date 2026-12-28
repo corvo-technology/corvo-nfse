@@ -562,6 +562,14 @@ export const envSchema = z
     AUTH_SIGNUP_ALLOWLIST: z.string().optional(),
     /** Public by nature: served by GET /v1/config so the web needs no rebuild. */
     TURNSTILE_SITE_KEY: optionalNonEmptyString(),
+    /**
+     * Who is told by e-mail about the requests of the public on-premises setup page (cloud only).
+     * The requests are stored either way; without it there is only no e-mail.
+     */
+    IMPLEMENTATION_REQUEST_EMAIL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().trim().email().optional(),
+    ),
     /** Defaults to `stripe` in cloud and to none in self_hosted. */
     PAYMENT_ALLOWED_PROVIDERS: z.string().optional(),
     PAYMENT_DEFAULT_PROVIDER: z.enum(['stripe', 'woovi']).default('stripe'),

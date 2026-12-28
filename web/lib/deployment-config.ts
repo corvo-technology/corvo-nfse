@@ -39,14 +39,14 @@ export async function fetchDeploymentConfig(): Promise<DeploymentConfig> {
 }
 
 /** The same read, but `null` when the API does not answer. */
-export async function readDeploymentConfig(): Promise<DeploymentConfig | null> {
+export async function readDeploymentConfig(revalidate = 60): Promise<DeploymentConfig | null> {
   // Same address the dashboard proxy uses to reach the API.
   const configured = process.env.API_BASE_URL || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined);
   if (!configured) return null;
   try {
     const response = await fetch(new URL("/v1/config", configured), {
       headers: { accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate },
       signal: AbortSignal.timeout(3_000),
     } as RequestInit);
     if (!response.ok) return null;

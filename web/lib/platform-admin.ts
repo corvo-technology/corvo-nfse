@@ -57,7 +57,7 @@ export interface PlatformAttention {
   failedPayments: { tenantId: string; userId: string; source: "intent" | "subscription"; status: string; at: string }[];
 }
 export interface PlatformAuditEvent {
-  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "mcp.tool_call" | "mcp.consent_approved" | "mcp.connection_revoked" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
+  id: string; actorEmail: string; action: "credit_grant" | "user_viewed" | "mcp.tool_call" | "mcp.consent_approved" | "mcp.connection_revoked" | "roadmap.create" | "roadmap.update" | "roadmap.delete" | "implementation_request.status" | "implementation_request.delete" | "nfe_access_changed" | "nfce_access_set" | "svc_forced_exit" | "referral.payout_paid" | "referral.payout_rejected" | "referral.pix_key_viewed" | "referral.commission_cancelled"; targetTenantId: string | null; targetUserId: string | null;
   reason: string | null; payload: Record<string, unknown>; success: boolean; createdAt: string;
 }
 /** A UF whose NF-e goes through the SVC right now. Mirrors `PlatformSvcState` of the API contract. */
@@ -72,6 +72,18 @@ export interface PlatformRoadmapItem {
   likes: number; workspaces: number; payingWorkspaces: number; suggested: boolean; launchedAt: string | null; createdAt: string; updatedAt: string;
 }
 export interface PlatformRoadmapInput { status: PlatformRoadmapStatus; titlePt: string; descriptionPt: string; titleEn?: string | null; descriptionEn?: string | null }
+
+/** A request of the on-premises setup page. What the person typed is untrusted text. Mirrors `StoredImplementationRequest` of the API. */
+export const IMPLEMENTATION_STATUSES = ["new", "talking", "won", "discarded"] as const;
+export type ImplementationStatus = (typeof IMPLEMENTATION_STATUSES)[number];
+export interface PlatformImplementationRequest {
+  id: string; createdAt: string; name: string; company: string; email: string; whatsapp: string | null;
+  issues: ("nfse" | "nfe" | "nfce")[]; volume: "up_to_500" | "500_to_5000" | "over_5000" | null; server: "yes" | "no" | "unknown" | null;
+  status: ImplementationStatus; statusChangedAt: string;
+}
+export interface PlatformImplementationPage {
+  items: PlatformImplementationRequest[]; hasMore: boolean; nextCursor: string | null; counts: Record<ImplementationStatus, number>;
+}
 
 /** A connection of the administrative MCP. Mirrors `PlatformMcpConnectionRow` of the API contract. */
 export interface PlatformMcpConnection {
@@ -108,6 +120,11 @@ export const platformAdmin = {
   roadmapCreate: async (input: PlatformRoadmapInput) => unwrap(await request<Envelope<PlatformRoadmapItem>>("/platform/roadmap", { method: "POST", body: JSON.stringify(input) })),
   roadmapUpdate: async (id: string, patch: Partial<PlatformRoadmapInput>) => unwrap(await request<Envelope<PlatformRoadmapItem>>(`/platform/roadmap/${idPath(id)}`, { method: "PATCH", body: JSON.stringify(patch) })),
   roadmapRemove: async (id: string): Promise<void> => { await request<null>(`/platform/roadmap/${idPath(id)}`, { method: "DELETE" }); },
+  implementationRequests: async (params: PageParams & { status?: ImplementationStatus } = {}, signal?: AbortSignal) =>
+    unwrap(await request<Envelope<PlatformImplementationPage>>(`/platform/implementation-requests${query(params)}`, { signal })),
+  implementationSetStatus: async (id: string, status: ImplementationStatus) =>
+    unwrap(await request<Envelope<PlatformImplementationRequest>>(`/platform/implementation-requests/${idPath(id)}`, { method: "PATCH", body: JSON.stringify({ status }) })),
+  implementationRemove: async (id: string): Promise<void> => { await request<null>(`/platform/implementation-requests/${idPath(id)}`, { method: "DELETE" }); },
   /** The UFs whose NF-e is in the SVC (contingency) right now. */
   svcStates: async (signal?: AbortSignal) => unwrap(await request<Envelope<PlatformSvcState[]>>("/platform/contingency", { signal })),
   /** Takes one UF out of the SVC by hand. The reason is kept in the audit trail. */

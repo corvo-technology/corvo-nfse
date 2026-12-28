@@ -196,6 +196,8 @@ export type PlatformAuditEvent = {
     | 'roadmap.create'
     | 'roadmap.update'
     | 'roadmap.delete'
+    | 'implementation_request.status'
+    | 'implementation_request.delete'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'

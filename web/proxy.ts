@@ -72,6 +72,8 @@ const publicPaths = new Set([
   "/brand",
   "/dpa",
   "/faq",
+  // 404 on its own on a self-hosted install.
+  "/implementation",
   "/integrations",
   "/nf-e",
   "/nfc-e",
