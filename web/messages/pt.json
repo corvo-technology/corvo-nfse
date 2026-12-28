@@ -6555,6 +6555,100 @@
       "body": "Crie a conta, cadastre a empresa e emita sem cartão. O ambiente de teste é sempre grátis."
     }
   },
+  "SiteStatusPage": {
+    "meta": {
+      "title": "Status do serviço",
+      "description": "Veja se a Corvo está no ar: medições da API, do painel e da emissão de notas, os sistemas do governo e o que já aconteceu."
+    },
+    "top": {
+      "ok": {
+        "title": "Tudo no ar",
+        "lead": "{services} funcionando."
+      },
+      "api": {
+        "title": "API fora do ar",
+        "lead": "A API não está respondendo."
+      },
+      "dashboard": {
+        "title": "Painel fora do ar",
+        "lead": "O painel não está abrindo."
+      },
+      "emission": {
+        "title": "Emissão de notas com atraso",
+        "lead": "Parte das notas está demorando a sair. Nenhuma se perdeu: elas saem sozinhas quando normalizar."
+      },
+      "several": {
+        "title": "Problema em mais de um serviço",
+        "lead": "{services} com problema."
+      },
+      "unavailable": {
+        "title": "Não conseguimos ler as medições agora",
+        "lead": "Sem elas não dá para dizer como a Corvo está. Tente de novo em alguns minutos."
+      }
+    },
+    "checked": "{minutes, plural, =0 {Conferido há menos de 1 minuto} one {Conferido há # minuto} other {Conferido há # minutos}}",
+    "now": {
+      "title": "O que está acontecendo",
+      "checking": "Estamos verificando."
+    },
+    "services": {
+      "title": "Serviços da Corvo",
+      "api": {
+        "name": "API",
+        "inline": "API",
+        "about": "Para integrar e emitir pelo seu sistema"
+      },
+      "dashboard": {
+        "name": "Painel",
+        "inline": "painel",
+        "about": "Login, notas e configurações"
+      },
+      "emission": {
+        "name": "Emissão de notas",
+        "inline": "emissão de notas",
+        "about": "Do pedido até o envio ao governo"
+      }
+    },
+    "state": {
+      "up": "No ar",
+      "down": "Fora do ar",
+      "delayed": "Com atraso"
+    },
+    "noMeasurementYet": "Sem medição ainda",
+    "measuring": "Medindo",
+    "uptime": "{percent}% no ar",
+    "since": "Desde {date}",
+    "lastDays": "Últimos {days} dias",
+    "alternative": {
+      "measured": "{days, plural, one {# dia medido.} other {# dias medidos.}}",
+      "noFailure": "Nenhum com falha.",
+      "short": "Falha curta em {date}: {percent}% no ar.",
+      "long": "Falha longa em {date}: {percent}% no ar."
+    },
+    "legend": {
+      "ok": "Normal",
+      "short": "Falha curta",
+      "long": "Falha longa",
+      "none": "Sem medição"
+    },
+    "government": {
+      "title": "Sistemas do governo",
+      "lead": "Se um deles cai, a nota espera na fila. Isso não entra na nossa conta.",
+      "nfse": "Receita Federal, nota de serviço",
+      "sefaz": "Sefaz, NF-e e cupom",
+      "ok": "No ar",
+      "unstable": "Instável",
+      "unstableStates": "{count, plural, one {Instável em # estado} other {Instável em # estados}}",
+      "unknown": "Sem medição agora"
+    },
+    "history": {
+      "title": "O que já aconteceu"
+    },
+    "method": {
+      "title": "Como medimos",
+      "body": "Um serviço de fora testa a Corvo a cada poucos minutos. Contamos toda falha nossa, inclusive de hospedagem. Quedas do governo ficam de fora."
+    }
+  },
   "SiteRoadmapPage": {
     "meta": {
       "title": "Roadmap da Corvo: o que vem por aí",

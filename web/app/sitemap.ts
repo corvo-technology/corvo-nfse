@@ -60,7 +60,6 @@ export const PAGES: SitemapPage[] = [
     lastModified: LAST_MODIFIED.docs,
   })),
   { path: "/security", changeFrequency: "monthly", priority: 0.4, lastModified: LAST_MODIFIED.marketing },
-  { path: "/status", changeFrequency: "monthly", priority: 0.3, lastModified: LAST_MODIFIED.marketing },
   { path: "/brand", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.marketing },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
@@ -69,6 +68,9 @@ export const PAGES: SitemapPage[] = [
 
 /** The public roadmap exists only in the cloud (a self-hosted instance answers 404 there), so only then it is listed. */
 export const ROADMAP_PAGE: SitemapPage = { path: ROADMAP_PATH, changeFrequency: "weekly", priority: 0.6, lastModified: "2026-12-17" };
+
+/** Like the roadmap, only the cloud has a status page: its measurements are the cloud's. */
+export const STATUS_PAGE: SitemapPage = { path: "/status", changeFrequency: "weekly", priority: 0.3, lastModified: "2026-12-28" };
 
 /** Listed only while the referral program is on (both pages answer 404 otherwise). */
 export const REFERRAL_PAGES: SitemapPage[] = [
@@ -102,7 +104,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cloud = (await fetchDeploymentConfig()).deploymentMode === "cloud";
   const referral = cloud && (await fetchReferralRules()) !== null;
-  return [...PAGES, ...(cloud ? [ROADMAP_PAGE] : []), ...(referral ? REFERRAL_PAGES : []), ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
+  return [...PAGES, ...(cloud ? [ROADMAP_PAGE, STATUS_PAGE] : []), ...(referral ? REFERRAL_PAGES : []), ...blogPages()].flatMap(({ path, changeFrequency, priority, lastModified, locales = SEO_LOCALES }) =>
     locales.map((locale) => ({
       url: pageUrl(locale, path),
       lastModified,
