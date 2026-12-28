@@ -6,7 +6,7 @@ import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { faqMarkdown } from "@/lib/landing-faq";
 import { FAQ_PATH, siteFaqMarkdown } from "@/lib/site-faq";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, planNotes } from "@/lib/plans-catalog";
 import { PRICING_PATH, brl } from "@/lib/pricing-page";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
@@ -143,11 +143,11 @@ const LABELS: Record<SeoLocale, Labels> = {
 /** One line about the pricing page, with the plans read from the same catalog the page shows. */
 function pricingLine(locale: SeoLocale): string {
   const pt = locale === "pt";
-  const plans = PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} ${brl(plan.monthlyCents)}/${pt ? "mês" : "month"} (${plan.credits} ${pt ? "notas" : "invoices"})`).join(", ");
+  const plans = PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} ${brl(plan.monthlyCents)}/${pt ? "mês" : "month"} (${planNotes(plan, pt ? "pt" : "en")})`).join("; ");
   const url = pageUrl(locale, PRICING_PATH);
   return pt
-    ? `- [Preços](${url}): planos ${plans}; 30% de desconto no anual; notas avulsas a ${brl(AVULSO_UNIT_CENTS)} (mínimo ${AVULSO_MIN_UNITS}); as 5 primeiras notas são grátis.`
-    : `- [Pricing](${url}): plans ${plans}; 30% off annually; single invoices at ${brl(AVULSO_UNIT_CENTS)} (minimum ${AVULSO_MIN_UNITS}); the first 5 invoices are free.`;
+    ? `- [Preços](${url}): planos ${plans}; 30% de desconto no anual; o Escala segue a política de uso justo; notas avulsas a ${brl(AVULSO_UNIT_CENTS)} (mínimo ${AVULSO_MIN_UNITS}), cada uma vale 1 nota de serviço ou 10 NF-e/cupons; as 5 primeiras notas são grátis.`
+    : `- [Pricing](${url}): plans ${plans}; 30% off annually; Escala follows the fair use policy; single invoices at ${brl(AVULSO_UNIT_CENTS)} (minimum ${AVULSO_MIN_UNITS}), each worth 1 service invoice or 10 NF-e/receipts; the first 5 invoices are free.`;
 }
 
 export const LLMS_PATHS: Record<SeoLocale, { index: string; full: string }> = {

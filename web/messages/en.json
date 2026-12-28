@@ -1061,22 +1061,27 @@
       "soon": "Coming soon: {names}."
     },
     "plans": {
+      "services": "{count} service invoices",
+      "products": "+ {count} <nw>NF-e</nw> or receipts",
+      "monthly_line": "a month",
+      "unlimited": "Unlimited invoices",
+      "unlimitedTypes": "Services, goods and receipts",
+      "unlimitedPeriod": "no monthly limit",
+      "fairUse": "Escala follows the fair use policy.",
       "title": "Pay for the number of invoices you issue.",
       "cycle": "Billing cycle",
       "monthly": "Monthly",
       "annual": "Yearly, {percent}% off",
       "choose": "Choose {plan}",
-      "single": "Without a plan, each single invoice costs {price}, from {min} invoices.",
+      "single": "Over your limit or without a plan? Each single invoice costs {price} and is worth 1 service invoice, or 10 <nw>NF-e</nw> or receipts.",
       "find": "Find the right plan for you",
       "fullPrice": "Price on the monthly plan",
       "save": "Save {amount} a year",
-      "perNote": "{price} per invoice",
       "yearlyPrice": "Yearly: {price} a month",
       "chargedYearly": "{total} once a year",
       "chargedMonthly": "Billed every month",
       "included": "Everything included:",
       "features": {
-        "types": "NFS-e, NF-e and NFC-e",
         "companies": "Unlimited companies",
         "email": "Emailed to your customer",
         "integrations": "Works with Hotmart, Kiwify and Stripe",
@@ -1294,14 +1299,13 @@
       "annualBadge": "30% discount"
     },
     "perMonth": "/month",
-    "notesPerMonth": "{count} invoices a month",
     "billedOnce": "{total} billed once a year",
     "currentPlan": "Your plan",
     "ctaPaid": "Choose plan",
     "plans": {
       "solo": {
         "name": "SOLO",
-        "bestFor": "Up to 100 invoices a month.",
+        "bestFor": "Up to 100 service invoices and 500 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1313,7 +1317,7 @@
       },
       "equipe": {
         "name": "EQUIPE",
-        "bestFor": "Up to 250 invoices a month.",
+        "bestFor": "Up to 250 service invoices and 2,000 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1326,7 +1330,7 @@
       },
       "empresa": {
         "name": "EMPRESA",
-        "bestFor": "Up to 600 invoices a month.",
+        "bestFor": "Up to 1,200 service invoices and 4,000 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1338,7 +1342,7 @@
       },
       "escala": {
         "name": "ESCALA",
-        "bestFor": "Up to 1,200 invoices a month.",
+        "bestFor": "Unlimited invoices: services, goods and receipts.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1357,7 +1361,7 @@
     "freeNote": "The first 5 invoices are free, no credit card required.",
     "avulso": {
       "title": "Single invoices",
-      "description": "No plan: {price} per invoice, from {min} invoices. They never expire.",
+      "description": "No plan: {price} per single invoice, from {min}. Each one is worth 1 service invoice, or 10 NF-e or receipts, and never expires.",
       "units": "How many invoices?",
       "total": "Total",
       "buy": "Buy invoices",
@@ -1365,16 +1369,17 @@
       "balance": "Single invoices available"
     },
     "calculator": {
+      "productsLabel": "NF-e and receipts a month",
       "title": "How many invoices do you issue a month?",
-      "label": "How many invoices a month?",
+      "label": "Service invoices a month",
       "result": "Best option",
       "plan": "{name} plan",
       "avulsoOnly": "Single invoices only",
       "extra": "+ {count} single invoices",
       "total": "Total per month",
       "others": "Other options",
-      "unit": "invoices / month",
-      "slider": "Adjust invoices per month",
+      "unit": "service invoices / month",
+      "slider": "Adjust service invoices per month",
       "zoneAvulso": "SINGLE"
     },
     "footnote": "The month's invoices do not carry over to the next month. Need more? Buy single invoices or change plan.",
@@ -1382,9 +1387,8 @@
       "recommended": "Recommended",
       "avulsoName": "SINGLE INVOICES",
       "avulsoBestFor": "No plan, no subscription. Pay only for what you use, from 3.",
-      "effective": "Works out to",
-      "perNote": "per invoice",
-      "planLine": "Plan · {count} invoices",
+      "perNote": "per single invoice",
+      "planLine": "Plan",
       "allPlans": "ALL PLANS",
       "avulsoCompanies": "No plan: 1 company. Recurring plans have unlimited companies."
     }
@@ -1396,16 +1400,19 @@
     },
     "crumb": "Pricing",
     "calculator": {
+      "productsUnit": "NF-e or receipts",
+      "productsSlider": "NF-e or receipts a month",
+      "productsValue": "{count} NF-e or receipts",
+      "empty": "Choose how many invoices you issue",
       "title": "How many invoices do you issue a month?",
-      "unit": "invoices",
-      "slider": "Invoices a month",
+      "unit": "service invoices",
+      "slider": "Service invoices a month",
       "value": "{count} invoices",
       "plan": "{plan} plan",
       "planExtra": "{plan} plan + {count, plural, one {# single invoice} other {# single invoices}}",
       "avulsoOnly": "Single invoices only",
       "perMonth": "a month",
-      "perMonthAnnual": "a month, on the yearly plan",
-      "perNote": "{price} per invoice"
+      "perMonthAnnual": "a month, on the yearly plan"
     },
     "plans": {
       "title": "Plans",
@@ -1436,11 +1443,11 @@
         },
         "limit": {
           "q": "What if I go over my plan?",
-          "a": "Issuing stops until the plan renews, you change plan or you buy single invoices. We never bill overage."
+          "a": "Each type has its own quota. When one runs out, Corvo uses your single invoices: 1 single invoice is worth 1 service invoice, or 10 NF-e or receipts. Without single invoices, issuing that type stops until the plan renews, you change plan or you buy more. We never bill overage. Escala has no limit."
         },
         "accumulate": {
           "q": "Do invoices roll over?",
-          "a": "Plan invoices do not carry over to the next month. Single invoices never expire and are used after the plan ones."
+          "a": "Plan invoices do not carry over to the next month. Single invoices, and what is left of a pack of 10 NF-e or receipts, never expire."
         },
         "pay": {
           "q": "How can I pay?",
@@ -1452,7 +1459,7 @@
         },
         "cost": {
           "q": "How much does it cost to issue invoices with Corvo?",
-          "a": "Plans cost from {from} to {to} a month and include {minNotes} to {maxNotes} invoices a month. With no plan, each single invoice costs {unit}, from {min} invoices. The first 5 invoices are free, with no card. There is no overage billing."
+          "a": "Plans cost from {from} to {to} a month. Solo includes {soloServices} service invoices and {soloProducts} NF-e or receipts a month; Escala, unlimited invoices. Without a plan, each single invoice costs {unit}, from {min}, and is worth 1 service invoice, or 10 NF-e or receipts. The first 5 invoices are free, with no card. There is no overage billing."
         }
       }
     },
@@ -1505,7 +1512,7 @@
   "Terms": {
     "eyebrow": "LEGAL",
     "title": "Terms of Service",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "privacyNotice": "Privacy Notice",
     "dataProcessing": "Data Processing Addendum",
     "backToHome": "Back to home",
@@ -1516,7 +1523,7 @@
       },
       "s2": {
         "title": "2. What the Service provides",
-        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The current scope is NFS-e; goods invoices (NF-e) and consumer invoices (NFC-e) are not included."
+        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The Service includes NFS-e, NF-e (goods) and NFC-e (consumer sales)."
       },
       "s3": {
         "title": "3. Account, workspace and access",
@@ -1536,11 +1543,15 @@
       },
       "s7": {
         "title": "7. Plans, allowances and renewal",
-        "content": "The Solo, Equipe, Empresa and Escala plans set the monthly invoice allowance shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When the allowance runs out, issuing is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
+        "content": "The Solo, Equipe and Empresa plans have two monthly allowances: one for service invoices and another for NF-e and NFC-e combined. Escala has no limit on the number of invoices. The allowances are shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When one of the allowances runs out and there are no single invoices, only that type of invoice is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
       },
       "s8": {
         "title": "8. How usage and single invoices work",
-        "content": "Each production NFS-e authorized uses one invoice. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+        "content": "Each invoice authorized in production uses one unit of the allowance for its type. Without an allowance, 1 single invoice is worth 1 service invoice or 10 NF-e or NFC-e. What is left of that pack does not expire. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+      },
+      "s8a": {
+        "title": "8.1. Fair use of the unlimited plan",
+        "content": "The Escala plan has no limit on the number of invoices. It is meant for the invoices of the customer's own business and of the clients they serve. In case of use far above normal, Corvo gets in touch before any change."
       },
       "s9": {
         "title": "9. Billing, plan changes and cancellation",
@@ -3063,7 +3074,7 @@
     "database_constraint_violation": "The data breaks a system rule. Check it and try again.",
     "customer_required": "Subscribe or buy notes before managing billing.",
     "daily_limit_exceeded": "You reached your plan's daily note limit. Try again tomorrow.",
-    "monthly_limit_exceeded": "You used all your plan's notes this month. Buy single notes or change plan.",
+    "monthly_limit_exceeded": "Your plan's quota for this type of invoice has run out. Buy single invoices or change plan.",
     "plan_blocked": "The plan is blocked. Settle the payment to issue.",
     "subscription_exists": "You already have an active subscription.",
     "subscription_required": "This action requires an active subscription.",
@@ -5125,6 +5136,10 @@
           "title": "Issuing queue stalled",
           "help": "Invoices have been waiting in the queue for too long. Processing may have stopped."
         },
+        "uso_justo_ultrapassado": {
+          "title": "Fair use exceeded",
+          "help": "An account on an unlimited plan passed the limit of invoices in the period. Nothing was blocked."
+        },
         "certificado_vencendo": {
           "title": "Certificate expiring",
           "help": "Company certificates expire soon or have already expired."
@@ -5198,6 +5213,8 @@
       "own": "Own",
       "plan": "Plan",
       "usage": "Usage this month",
+      "usageProducts": "NF-e and receipts: {used} of {included}",
+      "usageUnlimited": "Unlimited. NF-e and receipts in the period: {products}",
       "usageValue": "{authorized} of {included} invoices used, {reserved} reserved",
       "periodEnd": "Period ends on {date}",
       "balance": "Extra balance",
@@ -7118,7 +7135,10 @@
     "menu": "Menu"
   },
   "AppHome": {
+    "quotaTitle": "Invoices this period",
     "attention": {
+      "creditsServices": "{left, plural, =0 {None of your plan’s {total} service invoices are left} one {# of your plan’s {total} service invoices is left} other {# of your plan’s {total} service invoices are left}}",
+      "creditsProducts": "{left, plural, =0 {None of your plan’s {total} NF-e and receipts are left} one {# of your plan’s {total} NF-e and receipts is left} other {# of your plan’s {total} NF-e and receipts are left}}",
       "title": "Needs you",
       "viewAll": "View all",
       "rejected": "The invoice for {name} was rejected",
@@ -7332,7 +7352,6 @@
       "usedNoLimit": "used",
       "barLabel": "{used} of {total} invoices used",
       "left": "{count, plural, =0 {No invoices left.} one {# left.} other {# left.}}",
-      "leftForAll": "{count, plural, =0 {No invoices left for the plan's workspaces.} one {# left for all the plan's workspaces.} other {# left for all the plan's workspaces.}}",
       "renews": "Renews on {date}.",
       "limitRenews": "The limit renews on {date}.",
       "buy": "Buy invoices",
@@ -7375,5 +7394,18 @@
       "planText": "The plan's invoices have run out. To issue, talk to {payer}.",
       "planTextUnknown": "The plan's invoices have run out. To issue, talk to whoever manages the plan."
     }
+  },
+  "Quota": {
+    "allowanceUnlimited": "Unlimited",
+    "allowanceBoth": "{services} service + {products} NF-e or receipts",
+    "services": "Service invoices",
+    "products": "NF-e and receipts",
+    "of": "{used} of {total}",
+    "fallback": "If a quota runs out, Corvo uses your single invoices: you have {count}.",
+    "noPlan": "Without a plan, Corvo uses your single invoices: you have {count}.",
+    "emitted": "{count} issued",
+    "unlimited": "Unlimited on your plan",
+    "kept": "Your single invoices are kept: the plan uses none of them.",
+    "pack": "{count, plural, one {# product invoice} other {# product invoices}} left in the open pack."
   }
 }

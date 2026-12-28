@@ -69,13 +69,16 @@ describe("home page", () => {
     for (const plan of PLANS) {
       const row = (panel: HTMLElement) => panel.querySelector(`[data-plan="${plan.slug}"]`)!.textContent!;
       expect(row(monthly)).toContain(brl(plan.monthlyCents));
-      expect(row(monthly)).toContain(`${new Intl.NumberFormat("pt-BR").format(plan.credits)} notas por mês`);
+      const nf = new Intl.NumberFormat("pt-BR");
+      expect(row(monthly)).toContain(plan.quota ? `${nf.format(plan.quota.services)} notas de serviço+ ${nf.format(plan.quota.products)} NF-e ou cupons` : "Notas ilimitadasServiço, produto e cupom");
+      expect(row(monthly)).toContain(plan.quota ? "por mês" : "sem limite por mês");
       expect(row(annual)).toContain(brl(plan.annualMonthlyCents));
       expect(row(annual)).toContain(`${brl(plan.annualMonthlyCents * 12)} uma vez por ano`);
       expect(row(monthly)).toContain(`No anual, ${brl(plan.annualMonthlyCents)} por mês`);
     }
     expect(within(pricing).getByRole("tab", { name: "Anual, 30% de desconto" })).toBeTruthy();
-    expect(pricing.textContent).toContain("Sem plano, cada nota avulsa custa R$ 0,99, a partir de 3 notas.");
+    expect(pricing.textContent).toContain("Passou do limite ou não tem plano? Cada avulsa custa R$ 0,99 e vale 1 nota de serviço, ou 10 NF-e ou cupons.");
+    expect(within(pricing).getByRole("link", { name: "O Escala segue a política de uso justo." }).getAttribute("href")).toBe("/pt/terms#section-s8a");
     expect(JSON.stringify([pt.Home, pt.Site, en.Home, en.Site])).not.toMatch(/(41|59)[.,]90|0[.,]99|216[.,]00/);
   });
 
@@ -87,17 +90,17 @@ describe("home page", () => {
     expect(document.getElementById(tabs[0].getAttribute("aria-controls")!)!.style.visibility).toBe("");
   });
 
-  it("shows the full price, the yearly savings and the price of each note", () => {
+  it("shows the full price and the yearly savings", () => {
     const { container } = wrap("pt");
     const [annual, monthly] = [...container.querySelectorAll<HTMLElement>('#pricing [role="tabpanel"]')];
     const expected = {
-      solo: [21_600, "R$ 216", "0,42", "0,60"],
-      equipe: [43_200, "R$ 432", "0,34", "0,48"],
-      empresa: [86_400, "R$ 864", "0,28", "0,40"],
-      escala: [144_000, "R$ 1.440", "0,23", "0,33"],
+      solo: [21_600, "R$ 216"],
+      equipe: [43_200, "R$ 432"],
+      empresa: [86_400, "R$ 864"],
+      escala: [144_000, "R$ 1.440"],
     } as const;
     for (const plan of PLANS) {
-      const [savings, shownSavings, yearlyNote, monthlyNote] = expected[plan.slug];
+      const [savings, shownSavings] = expected[plan.slug];
       const card = (panel: HTMLElement) => panel.querySelector<HTMLElement>(`[data-plan="${plan.slug}"]`)!;
       expect(yearlySavingsCents(plan)).toBe(savings);
       expect(card(annual).querySelector("s")!.textContent).toBe(brl(plan.monthlyCents));
@@ -106,8 +109,6 @@ describe("home page", () => {
       // The charge sits right below the button, in both cycles.
       expect(card(annual).querySelector("a")!.nextElementSibling!.textContent).toBe(`${brl(plan.annualMonthlyCents * 12)} uma vez por ano`);
       expect(card(monthly).querySelector("a")!.nextElementSibling!.textContent).toBe("Cobrado todo mês");
-      expect(card(annual).textContent).toContain(`R$ ${yearlyNote} por nota`);
-      expect(card(monthly).textContent).toContain(`R$ ${monthlyNote} por nota`);
       expect(card(monthly).querySelector("s")).toBeNull();
       expect(card(monthly).textContent).not.toContain("Economize");
     }

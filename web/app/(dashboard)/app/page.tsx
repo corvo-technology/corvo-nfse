@@ -23,6 +23,9 @@ import { useGettingStarted } from "@/lib/use-getting-started";
 import { usePendingSales } from "@/lib/use-pending-sales";
 import { sharersOf, useSharedPlan } from "@/lib/shared-plan";
 import { useWorkspaceUsage } from "@/lib/use-workspace-usage";
+import { QuotaLines } from "@/components/billing/quota-lines";
+import { Card } from "@/components/ui/card";
+import { hasQuota, quotasOf } from "@/lib/quotas";
 
 /** The authority's own message may open with its code ("E0014 - ..."); the home screen shows only the sentence. */
 const withoutCode = (text: string) => text.replace(/^\s*[A-Z]{0,3}\d{3,4}\s*[-–:]\s*/, "");
@@ -140,19 +143,31 @@ export default function OverviewPage() {
   }
   const plan = billingView ? billing?.data : undefined;
   if (plan && !plan.shared && !shared && can("billing.payments.view")) {
-    const { creditsUsed, creditsRemaining, monthlyAllowance, avulsoBalance, periodEnd } = plan.usage;
-    if (monthlyAllowance > 0 && creditsUsed / monthlyAllowance >= 0.8 && avulsoBalance === 0) {
+    const { avulsoBalance, periodEnd } = plan.usage;
+    const quotas = quotasOf(plan.usage);
+    // An avulsa pays when a quota runs out, so with avulsas there is nothing to warn about.
+    if (!quotas.unlimited && avulsoBalance === 0) {
       const { blocked, cancelAtPeriodEnd } = plan.subscription;
       const end = periodEnd ? new Date(periodEnd) : null;
       const date = end && !Number.isNaN(end.getTime()) ? new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(end) : null;
-      items.push({
-        key: "credits",
-        title: th("attention.credits", { left: blocked ? 0 : creditsRemaining, total: monthlyAllowance }),
-        text: blocked ? th("attention.planBlocked") : date ? th(cancelAtPeriodEnd ? "attention.planEnds" : "attention.planRenews", { date }) : null,
-        action: { label: th("attention.buy"), href: "/app/billing" },
-      });
+      const lines = [
+        { key: "credits", title: quotas.products?.total ? "attention.creditsServices" : "attention.credits", line: quotas.services },
+        { key: "credits-products", title: "attention.creditsProducts", line: quotas.products },
+      ] as const;
+      for (const { key, title, line } of lines) {
+        if (!line || line.total <= 0 || line.used / line.total < 0.8) continue;
+        items.push({
+          key,
+          title: th(title, { left: blocked ? 0 : line.left, total: line.total }),
+          text: blocked ? th("attention.planBlocked") : date ? th(cancelAtPeriodEnd ? "attention.planEnds" : "attention.planRenews", { date }) : null,
+          action: { label: th("attention.buy"), href: "/app/billing" },
+        });
+      }
     }
   }
+  // The two quotas by type, for whoever has a plan of their own in force.
+  const ownPlan = billingView && !shared && billing?.data && !billing.data.shared && !billing.data.subscription.blocked ? billing.data : undefined;
+  const periodQuotas = ownPlan?.usage.products ? quotasOf(ownPlan.usage) : null;
 
   for (const row of usage.data?.role === "payer" ? usage.data.workspaces : []) {
     if (row.isPrincipal || !row.monthlyLimit || row.used / row.monthlyLimit < 0.8) continue;
@@ -190,6 +205,14 @@ export default function OverviewPage() {
       )}
 
       <AttentionCard key={scope} items={items} />
+      {ownPlan && periodQuotas && hasQuota(periodQuotas) && (
+        <section aria-label={th("quotaTitle")}>
+          <Card className="flex flex-col gap-4 p-5 sm:p-6">
+            <h2 className="text-[15px] font-medium text-text">{th("quotaTitle")}</h2>
+            <QuotaLines quotas={periodQuotas} avulso={ownPlan.usage.avulsoBalance} />
+          </Card>
+        </section>
+      )}
       {invoiceView && <AuthorizedCard period={period} onPeriod={setPeriod} data={data} loading={loading} failed={error} />}
       {invoiceView && <RecentNotes invoices={data?.recentInvoices ?? []} loading={loading} failed={error} />}
     </div>

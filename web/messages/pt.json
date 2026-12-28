@@ -1061,22 +1061,27 @@
       "soon": "Em breve: {names}."
     },
     "plans": {
+      "services": "{count} notas de serviço",
+      "products": "+ {count} <nw>NF-e</nw> ou cupons",
+      "monthly_line": "por mês",
+      "unlimited": "Notas ilimitadas",
+      "unlimitedTypes": "Serviço, produto e cupom",
+      "unlimitedPeriod": "sem limite por mês",
+      "fairUse": "O Escala segue a política de uso justo.",
       "title": "Pague pelo tanto de notas que você emite.",
       "cycle": "Ciclo de cobrança",
       "monthly": "Mensal",
       "annual": "Anual, {percent}% de desconto",
       "choose": "Escolher {plan}",
-      "single": "Sem plano, cada nota avulsa custa {price}, a partir de {min} notas.",
+      "single": "Passou do limite ou não tem plano? Cada avulsa custa {price} e vale 1 nota de serviço, ou 10 <nw>NF-e</nw> ou cupons.",
       "find": "Descubra o plano certo para você",
       "fullPrice": "Preço no plano mensal",
       "save": "Economize {amount} por ano",
-      "perNote": "{price} por nota",
       "yearlyPrice": "No anual, {price} por mês",
       "chargedYearly": "{total} uma vez por ano",
       "chargedMonthly": "Cobrado todo mês",
       "included": "Tudo incluso:",
       "features": {
-        "types": "NFS-e, NF-e e NFC-e",
         "companies": "Empresas ilimitadas",
         "email": "Nota por e-mail ao cliente",
         "integrations": "Integração com Hotmart, Kiwify e Stripe",
@@ -1294,14 +1299,13 @@
       "annualBadge": "30% de desconto"
     },
     "perMonth": "/mês",
-    "notesPerMonth": "{count} notas por mês",
     "billedOnce": "{total} cobrados uma vez por ano",
     "currentPlan": "Seu plano",
     "ctaPaid": "Escolher plano",
     "plans": {
       "solo": {
         "name": "SOLO",
-        "bestFor": "Até 100 notas por mês.",
+        "bestFor": "Até 100 notas de serviço e 500 NF-e ou cupons por mês.",
         "includes": {
           "nfse": "Emissão de NFS-e via API",
           "companies": "Empresas ilimitadas",
@@ -1313,7 +1317,7 @@
       },
       "equipe": {
         "name": "EQUIPE",
-        "bestFor": "Até 250 notas por mês.",
+        "bestFor": "Até 250 notas de serviço e 2.000 NF-e ou cupons por mês.",
         "includes": {
           "nfse": "Emissão de NFS-e via API",
           "companies": "Empresas ilimitadas",
@@ -1326,7 +1330,7 @@
       },
       "empresa": {
         "name": "EMPRESA",
-        "bestFor": "Até 600 notas por mês.",
+        "bestFor": "Até 1.200 notas de serviço e 4.000 NF-e ou cupons por mês.",
         "includes": {
           "nfse": "Emissão de NFS-e via API",
           "companies": "Empresas ilimitadas",
@@ -1338,7 +1342,7 @@
       },
       "escala": {
         "name": "ESCALA",
-        "bestFor": "Até 1.200 notas por mês.",
+        "bestFor": "Notas ilimitadas: serviço, produto e cupom.",
         "includes": {
           "nfse": "Emissão de NFS-e via API",
           "companies": "Empresas ilimitadas",
@@ -1357,7 +1361,7 @@
     "freeNote": "As 5 primeiras notas são grátis, sem cartão de crédito.",
     "avulso": {
       "title": "Notas avulsas",
-      "description": "Sem plano: {price} por nota, a partir de {min} notas. As notas não expiram.",
+      "description": "Sem plano: {price} por avulsa, a partir de {min}. Cada uma vale 1 nota de serviço, ou 10 NF-e ou cupons, e não expira.",
       "units": "Quantas notas?",
       "total": "Total",
       "buy": "Comprar notas",
@@ -1365,16 +1369,17 @@
       "balance": "Notas avulsas disponíveis"
     },
     "calculator": {
+      "productsLabel": "NF-e e cupons por mês",
       "title": "Quantas notas você emite por mês?",
-      "label": "Quantas notas por mês?",
+      "label": "Notas de serviço por mês",
       "result": "Melhor opção",
       "plan": "Plano {name}",
       "avulsoOnly": "Só notas avulsas",
       "extra": "+ {count} notas avulsas",
       "total": "Total por mês",
       "others": "Outras opções",
-      "unit": "notas / mês",
-      "slider": "Ajustar notas por mês",
+      "unit": "notas de serviço / mês",
+      "slider": "Ajustar notas de serviço por mês",
       "zoneAvulso": "AVULSO"
     },
     "footnote": "As notas do mês não passam para o mês seguinte. Precisa de mais? Compre notas avulsas ou mude de plano.",
@@ -1382,9 +1387,8 @@
       "recommended": "Recomendado",
       "avulsoName": "NOTAS AVULSAS",
       "avulsoBestFor": "Sem plano e sem mensalidade. Paga só o que usa, a partir de 3.",
-      "effective": "Sai a",
-      "perNote": "por nota",
-      "planLine": "Plano · {count} notas",
+      "perNote": "por avulsa",
+      "planLine": "Plano",
       "allPlans": "TODOS OS PLANOS",
       "avulsoCompanies": "Sem plano: 1 empresa. Os planos recorrentes têm empresas ilimitadas."
     }
@@ -1396,16 +1400,19 @@
     },
     "crumb": "Preços",
     "calculator": {
+      "productsUnit": "NF-e ou cupons",
+      "productsSlider": "NF-e ou cupons por mês",
+      "productsValue": "{count} NF-e ou cupons",
+      "empty": "Escolha quantas notas você emite",
       "title": "Quantas notas você emite por mês?",
-      "unit": "notas",
-      "slider": "Notas por mês",
+      "unit": "notas de serviço",
+      "slider": "Notas de serviço por mês",
       "value": "{count} notas",
       "plan": "Plano {plan}",
       "planExtra": "Plano {plan} + {count, plural, one {# avulsa} other {# avulsas}}",
       "avulsoOnly": "Só notas avulsas",
       "perMonth": "no mês",
-      "perMonthAnnual": "por mês, no plano anual",
-      "perNote": "{price} por nota"
+      "perMonthAnnual": "por mês, no plano anual"
     },
     "plans": {
       "title": "Planos",
@@ -1436,11 +1443,11 @@
         },
         "limit": {
           "q": "E se eu passar do plano?",
-          "a": "A emissão para até o plano renovar, você trocar de plano ou comprar avulsas. Não cobramos excedente."
+          "a": "Cada tipo tem a sua cota. Quando uma acaba, a Corvo usa suas avulsas: 1 avulsa vale 1 nota de serviço, ou 10 NF-e ou cupons. Sem avulsas, a emissão daquele tipo para até o plano renovar, você trocar de plano ou comprar. Não cobramos excedente. O Escala não tem limite."
         },
         "accumulate": {
           "q": "As notas acumulam?",
-          "a": "As do plano não passam para o mês seguinte. As avulsas não expiram e são usadas depois das do plano."
+          "a": "As do plano não passam para o mês seguinte. As avulsas, e o que sobra de um pacote de 10 NF-e ou cupons, não expiram."
         },
         "pay": {
           "q": "Como posso pagar?",
@@ -1452,7 +1459,7 @@
         },
         "cost": {
           "q": "Quanto custa emitir nota fiscal pela Corvo?",
-          "a": "Os planos custam de {from} a {to} por mês e incluem de {minNotes} a {maxNotes} notas por mês. Sem plano, cada nota avulsa custa {unit}, a partir de {min} notas. As 5 primeiras notas são grátis, sem cartão. Não há cobrança de excedente."
+          "a": "Os planos custam de {from} a {to} por mês. O Solo inclui {soloServices} notas de serviço e {soloProducts} NF-e ou cupons por mês; o Escala, notas ilimitadas. Sem plano, cada avulsa custa {unit}, a partir de {min}, e vale 1 nota de serviço, ou 10 NF-e ou cupons. As 5 primeiras notas são grátis, sem cartão. Não há cobrança de excedente."
         }
       }
     },
@@ -1505,7 +1512,7 @@
   "Terms": {
     "eyebrow": "JURÍDICO",
     "title": "Termos de Uso",
-    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
+    "effectiveDate": "Última atualização: 28 de dezembro de 2026",
     "privacyNotice": "Aviso de Privacidade",
     "dataProcessing": "Aditivo de Tratamento de Dados",
     "backToHome": "Voltar ao início",
@@ -1516,7 +1523,7 @@
       },
       "s2": {
         "title": "2. O que o Serviço oferece",
-        "content": "A Corvo permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O escopo atual é NFS-e; NF-e de mercadorias e NFC-e não estão incluídas."
+        "content": "A Corvo permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O Serviço inclui NFS-e, NF-e e NFC-e."
       },
       "s3": {
         "title": "3. Conta, workspace e acessos",
@@ -1536,11 +1543,15 @@
       },
       "s7": {
         "title": "7. Planos, cotas e renovação",
-        "content": "Os planos Solo, Equipe, Empresa e Escala definem a cota mensal de notas, apresentada na oferta e no painel. Cada conta recebe 5 notas grátis, uma única vez e sem renovação, e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Ao esgotar a cota, a emissão é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
+        "content": "Os planos Solo, Equipe e Empresa têm duas cotas mensais: uma de notas de serviço e outra de NF-e e NFC-e, somadas. O Escala não tem limite de quantidade. As cotas são apresentadas na oferta e no painel. Cada conta recebe 5 notas grátis, uma única vez e sem renovação, e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Quando uma das cotas acaba e não há notas avulsas, só a emissão daquele tipo de nota é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
       },
       "s8": {
         "title": "8. Como o consumo e as notas avulsas funcionam",
-        "content": "Cada NFS-e autorizada em produção consome uma nota. Ao receber uma solicitação, a Corvo reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
+        "content": "Cada nota autorizada em produção consome uma unidade da cota do seu tipo. Sem cota, 1 avulsa vale 1 nota de serviço ou 10 NF-e ou NFC-e. O que sobra desse pacote não expira. Ao receber uma solicitação, a Corvo reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
+      },
+      "s8a": {
+        "title": "8.1. Uso justo do plano ilimitado",
+        "content": "O plano Escala não tem limite de quantidade de notas. Ele é destinado às notas do negócio do cliente e dos clientes que ele atende. Em uso muito acima do normal, a Corvo entra em contato antes de qualquer mudança."
       },
       "s9": {
         "title": "9. Cobrança, mudanças de plano e cancelamento",
@@ -3063,7 +3074,7 @@
     "database_constraint_violation": "Os dados violam uma regra do sistema. Confira e tente de novo.",
     "customer_required": "Assine um plano ou compre notas antes de gerenciar a cobrança.",
     "daily_limit_exceeded": "Você atingiu o limite diário de notas do seu plano. Tente amanhã ou fale com a gente para ampliar.",
-    "monthly_limit_exceeded": "Você usou todas as notas do mês no seu plano. Compre notas avulsas ou mude de plano.",
+    "monthly_limit_exceeded": "A cota deste tipo de nota acabou no seu plano. Compre notas avulsas ou mude de plano.",
     "plan_blocked": "O plano está bloqueado. Regularize o pagamento para emitir.",
     "subscription_exists": "Você já tem uma assinatura ativa.",
     "subscription_required": "Esta ação exige uma assinatura ativa.",
@@ -5125,6 +5136,10 @@
           "title": "Fila de emissão parada",
           "help": "Notas esperam na fila há tempo demais. O processamento pode ter parado."
         },
+        "uso_justo_ultrapassado": {
+          "title": "Uso justo ultrapassado",
+          "help": "Uma conta de plano ilimitado passou do limite de notas no período. Nada foi bloqueado."
+        },
         "certificado_vencendo": {
           "title": "Certificado vencendo",
           "help": "Certificados de empresas vencem em breve ou já venceram."
@@ -5198,6 +5213,8 @@
       "own": "Próprio",
       "plan": "Plano",
       "usage": "Uso do mês",
+      "usageProducts": "NF-e e cupons: {used} de {included}",
+      "usageUnlimited": "Ilimitado. NF-e e cupons no período: {products}",
       "usageValue": "{authorized} de {included} notas usadas, {reserved} reservadas",
       "periodEnd": "Período termina em {date}",
       "balance": "Saldo avulso",
@@ -7118,7 +7135,10 @@
     "menu": "Menu"
   },
   "AppHome": {
+    "quotaTitle": "Notas deste período",
     "attention": {
+      "creditsServices": "{left, plural, =0 {Não resta nenhuma das {total} notas de serviço do plano} one {Resta # das {total} notas de serviço do plano} other {Restam # das {total} notas de serviço do plano}}",
+      "creditsProducts": "{left, plural, =0 {Não resta nenhuma das {total} NF-e e cupons do plano} one {Resta # das {total} NF-e e cupons do plano} other {Restam # das {total} NF-e e cupons do plano}}",
       "title": "Precisa de você",
       "viewAll": "Ver todas",
       "rejected": "A nota para {name} foi rejeitada",
@@ -7332,7 +7352,6 @@
       "usedNoLimit": "{count, plural, one {usada} other {usadas}}",
       "barLabel": "{used} de {total} notas usadas",
       "left": "{count, plural, =0 {Não restam notas.} one {Resta #.} other {Restam #.}}",
-      "leftForAll": "{count, plural, =0 {Não restam notas para os workspaces do plano.} one {Resta # para todos os workspaces do plano.} other {Restam # para todos os workspaces do plano.}}",
       "renews": "Renova em {date}.",
       "limitRenews": "O limite renova em {date}.",
       "buy": "Comprar notas",
@@ -7375,5 +7394,18 @@
       "planText": "As notas do plano acabaram. Para emitir, fale com {payer}.",
       "planTextUnknown": "As notas do plano acabaram. Para emitir, fale com quem cuida do plano."
     }
+  },
+  "Quota": {
+    "allowanceUnlimited": "Ilimitadas",
+    "allowanceBoth": "{services} de serviço + {products} NF-e ou cupons",
+    "services": "Notas de serviço",
+    "products": "NF-e e cupons",
+    "of": "{used} de {total}",
+    "fallback": "Se uma cota acabar, a Corvo usa suas avulsas: você tem {count}.",
+    "noPlan": "Sem plano, a Corvo usa suas avulsas: você tem {count}.",
+    "emitted": "{count} emitidas",
+    "unlimited": "Ilimitado no seu plano",
+    "kept": "Suas avulsas ficam guardadas: o plano não gasta nenhuma.",
+    "pack": "{count, plural, one {Resta # nota de produto} other {Restam # notas de produto}} no pacote aberto."
   }
 }

@@ -3,7 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { PLANS } from "@/lib/plans-catalog";
 import type { BillingPlan, PixSubscription } from "@/lib/types";
-import { availableNotes } from "@/components/dashboard/notes-balance";
+import { PackLine, QuotaLines } from "@/components/billing/quota-lines";
+import { hasQuota, quotasOf } from "@/lib/quotas";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -39,13 +40,12 @@ export function BillingSummary({
   const intl = useLocale() === "pt" ? "pt-BR" : "en-US";
   const { usage, subscription: sub } = billing;
   const hasPlan = PLANS.some((p) => p.slug === billing.slug);
-  const available = availableNotes(billing);
-  const total = usage.monthlyAllowance;
-  const planLeft = sub.blocked ? 0 : usage.creditsRemaining;
-  const pct =
-    total > 0
-      ? Math.min(100, Math.round((usage.creditsUsed / total) * 100))
-      : 0;
+  const quotas = quotasOf(usage);
+  // A lapsed plan cannot issue: only the avulsas (and an open pack) are left.
+  const showQuotas = !sub.blocked && hasQuota(quotas);
+  const serviceLeft = sub.blocked ? 0 : quotas.services.left;
+  const productLeft = (sub.blocked ? 0 : (quotas.products?.left ?? 0)) + quotas.pack;
+  const nothingLeft = !quotas.unlimited && usage.avulsoBalance === 0 && serviceLeft === 0 && productLeft === 0;
   const date = (value: string) =>
     value
       ? new Date(value).toLocaleDateString(intl, {
@@ -83,7 +83,7 @@ export function BillingSummary({
             text: t("blocked"),
             role: "alert",
           }
-        : available === 0
+        : nothingLeft
           ? {
               kind: "out-of-quota",
               tone: "border-warn/40 bg-warn/10 text-warn",
@@ -140,24 +140,28 @@ export function BillingSummary({
       )}
 
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <p className="eyebrow">{t("summary.available")}</p>
-          <p
-            data-testid="summary-available"
-            className={cn(
-              "mt-2 text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
-              available === 0 ? "text-warn" : "text-text",
-            )}
-          >
-            {available}
-          </p>
-          <p className="mt-2 text-[13px] text-text-3">
-            {hasPlan && t("summary.planLine", { left: planLeft, total })}
-            {hasPlan && usage.avulsoBalance > 0 && " · "}
-            {(usage.avulsoBalance > 0 || !hasPlan) &&
-              t("summary.avulsoLine", { count: usage.avulsoBalance })}
-          </p>
-        </div>
+        {showQuotas ? (
+          <div className="min-w-0 flex-1 sm:max-w-[360px]">
+            <QuotaLines quotas={quotas} avulso={usage.avulsoBalance} />
+          </div>
+        ) : (
+          <div className="min-w-0">
+            <p className="eyebrow">{t("summary.available")}</p>
+            <p
+              data-testid="summary-available"
+              className={cn(
+                "mt-2 text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
+                usage.avulsoBalance === 0 ? "text-warn" : "text-text",
+              )}
+            >
+              {usage.avulsoBalance}
+            </p>
+            <p className="mt-2 text-[13px] text-text-3">
+              {t("summary.avulsoLine", { count: usage.avulsoBalance })}
+            </p>
+            <PackLine pack={quotas.pack} className="mt-1" />
+          </div>
+        )}
 
         <div className="flex flex-col gap-2 sm:items-end sm:text-right">
           <p className="eyebrow text-accent">{billing.name}</p>
@@ -182,25 +186,6 @@ export function BillingSummary({
           )}
         </div>
       </div>
-
-      {hasPlan && total > 0 && (
-        <div
-          role="progressbar"
-          aria-label={t("usage")}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={usage.creditsUsed}
-          className="h-1.5 overflow-hidden rounded-full bg-track"
-        >
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500",
-              pct > 80 ? "bg-warn" : "bg-accent",
-            )}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      )}
 
       {pix && (
         <div

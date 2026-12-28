@@ -87,7 +87,7 @@ describe("pricing page", () => {
 
   it("opens the calculator on the yearly price, recalculates on the slider and follows the tab", async () => {
     render(await page("pt"));
-    const slider = screen.getByRole("slider", { name: "Notas por mês" });
+    const slider = screen.getByRole("slider", { name: "Notas de serviço por mês" });
     const result = () => text(screen.getByTestId("calculator-result"));
     const move = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
     expect(screen.getByRole("tab", { name: "Anual, 30% de desconto" }).getAttribute("aria-selected")).toBe("true");
@@ -96,7 +96,6 @@ describe("pricing page", () => {
     expect(result()).toContain("no plano anual");
     fireEvent.click(screen.getByRole("tab", { name: "Mensal" }));
     expect(result()).toContain("Plano Equipe");
-    expect(result()).toContain("R$ 0,67 por nota");
     move(3);
     expect(result()).toContain("Só notas avulsas");
     expect(result()).toContain("R$ 2,97");
@@ -105,6 +104,8 @@ describe("pricing page", () => {
     move(101);
     expect(result()).toContain("Plano Solo + 3 avulsas");
     move(1200);
+    expect(result()).toContain("Plano Empresa");
+    move(1500);
     expect(result()).toContain("Plano Escala");
     expect(result()).toContain("R$ 399,90");
     fireEvent.click(screen.getByRole("tab", { name: "Anual, 30% de desconto" }));
@@ -123,7 +124,12 @@ describe("pricing page", () => {
     // One note over the quota still buys the minimum of three.
     expect(at(101)).toEqual({ planSlug: "solo", avulsoUnits: 3, totalCents: 6287 });
     expect(at(250)).toEqual({ planSlug: "equipe", avulsoUnits: 0, totalCents: 11_990 });
-    expect(at(1200)).toEqual({ planSlug: "escala", avulsoUnits: 0, totalCents: 39_990 });
+    expect(at(1200)).toEqual({ planSlug: "empresa", avulsoUnits: 0, totalCents: 23_990 });
+    expect(at(1500)).toEqual({ planSlug: "escala", avulsoUnits: 0, totalCents: 39_990 });
+    // Ten NF-e or cupons take one avulsa.
+    expect(recommendForNotes(0, "monthly", 30)!.option).toEqual({ planSlug: null, avulsoUnits: 3, totalCents: 297 });
+    expect(recommendForNotes(100, "monthly", 601)!.option).toEqual({ planSlug: "solo", avulsoUnits: 11, totalCents: 5990 + 11 * 99 });
+    expect(recommendForNotes(0, "monthly", 0)).toBeNull();
   });
 
   it("shows the savings without cents, the yearly price on the monthly tab and the charge under each button", async () => {
