@@ -29,6 +29,14 @@ const REJECTION_WINDOW_HOURS = 1;
  */
 const finding = (code: MonitorCode): MonitorCode => code;
 
+/**
+ * The NFS-e that are ready to go out and have waited past the limit: `$1` is now, `$2` the limit in
+ * minutes (`MONITOR_QUEUE_STALE_MINUTES`). A scheduled note waits for its own date: it is late only
+ * after that date plus the limit. Shared with the public emission health check.
+ */
+export const STALE_NFSE_QUEUE_WHERE = `environment = 'live' AND status = 'queued'
+             AND COALESCE(scheduled_for, created_at) < $1::timestamptz - make_interval(mins => $2)`;
+
 function toTarget(row: Row): MonitorTarget {
   return {
     key: row.key,
@@ -185,13 +193,11 @@ export function buildChecks(
     {
       code: finding('fila_emissao_parada'),
       async run(q, now) {
-        // A scheduled note waits for its own date: it is late only after that date plus the limit.
         const rows = await q<Row>(
           `SELECT 'global' AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
                   count(*)::int AS count, min(COALESCE(scheduled_for, created_at)) AS since
            FROM ${t('nfse_invoices')}
-           WHERE environment = 'live' AND status = 'queued'
-             AND COALESCE(scheduled_for, created_at) < $1::timestamptz - make_interval(mins => $2)
+           WHERE ${STALE_NFSE_QUEUE_WHERE}
            HAVING count(*) > 0`,
           [now, cfg.queueStaleMinutes],
         );

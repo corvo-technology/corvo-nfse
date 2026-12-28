@@ -48,6 +48,9 @@ export function nfceBreakerAuthority(
   return `nfce-${authority.toLowerCase()}-${tpAmb}`;
 }
 
+/** How long the end of the last pause is remembered. */
+const HELD_UNTIL_TTL_MS = 24 * 60 * MINUTE_MS;
+
 /** Redis set with the NF-e authorities the breaker has seen, so the status can list them. */
 const AUTHORITIES_KEY = 'fiscal:breaker:authorities';
 
@@ -275,7 +278,25 @@ export class FiscalPortalBreaker {
         'NX',
       )
       .pexpire(this.key(environment, 'since', authority), sinceTtl)
+      // Kept after a success: the notes that waited behind this pause are not late yet.
+      .set(
+        this.key(environment, 'held_until', authority),
+        String(now + cooldown),
+        'PX',
+        HELD_UNTIL_TTL_MS,
+      )
       .exec();
+  }
+
+  /** When the last pause ends (or ended); null when the breaker did not open in the last day. */
+  async heldUntil(
+    environment: ExecutionEnvironment,
+    authority: BreakerAuthority = NFSE_BREAKER_AUTHORITY,
+  ): Promise<Date | null> {
+    const until = await this.redis.get(
+      this.key(environment, 'held_until', authority),
+    );
+    return until ? new Date(Number(until)) : null;
   }
 
   async recordSuccess(

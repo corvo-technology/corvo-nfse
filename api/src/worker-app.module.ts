@@ -20,6 +20,7 @@ import { AppLoggingModule } from '@/infra/logging/logging.module';
 import { TypeOrmPersistenceModule } from '@/infra/persistence/typeorm/typeorm-persistence.module';
 import { AppRedisModule } from '@/infra/redis/redis.module';
 import { HealthModule } from '@/modules/health/health.module';
+import { WorkerHeartbeat } from '@/modules/health/worker-heartbeat';
 import { WebhooksConfigModule } from '@/modules/webhooks-config/webhooks-config.module';
 import { SentryModule } from '@/infra/observability/sentry.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
@@ -143,6 +144,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     AccountDeletionJobsModule,
   ],
   providers: [
+    WorkerHeartbeat,
     EventProcessorScheduler,
     OutboxRelay,
     ...(IS_SELF_HOSTED
