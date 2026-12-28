@@ -50,7 +50,7 @@ export function officePage(locale: DocsLocale): DocSection {
     ) },
     { kind: "heading", level: 2, body: t("How it works", "Como funciona") },
     { kind: "list", items: [
-      t("Turn the mode on in the dashboard (Settings) or with `PATCH /v1/settings`. Needs the admin permission `settings.manage`.", "Ligue o modo no painel (Configurações) ou com `PATCH /v1/settings`. Exige a permissão de admin `settings.manage`."),
+      t("Turn the mode on in the dashboard (Settings, Workspace tab) or with `PATCH /v1/settings`. Needs the admin permission `settings.manage`.", "Ligue o modo no painel (Configurações, aba Workspace) ou com `PATCH /v1/settings`. Exige a permissão de admin `settings.manage`."),
       t("Upload the proxy certificate with `POST /v1/certificates`. It is not tied to one company, and Corvo does not check the CNPJ of the companies against it.", "Suba o certificado do procurador com `POST /v1/certificates`. Ele não é de uma empresa só, e a Corvo não confere o CNPJ das empresas contra ele."),
       t("Register the companies by CNPJ, one by one or in a batch, pointing them to that certificate (`certificateId`).", "Cadastre as empresas pelo CNPJ, uma a uma ou em lote, apontando para esse certificado (`certificateId`)."),
       t("Issue NFS-e as usual. Each company's `proxyStatus` shows whether the power of attorney was last seen working.", "Emita NFS-e como sempre. O `proxyStatus` de cada empresa mostra se a procuração foi vista funcionando por último."),
@@ -124,7 +124,7 @@ export function officePage(locale: DocsLocale): DocSection {
     ) },
     { kind: "heading", level: 2, body: t("In the dashboard", "No painel") },
     { kind: "list", items: [
-      t("Settings: the office-mode switch and the default DPS series (admins).", "Configurações: o interruptor do modo escritório e a série padrão da DPS (admins)."),
+      t("Settings, Workspace tab: the office-mode switch and the default DPS series (admins).", "Configurações, aba Workspace: o interruptor do modo escritório e a série padrão da DPS (admins)."),
       t("Companies: \"My power of attorney\" (upload or replace the certificate, see the holder name, validity and how many companies use it), \"Add in batch\" and the filter for companies with a power-of-attorney problem.", "Empresas: \"Minha procuração\" (subir ou trocar o certificado, ver o nome do titular, a validade e quantas empresas usam), \"Adicionar em lote\" e o filtro de empresas com problema de procuração."),
       t("Company page: which certificate it issues with (own or proxy), the state of the power of attorney and the DPS series.", "Página da empresa: com qual certificado ela emite (próprio ou de procurador), o estado da procuração e a série da DPS."),
     ] },

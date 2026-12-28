@@ -33,7 +33,7 @@ export function PackLine({ pack, className }: { pack: number; className?: string
  * The notes of the period by type: two lines with their bars, or, on an unlimited plan, how many
  * were issued. Under them, what happens with the avulsas.
  */
-export function QuotaLines({ quotas, avulso, compact = false }: { quotas: Quotas; avulso: number; compact?: boolean }) {
+export function QuotaLines({ quotas, avulso, compact = false, columns = false }: { quotas: Quotas; avulso: number; compact?: boolean; /** Types side by side from sm up, without the line about the avulsas: the screen says it itself. */ columns?: boolean }) {
   const t = useTranslations("Quota");
   const nf = numbers(useLocale());
   const small = "text-[12.5px] text-text-3";
@@ -49,9 +49,11 @@ export function QuotaLines({ quotas, avulso, compact = false }: { quotas: Quotas
 
   return (
     <div data-testid="quota-lines" className="flex flex-col gap-3">
-      <Line label={t("services")} line={quotas.services} compact={compact} />
-      {quotas.products && <Line label={t("products")} line={quotas.products} compact={compact} />}
-      <p className={small}>{t("fallback", { count: avulso })}</p>
+      <div className={columns ? "grid gap-x-8 gap-y-3 sm:grid-cols-2" : "contents"}>
+        <Line label={t("services")} line={quotas.services} compact={compact} />
+        {quotas.products && <Line label={t("products")} line={quotas.products} compact={compact} />}
+      </div>
+      {!columns && <p className={small}>{t("fallback", { count: avulso })}</p>}
       <PackLine pack={quotas.pack} />
     </div>
   );

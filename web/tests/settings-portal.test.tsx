@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import SettingsPage from "@/app/(dashboard)/app/settings/page";
+import { PaymentsSection } from "@/components/settings/payments-section";
 import { ApiError } from "@/lib/api";
 import messages from "@/messages/en.json";
 
@@ -20,13 +20,10 @@ vi.mock("@/lib/api", async (original) => ({
   billing: { plan: mocks.plan, portal: mocks.portal, cancelPix: mocks.cancelPix },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => (permission === "billing.manage" && mocks.canManage) || (permission === "billing.payments.view" && mocks.canSeePayments) }) }));
-vi.mock("@/lib/deletion", () => ({
-  deletion: { status: async () => ({ days: 30, workspace: { id: "w", confirmName: "Acme", isOwner: true, scheduledAt: null, scope: null }, account: { scheduledAt: null, ownedWorkspaces: [] } }) },
-}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ error: mocks.toastError, success: mocks.toastSuccess }) }));
 
 const assign = vi.fn();
-const renderPage = () => render(<NextIntlClientProvider locale="en" messages={messages}><SettingsPage /></NextIntlClientProvider>);
+const renderPage = () => render(<NextIntlClientProvider locale="en" messages={messages}><PaymentsSection /></NextIntlClientProvider>);
 const account = (sub: Record<string, unknown> = {}) => ({ subscription: { status: "none", stripePortalAvailable: false, pixSubscription: null, paidUntil: null, ...sub } });
 const portalButton = () => screen.queryByRole("button", { name: "Open Stripe portal" }) as HTMLButtonElement | null;
 
@@ -140,11 +137,5 @@ describe("Settings payments: nothing to configure, permissions, errors", () => {
     mocks.plan.mockRejectedValue(new ApiError(500, "boom"));
     renderPage();
     await screen.findByText("Could not load your payments.");
-  });
-
-  it("offers to delete the workspace to its owner", async () => {
-    mocks.plan.mockResolvedValue(account());
-    renderPage();
-    expect(await screen.findByRole("button", { name: "Delete workspace" })).toBeTruthy();
   });
 });

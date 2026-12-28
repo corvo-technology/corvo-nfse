@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTableSkeleton } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { auditEvents } from "@/lib/api";
 import type { AuditActorFilter, AuditEvent } from "@/lib/audit";
 import { Select } from "@/components/ui/select";
@@ -85,7 +84,7 @@ export default function AuditPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+      <p className="max-w-[56ch] text-[14.5px] text-text-3 text-pretty">{t("subtitle")}</p>
 
       <div className="dash-in flex flex-wrap gap-4">
         <label className="flex flex-col gap-1.5 text-[12.5px] text-text-3">

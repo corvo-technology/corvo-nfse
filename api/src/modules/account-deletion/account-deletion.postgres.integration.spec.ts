@@ -519,6 +519,11 @@ describeReal('deleting workspaces and accounts', () => {
         'free',
       );
       expect(sent(owner.email, /agendada/)).toBe(1);
+      // The undo of a workspace lives on its own tab of Configurações.
+      expect(
+        notices.find((n) => n.to === owner.email && /agendada/.test(n.subject))!
+          .text,
+      ).toContain('/app/settings/workspace');
       expect(
         await count(
           'account_audit_events',
@@ -701,6 +706,11 @@ describeReal('deleting workspaces and accounts', () => {
         ]),
       ).toBe(1);
       expect(sent(person.email, /agendada/)).toBe(1);
+      expect(
+        notices.find(
+          (n) => n.to === person.email && /agendada/.test(n.subject),
+        )!.text,
+      ).not.toContain('/app/settings/workspace');
       const create = await call('POST', 'workspaces')
         .set('Idempotency-Key', randomUUID())
         .send({ name: 'Outro' })

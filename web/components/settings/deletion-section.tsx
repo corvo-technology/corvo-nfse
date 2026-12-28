@@ -17,8 +17,8 @@ import { useToast } from "@/components/ui/toast";
 /** The last code e-mailed for a deletion: it is the only one that works. */
 type SentCode = { challengeId: string; resendAt: number };
 
-/** Deleting the workspace (owner only) and the account, with the way back during the grace period. */
-export function DeletionSection() {
+/** Deleting the workspace (owner only) or the account, with the way back during the grace period. */
+export function DeletionSection({ target: shown }: { target: DeletionTarget }) {
   const t = useTranslations("Deletion");
   const locale = useLocale();
   const apiError = useApiErrorText();
@@ -90,8 +90,7 @@ export function DeletionSection() {
 
   return (
     <>
-      {status.workspace.isOwner && card("workspace")}
-      {card("account")}
+      {(shown === "account" || status.workspace.isOwner) && card(shown)}
       {open && (
         <DeletionDialog
           target={open}

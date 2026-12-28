@@ -794,16 +794,16 @@
       "label": "Settings sections",
       "general": "General",
       "audit": "Audit",
-      "usage": "Usage"
+      "usage": "Usage",
+      "workspace": "Workspace"
     },
     "title": "Settings",
-    "subtitle": "Environment and billing settings.",
     "billing": "Billing",
     "visa": "Visa",
     "receiptsTo": "Receipts sent to financeiro@acme.com",
     "openStripePortal": "Open Stripe portal",
     "payments": {
-      "title": "Payments",
+      "title": "Card and receipts",
       "card": {
         "title": "Card",
         "available": "Manage your card, invoices and receipts in the Stripe portal."
@@ -818,6 +818,11 @@
       "loadFailed": "Could not load your payments.",
       "elsewhere": "Payments and their history live in Billing.",
       "openBilling": "Open Billing"
+    },
+    "general": {
+      "dataTitle": "Your details",
+      "email": "Sign-in email",
+      "weeklyTitle": "Weekly summary by email"
     }
   },
   "Audit": {
@@ -7344,15 +7349,13 @@
       "guests": "As a guest"
     },
     "usage": {
-      "title": "Usage",
       "loadFailed": "Usage could not be loaded.",
-      "planTitle": "Plan invoices this month",
       "monthTitle": "Invoices this month",
       "ofTotal": "of {total} used",
       "usedNoLimit": "used",
       "barLabel": "{used} of {total} invoices used",
       "left": "{count, plural, =0 {No invoices left.} one {# left.} other {# left.}}",
-      "renews": "Renews on {date}.",
+      "renews": "Renews on {date}",
       "limitRenews": "The limit renews on {date}.",
       "buy": "Buy invoices",
       "changePlan": "Change plan",
@@ -7372,13 +7375,14 @@
       "setLimit": "Set limit",
       "changeLimitOf": "Change limit: {name}",
       "setLimitOf": "Set limit: {name}",
-      "avulsas": "Single invoices",
-      "avulsasText": "Used by everyone once the plan's invoices run out.",
+      "avulsas": "{count, plural, one {# one-off note saved} other {# one-off notes saved}}",
+      "avulsasText": "They are used when a quota runs out.",
       "inviteTitle": "Use this plan in another workspace",
       "inviteText": "Create a workspace with its own companies, invoices and team, on the same bill.",
       "whoPays": "Who pays for the plan",
       "whoPaysText": "This workspace uses the plan of another workspace. For more invoices, talk to {name}.",
-      "whoPaysUnknown": "This workspace uses the plan of another workspace. For more invoices, talk to whoever manages the plan."
+      "whoPaysUnknown": "This workspace uses the plan of another workspace. For more invoices, talk to whoever manages the plan.",
+      "planName": "{name} plan"
     },
     "reached": {
       "title": "This month's limit is used up",
@@ -7407,5 +7411,67 @@
     "unlimited": "Unlimited on your plan",
     "kept": "Your single invoices are kept: the plan uses none of them.",
     "pack": "{count, plural, one {# product invoice} other {# product invoices}} left in the open pack."
+  },
+  "Statement": {
+    "title": "Usage statement",
+    "month": "Month",
+    "filtersLabel": "Filter the statement",
+    "filters": {
+      "all": "All",
+      "used": "Used",
+      "returned": "Returned",
+      "purchased": "Bought"
+    },
+    "othersAbove": "The notes of the other workspaces are in the table above.",
+    "columns": {
+      "when": "When",
+      "what": "What happened",
+      "balance": "Balance",
+      "quantity": "Quantity"
+    },
+    "today": "Today, {time}",
+    "yesterday": "Yesterday, {time}",
+    "onDay": "{date}, {time}",
+    "types": {
+      "nfse": "Service invoice",
+      "nfe": "NF-e",
+      "nfce": "Receipt",
+      "unknown": "Invoice"
+    },
+    "rejected": "{type, select, other {{name} rejected}}",
+    "notIssued": "{type, select, other {{name} not issued}}",
+    "cameBack": "The note came back to you",
+    "cameBackWith": "{customer}. The note came back to you",
+    "counterSale": "Counter sale",
+    "otherWorkspace": "Note from another workspace",
+    "pack": "Pack of 10 NF-e or receipts",
+    "openedBy": "{type, select, other {Opened by {name}}}",
+    "purchase": "One-off notes purchase",
+    "pix": "Pix",
+    "card": "Card",
+    "courtesy": "Courtesy notes",
+    "adjustment": "One-off notes adjustment",
+    "other": "Balance adjustment",
+    "balances": {
+      "plan": "Plan quota",
+      "avulso": "One-off",
+      "pack": "One-off pack",
+      "shared": "Shared plan"
+    },
+    "quantity": {
+      "note": "{sign}{count, plural, one {# note} other {# notes}}",
+      "avulso": "{sign}{count, plural, one {# one-off} other {# one-off}}"
+    },
+    "spoken": {
+      "noteOut": "{count, plural, one {# note used} other {# notes used}}",
+      "noteIn": "{count, plural, one {# note returned} other {# notes returned}}",
+      "avulsoOut": "{count, plural, one {# one-off note less} other {# one-off notes less}}",
+      "avulsoIn": "{count, plural, one {# one-off note more} other {# one-off notes more}}"
+    },
+    "loading": "Loading the statement",
+    "empty": "Nothing in this month.",
+    "emptyFiltered": "Nothing with this filter in this month.",
+    "failed": "The statement could not be loaded.",
+    "loadMore": "Show more"
   }
 }
