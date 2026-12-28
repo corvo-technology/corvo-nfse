@@ -72,6 +72,7 @@ export type EnqueueSchedulePausedInput = {
   certificateLabel?: string;
 };
 
+const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
 
 /** APP_URL may be the site origin or already end with /app; the pages live under /app/... */
@@ -238,6 +239,24 @@ export class EmailService {
     this.logger.debug(
       `Schedule paused email enqueued: ${emailId} → ${input.to}`,
     );
+  }
+
+  /**
+   * The request of the on-premises setup page. The e-mail is its only record, so it is retried
+   * for about an hour and a failed job is kept for 30 days.
+   */
+  async enqueueImplementationRequest(
+    to: string,
+    email: RenderedEmail,
+  ): Promise<void> {
+    const emailId = `implementation_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    await this.queue.add('email', 'implementation-request', data, {
+      attempts: 8,
+      backoffMs: 30_000,
+      removeOnComplete: true,
+      removeOnFail: { age: 30 * DAY_SECONDS },
+    });
   }
 
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */

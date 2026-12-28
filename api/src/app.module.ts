@@ -43,6 +43,7 @@ import { McpModule } from '@/modules/mcp/mcp.module';
 import { PlatformAdminModule } from '@/modules/platform-admin/platform-admin.module';
 import { PlatformMcpModule } from '@/modules/platform-mcp/platform-mcp.module';
 import { RoadmapModule } from '@/modules/roadmap/roadmap.module';
+import { ImplementationRequestsModule } from '@/modules/implementation-requests/implementation-requests.module';
 import { AccountAuditModule } from '@/modules/account-audit/account-audit.module';
 import { StorageModule } from '@/infra/storage/storage.module';
 import { FiscalCoreModule } from '@/modules/fiscal-core/fiscal-core.module';
@@ -100,6 +101,7 @@ import { AccountDeletionModule } from '@/modules/account-deletion/account-deleti
     PlatformAdminModule,
     PlatformMcpModule,
     RoadmapModule,
+    ImplementationRequestsModule,
     PublicConfigModule,
     StorageModule.forRoot(),
     FiscalCoreModule,
