@@ -215,6 +215,11 @@ describe('TURNSTILE_LOGIN_ENABLED configuration', () => {
           NODE_ENV: 'production',
           TURNSTILE_LOGIN_ENABLED: 'true',
           TURNSTILE_ALLOWED_HOSTNAMES: hostnames,
+          // Without these the schema stops before its cross-field rules.
+          DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+          REDIS_URL: 'redis://localhost:6379',
+          AUTH_JWT_SECRET: 'x'.repeat(32),
+          AUTH_CSRF_SIGNING_SECRET: 'x'.repeat(32),
           ...keys,
         })();
       } catch (error) {
