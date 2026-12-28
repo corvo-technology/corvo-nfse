@@ -1512,7 +1512,7 @@
   "Terms": {
     "eyebrow": "LEGAL",
     "title": "Terms of Service",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "privacyNotice": "Privacy Notice",
     "dataProcessing": "Data Processing Addendum",
     "backToHome": "Back to home",
@@ -1523,7 +1523,7 @@
       },
       "s2": {
         "title": "2. What the Service provides",
-        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The current scope is NFS-e; goods invoices (NF-e) and consumer invoices (NFC-e) are not included."
+        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The Service includes NFS-e, NF-e (goods) and NFC-e (consumer sales)."
       },
       "s3": {
         "title": "3. Account, workspace and access",
@@ -1543,11 +1543,11 @@
       },
       "s7": {
         "title": "7. Plans, allowances and renewal",
-        "content": "The Solo, Equipe, Empresa and Escala plans set the monthly invoice allowance shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When the allowance runs out, issuing is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
+        "content": "The Solo, Equipe and Empresa plans have two monthly allowances: one for service invoices and another for NF-e and NFC-e combined. Escala has no limit on the number of invoices. The allowances are shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When one of the allowances runs out and there are no single invoices, only that type of invoice is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
       },
       "s8": {
         "title": "8. How usage and single invoices work",
-        "content": "Each production NFS-e authorized uses one invoice. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+        "content": "Each invoice authorized in production uses one unit of the allowance for its type. Without an allowance, 1 single invoice is worth 1 service invoice or 10 NF-e or NFC-e. What is left of that pack does not expire. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
       },
       "s8a": {
         "title": "8.1. Fair use of the unlimited plan",

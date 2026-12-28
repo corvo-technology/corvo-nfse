@@ -1512,7 +1512,7 @@
   "Terms": {
     "eyebrow": "JURÍDICO",
     "title": "Termos de Uso",
-    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
+    "effectiveDate": "Última atualização: 28 de dezembro de 2026",
     "privacyNotice": "Aviso de Privacidade",
     "dataProcessing": "Aditivo de Tratamento de Dados",
     "backToHome": "Voltar ao início",
@@ -1523,7 +1523,7 @@
       },
       "s2": {
         "title": "2. O que o Serviço oferece",
-        "content": "A Corvo permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O escopo atual é NFS-e; NF-e de mercadorias e NFC-e não estão incluídas."
+        "content": "A Corvo permite integrar a emissão e o gerenciamento de notas fiscais de serviço eletrônicas (NFS-e) ao seu software. O Serviço inclui cadastro de empresas emissoras, gestão de certificados, acompanhamento de status, acesso a XML e PDF quando disponíveis, envio de documentos por e-mail e webhooks. A emissão é assíncrona: receber uma confirmação de envio não significa que a nota foi autorizada. Confira o resultado pela API, pelo painel ou pelos webhooks. O ambiente de testes gera documentos sem validade fiscal e não consome a cota de produção. O Serviço inclui NFS-e, NF-e e NFC-e."
       },
       "s3": {
         "title": "3. Conta, workspace e acessos",
@@ -1543,11 +1543,11 @@
       },
       "s7": {
         "title": "7. Planos, cotas e renovação",
-        "content": "Os planos Solo, Equipe, Empresa e Escala definem a cota mensal de notas, apresentada na oferta e no painel. Cada conta recebe 5 notas grátis, uma única vez e sem renovação, e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Ao esgotar a cota, a emissão é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
+        "content": "Os planos Solo, Equipe e Empresa têm duas cotas mensais: uma de notas de serviço e outra de NF-e e NFC-e, somadas. O Escala não tem limite de quantidade. As cotas são apresentadas na oferta e no painel. Cada conta recebe 5 notas grátis, uma única vez e sem renovação, e não precisa ter plano para emitir. Notas de teste (homologação) são grátis, ilimitadas e não consomem cota. Nos planos pagos, a cota acompanha o período mensal informado no painel; no plano anual, a cota renova todo mês durante os 12 meses. As cotas pertencem ao workspace, não a cada integrante ou chave de API. Notas do plano não utilizadas não acumulam nem se convertem em dinheiro. Quando uma das cotas acaba e não há notas avulsas, só a emissão daquele tipo de nota é bloqueada até a renovação, a troca de plano ou a compra de notas avulsas. Sem plano (apenas notas avulsas) a conta pode ter 1 empresa ativa em produção; os planos recorrentes permitem empresas ilimitadas."
       },
       "s8": {
         "title": "8. Como o consumo e as notas avulsas funcionam",
-        "content": "Cada NFS-e autorizada em produção consome uma nota. Ao receber uma solicitação, a Corvo reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
+        "content": "Cada nota autorizada em produção consome uma unidade da cota do seu tipo. Sem cota, 1 avulsa vale 1 nota de serviço ou 10 NF-e ou NFC-e. O que sobra desse pacote não expira. Ao receber uma solicitação, a Corvo reserva uma nota enquanto a emissão está em andamento: primeiro da cota do plano e, se ela acabou, do saldo de notas avulsas. Emissões rejeitadas ou que terminem com falha devolvem a reserva; notas ainda em processamento podem reduzir temporariamente a capacidade disponível. Se a autorização ocorrer após a virada do ciclo, o consumo permanece no período em que foi reservado. Não há cobrança de excedente: nada é cobrado por uso além da cota. Notas avulsas custam R$ 0,99 cada, em compras de no mínimo 3, não expiram e são usadas depois da cota do plano."
       },
       "s8a": {
         "title": "8.1. Uso justo do plano ilimitado",
