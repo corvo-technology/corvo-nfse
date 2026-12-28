@@ -7,8 +7,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ### Added: página de implantação em empresas
 - **Site (só na nuvem).** `/pt/implementation` e `/en/implementation`: uma empresa pede a Corvo instalada no próprio servidor. Links no rodapé e em `/open-source`.
-- **API.** Rota pública `POST /v1/public/implementation-requests`, fora do contrato público, com Turnstile e limite por IP. O pedido vira um e-mail; nada é gravado no banco.
-- **Configuração.** Nova variável `IMPLEMENTATION_REQUEST_EMAIL`. Sem ela, a rota responde 503.
+- **API.** Rota pública `POST /v1/public/implementation-requests`, fora do contrato público, com Turnstile e limite por IP. O pedido é gravado e avisado por e-mail.
+- **Configuração.** Nova variável `IMPLEMENTATION_REQUEST_EMAIL`. Sem ela, o pedido é gravado e não sai e-mail.
+- **Admin.** Aba Implantações: lista os pedidos, muda a situação e apaga. Pedidos não fechados são apagados 12 meses depois da última mudança de situação.
+- **Migration.** `1798400000000-CreateImplementationRequests` (tabela nova).
 
 ### Changed: cotas separadas por tipo de nota e Escala ilimitado
 - **Duas cotas por período.** Notas de serviço (NFS-e) e NF-e + NFC-e juntas: Solo 100 e 500, Equipe 250 e 2.000, Empresa 1.200 e 4.000; o Escala passa a ser ilimitado. Os preços não mudam.

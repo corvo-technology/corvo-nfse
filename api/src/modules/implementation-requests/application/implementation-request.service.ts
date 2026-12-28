@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { EmailService } from '@/modules/email/application/email.service';
 import { TurnstileVerificationService } from '@/modules/security/application/turnstile-verification.service';
 import type { ImplementationRequest } from '../domain/implementation-request';
+import { ImplementationRequestRepository } from '../infra/implementation-request.repository';
 import { implementationRequestEmail } from './implementation-request-email';
 
 /** The action the web widget declares; a token solved for something else is refused. */
@@ -30,18 +31,34 @@ export class ImplementationRequestService {
     private readonly config: ConfigService,
     private readonly turnstile: TurnstileVerificationService,
     private readonly email: EmailService,
+    private readonly requests: ImplementationRequestRepository,
   ) {}
 
+  /** The database is the record of a request; the e-mail only tells the team it arrived. */
   async submit(
     input: ImplementationRequest,
     proof: { token?: string; remoteIp?: string },
   ): Promise<void> {
-    const to = this.config.get<string>('IMPLEMENTATION_REQUEST_EMAIL')?.trim();
-    if (!to) {
-      this.logger.warn({ event: 'implementation_request_not_configured' });
+    await this.assertHuman(proof);
+
+    let stored: boolean;
+    try {
+      stored = await this.requests.insertUnlessRepeated(input);
+    } catch (error) {
+      this.logger.error({
+        event: 'implementation_request_store_failed',
+        error: error instanceof Error ? error.name : 'unknown',
+      });
       throw unavailable();
     }
-    await this.assertHuman(proof);
+    // Sent twice: already stored and announced.
+    if (stored) await this.announce(input);
+  }
+
+  /** Never fails the request: it is stored and shows in the admin even without the e-mail. */
+  private async announce(input: ImplementationRequest): Promise<void> {
+    const to = this.config.get<string>('IMPLEMENTATION_REQUEST_EMAIL')?.trim();
+    if (!to) return;
 
     let timer: NodeJS.Timeout | undefined;
     try {
@@ -62,7 +79,6 @@ export class ImplementationRequestService {
         event: 'implementation_request_enqueue_failed',
         error: error instanceof Error ? error.name : 'unknown',
       });
-      throw unavailable();
     } finally {
       clearTimeout(timer);
     }

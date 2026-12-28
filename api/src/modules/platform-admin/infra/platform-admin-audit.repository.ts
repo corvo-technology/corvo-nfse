@@ -16,6 +16,9 @@ export type PlatformAuditAction =
   | 'roadmap.create'
   | 'roadmap.update'
   | 'roadmap.delete'
+  // Requests of the on-premises setup page: the payload has the id and the status, never the contact.
+  | 'implementation_request.status'
+  | 'implementation_request.delete'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'
   | 'nfce_access_set'

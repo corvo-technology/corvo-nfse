@@ -72,7 +72,6 @@ export type EnqueueSchedulePausedInput = {
   certificateLabel?: string;
 };
 
-const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_APP_URL = 'https://www.corvo.tech/app';
 
 /** APP_URL may be the site origin or already end with /app; the pages live under /app/... */
@@ -242,8 +241,8 @@ export class EmailService {
   }
 
   /**
-   * The request of the on-premises setup page. The e-mail is its only record, so it is retried
-   * for about an hour and a failed job is kept for 30 days.
+   * Tells the team about a request of the on-premises setup page (the database is its record).
+   * Retried for about an hour; a job that failed for good is not kept, like the other notices.
    */
   async enqueueImplementationRequest(
     to: string,
@@ -255,7 +254,7 @@ export class EmailService {
       attempts: 8,
       backoffMs: 30_000,
       removeOnComplete: true,
-      removeOnFail: { age: 30 * DAY_SECONDS },
+      removeOnFail: 0,
     });
   }
 

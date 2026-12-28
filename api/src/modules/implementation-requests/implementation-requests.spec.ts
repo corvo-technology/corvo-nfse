@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument -- queue mock calls and supertest bodies are untyped */
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
@@ -16,6 +16,7 @@ import { implementationRequestEmail } from './application/implementation-request
 import { ImplementationRequestService } from './application/implementation-request.service';
 import { brazilianPhone } from './domain/brazilian-phone';
 import { ImplementationRequestsController } from './http/implementation-requests.controller';
+import { ImplementationRequestRepository } from './infra/implementation-request.repository';
 
 const PATH = '/public/implementation-requests';
 const VALID = {
@@ -30,6 +31,7 @@ const VALID = {
 };
 
 const queue = { add: jest.fn() };
+const repository = { insertUnlessRepeated: jest.fn() };
 const turnstile = { verify: jest.fn() };
 const env: Record<string, unknown> = {};
 const hits = new Map<string, number>();
@@ -55,6 +57,7 @@ beforeAll(async () => {
     controllers: [ImplementationRequestsController],
     providers: [
       ImplementationRequestService,
+      { provide: ImplementationRequestRepository, useValue: repository },
       { provide: ConfigService, useValue: config },
       { provide: TurnstileVerificationService, useValue: turnstile },
       {
@@ -80,6 +83,7 @@ beforeEach(() => {
   hits.clear();
   env.IMPLEMENTATION_REQUEST_EMAIL = 'team@example.com';
   queue.add.mockReset().mockResolvedValue({ id: '1' });
+  repository.insertUnlessRepeated.mockReset().mockResolvedValue(true);
   turnstile.verify.mockReset().mockResolvedValue({ success: true });
 });
 
@@ -101,7 +105,11 @@ describe('POST /public/implementation-requests', () => {
     expect(data.email.text).toContain('WhatsApp: (11) 98765-4321');
     expect(data.email.text).toContain('Emitem: Serviço, Cupom');
     expect(data.email.text).toContain('Já têm servidor: Não sei');
-    expect(options).toMatchObject({ attempts: 8, removeOnComplete: true });
+    expect(options).toMatchObject({
+      attempts: 8,
+      removeOnComplete: true,
+      removeOnFail: 0,
+    });
   });
 
   it('accepts only the required fields, and empty optional ones', async () => {
@@ -141,6 +149,7 @@ describe('POST /public/implementation-requests', () => {
   ])('rejects a bad %s and queues nothing', async (field, override) => {
     const response = await post({ ...VALID, ...override }).expect(400);
     expect(JSON.stringify(response.body)).toContain(field);
+    expect(repository.insertUnlessRepeated).not.toHaveBeenCalled();
     expect(queue.add).not.toHaveBeenCalled();
     expect(turnstile.verify).not.toHaveBeenCalled();
   });
@@ -161,17 +170,57 @@ describe('POST /public/implementation-requests', () => {
     expect(queue.add).toHaveBeenCalledTimes(5);
   });
 
-  it('answers 503 without the destination address', async () => {
+  it('stores the request before queueing the e-mail, without the proof or the IP', async () => {
+    await post(VALID).expect(202);
+    const { turnstileToken: _token, whatsapp: _phone, ...fields } = VALID;
+    expect(repository.insertUnlessRepeated).toHaveBeenCalledWith({
+      ...fields,
+      whatsapp: '11987654321',
+    });
+    expect(
+      repository.insertUnlessRepeated.mock.invocationCallOrder[0],
+    ).toBeLessThan(queue.add.mock.invocationCallOrder[0]);
+  });
+
+  it('stores and accepts without the destination address, sending no e-mail', async () => {
     env.IMPLEMENTATION_REQUEST_EMAIL = '';
-    const response = await post(VALID).expect(503);
-    expect(response.body.code).toBe('IMPLEMENTATION_REQUEST_UNAVAILABLE');
+    await post(VALID).expect(202);
+    expect(repository.insertUnlessRepeated).toHaveBeenCalledTimes(1);
     expect(queue.add).not.toHaveBeenCalled();
   });
 
-  it('answers 503, never success, when the queue fails', async () => {
+  it('queues no second e-mail for a repeated request, and still answers success', async () => {
+    repository.insertUnlessRepeated.mockResolvedValueOnce(false);
+    const response = await post(VALID).expect(202);
+    expect(response.body).toEqual({ data: { received: true } });
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('answers success when the stored request cannot be announced, logging no personal data', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
     queue.add.mockRejectedValueOnce(new Error('redis down'));
+    await post(VALID).expect(202);
+    expect(logged).toHaveBeenCalledWith({
+      event: 'implementation_request_enqueue_failed',
+      error: 'Error',
+    });
+    logged.mockRestore();
+  });
+
+  it('answers 503, never success, when the request cannot be stored', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    repository.insertUnlessRepeated.mockRejectedValueOnce(
+      new Error(`db down for ${VALID.email}`),
+    );
     const response = await post(VALID).expect(503);
     expect(response.body.code).toBe('IMPLEMENTATION_REQUEST_UNAVAILABLE');
+    expect(queue.add).not.toHaveBeenCalled();
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(VALID.email);
+    logged.mockRestore();
   });
 });
 
@@ -236,24 +285,27 @@ describe('configuration', () => {
 describe('self-hosted', () => {
   it.each([
     ['self_hosted', 0],
-    ['cloud', 1],
-  ])('registers the route in %s: %i controller', (mode, count) => {
-    const previous = process.env.DEPLOYMENT_MODE;
-    process.env.DEPLOYMENT_MODE = mode;
-    try {
-      jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const loaded = require('./implementation-requests.module');
-        expect(
-          Reflect.getMetadata(
-            MODULE_METADATA.CONTROLLERS,
-            loaded.ImplementationRequestsModule,
-          ),
-        ).toHaveLength(count);
-      });
-    } finally {
-      if (previous === undefined) delete process.env.DEPLOYMENT_MODE;
-      else process.env.DEPLOYMENT_MODE = previous;
-    }
-  });
+    ['cloud', 2],
+  ])(
+    'registers the public and admin routes in %s: %i controllers',
+    (mode, count) => {
+      const previous = process.env.DEPLOYMENT_MODE;
+      process.env.DEPLOYMENT_MODE = mode;
+      try {
+        jest.isolateModules(() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          const loaded = require('./implementation-requests.module');
+          expect(
+            Reflect.getMetadata(
+              MODULE_METADATA.CONTROLLERS,
+              loaded.ImplementationRequestsModule,
+            ),
+          ).toHaveLength(count);
+        });
+      } finally {
+        if (previous === undefined) delete process.env.DEPLOYMENT_MODE;
+        else process.env.DEPLOYMENT_MODE = previous;
+      }
+    },
+  );
 });
