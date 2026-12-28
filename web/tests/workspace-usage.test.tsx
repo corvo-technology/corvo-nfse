@@ -13,8 +13,11 @@ import messages from "@/messages/pt.json";
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), replace: vi.fn(), isOwner: true, sharesPlan: false as boolean | undefined }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, push: vi.fn() }), usePathname: () => "/app/settings/usage" }));
 vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ session: { activeTenantId: "studio", availableTenants: [{ tenantId: "studio", establishmentName: "Estúdio Exemplo", isOwner: mocks.isOwner, sharesPlan: mocks.sharesPlan }] }, can: () => true }),
+  useAuth: () => ({ session: { activeTenantId: "studio", availableTenants: [{ tenantId: "studio", establishmentName: "Estúdio Exemplo", isOwner: mocks.isOwner, sharesPlan: mocks.sharesPlan }] }, can: () => true, tenantId: "studio", fiscalEnvironment: "live" }),
 }));
+
+// "Cartão e recibos" has its own tests (settings-portal); here only where it sits.
+vi.mock("@/components/settings/payments-section", () => ({ PaymentsSection: () => <div data-testid="payments-section" /> }));
 
 const rows = [
   { id: "bakery", name: "Padaria Modelo", isPrincipal: false, used: 40, monthlyLimit: 50, remaining: 10 },
@@ -34,6 +37,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/app/settings/usage");
   vi.stubGlobal("fetch", mocks.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/auth/session")) return json({ csrfToken: "csrf" });
+    if (url.includes("/billing/usage/entries")) return json([]);
     if ((init?.method ?? "GET") === "GET") return json(answer);
     return json({ id: "bakery" });
   }));
@@ -50,10 +54,10 @@ const patches = () => mocks.fetch.mock.calls.filter(([, init]) => init?.method =
 describe("Uso on the principal", () => {
   it("shows the plan's month, who uses it and the avulsas", async () => {
     wrap(<UsagePage />);
-    expect(await screen.findByText("Notas do plano neste mês")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Plano Equipe" })).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "Notas de serviço: 70 de 250" })).toBeTruthy();
-    expect(screen.getByText("Se uma cota acabar, a Corvo usa suas avulsas: você tem 7.")).toBeTruthy();
-    expect(screen.getByText("Renova em 5 de janeiro.")).toBeTruthy();
+    expect(screen.getByText("Entram quando uma cota acaba.")).toBeTruthy();
+    expect(screen.getByText("Renova em 5 de janeiro")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Comprar notas" }).getAttribute("href")).toBe("/app/billing");
     const table = screen.getByRole("table");
     const lines = within(table).getAllByRole("row").slice(1);
@@ -63,7 +67,10 @@ describe("Uso on the principal", () => {
     expect(lines[1].textContent).toContain("40 de 50");
     expect(within(lines[1]).getByRole("progressbar", { name: "Padaria Modelo: 40 de 50 notas do limite" }).firstElementChild!.className).toContain("bg-warn");
     expect(within(lines[2]).getByRole("button", { name: "Definir limite: Loja Amostra" })).toBeTruthy();
-    expect(screen.getByTestId("avulso-balance").textContent).toBe("7");
+    expect(screen.getByRole("heading", { name: "Extrato de uso" })).toBeTruthy();
+    expect(screen.getByTestId("payments-section")).toBeTruthy();
+    expect(screen.getByTestId("avulso-balance").textContent).toBe("7 notas avulsas guardadas");
+    expect(screen.getByText("As notas dos outros workspaces estão na tabela acima.")).toBeTruthy();
   });
 
   it("offers to create a workspace when nothing shares the plan", async () => {
@@ -72,7 +79,17 @@ describe("Uso on the principal", () => {
     expect(await screen.findByText("Use este plano em outro workspace")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("button", { name: "Criar workspace" })).toBeTruthy();
-    expect(screen.getByText("Notas avulsas")).toBeTruthy();
+    expect(screen.getByTestId("avulso-balance")).toBeTruthy();
+    expect(screen.queryByText("As notas dos outros workspaces estão na tabela acima.")).toBeNull();
+  });
+
+  it("keeps the avulsas and does not sell them on an unlimited plan", async () => {
+    answer = { ...payer, unlimited: true };
+    wrap(<UsagePage />);
+    expect(await screen.findByText("Suas avulsas ficam guardadas: o plano não gasta nenhuma.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Comprar notas" })).toBeNull();
+    expect(screen.queryByText("Entram quando uma cota acaba.")).toBeNull();
+    expect(screen.getByRole("link", { name: "Mudar de plano" })).toBeTruthy();
   });
 
   it("offers no limit or creation to who does not own it", async () => {
@@ -130,9 +147,11 @@ describe("Uso in a shared workspace", () => {
     expect(screen.getByText("de 50 usadas")).toBeTruthy();
     expect(screen.getByText(/Restam 10\. O limite renova em 5 de janeiro\./)).toBeTruthy();
     expect(screen.getByText(/para ter mais notas, fale com Maria Exemplo\./i)).toBeTruthy();
+    expect(await screen.findByText("Nada neste mês.")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/R\$|Comprar|Mudar de plano|Equipe|avulsas/);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Tudo", "Usadas", "Devolvidas"]);
+    expect(screen.queryByText("As notas dos outros workspaces estão na tabela acima.")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/R\$|Comprar|Compradas|Mudar de plano|Equipe|avulsas/);
   });
 
   it("survives an answer with values missing", async () => {
@@ -157,7 +176,7 @@ describe("settings tabs", () => {
 });
 
 describe("contract", () => {
-  it.each([["GET", "workspaces/usage"], ["PATCH", "workspaces/abc"], ["PATCH", "workspaces/current"], ["POST", "workspaces/current/limit-request"], ["POST", "workspaces"]])("the proxy allows %s %s", (method, path) => {
+  it.each([["GET", "workspaces/usage"], ["PATCH", "workspaces/abc"], ["PATCH", "workspaces/current"], ["POST", "workspaces/current/limit-request"], ["POST", "workspaces"], ["GET", "billing/usage/entries"]])("the proxy allows %s %s", (method, path) => {
     expect(proxyRoutes.some(([pattern, methods]) => pattern.test(path) && methods.includes(method))).toBe(true);
   });
 

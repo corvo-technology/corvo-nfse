@@ -144,7 +144,7 @@ export function WorkspaceSwitcher({ onSwitch, disabled }: { onSwitch: (tenantId:
               {t("create")}
             </button>
             {can("settings.manage") && can("billing.view") && (
-              <Link href="/app/settings#workspace" className={ITEM} onClick={() => setOpen(false)}>
+              <Link href="/app/settings/workspace#workspace" className={ITEM} onClick={() => setOpen(false)}>
                 <Pencil size={14} aria-hidden />
                 {t("rename")}
               </Link>
