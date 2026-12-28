@@ -11,6 +11,7 @@ import {
   BadRequestException,
   Headers,
   Param,
+  Query,
   Logger,
   UseGuards,
 } from '@nestjs/common';
@@ -31,7 +32,9 @@ import {
   ChangePlanDto,
   CheckoutSessionParams,
   PaymentStatusParams,
+  UsageEntriesDto,
 } from './http/billing.dto';
+import { UsageEntriesQuery } from './infra/typeorm-usage-entries.query';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { IPlanRepository } from '@/modules/plans/domain/plan.repository';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
@@ -49,6 +52,7 @@ export class BillingController {
     private readonly checkoutRouter: CheckoutRouterService,
     private readonly pix: WooviPaymentsService,
     private readonly paymentHistory: PaymentHistoryService,
+    private readonly usageEntries: UsageEntriesQuery,
   ) {}
 
   @Get('plan')
@@ -214,6 +218,20 @@ export class BillingController {
   ): Promise<{ data: QuotaStatus }> {
     const tenantId = req.authContext!.activeTenantId;
     return data(await this.quotaService.getStatus(tenantId));
+  }
+
+  /** The statement of the panel's usage tab: session only, outside the public contract. */
+  @Get('usage/entries')
+  @RequirePermission('billing.view')
+  async usageStatement(
+    @Query() query: UsageEntriesDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    const { activeTenantId, permissions } = req.authContext!;
+    return this.usageEntries.page(activeTenantId, query, {
+      nfse: permissions.includes('nfse.invoices.view'),
+      nfe: permissions.includes('nfe.documents.view'),
+    });
   }
 
   @Post(['checkout', 'subscribe'])

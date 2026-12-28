@@ -28,6 +28,10 @@ import {
 } from '../domain/billing.repository';
 import type { BillingPeriodState } from '../domain/billing-period';
 import { calendarPeriod, rollPeriod } from '../domain/billing-policy';
+/** Marks the payer's row for another workspace's note: the statement must tell it apart. */
+export const PAYER_DEBIT_DESCRIPTION =
+  'Nota de um workspace que usa este plano';
+
 function nextMonth(date: Date): Date {
   const result = new Date(date);
   const day = result.getUTCDate();
@@ -160,7 +164,7 @@ export class TypeOrmBillingRepository extends BillingRepository {
         productPeriodId: input.product?.productPeriodId,
         reservedDocumentType: input.documentType,
         isReservation: false,
-        description: 'Nota de um workspace que usa este plano',
+        description: PAYER_DEBIT_DESCRIPTION,
         createdAt: new Date(),
       });
       return { payerId, debitId };

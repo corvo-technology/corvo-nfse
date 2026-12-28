@@ -95,34 +95,36 @@ export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer;
   const create = isOwner && (
     <Button variant="secondary" size="lg" onClick={() => setCreating(true)}>{tw("create")}</Button>
   );
-  const avulsas = (
-    <div className="flex items-center justify-between gap-4">
-      <div>
-        <h3 className="text-[14px] font-medium text-text">{t("avulsas")}</h3>
-        {/* On an unlimited plan the card above already says they are kept. */}
-        {!quotas.unlimited && <p className="text-[13px] text-text-3">{t("avulsasText")}</p>}
+  const planCard = (
+    <Card className="flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-[15px] font-medium text-text">{t("planName", { name: usage.planName })}</h2>
+        {date && <p className="text-[14px] text-text-2">{t("renews", { date })}</p>}
       </div>
-      <span data-testid="avulso-balance" className="text-[20px] font-semibold tabular-nums text-text">{usage.avulsoBalance}</span>
-    </div>
+      {hasQuota(quotas) ? (
+        <QuotaLines quotas={quotas} avulso={usage.avulsoBalance} columns />
+      ) : (
+        <p className="text-[14px] text-text-2">{tq("noPlan", { count: usage.avulsoBalance })}</p>
+      )}
+      <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p data-testid="avulso-balance" className="text-[14px] font-medium tabular-nums text-text">{t("avulsas", { count: usage.avulsoBalance })}</p>
+          {/* On an unlimited plan the quotas above already say they are kept. */}
+          {!quotas.unlimited && hasQuota(quotas) && <p className="text-[13px] text-text-3">{t("avulsasText")}</p>}
+        </div>
+        {can("billing.payments.view") && (
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            {!quotas.unlimited && <Link href="/app/billing" className="btn btn-accent min-h-11 justify-center">{t("buy")}</Link>}
+            <Link href="/app/billing#plans-heading" className="btn btn-secondary min-h-11 justify-center">{t("changePlan")}</Link>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 
   return (
     <>
-      <Card className="flex flex-col gap-4 p-5 sm:p-6">
-        <h2 className="text-[15px] font-medium text-text">{t("planTitle")}</h2>
-        {hasQuota(quotas) ? (
-          <QuotaLines quotas={quotas} avulso={usage.avulsoBalance} />
-        ) : (
-          <p className="text-[14px] text-text-2">{tq("noPlan", { count: usage.avulsoBalance })}</p>
-        )}
-        {date && <p className="text-[14px] text-text-2">{t("renews", { date })}</p>}
-        {can("billing.payments.view") && (
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Link href="/app/billing" className="btn btn-accent min-h-11 justify-center">{t("buy")}</Link>
-            <Link href="/app/billing#plans-heading" className="btn btn-secondary min-h-11 justify-center">{t("changePlan")}</Link>
-          </div>
-        )}
-      </Card>
+      {planCard}
 
       {shared ? (
         <Card className="flex flex-col gap-4 p-5 sm:p-6">
@@ -172,19 +174,15 @@ export function PayerUsage({ usage, initialLimitOf, onChanged }: { usage: Payer;
               </li>
             ))}
           </ul>
-          <div className="border-t border-border pt-4">{avulsas}</div>
         </Card>
       ) : (
-        <>
-          <Card className="p-5 sm:p-6">{avulsas}</Card>
-          {isOwner && (
-            <Card className="flex flex-col items-start gap-3 p-5 sm:p-6">
-              <h2 className="text-[15px] font-medium text-text">{t("inviteTitle")}</h2>
-              <p className="text-[14px] text-text-2">{t("inviteText")}</p>
-              {create}
-            </Card>
-          )}
-        </>
+        isOwner && (
+          <Card className="flex flex-col items-start gap-3 p-5 sm:p-6">
+            <h2 className="text-[15px] font-medium text-text">{t("inviteTitle")}</h2>
+            <p className="text-[14px] text-text-2">{t("inviteText")}</p>
+            {create}
+          </Card>
+        )
       )}
 
       {creating && <CreateWorkspaceDialog onClose={() => setCreating(false)} />}

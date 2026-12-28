@@ -18,7 +18,7 @@ const status = (over: { isOwner?: boolean; scheduledAt?: string | null; name?: s
   workspace: { id: "w", confirmName: over.name ?? "Acme", isOwner: over.isOwner ?? true, scheduledAt: over.scheduledAt ?? null, scope: over.scheduledAt ? "workspace" : null },
   account: { scheduledAt: null, ownedWorkspaces: ["Acme"] },
 });
-const ui = () => <NextIntlClientProvider locale="en" messages={messages}><ToastProvider><DeletionSection /></ToastProvider></NextIntlClientProvider>;
+const ui = () => <NextIntlClientProvider locale="en" messages={messages}><ToastProvider><DeletionSection target="workspace" /><DeletionSection target="account" /></ToastProvider></NextIntlClientProvider>;
 const show = () => render(ui());
 const openWorkspace = async () => fireEvent.click(await screen.findByRole("button", { name: "Delete workspace" }));
 const submit = () => screen.getAllByRole("button", { name: "Delete workspace" }).at(-1) as HTMLButtonElement;
@@ -44,6 +44,12 @@ describe("deletion in settings", () => {
     show();
     expect(await screen.findByRole("button", { name: "Delete account" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete workspace" })).toBeNull();
+  });
+
+  it.each([["account", "Delete account", "Delete workspace"], ["workspace", "Delete workspace", "Delete account"]] as const)("shows only the %s part when asked for it", async (target, shown, hidden) => {
+    render(<NextIntlClientProvider locale="en" messages={messages}><ToastProvider><DeletionSection target={target} /></ToastProvider></NextIntlClientProvider>);
+    expect(await screen.findByRole("button", { name: shown })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: hidden })).toBeNull();
   });
 
   it("asks for the name and the e-mailed code, then shows the date and the way back", async () => {

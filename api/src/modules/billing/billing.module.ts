@@ -10,6 +10,7 @@ import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { PlansModule } from '@/modules/plans/plans.module';
 import { CreditsModule } from '@/modules/credits/credits.module';
 import { CompanyModule } from '@/modules/company/company.module';
+import { UsageEntriesQuery } from './infra/typeorm-usage-entries.query';
 import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 
 @Module({
@@ -26,6 +27,6 @@ import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
   // Same pattern as PlansModule: the limiter is provided where it is used.
   providers: IS_SELF_HOSTED
     ? []
-    : [RedisRateLimiter, StripeWebhookRateLimitGuard],
+    : [RedisRateLimiter, StripeWebhookRateLimitGuard, UsageEntriesQuery],
 })
 export class BillingModule {}
