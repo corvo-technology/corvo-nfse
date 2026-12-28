@@ -2931,6 +2931,7 @@
     "otp_invalid_or_expired": "Invalid or expired code.",
     "otp_too_many_requests": "Too many code requests. Wait a bit and try again.",
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
+    "implementation_request_not_found": "This request no longer exists.",
     "implementation_request_unavailable": "We could not receive your request right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
@@ -3152,7 +3153,7 @@
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -3161,7 +3162,7 @@
       },
       "s2": {
         "title": "2. Data processed",
-        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions."
+        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions. When a company requests an on-premises setup through the website form, we store the name, company, email, WhatsApp number and the answers about what it issues, its invoice volume and its server, only to answer the request and prepare a proposal. We also receive the request by email. The record is deleted 12 months after its last progress; when the request becomes a contract, it is kept. The IP address is used for protection against bots and to limit the number of submissions, and is not stored with the request."
       },
       "s3": {
         "title": "3. Purposes and legal bases",
@@ -5066,7 +5067,57 @@
       "audit": "History",
       "health": "Health",
       "roadmap": "Roadmap",
-      "referrals": "Referrals"
+      "referrals": "Referrals",
+      "implementations": "Setup requests"
+    },
+    "implementations": {
+      "title": "Setup requests",
+      "subtitle": "Companies that want Corvo on their own server.",
+      "filterLabel": "Filter by status",
+      "all": "All",
+      "statuses": {
+        "new": "New",
+        "talking": "Talking",
+        "won": "Won",
+        "discarded": "Discarded"
+      },
+      "columns": {
+        "company": "Company",
+        "contact": "Contact",
+        "issues": "Issues",
+        "volume": "Invoices a month",
+        "server": "Has a server",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "issueOptions": {
+        "nfse": "Service",
+        "nfe": "NF-e",
+        "nfce": "Receipt"
+      },
+      "volumeOptions": {
+        "up_to_500": "Up to 500",
+        "500_to_5000": "500 to 5,000",
+        "over_5000": "Over 5,000"
+      },
+      "serverOptions": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not sure"
+      },
+      "notGiven": "Not given",
+      "whatsapp": "WhatsApp {number}",
+      "changeStatus": "Status of the request from {company}",
+      "delete": "Delete",
+      "deleteLabel": "Delete the request from {company}",
+      "deleteTitle": "Delete request",
+      "deleteBody": "Delete the request from {company}? This cannot be undone.",
+      "deleteConfirm": "Delete request",
+      "empty": "No requests yet.",
+      "emptyFiltered": "No requests with this status.",
+      "loadFailed": "Could not load the requests.",
+      "retry": "Try again",
+      "actionFailed": "Could not save. Try again."
     },
     "business": {
       "title": "This month's numbers",
@@ -5297,6 +5348,10 @@
         "result": "Result"
       },
       "actions": {
+        "implementation_request": {
+          "status": "Changed the status of a setup request",
+          "delete": "Deleted a setup request"
+        },
         "mcp": {
           "tool_call": "Called a tool over MCP",
           "consent_approved": "Authorized an app on MCP",

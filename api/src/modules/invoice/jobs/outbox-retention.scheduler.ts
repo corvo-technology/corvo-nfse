@@ -13,7 +13,8 @@ import {
 
 /**
  * Daily 04:00 (São Paulo) purge of finished outbox messages (typeorm-outbox-retention.ts) old notice content (infra/retention/notice-retention.ts) and old test-environment invoices (typeorm-test-invoice-retention.ts).
- * A dry run (only counts and logs) unless DATA_RETENTION_ENABLED=true. Worker only.
+ * A dry run (only counts and logs) unless DATA_RETENTION_ENABLED=true, except the 12 months of the
+ * on-premises setup requests (infra/retention/implementation-request-retention.ts). Worker only.
  */
 @Injectable()
 export class OutboxRetentionScheduler {

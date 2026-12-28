@@ -2931,6 +2931,7 @@
     "otp_invalid_or_expired": "Código inválido ou expirado.",
     "otp_too_many_requests": "Muitas solicitações de código. Aguarde um pouco e tente de novo.",
     "email_unavailable": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
+    "implementation_request_not_found": "Este pedido não existe mais.",
     "implementation_request_unavailable": "Não foi possível receber o pedido agora. Tente de novo em instantes.",
     "mcp_auth_invalid": "Autorização inválida. Conecte novamente.",
     "mcp_scope_not_allowed": "Seu papel neste espaço não pode conceder essas permissões.",
@@ -3152,7 +3153,7 @@
   },
   "Privacy": {
     "title": "Aviso de Privacidade",
-    "effectiveDate": "Última atualização: 22 de dezembro de 2026",
+    "effectiveDate": "Última atualização: 28 de dezembro de 2026",
     "description": "Como a Corvo trata dados de conta, documentos fiscais, certificados e dados pessoais na emissão de NFS-e.",
     "sections": {
       "s1": {
@@ -3161,7 +3162,7 @@
       },
       "s2": {
         "title": "2. Dados tratados",
-        "content": "Tratamos dados de conta e workspace, como nome, e-mail, integrantes e permissões; dados de empresas emissoras e tomadores, como CPF ou CNPJ, inscrição municipal, nome, endereço e contato; e dados fiscais, como descrição do serviço, valores, tributos, competência, identificadores, status, XML e PDF. Também tratamos certificados digitais e suas senhas quando enviados para emissão, configurações e entregas de webhooks, registros de autenticação e acesso, informações de cobrança e comunicações de suporte. Envie apenas dados necessários à operação; evite incluir dados pessoais sensíveis na descrição dos serviços."
+        "content": "Tratamos dados de conta e workspace, como nome, e-mail, integrantes e permissões; dados de empresas emissoras e tomadores, como CPF ou CNPJ, inscrição municipal, nome, endereço e contato; e dados fiscais, como descrição do serviço, valores, tributos, competência, identificadores, status, XML e PDF. Também tratamos certificados digitais e suas senhas quando enviados para emissão, configurações e entregas de webhooks, registros de autenticação e acesso, informações de cobrança e comunicações de suporte. Envie apenas dados necessários à operação; evite incluir dados pessoais sensíveis na descrição dos serviços. Quando uma empresa pede a implantação pelo formulário do site, gravamos o nome, a empresa, o e-mail, o WhatsApp e as respostas sobre o que emite, o volume de notas e o servidor, somente para responder ao pedido e preparar a proposta. Também recebemos o pedido por e-mail. O registro é apagado 12 meses depois do último andamento; quando o pedido vira contrato, ele é mantido. O endereço IP é usado para proteção contra robôs e para limitar o número de envios, e não é gravado com o pedido."
       },
       "s3": {
         "title": "3. Finalidades e bases legais",
@@ -5066,7 +5067,57 @@
       "audit": "Histórico",
       "health": "Saúde",
       "roadmap": "Roadmap",
-      "referrals": "Indicações"
+      "referrals": "Indicações",
+      "implementations": "Implantações"
+    },
+    "implementations": {
+      "title": "Implantações",
+      "subtitle": "Pedidos de quem quer a Corvo no próprio servidor.",
+      "filterLabel": "Filtrar por situação",
+      "all": "Todos",
+      "statuses": {
+        "new": "Novo",
+        "talking": "Em conversa",
+        "won": "Fechado",
+        "discarded": "Descartado"
+      },
+      "columns": {
+        "company": "Empresa",
+        "contact": "Contato",
+        "issues": "Emite",
+        "volume": "Notas por mês",
+        "server": "Tem servidor",
+        "status": "Situação",
+        "actions": "Ações"
+      },
+      "issueOptions": {
+        "nfse": "Serviço",
+        "nfe": "NF-e",
+        "nfce": "Cupom"
+      },
+      "volumeOptions": {
+        "up_to_500": "Até 500",
+        "500_to_5000": "500 a 5 mil",
+        "over_5000": "Mais de 5 mil"
+      },
+      "serverOptions": {
+        "yes": "Sim",
+        "no": "Não",
+        "unknown": "Não sei"
+      },
+      "notGiven": "Não informou",
+      "whatsapp": "WhatsApp {number}",
+      "changeStatus": "Situação do pedido de {company}",
+      "delete": "Apagar",
+      "deleteLabel": "Apagar o pedido de {company}",
+      "deleteTitle": "Apagar pedido",
+      "deleteBody": "Apagar o pedido de {company}? Não dá para desfazer.",
+      "deleteConfirm": "Apagar pedido",
+      "empty": "Nenhum pedido ainda.",
+      "emptyFiltered": "Nenhum pedido nesta situação.",
+      "loadFailed": "Não foi possível carregar os pedidos.",
+      "retry": "Tentar de novo",
+      "actionFailed": "Não foi possível salvar. Tente de novo."
     },
     "business": {
       "title": "Números do mês",
@@ -5297,6 +5348,10 @@
         "result": "Resultado"
       },
       "actions": {
+        "implementation_request": {
+          "status": "Mudou a situação de um pedido de implantação",
+          "delete": "Apagou um pedido de implantação"
+        },
         "mcp": {
           "tool_call": "Chamou uma ferramenta pelo MCP",
           "consent_approved": "Autorizou um app no MCP",

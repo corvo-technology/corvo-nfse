@@ -102,13 +102,17 @@ describe('TypeOrmOutboxRetention', () => {
     return { query, scheduler: new TypeOrmOutboxRetention(db) };
   };
 
-  it('is a dry run by default: eight counts (outbox and notices), no delete, no update', async () => {
+  it('is a dry run by default: nine counts, and only the setup requests are deleted', async () => {
     const { query, scheduler } = build();
     await scheduler.purge(false, now);
-    expect(query).toHaveBeenCalledTimes(8);
-    expect(query.mock.calls.some(([sql]) => /^(DELETE|UPDATE)/.test(sql))).toBe(
-      false,
-    );
+    const writes = query.mock.calls
+      .map(([sql]) => sql)
+      .filter((sql) => /^(DELETE|UPDATE)/.test(sql));
+    expect(query).toHaveBeenCalledTimes(9 + writes.length);
+    // Their 12 months are promised to the person who sent the form: no dry run for them.
+    expect(writes).toEqual([
+      expect.stringMatching(/^DELETE FROM "corvo"\.implementation_requests/),
+    ]);
   });
 
   it('when enabled, deletes outbox rows and old failed notices, and erases the content of the others', async () => {
@@ -116,7 +120,7 @@ describe('TypeOrmOutboxRetention', () => {
     await scheduler.purge(true, now);
     const starts = (word: string) =>
       query.mock.calls.filter(([sql]) => sql.startsWith(word)).length;
-    expect(starts('DELETE')).toBe(4);
+    expect(starts('DELETE')).toBe(5);
     expect(starts('UPDATE')).toBe(4);
   });
 });

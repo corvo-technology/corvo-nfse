@@ -13,6 +13,7 @@ const TABS = [
   { key: "health", href: "/app/admin/saude" },
   { key: "roadmap", href: "/app/admin/roadmap" },
   { key: "referrals", href: "/app/admin/referrals" },
+  { key: "implementations", href: "/app/admin/implementations" },
   { key: "mcp", href: "/app/admin/mcp" },
   { key: "audit", href: "/app/admin/audit" },
 ] as const;
@@ -21,9 +22,10 @@ const TABS = [
 export function AdminNav() {
   const t = useTranslations("Admin");
   const pathname = usePathname();
-  // The roadmap exists only in the cloud (the API has no such route on a self-hosted instance).
+  // These exist only in the cloud (the API has no such route on a self-hosted instance).
   const { deploymentMode } = useDeploymentConfig();
-  const tabs = TABS.filter((tab) => (tab.key !== "roadmap" && tab.key !== "referrals") || deploymentMode === "cloud");
+  const cloudOnly: readonly string[] = ["roadmap", "referrals", "implementations"];
+  const tabs = TABS.filter((tab) => !cloudOnly.includes(tab.key) || deploymentMode === "cloud");
   const isActive = (href: string) =>
     href === "/app/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 

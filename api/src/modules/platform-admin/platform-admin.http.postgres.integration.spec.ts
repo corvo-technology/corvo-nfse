@@ -38,6 +38,7 @@ describeReal(
       },
       { method: 'get', path: () => '/v1/platform/attention' },
       { method: 'get', path: () => '/v1/platform/audit' },
+      { method: 'get', path: () => '/v1/platform/implementation-requests' },
       {
         method: 'post',
         path: () => `/v1/platform/tenants/${ctx.member.tenantId}/credit-grants`,
