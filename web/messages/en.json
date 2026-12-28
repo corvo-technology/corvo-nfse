@@ -3153,7 +3153,7 @@
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -3162,7 +3162,7 @@
       },
       "s2": {
         "title": "2. Data processed",
-        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions."
+        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions. When a company requests an on-premises setup through the website form, we store the name, company, email, WhatsApp number and the answers about what it issues, its invoice volume and its server, only to answer the request and prepare a proposal. We also receive the request by email. The record is deleted 12 months after its last progress; when the request becomes a contract, it is kept. The IP address is used for protection against bots and to limit the number of submissions, and is not stored with the request."
       },
       "s3": {
         "title": "3. Purposes and legal bases",
