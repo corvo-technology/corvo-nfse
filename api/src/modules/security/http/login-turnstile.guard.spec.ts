@@ -109,6 +109,7 @@ describe('login code with TURNSTILE_LOGIN_ENABLED=true', () => {
       { success: false, 'error-codes': ['timeout-or-duplicate'] },
     ],
     ['a refusal without a reason', { success: false }],
+    ['a bad request', { success: false, 'error-codes': ['bad-request'] }],
     ['another action', { ...solved, action: 'implementation_request' }],
     ['another hostname', { ...solved, hostname: 'other.example.net' }],
   ])('refuses %s', async (_name, answer) => {
@@ -206,6 +207,24 @@ describe('TURNSTILE_LOGIN_ENABLED configuration', () => {
       ).toThrow(`${missing} is required when TURNSTILE_LOGIN_ENABLED=true`);
     },
   );
+
+  it('in production, needs a hostname other than localhost', () => {
+    const production = (hostnames: string) => () => {
+      try {
+        env({
+          NODE_ENV: 'production',
+          TURNSTILE_LOGIN_ENABLED: 'true',
+          TURNSTILE_ALLOWED_HOSTNAMES: hostnames,
+          ...keys,
+        })();
+      } catch (error) {
+        // Other production settings are missing here; only the hostname matters.
+        if (String(error).includes('TURNSTILE_ALLOWED_HOSTNAMES')) throw error;
+      }
+    };
+    expect(production('localhost')).toThrow('TURNSTILE_ALLOWED_HOSTNAMES');
+    expect(production('app.example.com')).not.toThrow();
+  });
 
   it('starts with both keys', () => {
     expect(env({ TURNSTILE_LOGIN_ENABLED: 'true', ...keys })).not.toThrow();

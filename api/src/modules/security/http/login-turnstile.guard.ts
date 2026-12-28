@@ -28,7 +28,6 @@ const MAX_TOKEN_LENGTH = 2048;
 /** Answers that say nothing about the token: the problem is on the server side of the check. */
 const NOT_ABOUT_THE_TOKEN = new Set([
   'internal-error',
-  'bad-request',
   'missing-input-secret',
   'invalid-input-secret',
 ]);
