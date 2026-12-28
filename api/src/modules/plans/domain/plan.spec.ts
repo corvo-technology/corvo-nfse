@@ -378,6 +378,8 @@ describe('Plan', () => {
         name: 'Scale',
         description: 'For growing businesses',
         monthlyCreditAllowance: 2500,
+        productNoteAllowance: 0,
+        unlimitedNotes: false,
         dailyLimit: null,
         maxActiveCompanies: 500,
         creditUnitPriceCents: 10,

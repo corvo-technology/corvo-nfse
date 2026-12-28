@@ -40,6 +40,7 @@ export type EnqueueCreditsLowInput = {
   planName: string;
   remaining: number;
   total: number;
+  notes: 'service' | 'product';
   /** Days until the credits run out at the recent pace; left out without enough history. */
   daysLeft?: number | null;
 };
@@ -152,6 +153,7 @@ export class EmailService {
         planName: input.planName,
         remaining: input.remaining,
         total: input.total,
+        notes: input.notes,
         daysLeft: input.daysLeft,
         billingUrl: billingUrl(
           this.config.get<string>('APP_URL') ?? DEFAULT_APP_URL,

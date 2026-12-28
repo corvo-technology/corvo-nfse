@@ -24,6 +24,8 @@ function setup(
     included: opts.included ?? 100,
     authorized: opts.authorized ?? 0,
     reserved: 0,
+    productIncluded: 0,
+    unlimited: false,
     customerId: null,
     subscriptionId: null,
   };
@@ -44,6 +46,9 @@ function setup(
     dailyUsage: jest.fn().mockResolvedValue(0),
     savePeriod: jest.fn().mockResolvedValue(undefined),
     avulsoBalance: jest.fn().mockResolvedValue(opts.avulso ?? 0),
+    productUsage: jest.fn().mockResolvedValue({ authorized: 0, reserved: 0 }),
+    productNotes: jest.fn().mockResolvedValue(0),
+    packBalance: jest.fn().mockResolvedValue(0),
   };
   const eventBus = { publishBestEffort: jest.fn() };
   return {
@@ -82,7 +87,9 @@ describe('BillingUsageService.reserve', () => {
     const out = setup({ authorized: 100, avulso: 0 });
     await expect(out.service.reserve('tenant')).rejects.toBeDefined();
     expect(out.eventBus.publishBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({ notice: { kind: 'credits-exhausted' } }),
+      expect.objectContaining({
+        notice: { kind: 'credits-exhausted', notes: 'service' },
+      }),
     );
 
     const covered = setup({ authorized: 100, avulso: 2 });

@@ -1724,10 +1724,41 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     used: int({ description: 'Notes used in the period, all rows together.' }),
     remaining: nullable(int()),
+    unlimited: bool({
+      description:
+        'No limit of notes. `included` and `remaining` then show 999999.',
+    }),
+    services: ref('NoteQuota'),
+    products: ref('NoteQuota'),
+    packRemaining: int(),
     workspaces: array(ref('WorkspaceUsageRow')),
   }),
 
   // --- Credits and billing -------------------------------------------------
+  NoteQuota: obj({
+    included: nullable(
+      int({ description: 'Plan quota of the period; null = no limit.' }),
+    ),
+    used: int(),
+    reserved: int({ description: 'Notes still being issued.' }),
+    remaining: nullable(
+      int({
+        description:
+          'Quota notes left, without avulsos and packs; null = no limit.',
+      }),
+    ),
+    unlimited: bool(),
+  }),
+  ProductNoteQuota: obj({
+    included: nullable(int()),
+    used: int(),
+    reserved: int(),
+    remaining: nullable(int()),
+    unlimited: bool(),
+    canEmit: bool({
+      description: 'Whether another NF-e or NFC-e can be issued now.',
+    }),
+  }),
   CreditBalance: obj({
     balance: int({
       description: 'Notes available: plan notes left plus loose notes.',
@@ -1737,6 +1768,15 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       description: 'Loose (one-off) notes bought separately.',
     }),
     hardLimit: int(),
+    unlimited: bool({
+      description:
+        'No limit of notes. `planRemaining` and `hardLimit` then show 999999.',
+    }),
+    services: ref('NoteQuota'),
+    products: ref('NoteQuota'),
+    packRemaining: int({
+      description: 'NF-e/NFC-e left in packs already paid with avulsos.',
+    }),
   }),
   CreditTransaction: obj(
     {
@@ -1790,7 +1830,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     name: str(),
     description: str(),
-    monthlyCreditAllowance: int({ description: 'Notes included per month.' }),
+    monthlyCreditAllowance: int({
+      description:
+        'Service notes (NFS-e) included per month; 999999 when unlimited.',
+    }),
+    productNoteAllowance: int({
+      description: 'NF-e and NFC-e included per month, together.',
+    }),
+    unlimitedNotes: bool(),
     dailyLimit: nullable(int()),
     maxActiveCompanies: int(),
     creditUnitPriceCents: int({
@@ -1814,7 +1861,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   PlanPrice: obj({
     slug: str({ enum: ['solo', 'equipe', 'empresa', 'escala'] }),
     name: str(),
-    monthlyAllowance: int({ description: 'Notes included per month.' }),
+    monthlyAllowance: int({
+      description:
+        'Service notes (NFS-e) included per month; 999999 when unlimited.',
+    }),
+    productNoteAllowance: nullable(
+      int({ description: 'NF-e and NFC-e per month; null = no limit.' }),
+    ),
+    unlimited: bool(),
     basePriceCents: int({ description: 'Full monthly price, in centavos.' }),
     monthlyEquivalentCents: int({
       description:
@@ -1832,6 +1886,8 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       }),
       name: str(),
       monthly_allowance: int(),
+      product_note_allowance: nullable(int()),
+      unlimited_notes: bool(),
       daily_limit: nullable(int()),
       max_active_companies: int(),
       monthly_price_cents: int(),
@@ -1882,6 +1938,13 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
         period_start: dateTime(),
         period_end: dateTime(),
+        unlimited: bool(),
+        services: ref('NoteQuota'),
+        products: ref('ProductNoteQuota'),
+        pack_remaining: int(),
+        notes_emitted: int({
+          description: 'Every note of the period, both types.',
+        }),
       },
       ['period_start', 'period_end'],
     ),
@@ -1916,6 +1979,13 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       }),
       periodStart: nullable(dateTime()),
       periodEnd: nullable(dateTime()),
+      unlimited: bool({
+        description:
+          'No limit of notes. `creditsRemaining` and `monthlyAllowance` then show 999999.',
+      }),
+      services: ref('NoteQuota'),
+      products: ref('ProductNoteQuota'),
+      packRemaining: int(),
       shared: bool({
         description:
           'Present when the workspace spends the notes of another workspace; the figures are its own.',

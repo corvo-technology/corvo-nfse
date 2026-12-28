@@ -75,6 +75,7 @@ describe('email templates', () => {
       planName: 'Pro',
       remaining: 3,
       total: 100,
+      notes: 'service' as const,
       billingUrl: 'https://corvo.tech/app/billing',
     });
     expect(email.html).toContain('href="https://corvo.tech/app/billing"');
@@ -87,6 +88,7 @@ describe('email templates', () => {
       planName: 'Pro',
       remaining: 3,
       total: 100,
+      notes: 'service' as const,
       billingUrl: 'https://corvo.tech/app/billing',
     };
     expect(creditsLowEmail({ ...base, daysLeft: 4 }).text).toContain(
@@ -138,7 +140,7 @@ describe('email templates', () => {
       total: 'R$ 3.450,00',
       topCustomers: ['Ana Silva', 'Beta Ltda', 'Casa Verde'],
       rejected: 2,
-      creditsRemaining: 38,
+      creditsRemaining: { services: 38, products: 500 },
       accountantUrl: 'https://corvo.tech/app/companies/c1',
     };
     const withAccountant = monthlySummaryEmail({
@@ -531,6 +533,7 @@ describe('planActivatedEmail', () => {
   const base = {
     planName: 'Solo',
     monthlyAllowance: 100,
+    productNoteAllowance: 500,
     maxActiveCompanies: null,
     extraNoteCents: 99,
     cycle: 'monthly' as const,
@@ -547,7 +550,7 @@ describe('planActivatedEmail', () => {
       'Recebemos seu pagamento e o plano Solo já está ativo na sua conta. Pode seguir emitindo normalmente.',
     );
     expect(email.text).toContain(
-      'No Solo você tem 100 notas por mês e pode cadastrar quantas empresas precisar. Se passar das 100, cada nota a mais sai por R$ 0,99.',
+      'No Solo você tem 100 notas de serviço e 500 NF-e ou cupons por mês e pode cadastrar quantas empresas precisar. Se uma cota acabar, cada nota avulsa custa R$ 0,99 e vale 1 nota de serviço, ou 10 NF-e ou cupons.',
     );
     expect(email.text).toContain(
       'A próxima cobrança, de R$ 59,90, cai em 10/07/2026 no Pix Automático. Você não precisa fazer nada, ela acontece sozinha.',
@@ -564,7 +567,7 @@ describe('planActivatedEmail', () => {
       extraNoteCents: 0,
     });
     expect(email.text).toContain(
-      'No Solo você tem 100 notas por mês e pode ter até 3 empresas ativas.',
+      'No Solo você tem 100 notas de serviço e 500 NF-e ou cupons por mês e pode ter até 3 empresas ativas.',
     );
     expect(email.text).not.toContain('Se passar das');
   });
@@ -642,5 +645,27 @@ describe('otpEmail for a Pix key', () => {
     expect(email.text).toContain('chave Pix •••• 4321');
     expect(email.text).not.toContain('entrar');
     expect(email.subject).toContain('chave Pix');
+  });
+});
+
+describe('planActivatedEmail for a plan without limit', () => {
+  it('says the notes are unlimited and never prices an extra one', () => {
+    const email = planActivatedEmail({
+      planName: 'Escala',
+      monthlyAllowance: 1200,
+      productNoteAllowance: null,
+      maxActiveCompanies: null,
+      extraNoteCents: 99,
+      cycle: 'monthly',
+      amountCents: 39990,
+      renewsAt: new Date('2026-07-10T12:00:00Z'),
+      method: 'pix-automatico',
+      billingUrl: 'https://corvo.tech/app/billing',
+    });
+    expect(email.text).toContain(
+      'No Escala você tem notas ilimitadas (serviço, produto e cupom)',
+    );
+    expect(email.text).not.toContain('avulsa');
+    expect(email.text).not.toContain('1200');
   });
 });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { NO_NOTE_LIMIT } from '@/modules/billing/domain/billing-policy';
 
 /** `free` is the internal "no plan" placeholder (0 notes, not purchasable). */
 export type PaidPlanSlug = 'solo' | 'equipe' | 'empresa' | 'escala';
@@ -13,7 +14,11 @@ export interface PlanProps {
   slug: PlanSlug;
   name: string;
   description: string;
-  monthlyCreditAllowance: number; // PRIMARY identifier
+  monthlyCreditAllowance: number; // PRIMARY identifier: service notes (NFS-e)
+  /** NF-e and NFC-e together, per period. */
+  productNoteAllowance: number;
+  /** No limit of notes of any type; the allowances are then not enforced. */
+  unlimitedNotes: boolean;
   dailyLimit: number | null;
   maxActiveCompanies: number;
   creditUnitPriceCents: number; // overage per credit
@@ -28,7 +33,10 @@ export interface PlanProps {
   updatedAt: Date;
 }
 
-export type CreatePlanInput = Omit<PlanProps, 'id' | 'createdAt' | 'updatedAt'>;
+export type CreatePlanInput = Omit<
+  PlanProps,
+  'id' | 'createdAt' | 'updatedAt' | 'productNoteAllowance' | 'unlimitedNotes'
+> & { productNoteAllowance?: number; unlimitedNotes?: boolean };
 
 export class Plan {
   private constructor(private readonly props: PlanProps) {}
@@ -53,6 +61,8 @@ export class Plan {
     return new Plan({
       id: randomUUID(),
       ...input,
+      productNoteAllowance: input.productNoteAllowance ?? 0,
+      unlimitedNotes: input.unlimitedNotes ?? false,
       createdAt: now,
       updatedAt: now,
     });
@@ -76,6 +86,12 @@ export class Plan {
   }
   get monthlyCreditAllowance(): number {
     return this.props.monthlyCreditAllowance;
+  }
+  get productNoteAllowance(): number {
+    return this.props.productNoteAllowance;
+  }
+  get unlimitedNotes(): boolean {
+    return this.props.unlimitedNotes;
   }
   get dailyLimit(): number | null {
     return this.props.dailyLimit;
@@ -131,6 +147,8 @@ export class Plan {
     name: string;
     description: string;
     monthlyAllowance: number;
+    productNoteAllowance: number;
+    unlimitedNotes: boolean;
     dailyLimit: number | null;
     maxActiveCompanies: number;
     throughputRps: number;
@@ -144,7 +162,9 @@ export class Plan {
       slug: this.props.slug,
       name: this.props.name,
       description: this.props.description,
-      monthlyAllowance: this.props.monthlyCreditAllowance,
+      monthlyAllowance: this.publicAllowance(),
+      productNoteAllowance: this.props.productNoteAllowance,
+      unlimitedNotes: this.props.unlimitedNotes,
       dailyLimit: this.props.dailyLimit,
       maxActiveCompanies: this.props.maxActiveCompanies,
       throughputRps: this.props.throughputRps,
@@ -160,7 +180,17 @@ export class Plan {
     return { ...this.props };
   }
 
+  /** The old numeric field of an unlimited plan must never read as a ceiling already reached. */
+  private publicAllowance(): number {
+    return this.props.unlimitedNotes
+      ? NO_NOTE_LIMIT
+      : this.props.monthlyCreditAllowance;
+  }
+
   toJSON(): PlanProps {
-    return this.toSnapshot();
+    return {
+      ...this.toSnapshot(),
+      monthlyCreditAllowance: this.publicAllowance(),
+    };
   }
 }

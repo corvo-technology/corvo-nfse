@@ -16,10 +16,6 @@ import type { CachePort } from '@/infra/redis/cache.port';
 import { ICreditTransactionRepository } from '@/modules/credits/domain/credit-transaction.repository';
 import { publicErrorCode } from '@/shared/http/api-error';
 import { BillingRuleError } from '@/modules/billing/domain/billing-period';
-import {
-  CREDIT_PRICE_READER,
-  type CreditPriceReader,
-} from '@/modules/fiscal-core/domain/credit-price';
 import { Invoice } from '../domain/invoice';
 import type { CancellationReason } from '../domain/cancellation-reason';
 import { ConcurrentInvoiceTransitionError } from '../domain/errors';
@@ -80,9 +76,6 @@ export class InvoiceLifecycleService {
     @Optional() private readonly eventBus?: ApplicationEventBus,
     @Optional() private readonly customerRecorder?: CustomerRecorder,
     @Optional() private readonly pdfRefresher?: InvoicePdfRefresher,
-    @Optional()
-    @Inject(CREDIT_PRICE_READER)
-    private readonly prices?: CreditPriceReader,
   ) {}
 
   async submit(
@@ -194,8 +187,8 @@ export class InvoiceLifecycleService {
       this.credits,
       invoice.tenantId,
       'nfse',
-      async () => ({
-        amount: -((await this.prices?.priceOf('nfse')) ?? 1),
+      () => ({
+        amount: -1,
         type: 'invoice_authorized',
         reservedInvoiceId: invoice.id,
         reservedDocumentType: 'nfse',

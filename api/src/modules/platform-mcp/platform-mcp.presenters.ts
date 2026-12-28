@@ -185,6 +185,9 @@ export function presentUserDetail(d: PlatformUserDetail) {
         authorized: w.usage.authorized,
         reserved: w.usage.reserved,
         periodEnd: w.usage.periodEnd,
+        unlimited: w.usage.unlimited,
+        productIncluded: w.usage.productIncluded,
+        productUsed: w.usage.productUsed,
       },
       avulsoBalance: w.avulsoBalance,
       companies: w.companies.map((c) => ({

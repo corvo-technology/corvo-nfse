@@ -1,5 +1,10 @@
 import { ApplicationError } from '@/shared/errors/application-error';
-import { usageSummary } from './billing-policy';
+import { NO_NOTE_LIMIT, usageSummary } from './billing-policy';
+
+export const SERVICE_LIMIT_MESSAGE =
+  'No service invoices (NFS-e) left: the plan quota of the period is used up and there are no single notes';
+export const PRODUCT_LIMIT_MESSAGE =
+  'No NF-e/NFC-e left: the plan quota of the period is used up and there is no pack or single note';
 
 export class BillingRuleError extends ApplicationError {
   constructor(
@@ -20,6 +25,9 @@ export interface BillingPeriodState {
   included: number;
   authorized: number;
   reserved: number;
+  /** Product notes (NF-e and NFC-e) of the period. */
+  productIncluded: number | null;
+  unlimited: boolean | null;
   customerId: string | null;
   subscriptionId: string | null;
 }
@@ -28,6 +36,8 @@ export interface BillingPeriodState {
 export class BillingPeriod {
   constructor(readonly state: BillingPeriodState) {}
   get summary() {
+    if (this.state.unlimited)
+      return { included_remaining: NO_NOTE_LIMIT, hard_limit: NO_NOTE_LIMIT };
     return usageSummary(
       this.state.included,
       this.state.authorized,
@@ -45,12 +55,12 @@ export class BillingPeriod {
         'Paid subscription required or payment grace expired',
       );
     if (
-      this.state.authorized + this.state.reserved >=
-      this.summary.hard_limit
+      !this.state.unlimited &&
+      this.state.authorized + this.state.reserved >= this.state.included
     ) {
       throw new BillingRuleError(
         'monthly_limit_exceeded',
-        'Monthly processing limit reached',
+        SERVICE_LIMIT_MESSAGE,
       );
     }
     if (dailyLimit !== null && dailyUsed >= dailyLimit)

@@ -79,6 +79,8 @@ export class PlanController {
   recommend(
     @Query('notes', ParseIntPipe) notes: number,
     @Query('cycle') cycle: BillingCycle = 'monthly',
+    @Query('products', new ParseIntPipe({ optional: true }))
+    products = 0,
   ) {
     if (cycle !== 'monthly' && cycle !== 'annual')
       throw new BadRequestException({
@@ -86,8 +88,8 @@ export class PlanController {
         message: 'Unsupported billing cycle',
       });
     try {
-      const result = this.pricing.recommendForNotes(notes, cycle);
-      return data({ notes, cycle, ...result, currency: 'BRL' });
+      const result = this.pricing.recommendForNotes(notes, cycle, products);
+      return data({ notes, products, cycle, ...result, currency: 'BRL' });
     } catch (error) {
       throw new BadRequestException({
         code: 'CHECKOUT_INVALID',

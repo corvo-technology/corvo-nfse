@@ -68,9 +68,13 @@ function build(
       .mockResolvedValue(options.owners ?? ['dono@example.com']),
   };
   const usage = {
-    status: jest
-      .fn()
-      .mockResolvedValue({ included_remaining: 30, avulsoBalance: 8 }),
+    status: jest.fn().mockResolvedValue({
+      included_remaining: 30,
+      avulsoBalance: 8,
+      packRemaining: 0,
+      services: { remaining: 30 },
+      products: { remaining: 100 },
+    }),
   };
   const email = { enqueueNotice: jest.fn().mockResolvedValue(undefined) };
   const config = { get: jest.fn().mockReturnValue('https://corvo.tech/app') };

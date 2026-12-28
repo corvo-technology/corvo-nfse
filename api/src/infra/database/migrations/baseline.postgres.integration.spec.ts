@@ -113,6 +113,8 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
         ...db.entityMetadatas.map((m) => m.tableName),
         // Read and written with plain SQL by the auth session repository.
         'auth_rotated_refresh_tokens',
+        // Kept for the previous API version; this one no longer reads it.
+        'document_credit_prices',
         'migrations',
       ].sort(),
     );

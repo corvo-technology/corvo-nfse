@@ -10,6 +10,8 @@ function state(patch: Partial<BillingPeriodState> = {}): BillingPeriodState {
     included: 100,
     authorized: 0,
     reserved: 0,
+    productIncluded: 0,
+    unlimited: false,
     customerId: 'customer',
     subscriptionId: 'sub',
     ...patch,

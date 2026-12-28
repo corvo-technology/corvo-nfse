@@ -17,7 +17,7 @@ import { invalidInput } from './tool-input-errors';
 export const CREDITS_BALANCE_TOOL = {
   name: 'credits_balance',
   description:
-    'Credit balance of the workspace (notes left in the plan plus avulso notes) and, optionally, the recent credit history. Use it to answer "quantas notas ainda posso emitir?" or "onde foram meus créditos?". Pass include_history=true to also get the latest credit transactions, paginated with limit and cursor. When the balance is too low, buy more with credits_purchase.',
+    'Credit balance of the workspace (notes left in the plan plus avulso notes) and, optionally, the recent credit history. Service notes (NFS-e) and NF-e/NFC-e have separate quotas: balance, plan_remaining and hard_limit are about NFS-e; services and products say each type apart (included, used, reserved, remaining, unlimited). One avulso pays 1 NFS-e or 10 NF-e/NFC-e; pack_remaining is what is left of packs already paid. When unlimited is true the plan has no limit. Use it to answer "quantas notas ainda posso emitir?" or "onde foram meus créditos?". Pass include_history=true to also get the latest credit transactions, paginated with limit and cursor. When the balance is too low, buy more with credits_purchase.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -64,6 +64,10 @@ export function createCreditsBalanceHandler(
       plan_remaining: planRemaining,
       avulso_balance: status.avulsoBalance,
       hard_limit: status.hard_limit,
+      unlimited: status.unlimited,
+      services: status.services,
+      products: status.products,
+      pack_remaining: status.packRemaining,
     };
     if (params.include_history === true) {
       const page = await credits.getHistoryPage(ctx.activeTenantId, {

@@ -1,3 +1,4 @@
+import type { BillingUsageService } from './billing-usage.service';
 import { NoopBillingUsageService } from './noop-billing-usage.service';
 
 describe('NoopBillingUsageService', () => {
@@ -15,6 +16,21 @@ describe('NoopBillingUsageService', () => {
       dailyUsage: 0,
       avulsoBalance: 0,
       period: { authorized: 0, reserved: 0, tenantId: 'tenant' },
+    });
+  });
+});
+
+describe('NoopBillingUsageService with note types', () => {
+  it('never limits, meters or debits any type on self-hosted', async () => {
+    const usage: BillingUsageService = new NoopBillingUsageService();
+    for (const type of ['nfse', 'nfe', 'nfce'])
+      await expect(usage.reserve('tenant', type)).resolves.toBeNull();
+    await expect(usage.status('tenant')).resolves.toMatchObject({
+      blocked: false,
+      unlimited: true,
+      services: { unlimited: true, included: null, remaining: null },
+      products: { unlimited: true, included: null, remaining: null },
+      packRemaining: 0,
     });
   });
 });

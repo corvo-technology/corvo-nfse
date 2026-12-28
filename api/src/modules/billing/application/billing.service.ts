@@ -423,8 +423,14 @@ export class BillingService {
     // Snapshot the purchased allowance once. Later catalog changes do not reprice past use.
     if (decision.purchased) {
       const { period } = await this.repository.current(tenantId);
-      if (period.authorized === 0 && period.reserved === 0) {
-        period.included = sub.included;
+      if (
+        !period.unlimited &&
+        period.authorized === 0 &&
+        period.reserved === 0
+      ) {
+        // The price of an existing subscription still carries the allowance it was sold with: it
+        // may raise the period's quota, never lower what the catalog gives today.
+        period.included = Math.max(period.included, sub.included);
         await this.repository.savePeriod(period, tenantId);
       }
     }

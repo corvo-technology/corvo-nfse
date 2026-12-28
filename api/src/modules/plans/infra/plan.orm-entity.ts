@@ -13,6 +13,7 @@ import {
   'ck_plans_support_tier',
   `"support_tier" IN ('community', 'email', 'priority')`,
 )
+@Check('ck_plans_product_note_allowance', `"product_note_allowance" >= 0`)
 @ManagedIndex('idx_plans_cursor', { synchronize: false })
 export class PlanOrmEntity {
   @PrimaryColumn('uuid')
@@ -29,6 +30,12 @@ export class PlanOrmEntity {
 
   @Column({ name: 'monthly_credit_allowance', type: 'int', default: 0 })
   monthlyCreditAllowance!: number;
+
+  @Column({ name: 'product_note_allowance', type: 'int', default: 0 })
+  productNoteAllowance!: number;
+
+  @Column({ name: 'unlimited_notes', type: 'boolean', default: false })
+  unlimitedNotes!: boolean;
 
   @Column({ name: 'daily_limit', type: 'int', nullable: true })
   dailyLimit!: number | null;

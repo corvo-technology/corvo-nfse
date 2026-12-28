@@ -12,7 +12,10 @@ import {
 } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { isUniqueViolation } from '@/infra/persistence/typeorm/unique-violation';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
-import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import {
+  BillingUsageService,
+  type NoteQuota,
+} from '@/modules/billing/application/billing-usage.service';
 import { DEPLOYMENT_MODE, type DeploymentMode } from '@/shared/deployment-mode';
 import { CursorPage, type CursorQuery } from '@/shared/http/pagination';
 import { DEFAULT_WORKSPACE_NAME } from '../domain/workspace-name';
@@ -45,6 +48,12 @@ export type ApiWorkspaceUsage = {
   included: number | null;
   used: number;
   remaining: number | null;
+  /** The plan has no limit of notes. The fields above are about service notes. */
+  unlimited: boolean;
+  services: NoteQuota;
+  products: NoteQuota;
+  /** NF-e/NFC-e left in packs paid with avulsos; 0 for a key of a shared workspace. */
+  packRemaining: number;
   workspaces: ApiWorkspaceUsageRow[];
 };
 
@@ -191,11 +200,18 @@ export class WorkspaceApiService {
       periodStart: status.period.periodStart,
       periodEnd: status.period.periodEnd,
     };
+    const types = {
+      unlimited: status.unlimited,
+      services: status.services,
+      products: status.products,
+      packRemaining: status.packRemaining,
+    };
     if (self?.billingTenantId) {
       const own = await this.get(keyTenantId, keyTenantId);
       const { createdAt: _createdAt, ...row } = own;
       return {
         ...period,
+        ...types,
         included: null,
         used: own.used,
         remaining: own.remaining,
@@ -222,6 +238,7 @@ export class WorkspaceApiService {
     };
     return {
       ...period,
+      ...types,
       included: status.period.included,
       used,
       remaining: status.blocked ? 0 : status.included_remaining,

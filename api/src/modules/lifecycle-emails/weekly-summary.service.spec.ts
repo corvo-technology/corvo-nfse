@@ -349,7 +349,7 @@ describe('LifecycleEmailsService.sendWeeklySummary', () => {
   it('adds the credits line only when they run out', async () => {
     const low = build({ credits: { included: 100, remaining: 12 } });
     await low.service.sendWeeklySummary(tenantId, now);
-    expect(low.sent()[0].text).toContain('Restam 12 créditos');
+    expect(low.sent()[0].text).toContain('Restam 12 notas de serviço');
     const fine = build({ credits: { included: 100, remaining: 90 } });
     await fine.service.sendWeeklySummary(tenantId, now);
     expect(fine.sent()[0].html).not.toContain('Pede atenção');

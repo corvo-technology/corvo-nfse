@@ -1,4 +1,5 @@
 import type { DocumentRef } from '@/modules/fiscal-core/domain/document-type';
+import type { NoteBucket } from '@/modules/credits/domain/credit-transaction';
 import type { BillingPeriodState } from './billing-period';
 
 export interface BillingPlan {
@@ -7,6 +8,8 @@ export interface BillingPlan {
   name: string;
   active: boolean;
   monthlyCreditAllowance: number;
+  productNoteAllowance: number;
+  unlimitedNotes: boolean;
   creditUnitPriceCents: number;
   dailyLimit: number | null;
   maxActiveCompanies: number;
@@ -44,6 +47,15 @@ export interface PlanSharing {
   workspaceName: string | null;
   payerPeriod: BillingPeriodState;
   payerAvulsoBalance: number;
+  /** Product notes of the payer's period and what is left in its packs. */
+  payerProductUsed: number;
+  payerPackUnits: number;
+}
+
+/** Notes of one type counted in a period. */
+export interface NoteCount {
+  authorized: number;
+  reserved: number;
 }
 
 export interface CurrentBilling {
@@ -80,6 +92,8 @@ export abstract class BillingRepository {
     payerPeriodId: string | null;
     amount: number;
     documentType: string;
+    /** Product notes: what paid on the payer's side. */
+    product?: { bucket: NoteBucket; productPeriodId: string };
   }): Promise<void>;
   /** What paid the live reservation of a document; null when it has none. */
   abstract payerReservation(ref: DocumentRef): Promise<PayerReservation | null>;
@@ -118,6 +132,19 @@ export abstract class BillingRepository {
   abstract dailyUsage(tenantId: string): Promise<number>;
   /** Spendable avulso + bonus notes: grants minus reservations, refunds included. */
   abstract avulsoBalance(tenantId: string): Promise<number>;
+  /** Product notes paid by the quota of one period (given back ones excluded). */
+  abstract productUsage(tenantId: string, periodId: string): Promise<NoteCount>;
+  /** Every product note of one period, quota or pack. */
+  abstract productNotes(tenantId: string, periodId: string): Promise<number>;
+  /** The product notes of a shared workspace's own usage row. */
+  abstract sharedProductNotes(
+    tenantId: string,
+    periodId: string,
+  ): Promise<NoteCount>;
+  /** Product notes left in the packs already opened. */
+  abstract packBalance(tenantId: string): Promise<number>;
+  /** Debits one avulso and adds a pack of product notes. Call it under the billing lock. */
+  abstract openPack(tenantId: string): Promise<void>;
   abstract customerTenant(customerId: string): Promise<string | null>;
   abstract eventSeen(id: string): Promise<boolean>;
   abstract recordEvent(id: string, type: string, hash: string): Promise<void>;

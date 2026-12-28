@@ -70,6 +70,7 @@ describe('EmailService', () => {
         planName: 'Gratuito',
         remaining: 3,
         total: 15,
+        notes: 'service',
       });
 
       expect(mockQueue.add).toHaveBeenCalledWith(

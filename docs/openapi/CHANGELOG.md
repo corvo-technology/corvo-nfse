@@ -4,6 +4,17 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## 0.8.0 (2026-12-27)
+
+Contract `0.8.0` splits the plan quota in two: **service invoices (NFS-e)** and **NF-e + NFC-e**. Every change is additive: no field was removed, renamed or became nullable, and no operation was added.
+
+- **The older fields now speak about service invoices:** `balance`, `planRemaining`, `hardLimit` (`CreditBalance`); `canEmit`, `reason`, `creditsRemaining`, `creditsUsed`, `creditsReserved`, `monthlyAllowance` (`QuotaStatus`); `hard_limit`, `credits_*`, `monthly_allowance` (`BillingPlan`); `included`, `used`, `remaining` (`WorkspaceUsageReport`). An NF-e or NFC-e no longer lowers them.
+- **Unlimited plan (Escala):** those numeric fields, `PlanPrice.monthlyAllowance` and `Plan.monthlyCreditAllowance` show `999999`, and `canEmit` stays `true`.
+- **New fields:** `unlimited`, `services`, `products` (new schemas `NoteQuota` and `ProductNoteQuota`, the latter with `canEmit` for NF-e/NFC-e) and `packRemaining` on `CreditBalance`, `QuotaStatus` and `WorkspaceUsageReport`; `services`, `products`, `pack_remaining`, `notes_emitted`, `unlimited` on `BillingPlan.usage`; `product_note_allowance` and `unlimited_notes` on `BillingPlan.plan`; `productNoteAllowance` and `unlimited` on `PlanPrice`; `productNoteAllowance` and `unlimitedNotes` on `Plan`. In `included` and `remaining` of a `NoteQuota`, and in `productNoteAllowance` of `PlanPrice`, `null` means no limit.
+- **`GET /plans/recommend`:** optional query `products` (NF-e and NFC-e per month); the answer echoes it. `notes` keeps meaning service invoices and may now be `0` when `products` is not.
+- **Errors:** the codes did not change. The message of a quota refusal now says which type ran out.
+- **Behaviour:** one single note (avulsa) pays 1 NFS-e or 10 NF-e/NFC-e (a pack that never expires).
+
 ## 0.7.0 (2026-12-25)
 
 Contract `0.7.0` adds **workspaces** to the public API: one for each company or client of your system, all using your plan. Every change is additive: nothing from 0.6.0 was removed or renamed, and a request without the new header behaves as before. Treat `code` and enum values as open strings.

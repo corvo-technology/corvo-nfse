@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Changed: cotas separadas por tipo de nota e Escala ilimitado
+- **Duas cotas por período.** Notas de serviço (NFS-e) e NF-e + NFC-e juntas: Solo 100 e 500, Equipe 250 e 2.000, Empresa 1.200 e 4.000; o Escala passa a ser ilimitado. Os preços não mudam.
+- **Avulsas.** 1 avulsa vale 1 NFS-e ou 10 NF-e/NFC-e. O que sobra de um pacote de 10 não expira.
+- **Migration** (só acrescenta): períodos pagos abertos ganham a cota de produto do plano, e os do Empresa e do Escala a nova cota de serviço. A tabela `document_credit_prices` deixa de ser lida.
+- **API (contrato 0.8.0).** Os campos antigos falam das notas de serviço; `services`, `products`, `unlimited` e `packRemaining` são novos. Veja `docs/openapi/CHANGELOG.md`.
+- **Uso justo.** Uma conta de plano ilimitado com mais de `MONITOR_FAIR_USE_NOTES` notas no período (padrão 10000) entra no resumo diário do vigia. Nada é bloqueado.
+
 ### Changed: roadmap mais curto
 - A coluna "Lançado" mostra os 3 lançamentos mais recentes; "Ver todos" abre o resto, e o total continua no topo da coluna.
 - Novo status `archived` (Arquivado): o item fica guardado e sai do site público e do painel, mantendo a data de lançamento. A migration não arquiva nenhum item.

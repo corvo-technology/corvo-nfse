@@ -450,6 +450,7 @@ export const envSchema = z
       .positive()
       .default(5),
     MONITOR_CERT_EXPIRY_DAYS: z.coerce.number().int().positive().default(15),
+    MONITOR_FAIR_USE_NOTES: z.coerce.number().int().positive().default(10000),
     /**
      * Optional backup route to the government: an HTTP CONNECT proxy (`http://user:pass@host:port`) that
      * runs OUTSIDE our host. Used only while the connection monitor says our network cannot reach the
