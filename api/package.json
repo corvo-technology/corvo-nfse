@@ -75,7 +75,7 @@
     "@opentelemetry/sdk-metrics": "^3.1.1",
     "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/sdk-trace": "^3.1.1",
-    "@sentry/nestjs": "^10.69.0",
+    "@sentry/nestjs": "^11.28.0",
     "archiver": "^5.0.0",
     "argon2": "^0.45.3",
     "brace-expansion": "5.1.6",
