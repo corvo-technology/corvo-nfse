@@ -81,7 +81,7 @@ describe('ScheduleEmailNotifier.retryNotice', () => {
     expect(sent.reason).toMatch(/notas disponíveis/);
   });
 
-  it('other failures carry the refusal message, once per distinct reason', async () => {
+  it('says each distinct reason once', async () => {
     const { notifier, email } = build();
     await notifier.retryNotice(TENANT, [
       item(schedule(), 'ERROR_VALIDATION', 'Request validation failed'),
@@ -90,7 +90,9 @@ describe('ScheduleEmailNotifier.retryNotice', () => {
     const [sent] = email.enqueueScheduleRetry.mock.calls[0] as [
       { reason: string },
     ];
-    expect(sent.reason).toBe('Request validation failed');
+    expect(sent.reason).toBe(
+      'algum dado da nota ou do cadastro da empresa não passou na conferência. Confira o agendamento e o cadastro da empresa',
+    );
   });
 
   it('a schedule whose total comes from itemized services still shows its amount', async () => {
@@ -300,5 +302,56 @@ describe('ScheduleEmailNotifier: power of attorney and office certificate causes
       ),
     ]);
     expect(email.enqueueScheduleRetry).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ScheduleEmailNotifier: the e-mail is in Portuguese', () => {
+  async function reasons(code: string, reason: string) {
+    const { notifier, email } = build(['a@example.com']);
+    await notifier.retryNotice(TENANT, [item(schedule(), code, reason)]);
+    await notifier.paused(item(schedule(), code, reason));
+    const [retry] = email.enqueueScheduleRetry.mock.calls[0] as [
+      { reason: string },
+    ];
+    const [paused] = email.enqueueSchedulePaused.mock.calls[0] as [
+      { reason: string },
+    ];
+    return [retry.reason, paused.reason];
+  }
+
+  it.each([
+    ['ERROR_VALIDATION', /não passou na conferência/],
+    ['ERROR_NFE_VALIDATION_FAILED', /não passou na conferência/],
+    ['ERROR_BAD_REQUEST', /não passou na conferência/],
+    ['ERROR_COMPANY_NOT_READY', /cadastro da empresa está incompleto/],
+    ['ERROR_COMPANY_BLOCKED', /empresa está bloqueada/],
+    ['ERROR_COMPANY_NOT_FOUND', /não foi encontrada/],
+    ['ERROR_TAX_REGIME_NOT_SUPPORTED', /MEI ou do Simples Nacional/],
+  ])('%s reads in Portuguese', async (code, expected) => {
+    for (const reason of await reasons(code, 'English API message')) {
+      expect(reason).toMatch(expected);
+      expect(reason).not.toContain('English');
+    }
+  });
+
+  it.each([
+    [
+      'ERROR_STATE_REGISTRATION_NOT_ENABLED',
+      'A SEFAZ informa que a inscrição estadual não está habilitada.',
+    ],
+    ['ERROR_COMPANY_NFE_INCOMPLETE', 'Complete o cadastro da empresa'],
+    ['ERROR_UF_NOT_ENABLED', 'NFC-e ainda não disponível para esta UF'],
+    ['ERROR_NFE_PRODUCTION_DISABLED', 'NF-e em produção ainda não liberada'],
+    ['E0120', 'Rejeição da Receita [E0120]: Inscrição municipal inválida'],
+  ])('%s keeps the original message', async (code, message) => {
+    expect(await reasons(code, message)).toEqual([message, message]);
+  });
+
+  it('an unknown code never leaks the English message', async () => {
+    expect(await reasons('ERROR_INTERNAL', 'Item was not saved')).toEqual(
+      Array(2).fill(
+        'não foi possível emitir, e o motivo está no agendamento, no painel',
+      ),
+    );
   });
 });

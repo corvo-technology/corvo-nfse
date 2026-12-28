@@ -12,8 +12,11 @@ import { breadcrumbList } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ locale: string }> };
 
-/** The list changes when the owner moves an item: look again every minute. */
-export const revalidate = 60;
+/**
+ * Rendered on each request: a build without the API must never publish the "unavailable" notice. The
+ * list itself stays in the data cache for about a minute (`fetchPublicRoadmap`).
+ */
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = seoLocale((await params).locale);
