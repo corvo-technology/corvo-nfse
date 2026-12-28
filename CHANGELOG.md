@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: página de status com medição
+- `/status` mostra se a API, o painel e a emissão estão no ar, com o histórico de um monitor externo (90 dias no computador, 30 no celular), o estado dos sistemas do governo e o que já aconteceu. Falhas do governo não entram na conta. A página existe só na nuvem.
+- **API.** `GET /v1/health/api` e `/v1/health/emission` respondem 503 quando há problema; `/v1/health/government` resume o que foi observado. `live` e `ready` não mudam. Fora do contrato público.
+- **Self-host.** O serviço `web` do Compose passa a receber `DEPLOYMENT_MODE`.
+
 ### Changed: cotas separadas por tipo de nota e Escala ilimitado
 - **Duas cotas por período.** Notas de serviço (NFS-e) e NF-e + NFC-e juntas: Solo 100 e 500, Equipe 250 e 2.000, Empresa 1.200 e 4.000; o Escala passa a ser ilimitado. Os preços não mudam.
 - **Avulsas.** 1 avulsa vale 1 NFS-e ou 10 NF-e/NFC-e. O que sobra de um pacote de 10 não expira.
