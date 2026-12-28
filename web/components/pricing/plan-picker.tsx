@@ -204,7 +204,7 @@ function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; 
             <span className="block font-mono text-[12px] tracking-[0.14em] text-text">{t("featured.avulsoName")}</span>
             <span className="mt-1 block text-[13px] text-text-3">{t("featured.avulsoBestFor")}</span>
           </span>
-          <span className="text-right text-[15px] font-semibold text-text tabular-nums">{formatBRL(AVULSO_UNIT_CENTS)}<span className="block text-[11px] font-normal text-text-3">{t("featured.perNote")}</span></span>
+          <span className="shrink-0 whitespace-nowrap text-right text-[15px] font-semibold text-text tabular-nums">{formatBRL(AVULSO_UNIT_CENTS)}<span className="block text-[11px] font-normal text-text-3">{t("featured.perNote")}</span></span>
         </button>
         {PLANS.map((plan) => (
           <button key={plan.slug} type="button" data-plan={plan.slug} aria-current={activeKey === plan.slug} onClick={() => onPick(volumeOf(plan).services, volumeOf(plan).products)} className={rowCls(activeKey === plan.slug)}>
@@ -216,7 +216,7 @@ function Ladder({ activeKey, cycle, currentSlug, onPick }: { activeKey: string; 
               </span>
               <span className="mt-1 block text-[13px] text-text-3">{planNotes(plan, locale)}</span>
             </span>
-            <span className="text-right text-[15px] font-semibold text-text tabular-nums">
+            <span className="shrink-0 whitespace-nowrap text-right text-[15px] font-semibold text-text tabular-nums">
               {cycle === "annual" && <s className="mr-2 text-[12px] font-normal text-text-3">{formatBRL(plan.monthlyCents)}</s>}
               {formatBRL(perMonthCents(plan, cycle))}
             </span>
