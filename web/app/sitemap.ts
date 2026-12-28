@@ -63,7 +63,7 @@ export const PAGES: SitemapPage[] = [
   { path: "/security", changeFrequency: "monthly", priority: 0.4, lastModified: LAST_MODIFIED.marketing },
   { path: "/brand", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.marketing },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
-  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-22" },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-28" },
   { path: "/dpa", changeFrequency: "yearly", priority: 0.2, lastModified: LAST_MODIFIED.legal },
 ];
 

@@ -52,6 +52,18 @@ describeReal('Platform admin in self-hosted mode (real AppModule boot)', () => {
     expect(Number(rows[0].n)).toBe(0);
   });
 
+  it('os pedidos de implantação não existem: nem o formulário, nem o admin', async () => {
+    await http()
+      .post('/v1/public/implementation-requests')
+      .set({ Origin: ORIGIN })
+      .send({})
+      .expect(404);
+    await http()
+      .get('/v1/platform/implementation-requests')
+      .set(headers())
+      .expect(404);
+  });
+
   it('usuários, atenção e histórico continuam para o admin', async () => {
     for (const path of [
       '/v1/platform/overview',

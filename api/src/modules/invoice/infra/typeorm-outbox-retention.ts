@@ -5,6 +5,7 @@ import {
   runRetentionRule,
   type RetentionRule,
 } from '@/infra/retention/data-retention';
+import { implementationRequestRetentionRule } from '@/infra/retention/implementation-request-retention';
 import { noticeRetentionRules } from '@/infra/retention/notice-retention';
 import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { IOutboxRetention } from '../domain/outbox-retention';
@@ -76,14 +77,19 @@ export class TypeOrmOutboxRetention implements IOutboxRetention {
     );
     // The nightly job is one: the outbox rules, then the notice rules (webhook deliveries and the
     // platform inboxes, in notice-retention.ts). Same dry run switch, same caps.
+    // The retention of the setup requests is a promise made to the person who sent the form, so it
+    // deletes even while the switch keeps the other rules as a dry run.
     const rules = [
-      ...outboxRetentionRules(schema, now),
-      ...noticeRetentionRules(schema, now),
+      ...[
+        ...outboxRetentionRules(schema, now),
+        ...noticeRetentionRules(schema, now),
+      ].map((rule) => ({ rule, deletes: enabled })),
+      { rule: implementationRequestRetentionRule(schema, now), deletes: true },
     ];
-    for (const rule of rules) {
+    for (const { rule, deletes } of rules) {
       try {
         await runAsSystem('data_retention', () =>
-          runRetentionRule(this.dataSource, rule, enabled, (outcome) =>
+          runRetentionRule(this.dataSource, rule, deletes, (outcome) =>
             this.logger.log({ event: 'data_retention', ...outcome }),
           ),
         );
