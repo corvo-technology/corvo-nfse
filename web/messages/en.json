@@ -6558,6 +6558,100 @@
       "body": "Create the account, register the company and issue with no card. The test environment is always free."
     }
   },
+  "SiteStatusPage": {
+    "meta": {
+      "title": "Service status",
+      "description": "See whether Corvo is up: measurements of the API, dashboard and invoice issuing, the government systems and what has happened before."
+    },
+    "top": {
+      "ok": {
+        "title": "All systems up",
+        "lead": "{services} working."
+      },
+      "api": {
+        "title": "The API is down",
+        "lead": "The API is not responding."
+      },
+      "dashboard": {
+        "title": "The dashboard is down",
+        "lead": "The dashboard is not opening."
+      },
+      "emission": {
+        "title": "Invoice issuing is delayed",
+        "lead": "Some invoices are taking longer to go out. None were lost: they will go out on their own once things are back to normal."
+      },
+      "several": {
+        "title": "More than one service has a problem",
+        "lead": "{services} are having problems."
+      },
+      "unavailable": {
+        "title": "We can't read the measurements right now",
+        "lead": "Without them we can't say how Corvo is doing. Try again in a few minutes."
+      }
+    },
+    "checked": "{minutes, plural, =0 {Checked less than a minute ago} one {Checked # minute ago} other {Checked # minutes ago}}",
+    "now": {
+      "title": "What is happening",
+      "checking": "We are looking into it."
+    },
+    "services": {
+      "title": "Corvo's services",
+      "api": {
+        "name": "API",
+        "inline": "API",
+        "about": "To integrate and issue from your system"
+      },
+      "dashboard": {
+        "name": "Dashboard",
+        "inline": "dashboard",
+        "about": "Sign-in, invoices and settings"
+      },
+      "emission": {
+        "name": "Invoice issuing",
+        "inline": "invoice issuing",
+        "about": "From your request until it is sent to the government"
+      }
+    },
+    "state": {
+      "up": "Up",
+      "down": "Down",
+      "delayed": "Delayed"
+    },
+    "noMeasurementYet": "No measurements yet",
+    "measuring": "Measuring",
+    "uptime": "{percent}% up",
+    "since": "Since {date}",
+    "lastDays": "Last {days} days",
+    "alternative": {
+      "measured": "{days, plural, one {# day measured.} other {# days measured.}}",
+      "noFailure": "None with a failure.",
+      "short": "Short failure on {date}: {percent}% up.",
+      "long": "Long failure on {date}: {percent}% up."
+    },
+    "legend": {
+      "ok": "Normal",
+      "short": "Short failure",
+      "long": "Long failure",
+      "none": "Not measured"
+    },
+    "government": {
+      "title": "Government systems",
+      "lead": "If one of them goes down, the invoice waits in the queue. That does not count against us.",
+      "nfse": "Federal Revenue, service invoices",
+      "sefaz": "State tax offices (Sefaz), NF-e and NFC-e",
+      "ok": "Up",
+      "unstable": "Unstable",
+      "unstableStates": "{count, plural, one {Unstable in # state} other {Unstable in # states}}",
+      "unknown": "No reading right now"
+    },
+    "history": {
+      "title": "What has happened"
+    },
+    "method": {
+      "title": "How we measure",
+      "body": "An outside service tests Corvo every few minutes. We count every failure of ours, hosting included. Government outages are left out."
+    }
+  },
   "SiteRoadmapPage": {
     "meta": {
       "title": "Corvo roadmap: what is coming next",

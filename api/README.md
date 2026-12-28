@@ -169,4 +169,4 @@ docker build -f deploy/Dockerfile.api -t corvo-api:local api
 
 The same image runs the API and the worker (set `CORVO_RUNTIME_ROLE=worker` to start `dist/main.worker.js`; the default is `api`).
 
-Liveness uses `/v1/health/live` and readiness `/v1/health/ready`. See [SELF_HOSTING.md](../SELF_HOSTING.md) and [deploy/README.md](../deploy/README.md).
+Liveness uses `/v1/health/live` and readiness `/v1/health/ready`. Uptime monitors use `/v1/health/api` (Postgres and Redis) and `/v1/health/emission` (a worker is alive and no note that could go out is late), which answer 503 when down; `/v1/health/government` says what was observed of the government systems. See [SELF_HOSTING.md](../SELF_HOSTING.md) and [deploy/README.md](../deploy/README.md).

@@ -14,6 +14,7 @@ import { CreditsModule } from '@/modules/credits/credits.module';
 import { CreditsAlertsModule } from '@/modules/credits-alerts/credits-alerts.module';
 import { WebhooksConfigModule } from '@/modules/webhooks-config/webhooks-config.module';
 import { HealthModule } from '@/modules/health/health.module';
+import { PublicStatusModule } from '@/modules/health/public-status.module';
 import { SecurityModule } from '@/modules/security/security.module';
 import { PlansModule } from '@/modules/plans/plans.module';
 import { PlanController } from '@/modules/plans/http/plan.controller';
@@ -69,6 +70,7 @@ import { AccountDeletionModule } from '@/modules/account-deletion/account-deleti
     AccountAuditModule.forRoot('api'),
     AuthModule,
     HealthModule,
+    PublicStatusModule,
     CreditsModule,
     CreditsAlertsModule,
     LifecycleEmailsModule,
