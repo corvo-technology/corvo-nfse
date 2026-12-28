@@ -7407,5 +7407,67 @@
     "unlimited": "Ilimitado no seu plano",
     "kept": "Suas avulsas ficam guardadas: o plano não gasta nenhuma.",
     "pack": "{count, plural, one {Resta # nota de produto} other {Restam # notas de produto}} no pacote aberto."
+  },
+  "Statement": {
+    "title": "Extrato de uso",
+    "month": "Mês",
+    "filtersLabel": "Filtrar o extrato",
+    "filters": {
+      "all": "Tudo",
+      "used": "Usadas",
+      "returned": "Devolvidas",
+      "purchased": "Compradas"
+    },
+    "othersAbove": "As notas dos outros workspaces estão na tabela acima.",
+    "columns": {
+      "when": "Quando",
+      "what": "O que aconteceu",
+      "balance": "Saldo",
+      "quantity": "Quantidade"
+    },
+    "today": "Hoje, {time}",
+    "yesterday": "Ontem, {time}",
+    "onDay": "{date}, {time}",
+    "types": {
+      "nfse": "Nota de serviço",
+      "nfe": "NF-e",
+      "nfce": "Cupom",
+      "unknown": "Nota"
+    },
+    "rejected": "{type, select, nfce {{name} recusado} other {{name} recusada}}",
+    "notIssued": "{type, select, nfce {{name} não emitido} other {{name} não emitida}}",
+    "cameBack": "A nota voltou para você",
+    "cameBackWith": "{customer}. A nota voltou para você",
+    "counterSale": "Venda no balcão",
+    "otherWorkspace": "Nota de outro workspace",
+    "pack": "Pacote de 10 NF-e ou cupons",
+    "openedBy": "{type, select, nfce {Aberto pelo {name}} other {Aberto pela {name}}}",
+    "purchase": "Compra de notas avulsas",
+    "pix": "Pix",
+    "card": "Cartão",
+    "courtesy": "Notas de cortesia",
+    "adjustment": "Ajuste de notas avulsas",
+    "other": "Ajuste no saldo",
+    "balances": {
+      "plan": "Cota do plano",
+      "avulso": "Avulsas",
+      "pack": "Pacote de avulsas",
+      "shared": "Plano compartilhado"
+    },
+    "quantity": {
+      "note": "{sign}{count, plural, one {# nota} other {# notas}}",
+      "avulso": "{sign}{count, plural, one {# avulsa} other {# avulsas}}"
+    },
+    "spoken": {
+      "noteOut": "{count, plural, one {# nota usada} other {# notas usadas}}",
+      "noteIn": "{count, plural, one {# nota devolvida} other {# notas devolvidas}}",
+      "avulsoOut": "{count, plural, one {# avulsa a menos} other {# avulsas a menos}}",
+      "avulsoIn": "{count, plural, one {# avulsa a mais} other {# avulsas a mais}}"
+    },
+    "loading": "Carregando o extrato",
+    "empty": "Nada neste mês.",
+    "emptyFiltered": "Nada com este filtro neste mês.",
+    "failed": "Não foi possível carregar o extrato.",
+    "loadMore": "Ver mais"
   }
 }
