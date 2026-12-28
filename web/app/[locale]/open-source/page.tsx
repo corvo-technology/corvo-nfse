@@ -3,6 +3,8 @@ import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MarketingShell, PageHero, PRIMARY_LINK, SECONDARY_LINK } from "@/components/marketing/blocks";
 import { JsonLd } from "@/components/seo/json-ld";
+import { CloudLink } from "@/components/site/cloud-only";
+import { IMPLEMENTATION_PATH } from "@/lib/implementation";
 import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
 import { PRICING_PATH, brl } from "@/lib/pricing-page";
 import { REPO_URL, SELF_HOSTING_URL } from "@/lib/repo";
@@ -84,6 +86,9 @@ export default async function OpenSourcePage({ params }: Props) {
               </tbody>
             </table>
           </div>
+          <p className="mt-6 text-[15px] empty:hidden">
+            <CloudLink href={`/${locale}${IMPLEMENTATION_PATH}`} className={inline}>{t("table.implementation")}</CloudLink>
+          </p>
         </div>
       </section>
 

@@ -12,6 +12,7 @@ import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { fetchDeploymentConfig } from "@/lib/deployment-config";
+import { IMPLEMENTATION_PATH } from "@/lib/implementation";
 import { ROADMAP_PATH } from "@/lib/roadmap";
 import { fetchPublicRoadmap, roadmapTitles } from "@/lib/roadmap-public";
 import { SITE_COPY, SITE_URL, type SeoLocale, pageUrl } from "@/lib/seo";
@@ -223,6 +224,18 @@ function roadmapBlock(locale: SeoLocale, roadmap: RoadmapForLlms): string {
   ].join("\n\n");
 }
 
+/** Listed only in the cloud: a self-hosted install has no such page. */
+function implementationLine(locale: SeoLocale): string {
+  const page = pageUrl(locale, IMPLEMENTATION_PATH);
+  return locale === "en"
+    ? `- [On-premises setup](${page}): Corvo installed, configured and taught on a company's own server, paid once; updates are not included. Request a proposal by the form.`
+    : `- [Implantação em empresas](${page}): a Corvo instalada, configurada e ensinada no servidor da empresa, paga uma vez; atualizações não incluídas. A proposta é pedida pelo formulário.`;
+}
+
+export async function loadImplementationForLlms(): Promise<boolean> {
+  return (await fetchDeploymentConfig()).deploymentMode === "cloud";
+}
+
 /** Listed only while the program is on. */
 function referralLine(locale: SeoLocale): string {
   const page = pageUrl(locale, REFERRAL_PATH);
@@ -235,7 +248,7 @@ function referralLine(locale: SeoLocale): string {
  * `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no
  * roadmap. `referral` is true only while the referral program is on.
  */
-export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false): string {
+export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false, implementation = false): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
@@ -257,7 +270,7 @@ export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null =
   return [
     (locale === "en" ? enIntro : ptIntro)(nfeProductionEnabled()),
     `## ${labels.docs}\n\n${docs.join("\n")}`,
-    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${[...productPages(locale), ...(referral ? [referralLine(locale)] : [])].join("\n")}`,
+    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${[...productPages(locale), ...(implementation ? [implementationLine(locale)] : []), ...(referral ? [referralLine(locale)] : [])].join("\n")}`,
     `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,

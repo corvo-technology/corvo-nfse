@@ -1475,6 +1475,7 @@
     }
   },
   "Footer": {
+    "implementation": "Implantação em empresas",
     "brand": "© Corvo. Todos os direitos reservados.",
     "product": "Produto",
     "pricing": "Preços",
@@ -3644,6 +3645,7 @@
       "guide": "Guia de self-hosting (em inglês)"
     },
     "table": {
+      "implementation": "Prefere receber tudo pronto? Peça a implantação na sua empresa",
       "title": "Corvo Cloud ou self-hosted",
       "caption": "Comparação entre a Corvo Cloud (corvo.tech) e a instalação no seu servidor",
       "topic": "Item",
@@ -7473,5 +7475,191 @@
     "emptyFiltered": "Nada com este filtro neste mês.",
     "failed": "Não foi possível carregar o extrato.",
     "loadMore": "Ver mais"
+  },
+  "SiteImplementation": {
+    "meta": {
+      "title": "Implantação da Corvo no servidor da sua empresa",
+      "description": "A gente instala, configura e treina a sua equipe para emitir nota de serviço, NF-e e cupom no seu servidor. Pagamento único, sem mensalidade."
+    },
+    "crumb": "Implantação em empresas",
+    "hero": {
+      "title": "A Corvo instalada no servidor da sua empresa.",
+      "lead": "A gente instala, configura e treina a sua equipe para emitir nota de serviço, NF-e e cupom.",
+      "bullets": {
+        "once": "Você paga a implantação uma vez, sem mensalidade",
+        "data": "Notas, certificados e clientes ficam no seu servidor",
+        "limits": "Sem limite de notas, de empresas ou de usuários"
+      }
+    },
+    "form": {
+      "title": "Peça uma proposta",
+      "lead": "Conte o básico. A gente responde por WhatsApp ou e-mail.",
+      "name": "Seu nome",
+      "company": "Empresa",
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "optional": "(opcional)",
+      "issues": "O que vocês emitem",
+      "issuesHint": "pode marcar mais de um",
+      "issueOptions": {
+        "nfse": "Serviço",
+        "nfe": "NF-e",
+        "nfce": "Cupom"
+      },
+      "volume": "Notas por mês",
+      "volumeOptions": {
+        "up_to_500": "Até 500",
+        "500_to_5000": "500 a 5 mil",
+        "over_5000": "Mais de 5 mil"
+      },
+      "server": "Já têm servidor?",
+      "serverOptions": {
+        "yes": "Sim",
+        "no": "Não",
+        "unknown": "Não sei"
+      },
+      "submit": "Pedir proposta",
+      "sending": "Enviando…",
+      "retry": "Tentar de novo",
+      "privacy": "Usamos seus dados só para responder a este pedido.",
+      "privacyLink": "Aviso de Privacidade",
+      "errors": {
+        "name": "Escreva o seu nome.",
+        "company": "Escreva o nome da empresa.",
+        "email": "Escreva o seu e-mail.",
+        "emailInvalid": "Confira o e-mail. O formato é nome@empresa.com.br.",
+        "whatsapp": "Confira o número: DDD e telefone, como (11) 98765-4321. Ou deixe em branco.",
+        "issues": "Marque pelo menos um: Serviço, NF-e ou Cupom.",
+        "network": "Não deu para falar com o servidor. Confira a sua internet e tente de novo. O que você digitou continua aqui. Se preferir, escreva para {email}.",
+        "unavailable": "Não conseguimos receber o pedido agora. O que você digitou continua aqui. Tente de novo ou escreva para {email}.",
+        "robot": "Não conseguimos confirmar que você não é um robô. Tente de novo ou escreva para {email}.",
+        "tooMany": "Muitas tentativas seguidas. Espere alguns minutos e tente de novo, ou escreva para {email}.",
+        "invalid": "Algum dado não foi aceito. Revise os campos e tente de novo, ou escreva para {email}."
+      },
+      "success": {
+        "title": "Pedido recebido",
+        "body": "A gente vai chamar você para entender como a sua empresa emite hoje. Depois disso, enviamos a proposta com o valor fechado.",
+        "edit": "Corrigir os dados"
+      }
+    },
+    "included": {
+      "title": "O que está na implantação.",
+      "items": {
+        "install": {
+          "title": "Instalação",
+          "body": "Colocamos a Corvo no seu servidor, na nuvem que você já usa ou em uma máquina da empresa, com endereço e segurança próprios."
+        },
+        "setup": {
+          "title": "Configuração",
+          "body": "Cadastramos as empresas, os certificados, a numeração e o envio das notas por e-mail. Testamos tudo antes de valer."
+        },
+        "training": {
+          "title": "Treinamento",
+          "body": "Mostramos à equipe como emitir, cancelar, corrigir e achar uma nota. Quem programa aprende a usar a API."
+        }
+      }
+    },
+    "steps": {
+      "title": "Do primeiro contato à primeira nota.",
+      "label": "Passo {number}",
+      "items": {
+        "talk": {
+          "title": "Conversa",
+          "body": "Entendemos o que vocês emitem, em qual volume e com quais sistemas."
+        },
+        "proposal": {
+          "title": "Proposta",
+          "body": "Você recebe o valor fechado e o que está incluído, por escrito."
+        },
+        "install": {
+          "title": "Instalação e teste",
+          "body": "Instalamos e emitimos notas de teste com os seus dados, sem valor fiscal."
+        },
+        "start": {
+          "title": "Treinamento e início",
+          "body": "Treinamos a equipe e acompanhamos as primeiras notas de verdade."
+        }
+      }
+    },
+    "compare": {
+      "title": "Qual dos dois é para você?",
+      "columns": {
+        "topic": "Comparar",
+        "self": "No seu servidor",
+        "cloud": "Na nuvem da Corvo"
+      },
+      "rows": {
+        "payment": {
+          "label": "Como paga",
+          "self": "Uma vez, pela implantação",
+          "cloud": "Por mês ou por ano"
+        },
+        "volume": {
+          "label": "Quantidade de notas",
+          "self": "Sem limite",
+          "cloud": "Conforme o plano"
+        },
+        "data": {
+          "label": "Onde ficam os dados",
+          "self": "No seu servidor",
+          "cloud": "Nos servidores da Corvo"
+        },
+        "care": {
+          "label": "Quem cuida do servidor e das atualizações",
+          "self": "Sua empresa",
+          "cloud": "A Corvo"
+        },
+        "start": {
+          "label": "Para começar",
+          "self": "Depois da instalação",
+          "cloud": "Na hora, com 5 notas grátis"
+        }
+      },
+      "plans": "Vai emitir pouco ou não quer cuidar de servidor?",
+      "plansLink": "Veja os planos na nuvem"
+    },
+    "yours": {
+      "title": "O que fica por conta da empresa.",
+      "items": {
+        "server": {
+          "title": "Servidor",
+          "body": "A máquina ou a nuvem onde a Corvo vai rodar. Ajudamos a escolher o tamanho."
+        },
+        "certificate": {
+          "title": "Certificado digital A1",
+          "body": "Um por empresa que emite, comprado de uma certificadora."
+        },
+        "services": {
+          "title": "Envio de e-mail e cópias",
+          "body": "O serviço que envia as notas e o lugar das cópias de segurança. Deixamos os dois configurados."
+        }
+      }
+    },
+    "faq": {
+      "title": "Perguntas comuns.",
+      "items": {
+        "monthly": {
+          "q": "Tem mensalidade?",
+          "a": "Não. Você paga a implantação uma vez. Os custos que continuam são os da empresa: servidor, certificado e envio de e-mail."
+        },
+        "updates": {
+          "q": "As atualizações estão incluídas?",
+          "a": "Não. A implantação entrega a Corvo na versão do dia da instalação. As versões novas são abertas e grátis, e a sua equipe pode instalar seguindo o guia. Isso importa quando o governo muda uma regra da nota."
+        },
+        "support": {
+          "q": "E se algo parar de funcionar?",
+          "a": "O suporte está incluído nos primeiros 90 dias. Depois, você pode contratar suporte quando precisar."
+        },
+        "own": {
+          "q": "Posso instalar por conta própria?",
+          "a": "Pode. O código da Corvo é aberto e o guia de instalação é grátis. A implantação é para quem prefere receber tudo pronto."
+        }
+      }
+    },
+    "closing": {
+      "title": "Quer a Corvo aí dentro?",
+      "lead": "Conte como a sua empresa emite hoje e receba uma proposta.",
+      "cta": "Pedir proposta"
+    }
   }
 }

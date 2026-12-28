@@ -137,5 +137,7 @@ export const proxyRoutes: [RegExp, string[]][] = [
   [/^referrals-admin\/(payouts|commissions)$/, ["GET"]],
   [/^referrals-admin\/payouts\/[^/]+\/(pix-key|paid|reject)$/, ["POST"]],
   [/^referrals-admin\/commissions\/[^/]+\/cancel$/, ["POST"]],
+  // The public on-premises setup form (no session).
+  [/^public\/implementation-requests$/, ["POST"]],
   [/^health\/(live|ready)$/, ["GET"]],
 ];

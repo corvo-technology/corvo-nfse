@@ -52,6 +52,7 @@ const nextConfig: NextConfig = {
       // Last on purpose: the later rule wins for the same header.
       { source: "/:locale(en|pt)/:page(referrals|referral-terms)", headers: noStore },
       { source: "/:locale(en|pt)/roadmap", headers: noStore },
+      { source: "/:locale(en|pt)/implementation", headers: noStore },
     ];
   },
 };
