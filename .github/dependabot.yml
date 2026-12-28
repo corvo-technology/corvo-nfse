@@ -2,7 +2,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /api
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
@@ -27,9 +27,14 @@ updates:
       # As menores mudam a versão da API de cobrança: atualização manual.
       - dependency-name: stripe
         update-types: ["version-update:semver-minor"]
+      # Só ESM na versão grande seguinte; o Jest da api não carrega.
+      - dependency-name: "@nestjs/schedule"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: fontkit
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
@@ -45,11 +50,11 @@ updates:
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown:
       default-days: 7
   - package-ecosystem: docker
     directory: /deploy
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown:
       default-days: 7
