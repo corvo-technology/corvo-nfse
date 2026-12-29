@@ -268,6 +268,8 @@ export const envSchema = z
       .default(3),
     TURNSTILE_ALLOWED_HOSTNAMES: z.string().min(1).default('localhost'),
     TURNSTILE_DEVELOPMENT_BYPASS_ENABLED: booleanFromEnv.default(false),
+    /** Asks for a Turnstile proof before e-mailing a login code. */
+    TURNSTILE_LOGIN_ENABLED: booleanFromEnv.default(false),
     DATABASE_URL: z.string().min(1),
     DB_SCHEMA: z
       .string()
@@ -823,6 +825,34 @@ export const envSchema = z
             message: `${key} is required when Stripe is enabled`,
           });
         }
+      }
+    }
+    if (env.TURNSTILE_LOGIN_ENABLED) {
+      for (const key of [
+        'TURNSTILE_SITE_KEY',
+        'TURNSTILE_SECRET_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when TURNSTILE_LOGIN_ENABLED=true`,
+          });
+        }
+      }
+      // The default only fits a local machine: in production it would refuse everyone.
+      if (
+        env.NODE_ENV === 'production' &&
+        env.TURNSTILE_ALLOWED_HOSTNAMES.split(',').every((hostname) =>
+          ['', 'localhost'].includes(hostname.trim().toLowerCase()),
+        )
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['TURNSTILE_ALLOWED_HOSTNAMES'],
+          message:
+            'TURNSTILE_ALLOWED_HOSTNAMES must list the hostname of the login page when TURNSTILE_LOGIN_ENABLED=true',
+        });
       }
     }
     if (env.STORAGE_PROVIDER === 's3') {

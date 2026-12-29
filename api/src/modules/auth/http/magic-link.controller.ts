@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiTags } from '@nestjs/swagger';
 import { IsEmail, IsString, IsUUID, Length, Matches } from 'class-validator';
@@ -17,6 +18,7 @@ import { data } from '@/shared/http/response';
 import { PublicRoute } from '../application/public-route.decorator';
 import { CookiePolicyService } from '../application/cookie-policy.service';
 import { extractCookie } from '../application/cookie-reader';
+import { LoginTurnstileGuard } from '@/modules/security/http/login-turnstile.guard';
 import { REFERRAL_COOKIE } from '@/modules/referrals/domain/referral-code';
 import { resolveClientIp } from '@/shared/http/client-ip';
 import {
@@ -56,6 +58,7 @@ export class MagicLinkController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(LoginTurnstileGuard)
   @ApiBody({ type: RequestMagicLinkDto })
   async request(
     @Body() body: RequestMagicLinkDto,

@@ -1000,7 +1000,9 @@
       "oauth_denied": "Você cancelou o login. Escolha outra forma de entrar quando quiser.",
       "oauth_unavailable": "Este login ainda não está disponível. Entre com o código enviado por e-mail.",
       "oauth_email_unverified": "O e-mail dessa conta não está verificado no provedor. Verifique o e-mail lá ou entre com o código por e-mail.",
-      "signup_disabled": "Novos cadastros não estão abertos nesta instância. Peça a um administrador para convidar você."
+      "signup_disabled": "Novos cadastros não estão abertos nesta instância. Peça a um administrador para convidar você.",
+      "retryCheck": "Tentar de novo",
+      "humanCheck": "Para continuar, desative bloqueadores para este site (ou troque de rede) e tente de novo."
     },
     "perks": {
       "nfse": {

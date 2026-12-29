@@ -36,8 +36,8 @@ import type { PublicRoadmapItem } from "@/lib/roadmap-public";
 import { proxy } from "@/proxy";
 import { NextRequest } from "next/server";
 
-const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null };
-const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null, turnstileLogin: false };
+const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 const item = (id: string, status: PublicRoadmapItem["status"], over: Partial<PublicRoadmapItem> = {}): PublicRoadmapItem => ({
   id, status, titlePt: `Titulo ${id}`, descriptionPt: `Descricao ${id}`, titleEn: null, descriptionEn: null, likes: 3, launchedAt: null, ...over,
 });

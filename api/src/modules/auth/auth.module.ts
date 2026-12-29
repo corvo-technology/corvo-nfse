@@ -37,6 +37,7 @@ import { TenantContextGuard } from './tenant-context.guard';
 import { ApplicationEventsModule } from '@/shared/events/application-events.module';
 import { SecurityModule } from '@/modules/security/security.module';
 import { TurnstileProofGuard } from '@/modules/security/http/turnstile-proof.guard';
+import { LoginTurnstileGuard } from '@/modules/security/http/login-turnstile.guard';
 import { AuthContextCacheService } from './application/auth-context-cache.service';
 import { AuthContextInvalidationListener } from './application/auth-context-invalidation.listener';
 import { CookieAuthGuard } from './application/cookie-auth.guard';
@@ -130,6 +131,7 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     },
     TenantSettingsService,
     TurnstileProofGuard,
+    LoginTurnstileGuard,
     // NEW: identity & magic-link providers
     MagicLinkService,
     PasswordlessWorkspaceService,

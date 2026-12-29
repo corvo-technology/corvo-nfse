@@ -91,7 +91,7 @@ podem usar a mesma chave sem compartilhar a nota.
 
 ## Login por código de e-mail
 
-1. `POST /auth/magic-link/request` com `{ "email": "voce@empresa.com" }`.
+1. `POST /auth/magic-link/request` com `{ "email": "voce@empresa.com" }`. Se `GET /config` responder `turnstileLogin: true`, envie também o cabeçalho `x-turnstile-token` (Turnstile com ação `login`; cada token vale uma vez).
    Resposta HTTP 200:
 
 ```json

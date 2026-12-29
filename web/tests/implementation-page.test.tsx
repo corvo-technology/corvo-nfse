@@ -32,8 +32,8 @@ import { buildLlmsTxt, loadImplementationForLlms } from "@/lib/llms";
 import nextConfig from "@/next.config";
 import { proxy } from "@/proxy";
 
-const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null };
-const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null, turnstileLogin: false };
+const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 const LOCALES = ["pt", "en"] as const;
 const MESSAGES = { pt, en };
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });

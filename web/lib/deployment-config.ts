@@ -4,6 +4,8 @@ export interface DeploymentConfig {
   billingEnabled: boolean;
   signupMode: string;
   turnstileSiteKey: string | null;
+  /** The e-mail code login asks for a Turnstile proof. */
+  turnstileLogin: boolean;
 }
 
 /**
@@ -18,6 +20,7 @@ export const CLOUD_DEFAULT_CONFIG: DeploymentConfig = {
   billingEnabled: true,
   signupMode: "open",
   turnstileSiteKey: null,
+  turnstileLogin: false,
 };
 
 function parse(body: unknown): DeploymentConfig | null {
@@ -30,6 +33,7 @@ function parse(body: unknown): DeploymentConfig | null {
     billingEnabled: value.billingEnabled,
     signupMode: typeof value.signupMode === "string" ? value.signupMode : CLOUD_DEFAULT_CONFIG.signupMode,
     turnstileSiteKey: typeof value.turnstileSiteKey === "string" ? value.turnstileSiteKey : null,
+    turnstileLogin: value.turnstileLogin === true,
   };
 }
 

@@ -29,6 +29,7 @@ describe('GET /config', () => {
       DEPLOYMENT_MODE: 'cloud',
       AUTH_SIGNUP_MODE: 'open',
       TURNSTILE_SITE_KEY: '0x4AAAA-site-key',
+      turnstile: { loginEnabled: true },
     });
     const res = await request(app.getHttpServer()).get('/config').expect(200);
     expect(res.body).toEqual({
@@ -36,6 +37,7 @@ describe('GET /config', () => {
       billingEnabled: true,
       signupMode: 'open',
       turnstileSiteKey: '0x4AAAA-site-key',
+      turnstileLogin: true,
     });
     expect(res.headers['cache-control']).toBe('public, max-age=60');
     await app.close();
@@ -52,11 +54,12 @@ describe('GET /config', () => {
       billingEnabled: false,
       signupMode: 'closed',
       turnstileSiteKey: null,
+      turnstileLogin: false,
     });
     await app.close();
   });
 
-  it('exposes exactly four fields and never a secret', async () => {
+  it('exposes exactly five fields and never a secret', async () => {
     const app = await appWith({
       DEPLOYMENT_MODE: 'cloud',
       TURNSTILE_SECRET_KEY: 'secret',
@@ -68,6 +71,7 @@ describe('GET /config', () => {
       'billingEnabled',
       'deploymentMode',
       'signupMode',
+      'turnstileLogin',
       'turnstileSiteKey',
     ]);
     expect(JSON.stringify(res.body)).not.toMatch(/secret|sk_live|jwt/i);

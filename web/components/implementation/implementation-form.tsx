@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { Turnstile, type TurnstileHandle } from "@/components/implementation/turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 import { BUTTON_GREEN, BUTTON_OUTLINE } from "@/components/site/ui";
 import {
   EMPTY_VALUES,
@@ -15,6 +15,7 @@ import {
   type FieldError,
   type ImplementationField,
   type ImplementationValues,
+  TURNSTILE_ACTION,
 } from "@/lib/implementation";
 import { CONTACT_EMAIL } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
@@ -245,7 +246,7 @@ export function ImplementationForm({ locale, siteKey, text }: { locale: string; 
         />
         <Choices name="volume" type="radio" legend={text.volume} note={text.optional} options={VOLUMES} labels={text.volumeOptions} checked={(id) => values.volume === id} onChange={(id) => set("volume", id)} />
         <Choices name="server" type="radio" legend={text.server} note={text.optional} options={SERVERS} labels={text.serverOptions} checked={(id) => values.server === id} onChange={(id) => set("server", id)} />
-        {siteKey && <Turnstile ref={turnstile} siteKey={siteKey} locale={locale} />}
+        {siteKey && <Turnstile ref={turnstile} siteKey={siteKey} locale={locale} action={TURNSTILE_ACTION} />}
         {failure && (
           <div ref={alert} role="alert" tabIndex={-1} className="flex flex-col items-start gap-3 rounded-[8px] border border-danger-border bg-danger-surface p-4 text-[15px] leading-normal">
             <p>

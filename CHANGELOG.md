@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: verificação quase invisível no login por e-mail
+- O pedido do código de login pode exigir o Cloudflare Turnstile. Só aparece algo na tela se a Cloudflare pedir uma confirmação.
+- **Configuração.** Nova variável `TURNSTILE_LOGIN_ENABLED`, desligada por padrão. Ligada, exige `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` e o hostname da tela de login em `TURNSTILE_ALLOWED_HOSTNAMES`.
+- **API.** A rota do código passa a ler o cabeçalho `x-turnstile-token`. `GET /v1/config` ganha `turnstileLogin`.
+
 ### Added: página de implantação em empresas
 - **Site (só na nuvem).** `/pt/implementation` e `/en/implementation`: uma empresa pede a Corvo instalada no próprio servidor. Links no rodapé e em `/open-source`.
 - **API.** Rota pública `POST /v1/public/implementation-requests`, fora do contrato público, com Turnstile e limite por IP. O pedido é gravado e avisado por e-mail.

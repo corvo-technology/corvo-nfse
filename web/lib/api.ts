@@ -198,7 +198,8 @@ export const auth = {
   oauthStartUrl: (provider: OAuthProvider, next?: string) => `${BASE}/auth/oauth/${provider}/authorize${next ? `?next=${encodeURIComponent(next)}` : ""}`,
   switchTenant: async (tenantId: string) => (await request<Envelope<Omit<SessionPayload, "status">>>("/auth/session/tenant", json({ tenantId }))).data,
   me: async () => (await request<Envelope<AuthContext>>("/auth/me")).data,
-  magicLinkRequest: async (email: string) => (await request<Envelope<MagicLinkChallenge>>("/auth/magic-link/request", json({ email }))).data,
+  /** `turnstileToken` is the proof the login asks for when the check is on; it works once. */
+  magicLinkRequest: async (email: string, turnstileToken?: string) => (await request<Envelope<MagicLinkChallenge>>("/auth/magic-link/request", { ...json({ email }), ...(turnstileToken ? { headers: { "x-turnstile-token": turnstileToken } } : {}) })).data,
   magicLinkVerify: async (email: string, challengeId: string, code: string) => (await request<Envelope<MagicLinkVerified>>("/auth/magic-link/verify", json({ email, challengeId, code }))).data,
 };
 export const apiKeys = {
