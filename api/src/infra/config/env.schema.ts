@@ -480,7 +480,7 @@ export const envSchema = z
     OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().default(50),
     OUTBOX_LEASE_MS: z.coerce.number().int().positive().default(120000),
     OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
-    OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(15),
+    OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(30),
     // Daily purge of old finished rows (rules in outbox retention, typeorm-outbox-retention.ts). false = dry run: only counts and logs.
     DATA_RETENTION_ENABLED: booleanFromEnv.default(false),
     // Test (homologação) invoices in a final state are deleted, with their files, after this many days. Same switch as above.

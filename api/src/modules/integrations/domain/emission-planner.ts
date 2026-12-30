@@ -22,6 +22,8 @@ export interface PlanInput {
     commercialState: NormalizedOperation['commercialState'];
   };
   rules: IntegrationRule[];
+  /** The current instant: whether a delayed invoice still waits depends on the day. */
+  now: Date;
 }
 
 export type EmissionPlan =
@@ -92,6 +94,7 @@ export function planEmission(input: PlanInput): EmissionPlan {
   if (!customer && !rule.allowAnonymousCustomer)
     return attention('customer_tax_id_missing');
 
+  const issueDay = issueDayFor(paidAt, rule.issueAfterDays, input.now);
   const request: CreateInvoiceDto = {
     companyId: connection.companyId,
     ...(customer ? { customer } : {}),
@@ -100,11 +103,13 @@ export function planEmission(input: PlanInput): EmissionPlan {
     ...(snap.discountCents > 0
       ? { discount: toReais(snap.discountCents) }
       : {}),
-    competenceDate: saoPauloDate(paidAt),
+    competenceDate: issueDay.date,
     // A paid sale is never held back for a missing e-mail: without an address, no e-mail goes out.
     email:
       (snap.sendEmailOverride ?? rule.sendEmail) && Boolean(customer?.email),
     externalId: snap.operationKey.slice(0, 100),
+    // Only a delayed invoice gets the key, so the request of an immediate one (and its hash) is unchanged.
+    ...(issueDay.scheduled ? { options: { type: 'SCHEDULE' as const } } : {}),
   };
   return {
     kind: 'issue',
@@ -163,6 +168,32 @@ function usableCustomer(
 }
 
 const toReais = (cents: number): number => Number((cents / 100).toFixed(2));
+
+/**
+ * The competence date of the invoice, and whether it waits for that day. With a delay, the
+ * note goes out on the payment day (São Paulo) plus that many calendar days; a day that is
+ * today or already past (late notice, sale fixed later) issues now, dated today.
+ */
+function issueDayFor(
+  paidAt: Date,
+  afterDays: number,
+  now: Date,
+): { date: string; scheduled: boolean } {
+  const paidDay = saoPauloDate(paidAt);
+  if (!afterDays) return { date: paidDay, scheduled: false };
+  const due = addDays(paidDay, afterDays);
+  const today = saoPauloDate(now);
+  return due > today
+    ? { date: due, scheduled: true }
+    : { date: today, scheduled: false };
+}
+
+/** Calendar arithmetic on a YYYY-MM-DD day, free of time zones. */
+function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 function saoPauloDate(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {

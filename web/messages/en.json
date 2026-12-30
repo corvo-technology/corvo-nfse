@@ -3140,7 +3140,8 @@
     "workspace_not_found": "Workspace not found. Check the ID you sent.",
     "workspace_key_not_allowed": "This key cannot reach other workspaces. Use a full access key.",
     "workspace_header_not_allowed": "The Corvo-Workspace header is not accepted here. Send the request without it.",
-    "workspace_external_id_taken": "Another workspace already uses this external ID. Choose a different one."
+    "workspace_external_id_taken": "Another workspace already uses this external ID. Choose a different one.",
+    "integration_issue_delay_too_long": "This installation cannot schedule that far ahead. Use fewer days."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3801,7 +3802,10 @@
         "processing": "Processing",
         "cancelRequested": "Cancellation requested",
         "cancelFailed": "Could not cancel the invoice",
-        "ignored": "Ignored"
+        "ignored": "Ignored",
+        "scheduled": "Goes out on {date}",
+        "refundedNotIssued": "Refunded, the invoice did not go out",
+        "disputedWaiting": "The payment was disputed. If you do not want the invoice, choose Do not issue."
       },
       "fixCustomer": "Add CPF/CNPJ",
       "taxIdLabel": "Customer CPF or CNPJ",
@@ -3828,7 +3832,19 @@
         "saved": "Settings saved.",
         "loadError": "Could not load the settings.",
         "cancelOnRefund": "Cancel the invoice on a refund",
-        "cancelOnRefundHint": "If the customer is refunded on the platform, Corvo asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection)."
+        "cancelOnRefundHint": "For refunds asked after the invoice went out: Corvo asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection).",
+        "timing": {
+          "title": "When to issue the invoice",
+          "now": "Right away",
+          "nowHint": "As soon as the payment is approved.",
+          "later": "After a few days",
+          "laterHint": "Good if you offer a guarantee. Refunded before then, the invoice never goes out.",
+          "daysLabel": "days after the payment",
+          "daysHint": "From 1 to 30 days.",
+          "daysError": "Use a number from 1 to 30.",
+          "example": "Paid on {paid}, the invoice goes out on {out}.",
+          "nextSales": "Applies to the next sales."
+        }
       },
       "info": {
         "company": "Company",
@@ -3951,6 +3967,10 @@
       "ignored_by_user": {
         "title": "You marked this sale as not needing an invoice.",
         "action": "Nothing to do."
+      },
+      "refunded_before_issue": {
+        "title": "The sale was refunded before the invoice went out.",
+        "action": "Nothing to do: the invoice did not go out."
       }
     },
     "errors": {
@@ -4023,7 +4043,9 @@
       "alreadyIssued": "This sale already has an invoice.",
       "noPermission": "To complete the sale, ask for the permission to manage integrations.",
       "anonymousTip": "Prefer to always issue without the customer's document? Turn on \"Issue even without the customer's CPF/CNPJ\" in the integration settings. It is faster, but the invoice has no identified customer.",
-      "settingsLink": "Open the integration settings"
+      "settingsLink": "Open the integration settings",
+      "noteScheduled": "The invoice of this sale is scheduled.",
+      "noteNotIssued": "The invoice of this sale did not go out."
     },
     "sharedQuotaAction": "Talk to whoever manages the plan and try again."
   },
@@ -7467,6 +7489,17 @@
         "examples": "Shop, café. The customer takes it right away.",
         "note": "Consumer receipt, NFC-e"
       }
+    },
+    "goesOut": "Goes out on {date}",
+    "skip": {
+      "action": "Do not issue",
+      "actionLabel": "Do not issue the invoice of {name}",
+      "title": "Do not issue this invoice?",
+      "body": "The scheduled invoice is cancelled and does not go out.",
+      "keep": "Go back",
+      "done": "Done, the invoice will not go out.",
+      "late": "The invoice already started going out. Check its status.",
+      "failed": "Could not cancel the invoice."
     }
   },
   "SharedPlan": {

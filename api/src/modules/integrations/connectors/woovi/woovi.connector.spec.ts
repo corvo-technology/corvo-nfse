@@ -577,6 +577,7 @@ describe('A paid Woovi sale from a company with a CNPJ and no e-mail', () => {
         externalAccountId: 'woovi:abc',
       },
       operation: { snapshot: op, commercialState: op.commercialState },
+      now: new Date(),
       rules: [
         {
           id: 'r',
@@ -587,6 +588,7 @@ describe('A paid Woovi sale from a company with a CNPJ and no e-mail', () => {
           sendEmail: true,
           allowAnonymousCustomer: false,
           cancelOnRefund: false,
+          issueAfterDays: 0,
         },
       ],
     });
@@ -621,6 +623,7 @@ describe('WooviConnector Pix Automático installments', () => {
         externalAccountId: 'woovi:abc',
       },
       operation: { snapshot: op, commercialState: op.commercialState },
+      now: new Date(),
       rules: [
         {
           id: 'r',
@@ -631,6 +634,7 @@ describe('WooviConnector Pix Automático installments', () => {
           sendEmail: false,
           allowAnonymousCustomer: false,
           cancelOnRefund: true,
+          issueAfterDays: 0,
         },
       ],
     });

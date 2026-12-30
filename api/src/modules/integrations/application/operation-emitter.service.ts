@@ -24,9 +24,10 @@ import {
 } from '../domain/customer-memory';
 import { ICustomerMemoryRepository } from '../domain/customer-memory.repository';
 import { planEmission } from '../domain/emission-planner';
-import type {
-  BlockReason,
-  IntegrationOperation,
+import {
+  asksForScheduledInvoice,
+  type BlockReason,
+  type IntegrationOperation,
 } from '../domain/integration-operation';
 import { IIntegrationEventRepository } from '../domain/integration-event.repository';
 import { IIntegrationOperationRepository } from '../domain/integration-operation.repository';
@@ -105,6 +106,7 @@ export class OperationEmitter {
           },
           operation: { snapshot, commercialState: operation.commercialState },
           rules,
+          now: new Date(),
         });
       let plan = planFor(await this.withSavedCustomer(operation));
       if (
@@ -135,6 +137,16 @@ export class OperationEmitter {
     } else if (connection.state !== 'active') {
       return this.stop(operation, 'blocked', 'connection_inactive');
     } else if (operation.commercialState !== 'paid') {
+      // The invoice may have been created by an attempt that did not get to record it.
+      if (
+        operation.commercialState === 'refunded' &&
+        asksForScheduledInvoice(operation)
+      )
+        await this.cancellation.cancelBeforeIssue({
+          tenantId,
+          environment: operation.environment,
+          idempotencyKey: operation.idempotencyKey!,
+        });
       return this.stop(
         operation,
         'blocked',
@@ -159,6 +171,12 @@ export class OperationEmitter {
       );
       await this.events.resolveAttention(id, tenantId);
       await this.rememberCustomer(operation, frozen);
+      // A refund handled while the scheduled invoice was being created found nothing to cancel.
+      if (asksForScheduledInvoice(frozen)) {
+        const current = await this.operations.findById(id, tenantId);
+        if (current?.commercialState === 'refunded')
+          return this.afterInvoice(current, connection.state);
+      }
       return { state: 'processed', operationId: id };
     } catch (error) {
       // These fail before any invoice exists under the key, so the request can be released and re-planned.
@@ -212,6 +230,27 @@ export class OperationEmitter {
   ): Promise<EventOutcome> {
     const { id, tenantId } = operation;
     const refunded = operation.commercialState === 'refunded';
+    if (refunded && asksForScheduledInvoice(operation)) {
+      if (operation.blockReason === 'refunded_before_issue')
+        return this.done(operation);
+      if (
+        operation.blockReason !== 'cancel_requested' &&
+        (await this.cancellation.cancelBeforeIssue({
+          tenantId,
+          environment: operation.environment,
+          invoiceId: operation.invoiceId!,
+        })) === 'not_issued'
+      ) {
+        // The note never went out, so this holds whatever "cancel on refund" says.
+        await this.operations.setFiscal(
+          id,
+          tenantId,
+          'submitted',
+          'refunded_before_issue',
+        );
+        return this.done(operation);
+      }
+    }
     if (refunded || operation.commercialState === 'disputed') {
       const alreadyRequested = operation.blockReason === 'cancel_requested';
       if (
@@ -261,8 +300,12 @@ export class OperationEmitter {
         );
       }
     }
-    await this.events.resolveAttention(id, tenantId);
-    return { state: 'processed', operationId: id };
+    return this.done(operation);
+  }
+
+  private async done(operation: IntegrationOperation): Promise<EventOutcome> {
+    await this.events.resolveAttention(operation.id, operation.tenantId);
+    return { state: 'processed', operationId: operation.id };
   }
 
   /**

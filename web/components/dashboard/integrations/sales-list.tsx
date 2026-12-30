@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { integrations, type IntegrationSale } from "@/lib/api";
 import { saleStatus } from "@/lib/integrations";
+import { formatIssueDay } from "@/lib/invoice-schedule";
+import { SkipNoteButton } from "@/components/notes/skip-note-button";
+import { useAuth } from "@/lib/auth";
 import { useIntegrationErrorText } from "@/lib/use-integration-error";
 import { useApiErrorText } from "@/lib/use-api-error";
 
@@ -29,6 +32,7 @@ export function SalesList({ rows, canManage, onChanged }: SalesListProps) {
   const apiError = useApiErrorText();
   const errorText = useIntegrationErrorText();
   const locale = useLocale();
+  const { can } = useAuth();
   const { success, error: toastError } = useToast();
   const [saleBusy, setSaleBusy] = useState<string | null>(null);
   // What the last "try again" said, for each sale, so the button never answers with silence.
@@ -71,9 +75,11 @@ export function SalesList({ rows, canManage, onChanged }: SalesListProps) {
                 </p>
                 <p className="text-[12.5px] text-text-4">{when(sale.paidAt ?? sale.createdAt)} · {source}</p>
                 {reason && <p className="mt-0.5 text-[13px] text-warn">{reason}</p>}
+                {s.key === "scheduled" && sale.commercialState === "disputed" && <p className="mt-0.5 text-[13px] text-warn">{t("detail.sale.disputedWaiting")}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={s.tone}>{t(`detail.sale.${s.key}`)}</Badge>
+                <Badge variant={s.tone}>{t(`detail.sale.${s.key}`, { date: sale.invoiceScheduledFor ? formatIssueDay(sale.invoiceScheduledFor, locale) : "" })}</Badge>
+                {s.key === "scheduled" && sale.invoiceId && can("nfse.invoices.issue") && <SkipNoteButton invoiceId={sale.invoiceId} name={name} onSkipped={onChanged} />}
                 {sale.invoiceId && <Link href={`/app/invoices/${sale.invoiceId}`} className="btn btn-sm">{t("sales.viewInvoice")}</Link>}
                 {canManage && s.canResolve && <Link href={saleHref} className="btn btn-accent btn-sm">{t("resolveAction")}</Link>}
                 {canManage && s.canRetry && (

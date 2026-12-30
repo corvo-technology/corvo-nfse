@@ -9348,7 +9348,7 @@
     },
     "/invoices/calculate": {
       "post": {
-        "description": "Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a credit, a DPS number or a document. Future competence dates are limited (15 days by default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with `Retry-After`) means the tax calculator is unavailable.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "description": "Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a credit, a DPS number or a document. Future competence dates are limited (30 days by default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with `Retry-After`) means the tax calculator is unavailable.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
         "operationId": "invoices_calculate",
         "parameters": [
           {
@@ -15940,6 +15940,16 @@
             "nullable": true,
             "type": "string"
           },
+          "invoiceNotIssued": {
+            "description": "The scheduled invoice was cancelled before it went out.",
+            "type": "boolean"
+          },
+          "invoiceScheduledFor": {
+            "description": "When the scheduled invoice goes out, while it waits.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "operationKey": {
             "type": "string"
           },
@@ -15971,6 +15981,8 @@
           "customer",
           "paidAt",
           "invoiceId",
+          "invoiceScheduledFor",
+          "invoiceNotIssued",
           "createdAt",
           "updatedAt"
         ],
@@ -16037,6 +16049,16 @@
             "nullable": true,
             "type": "string"
           },
+          "invoiceNotIssued": {
+            "description": "The scheduled invoice was cancelled before it went out.",
+            "type": "boolean"
+          },
+          "invoiceScheduledFor": {
+            "description": "When the scheduled invoice goes out, while it waits.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "lastError": {
             "description": "What the last attempt said, when it was refused.",
             "nullable": true,
@@ -16098,6 +16120,8 @@
           "customer",
           "paidAt",
           "invoiceId",
+          "invoiceScheduledFor",
+          "invoiceNotIssued",
           "createdAt",
           "updatedAt",
           "service",
@@ -16255,6 +16279,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "issueAfterDays": {
+            "description": "Days after the payment the invoice goes out (0 to 30); 0 issues at the payment.",
+            "type": "integer"
+          },
           "sendEmail": {
             "type": "boolean"
           },
@@ -16269,7 +16297,8 @@
           "service",
           "sendEmail",
           "allowAnonymousCustomer",
-          "cancelOnRefund"
+          "cancelOnRefund",
+          "issueAfterDays"
         ],
         "type": "object"
       },
@@ -16285,6 +16314,11 @@
             "maxLength": 200,
             "nullable": true,
             "type": "string"
+          },
+          "issueAfterDays": {
+            "maximum": 30,
+            "minimum": 0,
+            "type": "number"
           },
           "sendEmail": {
             "type": "boolean"

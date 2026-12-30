@@ -3140,7 +3140,8 @@
     "workspace_not_found": "Workspace não encontrado. Confira o ID informado.",
     "workspace_key_not_allowed": "Esta chave não tem acesso a outros workspaces. Use uma chave com acesso completo.",
     "workspace_header_not_allowed": "O cabeçalho Corvo-Workspace não é aceito aqui. Envie o pedido sem ele.",
-    "workspace_external_id_taken": "Outro workspace já usa este ID externo. Escolha outro."
+    "workspace_external_id_taken": "Outro workspace já usa este ID externo. Escolha outro.",
+    "integration_issue_delay_too_long": "O prazo escolhido é maior do que esta instalação consegue agendar. Use menos dias."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",
@@ -3801,7 +3802,10 @@
         "processing": "Processando",
         "cancelRequested": "Cancelamento solicitado",
         "cancelFailed": "Não foi possível cancelar a nota",
-        "ignored": "Ignorada"
+        "ignored": "Ignorada",
+        "scheduled": "Sai em {date}",
+        "refundedNotIssued": "Reembolsada, a nota não saiu",
+        "disputedWaiting": "O pagamento foi contestado. Se não quiser a nota, use Não emitir."
       },
       "fixCustomer": "Informar CPF/CNPJ",
       "taxIdLabel": "CPF ou CNPJ do cliente",
@@ -3828,7 +3832,19 @@
         "saved": "Configurações salvas.",
         "loadError": "Não foi possível carregar as configurações.",
         "cancelOnRefund": "Cancelar a nota quando houver reembolso",
-        "cancelOnRefundHint": "Se o cliente for reembolsado na plataforma, a Corvo pede o cancelamento da nota. O crédito da nota não volta. Marque também os eventos de reembolso no webhook (veja em Conexão)."
+        "cancelOnRefundHint": "Vale para reembolso pedido depois que a nota saiu: a Corvo pede o cancelamento da nota. O crédito da nota não volta. Marque também os eventos de reembolso no webhook (veja em Conexão).",
+        "timing": {
+          "title": "Quando emitir a nota",
+          "now": "Na hora",
+          "nowHint": "Assim que o pagamento for aprovado.",
+          "later": "Depois de alguns dias",
+          "laterHint": "Bom para quem dá garantia. Reembolsou antes, a nota nem sai.",
+          "daysLabel": "dias depois do pagamento",
+          "daysHint": "De 1 a 30 dias.",
+          "daysError": "Use um número de 1 a 30.",
+          "example": "Pagou em {paid}, a nota sai em {out}.",
+          "nextSales": "Vale para as próximas vendas."
+        }
       },
       "info": {
         "company": "Empresa",
@@ -3951,6 +3967,10 @@
       "ignored_by_user": {
         "title": "Você marcou esta venda para não emitir nota.",
         "action": "Nada a fazer."
+      },
+      "refunded_before_issue": {
+        "title": "A venda foi reembolsada antes de a nota sair.",
+        "action": "Nada a fazer: a nota não saiu."
       }
     },
     "errors": {
@@ -4023,7 +4043,9 @@
       "alreadyIssued": "Esta venda já tem nota.",
       "noPermission": "Para completar a venda, peça a permissão de gerenciar integrações.",
       "anonymousTip": "Prefere emitir sempre sem o documento do cliente? Ligue \"Emitir mesmo sem CPF/CNPJ do cliente\" nas configurações da integração. Fica mais rápido, mas a nota sai sem tomador identificado.",
-      "settingsLink": "Abrir configurações da integração"
+      "settingsLink": "Abrir configurações da integração",
+      "noteScheduled": "A nota desta venda está agendada.",
+      "noteNotIssued": "A nota desta venda não saiu."
     },
     "sharedQuotaAction": "Fale com quem cuida do plano e tente de novo."
   },
@@ -7467,6 +7489,17 @@
         "examples": "Loja, café. O cliente leva na hora.",
         "note": "Cupom do consumidor, NFC-e"
       }
+    },
+    "goesOut": "Sai em {date}",
+    "skip": {
+      "action": "Não emitir",
+      "actionLabel": "Não emitir a nota de {name}",
+      "title": "Não emitir esta nota?",
+      "body": "A nota agendada é cancelada e não sai.",
+      "keep": "Voltar",
+      "done": "Pronto, a nota não vai sair.",
+      "late": "A nota já começou a sair. Confira a situação dela.",
+      "failed": "Não foi possível cancelar a nota."
     }
   },
   "SharedPlan": {

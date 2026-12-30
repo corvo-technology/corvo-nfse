@@ -15,7 +15,7 @@ Convenção de confiança usada abaixo:
 
 | Peça | Estado |
 |---|---|
-| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 15 dias) | Implementado e mergeado |
+| Plano 1 — outbox na entrada + `SCHEDULE` (limite de 30 dias) | Implementado e mergeado |
 | Plano 2 — núcleo da FiscalEngine (perfil fiscal, classificação, aplicabilidade, ISS, snapshot, handler na outbox) | Implementado e em uso (a flag `FISCAL_ENGINE_ENABLED` não existe mais no código) |
 | Plano 3 — Calculadora RTC real, DpsBuilder, conciliação | Implementado (`limitations.md`, seção 5) |
 | Plano 4 — preview (`POST /v1/invoices/calculate`), observabilidade, docs | Implementado (`limitations.md`, seção 6) |

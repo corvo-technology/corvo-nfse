@@ -110,6 +110,7 @@ describePostgres('integrations end to end on real PostgreSQL', () => {
         sendEmail: false,
         allowAnonymousCustomer: false,
         cancelOnRefund: false,
+        issueAfterDays: 0,
       },
     ]);
     const active = await connections.activate(tenant, created.id);

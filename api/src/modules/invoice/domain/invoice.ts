@@ -170,6 +170,24 @@ const REQUESTER_LABEL: Record<InvoiceRequester['type'], string> = {
   system: 'Sistema',
 };
 
+/** Discarded without ever being authorized: rejected, failed or cancelled before going out. */
+export function neverWentOut(
+  invoice: Pick<Invoice, 'status' | 'toSnapshot'>,
+): boolean {
+  return discardedUnauthorized(
+    invoice.status,
+    invoice.toSnapshot().authorizedAt,
+  );
+}
+
+/** Same rule as `neverWentOut`, for a row read without rebuilding the invoice. */
+export function discardedUnauthorized(
+  status: InvoiceStatus,
+  authorizedAt: Date | null | undefined,
+): boolean {
+  return ['rejected', 'failed', 'cancelled'].includes(status) && !authorizedAt;
+}
+
 /**
  * Statuses `InvoiceService.cancel` accepts: queued, authorized and processing are cancelled (or the
  * request registered); cancelling and cancelled answer as they are. Anything else is a 409.

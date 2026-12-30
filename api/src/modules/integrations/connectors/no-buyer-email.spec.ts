@@ -38,6 +38,7 @@ const rule: IntegrationRule = {
   sendEmail: true,
   allowAnonymousCustomer: true,
   cancelOnRefund: false,
+  issueAfterDays: 0,
 };
 
 function plan(provider: string, operation: NormalizedOperation) {
@@ -57,6 +58,7 @@ function plan(provider: string, operation: NormalizedOperation) {
       commercialState: operation.commercialState,
     },
     rules: [rule],
+    now: new Date(),
   });
 }
 

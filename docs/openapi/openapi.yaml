@@ -6673,7 +6673,7 @@ paths:
     post:
       description: >-
         Previews the taxes of an invoice with the same body as `POST /invoices`, without reserving a
-        credit, a DPS number or a document. Future competence dates are limited (15 days by
+        credit, a DPS number or a document. Future competence dates are limited (30 days by
         default). A fiscal failure answers 200 with `blocked` and the partial result; 503 (with
         `Retry-After`) means the tax calculator is unavailable.
 
@@ -11638,6 +11638,14 @@ components:
           format: uuid
           nullable: true
           type: string
+        invoiceNotIssued:
+          description: The scheduled invoice was cancelled before it went out.
+          type: boolean
+        invoiceScheduledFor:
+          description: When the scheduled invoice goes out, while it waits.
+          format: date-time
+          nullable: true
+          type: string
         operationKey:
           type: string
         paidAt:
@@ -11664,6 +11672,8 @@ components:
         - customer
         - paidAt
         - invoiceId
+        - invoiceScheduledFor
+        - invoiceNotIssued
         - createdAt
         - updatedAt
       type: object
@@ -11712,6 +11722,14 @@ components:
           type: string
         invoiceId:
           format: uuid
+          nullable: true
+          type: string
+        invoiceNotIssued:
+          description: The scheduled invoice was cancelled before it went out.
+          type: boolean
+        invoiceScheduledFor:
+          description: When the scheduled invoice goes out, while it waits.
+          format: date-time
           nullable: true
           type: string
         lastError:
@@ -11765,6 +11783,8 @@ components:
         - customer
         - paidAt
         - invoiceId
+        - invoiceScheduledFor
+        - invoiceNotIssued
         - createdAt
         - updatedAt
         - service
@@ -11875,6 +11895,9 @@ components:
         id:
           format: uuid
           type: string
+        issueAfterDays:
+          description: Days after the payment the invoice goes out (0 to 30); 0 issues at the payment.
+          type: integer
         sendEmail:
           type: boolean
         service:
@@ -11887,6 +11910,7 @@ components:
         - sendEmail
         - allowAnonymousCustomer
         - cancelOnRefund
+        - issueAfterDays
       type: object
     IntegrationRuleInput:
       properties:
@@ -11898,6 +11922,10 @@ components:
           maxLength: 200
           nullable: true
           type: string
+        issueAfterDays:
+          maximum: 30
+          minimum: 0
+          type: number
         sendEmail:
           type: boolean
         service:

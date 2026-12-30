@@ -183,7 +183,7 @@ describe('InvoiceIntakeService', () => {
   it('keeps the future horizon and ordinary emission validation', async () => {
     const future = DateTime.now()
       .setZone('America/Sao_Paulo')
-      .plus({ days: 16 })
+      .plus({ days: 31 })
       .toISODate();
     if (!future) throw new Error('Invalid test date');
     await expect(

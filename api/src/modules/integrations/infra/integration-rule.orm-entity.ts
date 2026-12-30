@@ -24,6 +24,8 @@ export class IntegrationRuleOrmEntity {
   allowAnonymousCustomer!: boolean;
   @Column({ name: 'cancel_on_refund', type: 'boolean', default: false })
   cancelOnRefund!: boolean;
+  @Column({ name: 'issue_after_days', type: 'smallint', default: 0 })
+  issueAfterDays!: number;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

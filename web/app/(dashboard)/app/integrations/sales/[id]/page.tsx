@@ -13,6 +13,7 @@ import { SaleResolveForm } from "@/components/dashboard/integrations/sale-resolv
 import { integrations, type IntegrationProvider, type IntegrationSaleDetail } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { saleStatus } from "@/lib/integrations";
+import { formatIssueDay } from "@/lib/invoice-schedule";
 import { useIntegrationErrorText, useReasonAction } from "@/lib/use-integration-error";
 
 export default function IntegrationSalePage() {
@@ -60,7 +61,7 @@ export default function IntegrationSalePage() {
       <PageHeader
         title={`${tr("title")} · ${money}`}
         subtitle={`${provider?.name ?? sale.provider ?? ""} · ${when}`}
-        actions={<Badge variant={status.tone}>{t(`detail.sale.${status.key}`)}</Badge>}
+        actions={<Badge variant={status.tone}>{t(`detail.sale.${status.key}`, { date: sale.invoiceScheduledFor ? formatIssueDay(sale.invoiceScheduledFor, locale) : "" })}</Badge>}
       />
 
       {reason && (
@@ -82,7 +83,7 @@ export default function IntegrationSalePage() {
 
       {sale.invoiceId ? (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <p className="text-[14px] text-text">{tr("alreadyIssued")}</p>
+          <p className="text-[14px] text-text">{tr(status.key === "scheduled" ? "noteScheduled" : status.key === "refundedNotIssued" || sale.invoiceNotIssued ? "noteNotIssued" : "alreadyIssued")}</p>
           <Link href={`/app/invoices/${sale.invoiceId}`} className="btn btn-accent">{tr("viewInvoice")}</Link>
         </Card>
       ) : status.canResolve ? (

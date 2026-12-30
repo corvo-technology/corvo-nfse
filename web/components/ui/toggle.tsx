@@ -9,13 +9,15 @@ interface ToggleProps {
   label: string;
   description?: string;
   disabled?: boolean;
+  /** "right" puts the text first and the switch at the end of the row, with a 44px touch area. */
+  switchPosition?: "left" | "right";
 }
 
 /** Switch with a real <label>; the label text is the accessible name. */
-function Toggle({ checked, onChange, label, description, disabled }: ToggleProps) {
+function Toggle({ checked, onChange, label, description, disabled, switchPosition = "left" }: ToggleProps) {
   const id = useId();
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn("flex items-center gap-3", switchPosition === "right" && "flex-row-reverse justify-between")}>
       <button
         id={id}
         type="button"
@@ -27,7 +29,8 @@ function Toggle({ checked, onChange, label, description, disabled }: ToggleProps
         onClick={() => onChange(!checked)}
         className={cn(
           "relative inline-flex h-[24px] w-[42px] shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
-          checked ? "bg-accent" : "bg-[#2a2a2a]"
+          checked ? "bg-accent" : "bg-[#2a2a2a]",
+          switchPosition === "right" && "after:absolute after:-inset-x-1 after:-inset-y-2.5"
         )}
       >
         <span
