@@ -21,7 +21,7 @@ const address = vi.hoisted(() => {
 });
 const mocks = vi.hoisted(() => ({
   permissions: new Set<string>(), environment: "test" as "test" | "live", replace: vi.fn(), redirect: vi.fn(),
-  list: vi.fn(), summaries: vi.fn(), nfe: vi.fn(), schedules: vi.fn(), pending: vi.fn(),
+  list: vi.fn(), cancel: vi.fn(), summaries: vi.fn(), nfe: vi.fn(), schedules: vi.fn(), pending: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -37,7 +37,7 @@ vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (permission: string) => mo
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
-  invoices: { list: mocks.list, summaries: mocks.summaries },
+  invoices: { list: mocks.list, summaries: mocks.summaries, cancel: mocks.cancel },
   schedules: { list: mocks.schedules },
   companies: { list: async () => ({ items: [{ id: "c1", legalName: "Acme Ltda", tradeName: "Acme", taxId: "11222333000181" }], hasMore: false, nextCursor: null }) },
   integrations: { pending: mocks.pending },
@@ -326,5 +326,30 @@ describe("what did you sell", () => {
     show();
     expect(screen.queryByRole("link")).toBeNull();
     expect(mocks.replace).toHaveBeenCalledWith("/app/invoices/new");
+  });
+});
+
+describe("A scheduled note on the list", () => {
+  const waiting = () => summary({ status: "queued", number: null, scheduledFor: "2099-01-12T12:00:00.000Z" });
+  afterEach(() => { Reflect.deleteProperty(window, "matchMedia"); });
+  beforeEach(() => { mocks.summaries.mockImplementation(async (params: { cursor?: string }) => page("cursor" in params ? [waiting()] : [])); });
+
+  it.each([true, false])("says the day it goes out and offers \"Do not issue\" (wide screen: %s)", async (wide) => {
+    Object.defineProperty(window, "matchMedia", { configurable: true, value: () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }) });
+    mocks.cancel.mockResolvedValue({ status: "cancelled" });
+    open();
+    expect(await screen.findByText("Goes out on January 12")).toBeTruthy();
+    const before = listCalls().length;
+    fireEvent.click(screen.getByRole("button", { name: "Do not issue the invoice of Padaria Estrela" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Do not issue" }));
+    await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("a", { reason: "other" }));
+    await waitFor(() => expect(listCalls().length).toBeGreaterThan(before));
+  });
+
+  it("has no action for who cannot cancel", async () => {
+    mocks.permissions = new Set(["nfse.invoices.view", "nfe.documents.view"]);
+    open();
+    expect(await screen.findByText("Goes out on January 12")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Do not issue/ })).toBeNull();
   });
 });

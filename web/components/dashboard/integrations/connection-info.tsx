@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { integrations, type IntegrationConnection, type IntegrationEvent, type IntegrationProvider, type IntegrationSale } from "@/lib/api";
 import { formatDate } from "@/lib/i18n-helpers";
 import { saleStatus } from "@/lib/integrations";
+import { formatIssueDay } from "@/lib/invoice-schedule";
 import { useIntegrationErrorText } from "@/lib/use-integration-error";
 
 type Tone = "accent" | "gray" | "warn" | "danger";
@@ -88,7 +89,7 @@ export function ConnectionInfo({ connection, provider, companyName }: Connection
               const sale = event.operationId ? sales[event.operationId] : undefined;
               const saleState = sale ? saleStatus(sale) : null;
               // An old notice that failed is not a problem once its sale was issued by another one.
-              const resolved = event.state === "needs_attention" && saleState?.key === "issued";
+              const resolved = event.state === "needs_attention" && (saleState?.key === "issued" || saleState?.key === "scheduled");
               // A notice that could not even be read has no sale to complete: nothing can be done with it, so it is shown as set aside.
               const unusable = event.externalType === "unparseable";
               const s = resolved ? EVENT_STATE.processed : unusable ? EVENT_STATE.ignored : EVENT_STATE[event.state];
@@ -99,7 +100,7 @@ export function ConnectionInfo({ connection, provider, companyName }: Connection
                     <p className="truncate font-mono text-[12.5px] text-text-2">{event.externalType}</p>
                     <p className="text-[12.5px] text-text-4">{new Date(event.createdAt).toLocaleString(locale === "pt" ? "pt-BR" : "en-US")}</p>
                     {sale && saleState && (
-                      <p className="text-[12.5px] text-text-3">{sale.customer?.name || t("detail.sales.anonymous")} · {money.format(sale.amountCents / 100)} · {t(`detail.sale.${saleState.key}`)}</p>
+                      <p className="text-[12.5px] text-text-3">{sale.customer?.name || t("detail.sales.anonymous")} · {money.format(sale.amountCents / 100)} · {t(`detail.sale.${saleState.key}`, { date: sale.invoiceScheduledFor ? formatIssueDay(sale.invoiceScheduledFor, locale) : "" })}</p>
                     )}
                     {repeated && <p className="text-[12.5px] text-text-4">{t("detail.info.eventRepeated")}</p>}
                     {event.lastError && !resolved && <p className="mt-0.5 text-[12.5px] text-warn">{errorText(event.lastError)}</p>}

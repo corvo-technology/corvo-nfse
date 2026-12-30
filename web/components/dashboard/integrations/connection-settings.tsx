@@ -7,6 +7,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { integrations, type IntegrationRule, type IntegrationRuleInput } from "@/lib/api";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { IssueTiming, SUGGESTED_ISSUE_AFTER_DAYS, parseIssueDays } from "./issue-timing";
 
 interface ConnectionSettingsProps {
   connectionId: string;
@@ -19,6 +20,7 @@ const toInput = (rule: IntegrationRule): IntegrationRuleInput => ({
   sendEmail: rule.sendEmail,
   allowAnonymousCustomer: rule.allowAnonymousCustomer,
   cancelOnRefund: rule.cancelOnRefund,
+  issueAfterDays: rule.issueAfterDays,
 });
 
 /** Edits the connection's default rule; rules created per product through the API are kept as they are. */
@@ -32,17 +34,21 @@ export function ConnectionSettings({ connectionId, canManage }: ConnectionSettin
   const [sendEmail, setSendEmail] = useState(true);
   const [anonymous, setAnonymous] = useState(false);
   const [cancelOnRefund, setCancelOnRefund] = useState(false);
-  const [saved, setSaved] = useState({ sendEmail: true, anonymous: false, cancelOnRefund: false });
+  const [later, setLater] = useState(false);
+  const [days, setDays] = useState(String(SUGGESTED_ISSUE_AFTER_DAYS));
+  const [saved, setSaved] = useState({ sendEmail: true, anonymous: false, cancelOnRefund: false, issueAfterDays: 0 });
   const [busy, setBusy] = useState(false);
 
   function adopt(list: IntegrationRule[]) {
     const main = list.find((rule) => rule.externalProductId === null);
-    const values = { sendEmail: main?.sendEmail ?? true, anonymous: main?.allowAnonymousCustomer ?? false, cancelOnRefund: main?.cancelOnRefund ?? false };
+    const values = { sendEmail: main?.sendEmail ?? true, anonymous: main?.allowAnonymousCustomer ?? false, cancelOnRefund: main?.cancelOnRefund ?? false, issueAfterDays: main?.issueAfterDays ?? 0 };
     setRules(list);
     setSaved(values);
     setSendEmail(values.sendEmail);
     setAnonymous(values.anonymous);
     setCancelOnRefund(values.cancelOnRefund);
+    setLater(values.issueAfterDays > 0);
+    setDays(String(values.issueAfterDays || SUGGESTED_ISSUE_AFTER_DAYS));
   }
 
   useEffect(() => {
@@ -55,12 +61,15 @@ export function ConnectionSettings({ connectionId, canManage }: ConnectionSettin
   if (rules === null) return <p className="text-[13px] text-text-4">{tc("loading")}</p>;
 
   const others = rules.filter((rule) => rule.externalProductId !== null);
-  const dirty = sendEmail !== saved.sendEmail || anonymous !== saved.anonymous || cancelOnRefund !== saved.cancelOnRefund;
+  // Null while the field holds something that cannot be saved.
+  const issueAfterDays = later ? parseIssueDays(days) : 0;
+  const dirty = sendEmail !== saved.sendEmail || anonymous !== saved.anonymous || cancelOnRefund !== saved.cancelOnRefund || issueAfterDays !== saved.issueAfterDays;
 
   async function save() {
+    if (issueAfterDays === null) return;
     const main = rules?.find((rule) => rule.externalProductId === null);
     // A description set through the API stays as it is; the page does not ask for one.
-    const edited: IntegrationRuleInput = { externalProductId: null, service: { ...main?.service }, sendEmail, allowAnonymousCustomer: anonymous, cancelOnRefund };
+    const edited: IntegrationRuleInput = { externalProductId: null, service: { ...main?.service }, sendEmail, allowAnonymousCustomer: anonymous, cancelOnRefund, issueAfterDays };
     setBusy(true);
     try {
       await integrations.putRules(connectionId, [edited, ...others.map(toInput)]);
@@ -75,12 +84,13 @@ export function ConnectionSettings({ connectionId, canManage }: ConnectionSettin
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (dirty) void save(); }}>
+      <IssueTiming later={later} days={days} onLaterChange={setLater} onDaysChange={setDays} disabled={!canManage} />
       <Toggle checked={sendEmail} onChange={setSendEmail} disabled={!canManage} label={t("detail.settings.sendEmail")} />
       <Toggle checked={anonymous} onChange={setAnonymous} disabled={!canManage} label={t("detail.settings.anonymous")} description={t("detail.settings.anonymousHint")} />
       <Toggle checked={cancelOnRefund} onChange={setCancelOnRefund} disabled={!canManage} label={t("detail.settings.cancelOnRefund")} description={t("detail.settings.cancelOnRefundHint")} />
       {others.length > 0 && <p className="text-[13px] text-text-3">{t("detail.settings.otherRules", { count: others.length })}</p>}
       {canManage && (
-        <Button type="submit" variant="accent" className="self-end" disabled={!dirty} loading={busy}>{t("detail.settings.save")}</Button>
+        <Button type="submit" variant="accent" className="self-end" disabled={!dirty || issueAfterDays === null} loading={busy}>{t("detail.settings.save")}</Button>
       )}
     </form>
   );

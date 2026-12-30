@@ -10,12 +10,13 @@ import messages from "@/messages/en.json";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(), providers: vi.fn(), create: vi.fn(), validate: vi.fn(), activate: vi.fn(), pause: vi.fn(), disconnect: vi.fn(), putRules: vi.fn(), updateCredentials: vi.fn(), rules: vi.fn(), events: vi.fn(), get: vi.fn(), push: vi.fn(), search: "",
-  sales: vi.fn(), completeCustomer: vi.fn(), retry: vi.fn(), companies: vi.fn(), success: vi.fn(), error: vi.fn(), permissions: new Set<string>(),
+  sales: vi.fn(), cancel: vi.fn(), completeCustomer: vi.fn(), retry: vi.fn(), companies: vi.fn(), success: vi.fn(), error: vi.fn(), permissions: new Set<string>(),
 }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   integrations: { list: mocks.list, providers: mocks.providers, create: mocks.create, validate: mocks.validate, activate: mocks.activate, pause: mocks.pause, disconnect: mocks.disconnect, get: mocks.get, putRules: mocks.putRules, updateCredentials: mocks.updateCredentials, rules: mocks.rules, events: mocks.events, sales: mocks.sales, completeCustomer: mocks.completeCustomer, retry: mocks.retry },
   companies: { list: mocks.companies },
+  invoices: { cancel: mocks.cancel },
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "c1" }), useRouter: () => ({ push: mocks.push }), useSearchParams: () => new URLSearchParams(mocks.search) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (p: string) => mocks.permissions.has(p), fiscalEnvironment: "test" }) }));
@@ -146,6 +147,24 @@ describe("Sales on the list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(mocks.retry).toHaveBeenCalledWith("b"));
     expect(screen.getAllByText("1 sale needs you").length).toBeGreaterThan(0);
+  });
+
+  it("a sale whose invoice waits says the day it goes out, and can be left unissued", async () => {
+    mocks.permissions.add("nfse.invoices.issue");
+    mocks.cancel.mockResolvedValue({ status: "cancelled" });
+    listWith([sale({ invoiceScheduledFor: "2027-01-12T12:00:00Z" })]);
+    expect(await screen.findByText("Goes out on January 12")).toBeTruthy();
+    expect(screen.queryByText("Invoice issued")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Do not issue the invoice of Maria" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Do not issue" }));
+    await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("inv1", { reason: "other" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("without permission to cancel there is no \"Do not issue\", and a refunded waiting sale says the invoice did not go out", async () => {
+    listWith([sale({ id: "a", invoiceScheduledFor: "2027-01-12T12:00:00Z" }), sale({ id: "b", invoiceId: "inv2", commercialState: "refunded", blockReason: "refunded_before_issue", invoiceNotIssued: true })]);
+    expect(await screen.findByText("Refunded, the invoice did not go out")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Do not issue/ })).toBeNull();
   });
 
   it("says so when no sale arrived yet", async () => {
@@ -636,7 +655,7 @@ describe("Connection page", () => {
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [
-      { externalProductId: null, service: { description: "Consultoria", code: "010101" }, sendEmail: true, allowAnonymousCustomer: true, cancelOnRefund: false },
+      { externalProductId: null, service: { description: "Consultoria", code: "010101" }, sendEmail: true, allowAnonymousCustomer: true, cancelOnRefund: false, issueAfterDays: 0 },
       { externalProductId: "prod_1", service: { code: "020202" }, sendEmail: false, allowAnonymousCustomer: false },
     ]));
   });
@@ -651,6 +670,45 @@ describe("Connection page", () => {
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [expect.objectContaining({ externalProductId: null, cancelOnRefund: true })]));
+  });
+
+  it("chooses to issue days after the payment, with an example from today, and keeps the other rules' delay", async () => {
+    mocks.rules.mockResolvedValue([rule(), rule({ id: "r2", externalProductId: "prod_1", issueAfterDays: 3 })]);
+    mocks.putRules.mockResolvedValue([]);
+    await openDetails();
+    const day = (offset: number) => new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + offset * 86_400_000));
+    const now = (await screen.findByRole("radio", { name: "Right away" })) as HTMLInputElement;
+    expect(now.checked).toBe(true);
+    expect(screen.queryByLabelText("days after the payment")).toBeNull();
+    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(0)}.`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "After a few days" }));
+    const days = screen.getByLabelText("days after the payment") as HTMLInputElement;
+    expect(days.value).toBe("7");
+    expect(days.getAttribute("inputmode")).toBe("numeric");
+    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(7)}.`)).toBeTruthy();
+    fireEvent.change(days, { target: { value: "12" } });
+    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(12)}.`)).toBeTruthy();
+    expect(screen.getByText("Applies to the next sales.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [
+      expect.objectContaining({ externalProductId: null, issueAfterDays: 12 }),
+      expect.objectContaining({ externalProductId: "prod_1", issueAfterDays: 3 }),
+    ]));
+  });
+
+  it.each(["0", "31", "1.5", "abc", ""])("shows the range error for %j, keeps what was typed and does not save", async (typed) => {
+    mocks.rules.mockResolvedValue([rule({ issueAfterDays: 5 })]);
+    await openDetails();
+    const days = (await screen.findByLabelText("days after the payment")) as HTMLInputElement;
+    expect(days.value).toBe("5");
+    fireEvent.change(days, { target: { value: typed } });
+    expect(screen.getByText("Use a number from 1 to 30.")).toBeTruthy();
+    expect(days.value).toBe(typed);
+    expect(days.getAttribute("aria-invalid")).toBe("true");
+    const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.submit(save.closest("form")!);
+    expect(mocks.putRules).not.toHaveBeenCalled();
   });
 
   it("shows the setting as on when the rule has it on, and members who only view cannot change it", async () => {

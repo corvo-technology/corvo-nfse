@@ -127,3 +127,18 @@ describe("explainError", () => {
     expect(saleStatus(sale({ fiscalStatus: "blocked", blockReason: "ignored_by_user", invoiceId: null }))).toMatchObject({ key: "ignored", canResolve: false });
   });
 });
+
+describe("saleStatus of a delayed invoice", () => {
+  const delayed = (over: Partial<Parameters<typeof saleStatus>[0]>) => saleStatus({ fiscalStatus: "submitted", blockReason: null, commercialState: "paid", invoiceId: "inv", ...over });
+  const waiting = { invoiceScheduledFor: "2027-01-12T12:00:00Z" };
+
+  it("never reads as issued while it waits", () => {
+    expect(delayed(waiting)).toMatchObject({ key: "scheduled", tone: "gray" });
+    expect(delayed({ ...waiting, commercialState: "disputed", blockReason: "refund_after_invoice" })).toMatchObject({ key: "scheduled", tone: "warn" });
+  });
+
+  it("says when it did not go out", () => {
+    expect(delayed({ invoiceNotIssued: true, commercialState: "refunded", blockReason: "refunded_before_issue" }).key).toBe("refundedNotIssued");
+    expect(delayed({ invoiceNotIssued: true }).key).toBe("blocked");
+  });
+});

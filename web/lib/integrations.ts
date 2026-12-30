@@ -13,7 +13,7 @@ export function connectionStatus(connection: Pick<IntegrationConnection, "state"
 }
 
 export interface SaleStatus {
-  key: "issued" | "cancelRequested" | "cancelFailed" | "refundedAfterInvoice" | "waitingCustomer" | "needsAttention" | "notIssuedRefund" | "blocked" | "processing" | "ignored";
+  key: "issued" | "cancelRequested" | "cancelFailed" | "refundedAfterInvoice" | "refundedNotIssued" | "scheduled" | "waitingCustomer" | "needsAttention" | "notIssuedRefund" | "blocked" | "processing" | "ignored";
   tone: Tone;
   /** The client can supply the missing CPF/CNPJ. */
   canFixCustomer: boolean;
@@ -25,9 +25,13 @@ export interface SaleStatus {
 
 const status = (key: SaleStatus["key"], tone: Tone, flags: Partial<Pick<SaleStatus, "canFixCustomer" | "canRetry" | "canResolve">> = {}): SaleStatus => ({ key, tone, canFixCustomer: false, canRetry: false, canResolve: false, ...flags });
 
-export function saleStatus(sale: Pick<IntegrationSale, "fiscalStatus" | "blockReason" | "commercialState" | "invoiceId">): SaleStatus {
+export function saleStatus(sale: Pick<IntegrationSale, "fiscalStatus" | "blockReason" | "commercialState" | "invoiceId" | "invoiceScheduledFor" | "invoiceNotIssued">): SaleStatus {
   if (sale.invoiceId && sale.blockReason === "cancel_requested") return status("cancelRequested", "warn");
   if (sale.invoiceId && sale.blockReason === "cancel_failed") return status("cancelFailed", "danger", { canRetry: true });
+  if (sale.invoiceId && sale.blockReason === "refunded_before_issue") return status("refundedNotIssued", "gray");
+  // A disputed sale whose note still waits is the client's to decide ("Não emitir").
+  if (sale.invoiceId && sale.invoiceScheduledFor) return status("scheduled", sale.commercialState === "disputed" ? "warn" : "gray");
+  if (sale.invoiceId && sale.invoiceNotIssued) return status("blocked", "gray");
   if (sale.invoiceId) return sale.blockReason === "refund_after_invoice" ? status("refundedAfterInvoice", "warn") : status("issued", "accent");
   if (sale.fiscalStatus === "needs_attention")
     return sale.blockReason === "customer_tax_id_missing" ? status("waitingCustomer", "warn", { canFixCustomer: true, canResolve: true, canRetry: true }) : status("needsAttention", "danger", { canRetry: true, canResolve: true });
@@ -87,7 +91,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /** Every reason the API can give for a sale that was not issued; each has a title and what to do in the messages. */
 export const BLOCK_REASONS = [
   "connection_inactive", "before_active_from", "refunded", "disputed", "not_paid", "unsupported_currency", "invalid_amount", "seller_not_issuer", "no_rule", "ambiguous_rule",
-  "customer_tax_id_missing", "customer_memory_mismatch", "refund_after_invoice", "cancel_requested", "cancel_failed", "quota_exceeded", "company_not_ready", "invoice_rejected", "ignored_by_user",
+  "customer_tax_id_missing", "customer_memory_mismatch", "refund_after_invoice", "refunded_before_issue", "cancel_requested", "cancel_failed", "quota_exceeded", "company_not_ready", "invoice_rejected", "ignored_by_user",
 ] as const;
 export type BlockReasonCode = (typeof BLOCK_REASONS)[number];
 export const isBlockReason = (value: string | null | undefined): value is BlockReasonCode => BLOCK_REASONS.includes(value as BlockReasonCode);
