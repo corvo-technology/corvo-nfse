@@ -29,7 +29,7 @@ export interface SiteCopy {
 
 export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
   en: {
-    title: "Automatic Brazil invoices, open source: NFS-e, NF-e, NFC-e",
+    title: "Corvo: automatic Brazil invoices (NFS-e, NF-e, NFC-e)",
     description:
       "Made a sale? The NFS-e issues itself. NF-e and NFC-e by API or AI. Open source (AGPL-3.0): self-host it or use the cloud, with 5 free invoices.",
     ogAlt: "Corvo: open source Brazilian invoice API (NFS-e, NF-e and NFC-e)",
@@ -49,7 +49,7 @@ export const SITE_COPY: Record<SeoLocale, SiteCopy> = {
     ],
   },
   pt: {
-    title: "Nota fiscal automática, open source: NFS-e, NF-e, NFC-e",
+    title: "Corvo: nota fiscal automática (NFS-e, NF-e e NFC-e)",
     description:
       "Vendeu? A NFS-e sai sozinha. NF-e e NFC-e por API ou IA. Open source (AGPL-3.0): self-hosted no seu servidor ou na nuvem, com 5 notas grátis.",
     ogAlt: "Corvo: API open source de nota fiscal (NFS-e, NF-e e NFC-e)",

@@ -30,10 +30,10 @@ export const post: BlogPost = {
       kind: "table",
       head: ["Plataforma", "A nota sai quando", "Cancela a nota quando"],
       rows: [
-        ["Hotmart", "A compra é aprovada ou completa", "Reembolso ou chargeback. Um protesto só deixa a venda marcada"],
-        ["Kiwify", "A compra é aprovada", "Reembolso. Chargeback deixa a venda marcada"],
-        ["Eduzz", "A fatura é paga", "Reembolso ou fatura cancelada. Chargeback deixa a venda marcada"],
-        ["Monetizze", "A venda é finalizada ou completa", "A venda é devolvida"],
+        ["[Hotmart](/pt/integrations/hotmart)", "A compra é aprovada ou completa", "Reembolso ou chargeback. Um protesto só deixa a venda marcada"],
+        ["[Kiwify](/pt/integrations/kiwify)", "A compra é aprovada", "Reembolso. Chargeback deixa a venda marcada"],
+        ["[Eduzz](/pt/integrations/eduzz)", "A fatura é paga", "Reembolso ou fatura cancelada. Chargeback deixa a venda marcada"],
+        ["[Monetizze](/pt/integrations/monetizze)", "A venda é finalizada ou completa", "A venda é devolvida"],
       ],
     },
     {

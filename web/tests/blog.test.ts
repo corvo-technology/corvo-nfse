@@ -3,7 +3,8 @@ import sitemap from "@/app/sitemap";
 import { plain } from "@/lib/blog/inline";
 import { POSTS, POST_SLUGS, readingMinutes, relatedPosts, slugifyHeading, tableOfContents, wordCount } from "@/lib/blog/registry";
 import { buildFeed, feedUrl, indexStructuredData, postStructuredData, postUrl } from "@/lib/blog/seo";
-import { DOC_SLUGS } from "@/lib/docs/registry";
+import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
+import { SITE_URL } from "@/lib/seo";
 
 const internalLinks = (text: string) => [...text.matchAll(/\]\((\/[^)\s]+)\)/g)].map((match) => match[1]);
 
@@ -57,12 +58,12 @@ describe("blog content", () => {
         for (const text of visible) expect(text, text).not.toMatch(jargon);
       });
 
-      it("only links to pages that exist", () => {
+      it("only links to pages that exist, always in Portuguese", async () => {
+        // The sitemap lists every public page there is (docs, posts and integrations included).
+        const urls = new Set((await sitemap()).map((entry) => entry.url));
         for (const href of textsOf(post).flatMap(internalLinks)) {
-          const [, locale, section, slug] = href.split("#")[0].split("/");
-          expect(locale, href).toBe("pt");
-          if (section === "blog") expect(POST_SLUGS, href).toContain(slug);
-          else if (section === "docs") expect(slug === undefined || DOC_SLUGS.includes(slug as never), href).toBe(true);
+          expect(href, href).toMatch(/^\/pt(\/|$)/);
+          expect(urls.has(`${SITE_URL}${href.split("#")[0]}`), href).toBe(true);
         }
         for (const slug of post.readNext) expect(POST_SLUGS).toContain(slug);
       });
@@ -87,6 +88,20 @@ describe("blog content", () => {
       });
     });
   }
+});
+
+describe("links from posts to the integration pages", () => {
+  const LINKED: Record<string, string[]> = {
+    "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze": ["hotmart", "kiwify", "eduzz", "monetizze"],
+    "nota-fiscal-automatica-para-cada-venda-integracoes": ["mercadopago", "stripe", "asaas", "pagarme", "woovi", "abacatepay", "pushinpay"],
+    "reembolso-chargeback-nota-fiscal-cancelar": LIVE_INTEGRATIONS.map((platform) => platform.id),
+  };
+
+  it.each(Object.entries(LINKED))("%s links each platform it covers once", (slug, ids) => {
+    const post = POSTS.find((item) => item.slug === slug)!;
+    const linked = textsOf(post).flatMap(internalLinks).filter((href) => href.startsWith("/pt/integrations/"));
+    expect([...linked].sort()).toEqual(ids.map((id) => `/pt/integrations/${id}`).sort());
+  });
 });
 
 describe("blog discovery", () => {
