@@ -11,7 +11,7 @@ podem divergir da validação final da Sefin.
 Use uma **chave de teste** do tenant e substitua os UUIDs pelos IDs reais. Os
 requests abaixo usam `https://api.corvo.tech`; para API local, substitua a origem.
 Datas de 2026 são cenários de referência; datas futuras só são aceitas até
-`OUTBOX_SCHEDULE_MAX_DAYS` (15 dias por padrão), mesmo sem `options.type`.
+`OUTBOX_SCHEDULE_MAX_DAYS` (30 dias por padrão), mesmo sem `options.type`.
 A consulta de perfis sempre usa a competência informada.
 
 ```sh
@@ -127,7 +127,7 @@ curl --request POST "https://api.corvo.tech/v1/companies/$COMPANY_REGULAR_ID/ser
 ```
 
 O exemplo usa `2026-10-13`, competência já passada na revisão deste documento.
-O fixture foi capturado com `2026-12-10`; essa data futura ultrapassa 15 dias em
+O fixture foi capturado com `2026-12-10`; essa data futura ultrapassa 30 dias em
 15/10/2026 e, portanto, não deve ser copiada para o endpoint nessa data.
 A combinação de classificação foi obtida do fixture real; a validação do motor
 continua usando a competência do request. Os valores exatos dependem dessa data,
@@ -240,7 +240,7 @@ Esperado: HTTP 200, `preEmission: true`, `status: blocked`,
 Pré-requisito: perfil **SIMPLES_NACIONAL** e operação `SERVICE` efetivos na
 data futura. O exemplo usa a empresa Simples para não selecionar o perfil
 `GOODS` do exemplo anterior. Em 15/10/2026, 22/10/2026 cabe no
-horizonte de 15 dias. Ajuste a data ao reproduzir o exemplo em outro dia.
+horizonte de 30 dias. Ajuste a data ao reproduzir o exemplo em outro dia.
 
 ```sh
 curl --request POST 'https://api.corvo.tech/v1/invoices/calculate' \

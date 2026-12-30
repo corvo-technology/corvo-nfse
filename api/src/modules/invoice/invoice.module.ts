@@ -187,7 +187,7 @@ const ACCOUNTANT_PACKAGE = {
     {
       provide: SCHEDULE_MAX_DAYS,
       useFactory: (config: ConfigService) =>
-        config.get<OutboxConfig>('outbox')?.scheduleMaxDays ?? 15,
+        config.get<OutboxConfig>('outbox')?.scheduleMaxDays ?? 30,
       inject: [ConfigService],
     },
     OutboxService,

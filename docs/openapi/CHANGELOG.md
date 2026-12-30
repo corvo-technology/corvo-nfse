@@ -4,6 +4,14 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
+## Unreleased
+
+Additive, in the integration operations.
+
+- **Rules:** optional `issueAfterDays` (integer, 0 to 30, default 0) on `PUT /integrations/connections/{id}/rules`, returned by the rules answers. Above the scheduling horizon of the installation the API answers `422 INTEGRATION_ISSUE_DELAY_TOO_LONG`.
+- **Sales:** operations gain `invoiceScheduledFor` and `invoiceNotIssued`, and `blockReason` may now be `refunded_before_issue`.
+- **Behaviour:** the default of `OUTBOX_SCHEDULE_MAX_DAYS` goes from 15 to 30, so `competenceDate` may be at most 30 days ahead (31 for `RECURRING`).
+
 ## 0.8.0 (2026-12-27)
 
 Contract `0.8.0` splits the plan quota in two: **service invoices (NFS-e)** and **NF-e + NFC-e**. Every change is additive: no field was removed, renamed or became nullable, and no operation was added.

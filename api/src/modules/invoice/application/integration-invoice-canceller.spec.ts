@@ -14,9 +14,10 @@ const command = {
 };
 
 function setup(cancel: jest.Mock) {
-  return new IntegrationInvoiceCanceller({
-    cancel,
-  } as unknown as InvoiceService);
+  return new IntegrationInvoiceCanceller(
+    { cancel } as unknown as InvoiceService,
+    {} as never,
+  );
 }
 
 describe('IntegrationInvoiceCanceller', () => {

@@ -394,6 +394,7 @@ describe('a sale without customer data', () => {
     sendEmail: true,
     allowAnonymousCustomer: false,
     cancelOnRefund: false,
+    issueAfterDays: 0,
   };
   const plan = (operation: NormalizedOperation) =>
     planEmission({
@@ -412,6 +413,7 @@ describe('a sale without customer data', () => {
         commercialState: operation.commercialState,
       },
       rules: [rule],
+      now: new Date(),
     });
 
   it('without the API key the sale waits for the client to complete it', async () => {

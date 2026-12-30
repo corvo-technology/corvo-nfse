@@ -89,6 +89,7 @@ describePostgres('Pagar.me connector through the real pipeline', () => {
         sendEmail: false,
         allowAnonymousCustomer,
         cancelOnRefund,
+        issueAfterDays: 0,
       },
     ]);
     const active = await connections.activate(tenant, created.id);

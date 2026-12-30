@@ -26,7 +26,11 @@ import {
 import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { createHash } from 'crypto';
 import { randomUUID } from 'crypto';
-import { Invoice, type InvoiceRequester } from '../domain/invoice';
+import {
+  Invoice,
+  type InvoiceRequester,
+  neverWentOut,
+} from '../domain/invoice';
 import { currentAuditActor } from '@/modules/account-audit/application/audit-actor.context';
 import { InvoiceEvent } from '../domain/invoice-event';
 import type { InvoiceStatus } from '../domain/invoice-status';
@@ -500,6 +504,39 @@ export class InvoiceService {
       });
     await this.auditCancelled(invoice, environment);
     return invoice;
+  }
+
+  /**
+   * Cancels a scheduled invoice only while its issuance has not started. Unlike `cancel`, losing
+   * the race to the worker changes nothing: no intent is registered and nothing goes to the Sefin.
+   * True when the note never went out and never will.
+   */
+  async cancelScheduledBeforeIssue(
+    id: string,
+    tenantId: string,
+    environment: ExecutionEnvironment,
+    input: CancelInvoiceDto,
+  ): Promise<boolean> {
+    const invoice = await this.findById(id, tenantId, environment);
+    if (!invoice.toSnapshot().scheduledFor) return false;
+    if (invoice.status !== 'queued') return neverWentOut(invoice);
+    const event = invoice.requestCancellation(
+      cancellationReason(input.reason, input.description),
+    );
+    let applied = false;
+    try {
+      // Locks the row and requires it to still be queued.
+      applied = await this.lifecycle.transition(invoice, event);
+    } catch (error: unknown) {
+      if (!(error instanceof ConcurrentInvoiceTransitionError)) throw error;
+    }
+    if (!applied)
+      return neverWentOut(await this.findById(id, tenantId, environment));
+    await this.webhooks.publish(invoice, 'nfse.invoice.cancelled', {
+      reason: input.reason,
+    });
+    await this.auditCancelled(invoice, environment);
+    return true;
   }
 
   /**

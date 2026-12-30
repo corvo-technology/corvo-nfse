@@ -64,6 +64,10 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
     title: 'A venda foi reembolsada depois de a nota ser emitida.',
     action: 'Cancele a nota, se for o caso.',
   },
+  refunded_before_issue: {
+    title: 'A venda foi reembolsada antes de a nota sair.',
+    action: 'Nada a fazer: a nota não saiu.',
+  },
   cancel_requested: {
     title: 'O cancelamento da nota foi pedido por causa do reembolso.',
     action: 'Nada a fazer: acompanhe o cancelamento na nota.',

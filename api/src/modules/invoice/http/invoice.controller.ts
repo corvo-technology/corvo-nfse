@@ -292,7 +292,7 @@ export class InvoiceController {
   @ApiOperation({
     summary: 'Calculate taxes before issuing an invoice',
     description:
-      'NFS-e (default): always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (15 days by default). Fiscal failures return 200 blocked with partial results. ' +
+      'NFS-e (default): always available with nfse.invoices.issue. Uses the emission request body; future competence is limited to OUTBOX_SCHEDULE_MAX_DAYS (30 days by default). Fiscal failures return 200 blocked with partial results. ' +
       'With `type: "nfe"` or `"nfce"` (needs nfe.documents.issue) it previews the taxes of goods for a company of the Simples Nacional: send `companyId` and `items[]` {ncm, cfop, quantity, unitPrice, origin?, tax? {csosn, pCredSN?, ...}}. Per item it returns the approximate taxes (Lei 12.741/2012, IBPT table of the UF of the issuer: `approximateTaxes`, `vTotTrib`), the Simples credit of CSOSN 101 (`icmsSn.pCredSN`, `vCredICMSSN`) and the IBS/CBS group (`ibsCbs`, null while the NF-e does not require it), plus the totals. An NCM missing in the table gives a warning and no `vTotTrib`: a rate is never guessed. The emission fills the same values. ' +
       'No credit, number or document is reserved.',
   })

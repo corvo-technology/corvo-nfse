@@ -34,6 +34,7 @@ export type BlockReason =
   | 'customer_tax_id_missing'
   | 'customer_memory_mismatch'
   | 'refund_after_invoice'
+  | 'refunded_before_issue'
   | 'cancel_requested'
   | 'cancel_failed'
   | 'quota_exceeded'
@@ -60,6 +61,15 @@ export interface IntegrationOperation {
   invoiceId: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** True when the sale asked for its invoice to go out on a later day. */
+export function asksForScheduledInvoice(
+  operation: Pick<IntegrationOperation, 'emissionRequest'>,
+): boolean {
+  const options = operation.emissionRequest?.options as
+    { type?: unknown } | undefined;
+  return options?.type === 'SCHEDULE';
 }
 
 /** The snapshot lives in a jsonb column, where dates become ISO strings. */

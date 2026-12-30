@@ -2067,6 +2067,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     sendEmail: bool(),
     allowAnonymousCustomer: bool(),
     cancelOnRefund: bool(),
+    issueAfterDays: int({
+      description:
+        'Days after the payment the invoice goes out (0 to 30); 0 issues at the payment.',
+    }),
   }),
   IntegrationEvent: obj({
     id: uuid(),
@@ -2132,6 +2136,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     paidAt: nullable(dateTime()),
     invoiceId: nullable(uuid()),
+    invoiceScheduledFor: nullable(
+      dateTime({
+        description: 'When the scheduled invoice goes out, while it waits.',
+      }),
+    ),
+    invoiceNotIssued: bool({
+      description: 'The scheduled invoice was cancelled before it went out.',
+    }),
     createdAt: dateTime(),
     updatedAt: dateTime(),
   }),
@@ -2153,6 +2165,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     customer: nullable({ type: 'object', additionalProperties: true }),
     paidAt: nullable(dateTime()),
     invoiceId: nullable(uuid()),
+    invoiceScheduledFor: nullable(
+      dateTime({
+        description: 'When the scheduled invoice goes out, while it waits.',
+      }),
+    ),
+    invoiceNotIssued: bool({
+      description: 'The scheduled invoice was cancelled before it went out.',
+    }),
     createdAt: dateTime(),
     updatedAt: dateTime(),
     service: obj({

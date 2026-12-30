@@ -27,6 +27,7 @@ function harness(
   initial: InvoiceStatus,
   environment: ExecutionEnvironment,
   firstReaders: number,
+  scheduledFor?: Date,
 ) {
   const base = Invoice.create(
     {
@@ -40,6 +41,7 @@ function harness(
       },
       amount: 100,
       competenceDate: new Date('2026-10-14'),
+      scheduledFor,
     },
     tenantId,
   ).toSnapshot();
@@ -244,5 +246,40 @@ describe('InvoiceService.cancel — concurrent submissions', () => {
     ).rejects.toBeInstanceOf(ConcurrentInvoiceTransitionError);
     expect(h.row.status).toBe('cancelled');
     expect(h.persisted).toHaveLength(1);
+  });
+});
+
+describe('InvoiceService.cancelScheduledBeforeIssue', () => {
+  const later = new Date(Date.now() + 86_400_000);
+  const call = (h: ReturnType<typeof harness>) =>
+    h.service.cancelScheduledBeforeIssue(h.id, tenantId, 'live', {
+      reason: 'other',
+    });
+
+  it('cancels a waiting note locally, returns the credit and publishes once', async () => {
+    const h = harness('queued', 'live', 1, later);
+    await expect(call(h)).resolves.toBe(true);
+    expect(h.row.status).toBe('cancelled');
+    expect(h.outboxMessages).toEqual([]);
+    expect(h.usage.settle).toHaveBeenCalledWith(h.id, tenantId, 'cancelled');
+    expect(h.webhooks.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a note the worker took meanwhile untouched', async () => {
+    const h = harness('queued', 'live', 1, later);
+    const pending = call(h);
+    // The worker moves it after the first read, before the locked write.
+    h.row.status = 'processing';
+    await expect(pending).resolves.toBe(false);
+    expect(h.row.status).toBe('processing');
+    expect(h.intents).toEqual([]);
+    expect(h.persisted).toEqual([]);
+    expect(h.walletInserts).toEqual([]);
+  });
+
+  it('does not touch a queued note that was never scheduled', async () => {
+    const h = harness('queued', 'live', 1);
+    await expect(call(h)).resolves.toBe(false);
+    expect(h.row.status).toBe('queued');
   });
 });

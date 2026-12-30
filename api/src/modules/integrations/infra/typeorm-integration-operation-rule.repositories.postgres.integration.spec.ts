@@ -314,6 +314,7 @@ describePostgres('integration operations and rules on real PostgreSQL', () => {
         sendEmail: true,
         allowAnonymousCustomer: false,
         cancelOnRefund: false,
+        issueAfterDays: 0,
       },
       {
         externalProductId: 'p1',
@@ -321,6 +322,7 @@ describePostgres('integration operations and rules on real PostgreSQL', () => {
         sendEmail: false,
         allowAnonymousCustomer: true,
         cancelOnRefund: false,
+        issueAfterDays: 0,
       },
     ]);
     expect(await rules.countByConnection(connectionId, tenant)).toBe(2);
@@ -331,6 +333,7 @@ describePostgres('integration operations and rules on real PostgreSQL', () => {
         sendEmail: false,
         allowAnonymousCustomer: false,
         cancelOnRefund: false,
+        issueAfterDays: 0,
       },
     ]);
     const list = await rules.listByConnection(connectionId, tenant);

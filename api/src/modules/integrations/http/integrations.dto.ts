@@ -6,19 +6,23 @@ import {
   IsDateString,
   IsEmail,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   Validate,
   ValidateNested,
   ValidatorConstraint,
   type ValidationArguments,
   type ValidatorConstraintInterface,
 } from 'class-validator';
+import { MAX_ISSUE_AFTER_DAYS } from '../domain/integration-rule';
 import { ServiceDto } from '@/modules/invoice/http/invoice.dto';
 
 export class CreateConnectionDto {
@@ -39,6 +43,12 @@ export class RuleDto {
   @IsBoolean() sendEmail!: boolean;
   @IsOptional() @IsBoolean() allowAnonymousCustomer?: boolean;
   @IsOptional() @IsBoolean() cancelOnRefund?: boolean;
+  /** Days after the payment the invoice goes out; 0 (the default) issues at the payment. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_ISSUE_AFTER_DAYS)
+  issueAfterDays?: number;
 }
 
 /** One rule per product and a single default rule (the one without a product). */

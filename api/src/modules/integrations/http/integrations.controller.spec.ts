@@ -27,7 +27,10 @@ const connection: IntegrationConnection = {
 };
 const req = { authContext: { activeTenantId: TENANT } } as never;
 
-function setup(publicApiUrl: string | undefined = 'https://api.corvo.tech') {
+function setup(
+  publicApiUrl: string | undefined = 'https://api.corvo.tech',
+  scheduleMaxDays?: number,
+) {
   const registry = new ConnectorRegistry();
   registry.register({
     manifest: {
@@ -54,6 +57,7 @@ function setup(publicApiUrl: string | undefined = 'https://api.corvo.tech') {
   const operations = {} as OperationService;
   const config = new ConfigService({
     app: { publicApiUrl, apiPrefix: 'v1' },
+    outbox: { scheduleMaxDays },
   });
   return {
     controller: new IntegrationsController(
@@ -62,6 +66,7 @@ function setup(publicApiUrl: string | undefined = 'https://api.corvo.tech') {
       operations,
       {} as never,
       config,
+      {} as never,
     ),
     connections,
   };
@@ -266,6 +271,52 @@ describe('IntegrationsController', () => {
       expect(await validate(ok)).toHaveLength(0);
     });
   });
+  describe('issueAfterDays on the rules', () => {
+    const rule = (extra: Record<string, unknown> = {}) => ({
+      service: { code: '010101' },
+      sendEmail: true,
+      ...extra,
+    });
+    const id = '11111111-1111-4111-8111-111111111111';
+    const errors = (issueAfterDays: unknown) =>
+      validate(
+        plainToInstance(PutRulesDto, { rules: [rule({ issueAfterDays })] }),
+      );
+
+    it.each([0, 1, 30, undefined])('accepts %p', async (value) => {
+      expect(await errors(value)).toHaveLength(0);
+    });
+    it.each([-1, 31, 1.5, '7', 'sete', true])('refuses %p', async (value) => {
+      expect(await errors(value)).not.toHaveLength(0);
+    });
+    it('saves a rule without the field as 0 and keeps the value sent', async () => {
+      const { controller, connections } = setup();
+      await controller.putRules(req, id, {
+        rules: [rule(), rule({ externalProductId: 'p', issueAfterDays: 30 })],
+      });
+      const [call] = (connections.replaceRules as jest.Mock).mock
+        .calls as Array<[unknown, unknown, Array<{ issueAfterDays: number }>]>;
+      expect(call[2].map((r) => r.issueAfterDays)).toEqual([0, 30]);
+    });
+    it('refuses a delay longer than the installation can schedule, saving nothing', async () => {
+      const { controller, connections } = setup(undefined, 15);
+      await expect(
+        controller.putRules(req, id, {
+          rules: [rule({ issueAfterDays: 16 })],
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'INTEGRATION_ISSUE_DELAY_TOO_LONG',
+          message: expect.stringContaining('15 days'),
+        },
+      });
+      expect(connections.replaceRules).not.toHaveBeenCalled();
+      await controller.putRules(req, id, {
+        rules: [rule({ issueAfterDays: 15 })],
+      });
+      expect(connections.replaceRules).toHaveBeenCalledTimes(1);
+    });
+  });
   it('PUT rules rejects two rules for the same product and two default rules', async () => {
     const dup = plainToInstance(PutRulesDto, {
       rules: [
@@ -419,6 +470,7 @@ describe('IntegrationsController sale detail', () => {
       new ConfigService({
         app: { publicApiUrl: 'https://x', apiPrefix: 'v1' },
       }),
+      {} as never,
     );
   }
 
