@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { generateMetadata as brandMetadata } from "@/app/[locale]/brand/page";
+import { generateMetadata as homeMetadata } from "@/app/[locale]/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { DOC_SLUGS } from "@/lib/docs/registry";
@@ -46,8 +48,8 @@ describe("page metadata", () => {
   it("says Corvo is open source and names the three invoice types in both languages", () => {
     for (const locale of ["pt", "en"] as const) {
       const { title, description, ogAlt, tagline } = SITE_COPY[locale];
+      for (const text of [description, ogAlt, tagline]) expect(text).toMatch(/open source/i);
       for (const text of [title, description, ogAlt, tagline]) {
-        expect(text).toMatch(/open source/i);
         for (const type of ["NFS-e", "NF-e", "NFC-e"]) expect(text).toContain(type);
       }
       for (const text of [description, tagline]) {
@@ -59,6 +61,29 @@ describe("page metadata", () => {
       expect(fitTitle(title, locale, true)).toBe(title);
       expect(fitDescription(description, locale)).toBe(description);
     }
+  });
+});
+
+describe("home and brand metadata", () => {
+  it.each([
+    ["pt", "Corvo: nota fiscal automática (NFS-e, NF-e e NFC-e)"],
+    ["en", "Corvo: automatic Brazil invoices (NFS-e, NF-e, NFC-e)"],
+  ])("names the brand once in the %s home title, on the page and on social cards", async (locale, title) => {
+    const meta = await homeMetadata({ params: Promise.resolve({ locale }) });
+    // Absolute: the root layout template ("%s | Corvo") must not repeat the brand.
+    expect(meta.title).toEqual({ absolute: title });
+    expect(meta.openGraph?.title).toBe(title);
+    expect(meta.twitter?.title).toBe(title);
+    expect(title.match(/Corvo/g)).toHaveLength(1);
+  });
+
+  it("keeps /brand out of search results and of the sitemap, without blocking it in robots.txt", async () => {
+    for (const locale of ["pt", "en"]) {
+      const meta = await brandMetadata({ params: Promise.resolve({ locale }) });
+      expect(meta.robots).toEqual({ index: false, follow: true });
+    }
+    expect((await sitemap()).some((entry) => entry.url.includes("/brand"))).toBe(false);
+    expect(JSON.stringify(robots())).not.toContain("/brand");
   });
 });
 
@@ -283,7 +308,8 @@ describe("sitemap coverage", () => {
     const dir = join(__dirname, "..", "app", "[locale]");
     const pages = readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory() && existsSync(join(dir, name, "page.tsx")));
     const urls = (await sitemap()).map((entry) => entry.url);
-    for (const name of pages) expect(urls).toContain(`https://www.corvo.tech/pt/${name}`);
+    // /brand is a draft marked noindex, so it stays out on purpose.
+    for (const name of pages.filter((name) => name !== "brand")) expect(urls).toContain(`https://www.corvo.tech/pt/${name}`);
     for (const entry of (await sitemap())) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

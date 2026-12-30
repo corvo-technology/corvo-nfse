@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CtaLink, MarketingShell, PageHero, SECONDARY_LINK } from "@/components/marketing/blocks";
 import { JsonLd } from "@/components/seo/json-ld";
-import { LIVE_INTEGRATIONS, liveIntegration } from "@/lib/integrations-catalog";
+import { Inline } from "@/lib/blog/inline";
+import { BLOG_LOCALE } from "@/lib/blog/registry";
+import { postPath } from "@/lib/blog/seo";
+import { type IntegrationGroup, LIVE_INTEGRATIONS, liveIntegration } from "@/lib/integrations-catalog";
 import { SEO_LOCALES, SITE_NAME, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
 
@@ -13,6 +16,11 @@ const INTEGRATIONS_PATH = "/integrations";
 const FAQ_ITEMS = ["certificate", "refund", "mei", "pending", "twice", "verify"] as const;
 const STEPS = ["connect", "paid", "refund"] as const;
 const EVENT_ROWS = ["emit", "cancel", "extra", "verify"] as const;
+/** Blog article about each group of platforms. The blog exists only in Portuguese, so only that page links it. */
+const RELATED_POSTS: Record<IntegrationGroup, { slug: string; label: string }> = {
+  info: { slug: "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze", label: "nota fiscal para infoprodutor" },
+  pay: { slug: "nota-fiscal-automatica-para-cada-venda-integracoes", label: "nota fiscal automática para cada venda" },
+};
 
 export const dynamicParams = false;
 
@@ -49,6 +57,7 @@ export default async function IntegrationPage({ params }: Props) {
   const cancel = list(`platforms.${id}.cancel`);
   const verify = t(`platforms.${id}.verify`);
   const path = `${INTEGRATIONS_PATH}/${id}`;
+  const related = RELATED_POSTS[platform.group];
 
   const faq = FAQ_ITEMS.map((item) => ({
     id: item,
@@ -96,6 +105,11 @@ export default async function IntegrationPage({ params }: Props) {
       <section aria-labelledby="para-quem" className="mx-auto max-w-[1120px] px-6 pb-12 sm:px-10">
         <h2 id="para-quem" className="text-[22px] font-semibold tracking-[-0.02em] text-text">{t("who.title")}</h2>
         <p className="mt-3 max-w-[680px] text-[16px] leading-relaxed text-text-2">{t(`platforms.${id}.who`)}</p>
+        {locale === BLOG_LOCALE && (
+          <p className="mt-3 max-w-[680px] text-[15px] leading-relaxed text-text-2">
+            <Inline text={`Leia no blog: [${related.label}](/${BLOG_LOCALE}${postPath(related.slug)}).`} />
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="como" className="mx-auto grid max-w-[1120px] gap-12 px-6 py-12 sm:px-10 lg:grid-cols-2 lg:gap-16">

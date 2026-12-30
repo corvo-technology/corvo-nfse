@@ -30,6 +30,7 @@ vi.mock("@/components/site/footer", () => ({ SiteFooter: () => <footer /> }));
 
 import IntegrationPage, { generateMetadata, generateStaticParams } from "@/app/[locale]/integrations/[id]/page";
 import sitemap from "@/app/sitemap";
+import { POST_SLUGS } from "@/lib/blog/registry";
 import { buildLlmsTxt } from "@/lib/llms";
 
 const LIVE = ["stripe", "woovi", "abacatepay", "pushinpay", "hotmart", "kiwify", "eduzz", "monetizze", "pagarme", "mercadopago", "asaas"];
@@ -125,6 +126,15 @@ describe("integration landing pages", () => {
     const html = renderToStaticMarkup(await IntegrationPage(params("en", "hotmart")));
     expect(html).toContain("Automatic NFS-e invoice for Hotmart sales");
     expect(html).toContain('href="/en/start"');
+  });
+
+  it.each(LIVE)("%s: links the related blog article in Portuguese only", async (id) => {
+    const info = ["hotmart", "kiwify", "eduzz", "monetizze"].includes(id);
+    const slug = info ? "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze" : "nota-fiscal-automatica-para-cada-venda-integracoes";
+    const portuguese = renderToStaticMarkup(await IntegrationPage(params("pt", id)));
+    expect([...portuguese.matchAll(/href="([^"]*\/blog\/[^"]*)"/g)].map((match) => match[1])).toEqual([`/pt/blog/${slug}`]);
+    expect(POST_SLUGS).toContain(slug);
+    expect(renderToStaticMarkup(await IntegrationPage(params("en", id)))).not.toContain("/blog");
   });
 
   it("the sitemap lists the eleven pages in both languages, and none of the soon ones", async () => {
