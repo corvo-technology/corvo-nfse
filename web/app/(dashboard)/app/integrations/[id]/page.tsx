@@ -105,10 +105,7 @@ export default function IntegrationDetailPage() {
         </Card>
       )}
 
-      <Card className="flex flex-col gap-4 p-5">
-        <h2 className="font-medium">{t("detail.settings.title")}</h2>
-        <ConnectionSettings connectionId={connection.id} canManage={canManage} />
-      </Card>
+      <ConnectionSettings connectionId={connection.id} canManage={canManage} />
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="font-medium">{t("detail.tabs.connection")}</h2>

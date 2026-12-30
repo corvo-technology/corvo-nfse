@@ -680,7 +680,8 @@ describe("Connection page", () => {
     const now = (await screen.findByRole("radio", { name: "Right away" })) as HTMLInputElement;
     expect(now.checked).toBe(true);
     expect(screen.queryByLabelText("days after the payment")).toBeNull();
-    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(0)}.`)).toBeTruthy();
+    expect(screen.queryByText(/the invoice goes out on/)).toBeNull();
+    expect(screen.getByText("Applies to the next sales.")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "After a few days" }));
     const days = screen.getByLabelText("days after the payment") as HTMLInputElement;
     expect(days.value).toBe("7");
@@ -696,7 +697,7 @@ describe("Connection page", () => {
     ]));
   });
 
-  it.each(["0", "31", "1.5", "abc", ""])("shows the range error for %j, keeps what was typed and does not save", async (typed) => {
+  it.each(["0", "31", "45", "1.5", "abc", ""])("shows the range error for %j, keeps what was typed and does not save", async (typed) => {
     mocks.rules.mockResolvedValue([rule({ issueAfterDays: 5 })]);
     await openDetails();
     const days = (await screen.findByLabelText("days after the payment")) as HTMLInputElement;
@@ -709,6 +710,26 @@ describe("Connection page", () => {
     expect(save.disabled).toBe(true);
     fireEvent.submit(save.closest("form")!);
     expect(mocks.putRules).not.toHaveBeenCalled();
+  });
+
+  it("has the days field only with \"After a few days\", named by the words next to it, with the range as its description", async () => {
+    mocks.rules.mockResolvedValue([rule()]);
+    await openDetails();
+    const later = await screen.findByRole("radio", { name: "After a few days" });
+    expect(screen.queryByRole("textbox", { name: "days after the payment" })).toBeNull();
+    fireEvent.click(later);
+    const days = screen.getByRole("textbox", { name: "days after the payment" });
+    const note = () => document.getElementById(days.getAttribute("aria-describedby")!)?.textContent;
+    expect(note()).toBe("From 1 to 30 days.");
+    // A label may hold one control only: the field stays outside the radio's label.
+    expect(later.closest("label")!.contains(days)).toBe(false);
+    fireEvent.click(days);
+    expect((later as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(days, { target: { value: "45" } });
+    expect(note()).toBe("Use a number from 1 to 30.");
+    fireEvent.click(screen.getByRole("radio", { name: "Right away" }));
+    expect(screen.queryByRole("textbox", { name: "days after the payment" })).toBeNull();
+    expect(screen.queryByText(/the invoice goes out on/)).toBeNull();
   });
 
   it("shows the setting as on when the rule has it on, and members who only view cannot change it", async () => {

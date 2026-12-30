@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { integrations, type IntegrationRule, type IntegrationRuleInput } from "@/lib/api";
@@ -57,8 +58,8 @@ export function ConnectionSettings({ connectionId, canManage }: ConnectionSettin
     return () => { alive = false; };
   }, [connectionId]);
 
-  if (failed) return <p role="alert" className="text-[13.5px] text-danger">{t("detail.settings.loadError")}</p>;
-  if (rules === null) return <p className="text-[13px] text-text-4">{tc("loading")}</p>;
+  if (failed) return <Card className="p-5"><p role="alert" className="text-[13.5px] text-danger">{t("detail.settings.loadError")}</p></Card>;
+  if (rules === null) return <Card className="p-5"><p className="text-[13px] text-text-4">{tc("loading")}</p></Card>;
 
   const others = rules.filter((rule) => rule.externalProductId !== null);
   // Null while the field holds something that cannot be saved.
@@ -83,14 +84,24 @@ export function ConnectionSettings({ connectionId, canManage }: ConnectionSettin
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (dirty) void save(); }}>
-      <IssueTiming later={later} days={days} onLaterChange={setLater} onDaysChange={setDays} disabled={!canManage} />
-      <Toggle checked={sendEmail} onChange={setSendEmail} disabled={!canManage} label={t("detail.settings.sendEmail")} />
-      <Toggle checked={anonymous} onChange={setAnonymous} disabled={!canManage} label={t("detail.settings.anonymous")} description={t("detail.settings.anonymousHint")} />
-      <Toggle checked={cancelOnRefund} onChange={setCancelOnRefund} disabled={!canManage} label={t("detail.settings.cancelOnRefund")} description={t("detail.settings.cancelOnRefundHint")} />
+    <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); if (dirty) void save(); }}>
+      <Card className="p-5">
+        <IssueTiming later={later} days={days} onLaterChange={setLater} onDaysChange={setDays} disabled={!canManage} />
+      </Card>
+      <Card className="divide-y divide-border px-5">
+        <div className="py-4">
+          <Toggle switchPosition="right" checked={sendEmail} onChange={setSendEmail} disabled={!canManage} label={t("detail.settings.sendEmail")} />
+        </div>
+        <div className="py-4">
+          <Toggle switchPosition="right" checked={anonymous} onChange={setAnonymous} disabled={!canManage} label={t("detail.settings.anonymous")} description={t("detail.settings.anonymousHint")} />
+        </div>
+        <div className="py-4">
+          <Toggle switchPosition="right" checked={cancelOnRefund} onChange={setCancelOnRefund} disabled={!canManage} label={t("detail.settings.cancelOnRefund")} description={t("detail.settings.cancelOnRefundHint")} />
+        </div>
+      </Card>
       {others.length > 0 && <p className="text-[13px] text-text-3">{t("detail.settings.otherRules", { count: others.length })}</p>}
       {canManage && (
-        <Button type="submit" variant="accent" className="self-end" disabled={!dirty || issueAfterDays === null} loading={busy}>{t("detail.settings.save")}</Button>
+        <Button type="submit" variant="accent" className="min-h-11 w-full sm:w-auto sm:self-end" disabled={!dirty || issueAfterDays === null} loading={busy}>{t("detail.settings.save")}</Button>
       )}
     </form>
   );
