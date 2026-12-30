@@ -151,7 +151,7 @@ export class InvoiceDomainService {
   constructor(
     @Optional()
     @Inject(SCHEDULE_MAX_DAYS)
-    private readonly scheduleMaxDays: number = 15,
+    private readonly scheduleMaxDays: number = 30,
   ) {}
   /**
    * Validates and normalizes raw invoice input.

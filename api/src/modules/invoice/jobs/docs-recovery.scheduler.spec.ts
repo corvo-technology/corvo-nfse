@@ -34,6 +34,7 @@ describe('DocsRecoveryScheduler', () => {
     findManualReview: jest.fn(),
     setPortalFlag: jest.fn(),
     saveSigningTrace: jest.fn(),
+    findScheduleStates: jest.fn(),
   };
 
   const addMock = jest.fn().mockResolvedValue({

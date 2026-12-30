@@ -174,10 +174,18 @@ const REQUESTER_LABEL: Record<InvoiceRequester['type'], string> = {
 export function neverWentOut(
   invoice: Pick<Invoice, 'status' | 'toSnapshot'>,
 ): boolean {
-  return (
-    ['rejected', 'failed', 'cancelled'].includes(invoice.status) &&
-    !invoice.toSnapshot().authorizedAt
+  return discardedUnauthorized(
+    invoice.status,
+    invoice.toSnapshot().authorizedAt,
   );
+}
+
+/** Same rule as `neverWentOut`, for a row read without rebuilding the invoice. */
+export function discardedUnauthorized(
+  status: InvoiceStatus,
+  authorizedAt: Date | null | undefined,
+): boolean {
+  return ['rejected', 'failed', 'cancelled'].includes(status) && !authorizedAt;
 }
 
 /**

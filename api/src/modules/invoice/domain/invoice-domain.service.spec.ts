@@ -675,12 +675,20 @@ describe('SCHEDULE calendar days', () => {
       ).scheduledFor,
     ).toBeUndefined();
   });
-  it('accepts the inclusive default 15 calendar-day horizon', () => {
+  it('accepts the inclusive default 30 calendar-day horizon', () => {
     expect(
       new InvoiceDomainService()
-        .normalizeAndValidate(input('2026-10-28'), 'test')
+        .normalizeAndValidate(input('2026-11-12'), 'test')
         .scheduledFor?.toISOString(),
-    ).toBe('2026-10-28T12:00:00.000Z');
+    ).toBe('2026-11-12T12:00:00.000Z');
+  });
+  it('rejects the day after the default horizon', () => {
+    expect(() =>
+      new InvoiceDomainService().normalizeAndValidate(
+        input('2026-11-13'),
+        'test',
+      ),
+    ).toThrow(FiscalValidationError);
   });
   it.each([
     [15, '2026-10-29'],

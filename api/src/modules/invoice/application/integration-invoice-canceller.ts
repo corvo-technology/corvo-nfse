@@ -16,7 +16,7 @@ import {
   INVOICE_REPOSITORY,
   type IInvoiceRepository,
 } from '../domain/invoice.repository';
-import { neverWentOut } from '../domain/invoice';
+import { discardedUnauthorized } from '../domain/invoice';
 import { InvoiceService } from './invoice.service';
 
 @Injectable()
@@ -58,19 +58,17 @@ export class IntegrationInvoiceCanceller extends InvoiceCancellationPort {
     environment: CancelInvoiceCommand['environment'],
     invoiceIds: string[],
   ): Promise<Map<string, ScheduledInvoiceState>> {
-    const found = await Promise.all(
-      invoiceIds.map((id) =>
-        this.invoiceRepo.findByIdAndTenantId(id, tenantId, environment),
-      ),
+    const found = await this.invoiceRepo.findScheduleStates(
+      invoiceIds,
+      tenantId,
+      environment,
     );
     const states = new Map<string, ScheduledInvoiceState>();
-    for (const invoice of found) {
-      if (!invoice) continue;
-      const { scheduledFor } = invoice.toSnapshot();
-      states.set(invoice.id, {
-        waitingUntil:
-          invoice.status === 'queued' ? (scheduledFor ?? null) : null,
-        notIssued: invoice.status === 'cancelled' && neverWentOut(invoice),
+    for (const { id, status, scheduledFor, authorizedAt } of found) {
+      states.set(id, {
+        waitingUntil: status === 'queued' ? scheduledFor : null,
+        notIssued:
+          status === 'cancelled' && discardedUnauthorized(status, authorizedAt),
       });
     }
     return states;

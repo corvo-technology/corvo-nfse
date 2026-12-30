@@ -21,10 +21,12 @@ import { Invoice, LastEmailStatus } from '../domain/invoice';
 import {
   CancellationIntent,
   IInvoiceRepository,
+  InvoiceScheduleState,
   InvoiceWorkRef,
   ListInvoicesFilters,
   SaveInvoiceOptions,
 } from '../domain/invoice.repository';
+import type { InvoiceStatus } from '../domain/invoice-status';
 import type { PortalFlag } from '../domain/portal-flag';
 import {
   ORIGIN_KEY_PREFIX,
@@ -124,6 +126,36 @@ export class TypeOrmInvoiceRepository implements IInvoiceRepository {
       if (options.forUpdate) query.setLock('pessimistic_write');
       const entity = await query.getOne();
       return entity ? this.mapper.toDomain(entity) : null;
+    });
+  }
+
+  async findScheduleStates(
+    ids: string[],
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<InvoiceScheduleState[]> {
+    if (ids.length === 0) return [];
+    return runWithTenant(tenantId, async () => {
+      requireTenantId(tenantId);
+      const rows = await this.repo
+        .createQueryBuilder('invoice')
+        .select([
+          'invoice.id',
+          'invoice.status',
+          'invoice.scheduledFor',
+          'invoice.authorizedAt',
+        ])
+        .where(
+          'invoice.id IN (:...ids) AND invoice.tenant_id = :tenantId AND invoice.environment = :environment',
+          { ids, tenantId, environment },
+        )
+        .getMany();
+      return rows.map((row) => ({
+        id: row.id,
+        status: row.status as InvoiceStatus,
+        scheduledFor: row.scheduledFor ?? null,
+        authorizedAt: row.authorizedAt ?? null,
+      }));
     });
   }
 
