@@ -1,6 +1,6 @@
 import type { UsageEntry, UsageEntryFilter } from "./usage-entries";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { NoteQuota, ProductFavorite, ProductFavoriteInput, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
+import type { NoteQuota, ProductFavorite, ProductFavoriteInput, ProductFavoritePatch, ProductBatchResult, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -453,6 +453,9 @@ export const serviceFavorites = {
 export const productFavorites = {
   list: async (companyId: string, signal?: AbortSignal) => unwrap(await request<Envelope<ProductFavorite[]>>(`/companies/${idPath(companyId)}/service-favorites${query({ kind: "product" })}`, { signal })),
   save: async (companyId: string, input: ProductFavoriteInput) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites`, json({ kind: "product", ...input }))),
+  update: async (companyId: string, id: string, changes: ProductFavoritePatch) => unwrap(await request<Envelope<ProductFavorite>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, json(changes, "PATCH"))),
+  /** Up to 200 at once; each item is answered on its own in `results`. */
+  saveBatch: async (companyId: string, items: ProductFavoriteInput[]) => unwrap(await request<Envelope<ProductBatchResult>>(`/companies/${idPath(companyId)}/service-favorites/products/batch`, json({ items }))),
   remove: async (companyId: string, id: string): Promise<void> => { await request<Envelope<{ deleted: true }>>(`/companies/${idPath(companyId)}/service-favorites/${idPath(id)}`, { method: "DELETE" }); },
 };
 

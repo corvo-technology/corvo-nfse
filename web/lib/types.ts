@@ -665,8 +665,13 @@ export interface ImportStart { id: string; status: ImportStatus; duplicateOf: st
 /** A service the company bills often, saved to fill the new-invoice form in one click. */
 export interface ServiceFavorite { id: string; companyId: string; label: string; description: string; serviceCode: string; amountCents: number | null; municipalityCode: string | null; createdAt: string }
 /** A product saved on the server, to fill the items of an NF-e or NFC-e. */
-export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string | null; cest: string | null; cfop: string | null; unit: string; unitPrice: number | null; csosn: "102" | "101" | "400" | "500" | null; origin: number | null; createdAt: string }
-export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm: string; cest?: string | null; cfop?: string | null; unit?: string; unitPrice?: number; csosn?: "102" | "101" | "400" | "500" | null; origin?: number | null }
+export type ProductCsosn = "102" | "101" | "400" | "500";
+export interface ProductFavorite { id: string; companyId: string; description: string; code: string; gtin: string | null; ncm: string | null; cest: string | null; cfop: string | null; cfopInterstate?: string | null; unit: string; unitPrice: number | null; csosn: ProductCsosn | null; origin: number | null; createdAt: string }
+export interface ProductFavoriteInput { description: string; code?: string; gtin?: string | null; ncm?: string | null; cest?: string | null; cfop?: string | null; cfopInterstate?: string | null; unit?: string; unitPrice?: number | null; csosn?: ProductCsosn | null; origin?: number | null }
+/** A partial change of a saved product: a field left out is kept, null clears an optional one. */
+export type ProductFavoritePatch = Partial<Omit<ProductFavoriteInput, "code" | "unit">> & { code?: string | null; unit?: string | null };
+export interface ProductBatchRowError { field?: string; code: string; message: string }
+export interface ProductBatchResult { results: { index: number; status: "created" | "updated" | "error"; id?: string; errors?: ProductBatchRowError[] }[]; created: number; updated: number; errors: number }
 export interface ServiceFavoriteInput { label: string; description: string; serviceCode: string; amountCents?: number | null; municipalityCode?: string | null }
 
 /** A customer (tomador) saved from an accepted invoice: the next invoice for the same document needs no name. */

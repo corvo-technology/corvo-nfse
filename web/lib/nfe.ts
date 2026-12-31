@@ -26,7 +26,9 @@ export interface NfePaymentInput { tPag: string; amount: number }
 export type NfeIndPres = 1 | 2 | 3 | 4 | 5 | 9;
 /** The marketplace of a sale made on a third-party platform (`infIntermed`): its CNPJ and the seller's id there. */
 export interface NfeIntermediaryInput { cnpj: string; id: string }
-export interface NfeCreateInput { companyId: string; natOp?: string; indPres?: NfeIndPres; intermediary?: NfeIntermediaryInput; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
+/** `modFrete`: 0 CIF, 1 FOB, 2 third party, 3 and 4 own transport (sender, recipient), 9 no transport. */
+export type NfeModFrete = 0 | 1 | 2 | 3 | 4 | 9;
+export interface NfeCreateInput { companyId: string; natOp?: string; modFrete?: NfeModFrete; indPres?: NfeIndPres; intermediary?: NfeIntermediaryInput; recipient: NfeRecipient; items: NfeItemInput[]; payments: NfePaymentInput[]; change?: number; additionalInfo?: string; externalId?: string; sendEmail?: boolean }
 
 /** Card data of a payment of the NFC-e; everything is optional (`tpIntegra` 2 = not integrated). */
 export interface NfceCardInput { tpIntegra?: 1 | 2; cnpj?: string; tBand?: string; cAut?: string }
@@ -44,7 +46,7 @@ export type NfeKind = "nfe" | "nfce";
 export interface NfeDocument {
   type: NfeKind; id: string; companyId: string; environment: "test" | "live"; status: NfeStatus; series: number | null; number: number | null; accessKey: string | null;
   issuedAt: string | null; authorizedAt: string | null; protocol: string | null; cStat: string | null; xMotivo: string | null; cancelReason: string | null; cancelRequestedAt: string | null;
-  natOp: string; indPres?: number; /** NF-e only: the marketplace of the sale, if any. */ intermediary?: { cnpj: string | null; id: string | null } | null; /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
+  natOp: string; indPres?: number; /** NF-e only. */ modFrete?: number; /** NF-e only: the marketplace of the sale, if any. */ intermediary?: { cnpj: string | null; id: string | null } | null; /** Null on a NFC-e sold without identifying the consumer. */ recipient: NfeRecipient | null; items: NfeItem[]; totals: { vProd: string; vDesc: string; vFrete: string; vSeg: string; vOutro: string; vNF: string };
   payment: { payments: { tPag: string; amount: string }[]; change: string }; additionalInfo: string | null; externalId: string | null;
   /** NFC-e only: the text of the QR Code (v3, no CSC) and the page where the consumer looks the note up. */
   qrCode?: string | null; urlChave?: string | null;

@@ -112,6 +112,7 @@ export class TaxApplicabilityStep implements FiscalStep {
         companyProfile,
         invoice.service.code,
         invoice.competenceDate,
+        planned.value.ibscbsDeclaration === true,
       ),
     };
     return ok({ status: 'applied', context: { ...context, applicability } });
@@ -226,8 +227,12 @@ export class TaxApplicabilityStep implements FiscalStep {
       });
     }
 
+    // The Simples/MEI declaration carries no amounts but the same mandatory
+    // classification as a REQUIRED IBS/CBS (CST, cClassTrib, cIndOp, NBS).
     const ibsCbsRequired =
-      plan.cbs.status === 'REQUIRED' || plan.ibs.status === 'REQUIRED';
+      plan.cbs.status === 'REQUIRED' ||
+      plan.ibs.status === 'REQUIRED' ||
+      plan.ibscbsDeclaration === true;
     if (ibsCbsRequired) {
       const missingFields = this.missingClassificationFields(classification);
       if (missingFields.length > 0) {
@@ -285,13 +290,15 @@ export class TaxApplicabilityStep implements FiscalStep {
   /**
    * Legal references of the rules consulted for this applicability: the
    * NFS-e IBS/CBS information milestone (always consulted), the 2026 test
-   * phase when the competence date falls inside it and, for Simples
-   * Nacional, the rule that makes IBS/CBS effective for the regime.
+   * phase when the competence date falls inside it, for Simples Nacional the
+   * rule that makes IBS/CBS effective for the regime and, when the DPS
+   * declares the IBSCBS group (Simples or MEI), the rule of that obligation.
    */
   private collectLegalReferences(
     profile: CompanyFiscalProfile,
     serviceCode: string,
     date: string,
+    declaresIbsCbs: boolean,
   ): string[] {
     const references: string[] = [];
 
@@ -306,6 +313,14 @@ export class TaxApplicabilityStep implements FiscalStep {
     if (profile.taxRegime === 'SIMPLES_NACIONAL') {
       const effective = this.policy.select('simples.ibscbs-effective', date);
       if (effective.ok) references.push(effective.value.legalReference);
+    }
+
+    if (declaresIbsCbs) {
+      const declaration = this.policy.select(
+        'simples.ibscbs-declaration',
+        date,
+      );
+      if (declaration.ok) references.push(declaration.value.legalReference);
     }
 
     return [...new Set(references)];

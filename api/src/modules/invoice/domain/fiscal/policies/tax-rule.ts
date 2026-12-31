@@ -33,6 +33,10 @@ export type TaxRule =
       parameters: { effectiveFrom: string };
     })
   | (TaxRuleBase & {
+      ruleKey: 'simples.ibscbs-declaration';
+      parameters: { effectiveFrom: string };
+    })
+  | (TaxRuleBase & {
       ruleKey: 'rounding.default';
       parameters: { mode: 'HALF_UP'; places: 2 };
     })

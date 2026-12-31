@@ -15016,7 +15016,7 @@
           },
           "kind": {
             "default": "service",
-            "description": "A `service` (fills the NFS-e) or a `product` (fills the NF-e and NFC-e items).",
+            "description": "A `service` (fills the NFS-e) or a `product` (fills the NF-e and NFC-e items). A product with the description of a saved one updates it: a field left out keeps the saved value and null clears it.",
             "enum": [
               "service",
               "product"
@@ -18950,6 +18950,18 @@
             ],
             "type": "integer"
           },
+          "modFrete": {
+            "description": "NF-e only: the freight mode (`modFrete`) of the note: 0 sender (CIF), 1 recipient (FOB), 2 third party, 3 and 4 own transport of the sender or the recipient, 9 no transport. Absent on a NFC-e.",
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              9
+            ],
+            "type": "integer"
+          },
           "natOp": {
             "type": "string"
           },
@@ -19973,6 +19985,18 @@
             "maxItems": 990,
             "minItems": 1,
             "type": "array"
+          },
+          "modFrete": {
+            "description": "Freight mode (`modFrete`): 0 contracted by the sender (CIF), 1 by the recipient (FOB), 2 by third parties, 3 own transport of the sender, 4 own transport of the recipient, 9 no transport. Left out: 0 when the items charge freight, else 9.",
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              9
+            ],
+            "type": "number"
           },
           "natOp": {
             "description": "Defaults to the one of the company.",
