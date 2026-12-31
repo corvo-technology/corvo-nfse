@@ -33,6 +33,7 @@ import {
   type ResolveInput,
 } from './application/operation.service';
 import { ProductSales } from './application/product-sales.service';
+import type { IssueInvoiceCommand } from './domain/invoice-issuance.port';
 import { EduzzConnector } from './connectors/eduzz/eduzz.connector';
 import { MonetizzeConnector } from './connectors/monetizze/monetizze.connector';
 import { PagarmeConnector } from './connectors/pagarme/pagarme.connector';
@@ -119,6 +120,7 @@ function postback(
   code: string,
   over: {
     status?: 2 | 6;
+    amount?: string;
     quantity?: number;
     taxId?: string;
     buyer?: { nome: string; email: string };
@@ -139,7 +141,7 @@ function postback(
     codigo: code,
     codigo_status: over.status ?? 2,
     dataFinalizada: `2026-11-${over.status === 6 ? 27 : 26} 15:00:00`,
-    valor: '92.70',
+    valor: over.amount ?? '92.70',
     quantidade: over.quantity ?? 2,
   });
   delete body.comprador.numero;
@@ -168,6 +170,10 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
   let operations: TypeOrmIntegrationOperationRepository;
   let listener: NfeCancellationListener;
   const flags = { INTEGRATIONS_NFE_ENABLED: true };
+  const issueService = jest.fn<
+    Promise<{ invoiceId: string; replay: boolean }>,
+    [IssueInvoiceCommand]
+  >();
   const t = (name: string) => `"${h.schema}"."${name}"`;
 
   beforeAll(async () => {
@@ -240,9 +246,7 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
       connections,
       operations,
       rules,
-      {
-        issue: () => Promise.reject(new Error('no service invoice here')),
-      },
+      { issue: issueService },
       events,
       new FakeCancellation(),
       undefined,
@@ -288,6 +292,11 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
 
   beforeEach(async () => {
     flags.INTEGRATIONS_NFE_ENABLED = true;
+    issueService
+      .mockReset()
+      .mockImplementation(() =>
+        Promise.resolve({ invoiceId: randomUUID(), replay: false }),
+      );
     s.redis.values.clear();
     s.redis.sets.clear();
     await h.admin.query(`DELETE FROM ${t('integration_events')}`);
@@ -756,19 +765,87 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
       expect(after.snapshot.customerConfirmed).toBeUndefined();
       expect(after.snapshot.sendEmailOverride).toBe(false);
     });
+  });
 
-    it('a service invoice sale takes the new buyer and choice, as before', async () => {
+  describe('a newer notice of the same state, on a service invoice sale', () => {
+    const typed = {
+      name: 'Joana Digitada',
+      email: 'joana@example.com',
+      taxId: '11144477735',
+    };
+    const platform = { nome: 'Outro Nome', email: 'outro@example.com' };
+    const service = { code: '020202', description: 'Mentoria digitada' };
+
+    /** A sale held because the buyer's document is missing. */
+    async function held(code: string) {
       const auth = await connect({ provider: 'monetizze', noteType: 'nfse' });
       await h.admin.query(
         `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
       );
-      await send(auth, postback('9200006', { taxId: '' }));
-      const { id } = await sale(auth);
-      await sales.completeCustomer(h.tenantId, id, typed);
-      await operations.applyResolution(id, h.tenantId, { sendEmail: false });
+      await send(auth, postback(code, { taxId: '' }));
+      return { auth, id: (await sale(auth)).id };
+    }
+
+    it('keeps the typed buyer, the e-mail choice and the service, with the new values', async () => {
+      const { auth, id } = await held('9300001');
+      // What `resolve` stores, without asking for the note yet.
+      await operations.applyResolution(id, h.tenantId, {
+        customer: { ...typed, taxIdMasked: false },
+        service,
+        sendEmail: false,
+      });
       await send(
         auth,
-        postback('9200006', { status: 6, taxId: '', buyer: platform }),
+        postback('9300001', {
+          status: 6,
+          amount: '80.00',
+          quantity: 3,
+          taxId: '',
+          buyer: platform,
+        }),
+      );
+      const after = await sale(auth);
+      expect(after.snapshot).toMatchObject({
+        amountCents: 8000,
+        occurredAt: new Date('2026-11-27T18:00:00Z'),
+        customer: typed,
+        customerConfirmed: true,
+        sendEmailOverride: false,
+        serviceOverride: service,
+      });
+      expect(issueService).toHaveBeenCalledTimes(1);
+      const [[{ request }]] = issueService.mock.calls;
+      expect(request).toMatchObject({
+        amount: 80,
+        customer: { name: typed.name, taxId: typed.taxId },
+        service,
+        email: false,
+      });
+      expect(JSON.stringify(request)).not.toContain('customerConfirmed');
+    });
+
+    it('keeps the buyer filled in through the customer route', async () => {
+      const { auth, id } = await held('9300002');
+      await sales.completeCustomer(h.tenantId, id, typed);
+      await send(
+        auth,
+        postback('9300002', { status: 6, taxId: '', buyer: platform }),
+      );
+      expect((await sale(auth)).snapshot.customer).toEqual({
+        ...typed,
+        taxIdMasked: false,
+      });
+    });
+
+    it('takes the new buyer of the platform when nobody typed one', async () => {
+      const { auth, id } = await held('9300003');
+      await operations.applyResolution(id, h.tenantId, {
+        service,
+        sendEmail: false,
+      });
+      await send(
+        auth,
+        postback('9300003', { status: 6, taxId: '', buyer: platform }),
       );
       const { snapshot } = await sale(auth);
       expect(snapshot.customer).toMatchObject({
@@ -776,8 +853,52 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
         email: platform.email,
       });
       expect(snapshot.customer?.taxId).toBeFalsy();
-      expect(snapshot.sendEmailOverride).toBeUndefined();
       expect(snapshot.customerConfirmed).toBeUndefined();
+      expect(snapshot.sendEmailOverride).toBe(false);
+      expect(snapshot.serviceOverride).toEqual(service);
+    });
+
+    it('does not change the request of a note already asked for', async () => {
+      const { auth, id } = await held('9300004');
+      await sales.resolve(h.tenantId, id, {
+        customer: typed,
+        service,
+        sendEmail: false,
+      });
+      const before = await sale(auth);
+      expect(issueService).toHaveBeenCalledTimes(1);
+      await send(
+        auth,
+        postback('9300004', {
+          status: 6,
+          amount: '80.00',
+          taxId: '',
+          buyer: platform,
+        }),
+      );
+      const after = await sale(auth);
+      expect(after.snapshot.amountCents).toBe(8000);
+      expect(after.emissionRequest).toEqual(before.emissionRequest);
+      expect(after.invoiceId).toBe(before.invoiceId);
+      expect(issueService).toHaveBeenCalledTimes(1);
+    });
+
+    // Known gap, recorded and not fixed here: a change of state takes the new notice whole.
+    it('loses what was typed on a pending sale when it becomes paid', async () => {
+      const { auth, id } = await held('9300005');
+      // Monetizze sends no pending notice (Mercado Pago does): set the state by hand.
+      await h.admin.query(
+        `UPDATE ${t('integration_operations')} SET commercial_state = 'pending'`,
+      );
+      await sales.completeCustomer(h.tenantId, id, typed);
+      await send(
+        auth,
+        postback('9300005', { status: 6, taxId: '', buyer: platform }),
+      );
+      const after = await sale(auth);
+      expect(after.commercialState).toBe('paid');
+      expect(after.snapshot.customer?.name).toBe(platform.nome);
+      expect(after.snapshot.customerConfirmed).toBeUndefined();
     });
   });
 
