@@ -82,6 +82,12 @@ const COPY: Record<MonitorCode, CodeCopy> = {
     what: 'Certificados digitais em uso estão vencidos ou perto de vencer. Quando vencem, o workspace deixa de emitir notas.',
     step: 'Avise o cliente (dono do workspace) para enviar um certificado novo antes do vencimento.',
   },
+  uso_justo_ultrapassado: {
+    summary: (i, cfg) =>
+      `conta em plano ilimitado passou de ${cfg.fairUseNotes} notas no período (${i.count})`,
+    what: 'Uma conta que paga um plano ilimitado passou do limite de uso justo, somando todos os tipos de nota e todos os workspaces dela. Nada foi bloqueado e o cliente não foi avisado.',
+    step: 'Veja se o volume é do negócio do cliente e dos clientes que ele atende. Se estiver muito acima do normal, entre em contato antes de qualquer mudança.',
+  },
 };
 
 export function monitorSummary(

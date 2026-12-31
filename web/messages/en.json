@@ -18,7 +18,12 @@
       "pushinpay": "Sale (PushinPay)",
       "stripe": "Sale (Stripe)",
       "kiwify": "Sale (Kiwify)",
+      "eduzz": "Sale (Eduzz)",
+      "monetizze": "Sale (Monetizze)",
+      "pagarme": "Sale (Pagar.me)",
+      "mercadopago": "Sale (Mercado Pago)",
       "hotmart": "Sale (Hotmart)",
+      "asaas": "Sale (Asaas)",
       "generic": "Integration sale"
     }
   },
@@ -72,6 +77,8 @@
     },
     "columnCount": "{count} items",
     "emptyColumn": "Nothing here yet.",
+    "showAll": "See all ({count})",
+    "showLess": "Show less",
     "launchedIn": "Launched in {date}",
     "like": "Like: {title}",
     "unlike": "Remove your like: {title}",
@@ -87,7 +94,8 @@
         "planned": "Approved",
         "in_progress": "Approved",
         "launched": "Launched",
-        "declined": "Declined"
+        "declined": "Declined",
+        "archived": "Archived"
       }
     },
     "dialog": {
@@ -139,7 +147,8 @@
     "planLine": "Plan: {left} of {total}",
     "avulsoLine": "Single: {count}",
     "buyNotes": "Buy invoices",
-    "developers": "For developers"
+    "developers": "For developers",
+    "limitLine": "{left} of {total} left in the limit"
   },
   "Support": {
     "help": "Help",
@@ -784,16 +793,17 @@
     "tabs": {
       "label": "Settings sections",
       "general": "General",
-      "audit": "Audit"
+      "audit": "Audit",
+      "usage": "Usage",
+      "workspace": "Workspace"
     },
     "title": "Settings",
-    "subtitle": "Environment and billing settings.",
     "billing": "Billing",
     "visa": "Visa",
     "receiptsTo": "Receipts sent to financeiro@acme.com",
     "openStripePortal": "Open Stripe portal",
     "payments": {
-      "title": "Payments",
+      "title": "Card and receipts",
       "card": {
         "title": "Card",
         "available": "Manage your card, invoices and receipts in the Stripe portal."
@@ -808,6 +818,11 @@
       "loadFailed": "Could not load your payments.",
       "elsewhere": "Payments and their history live in Billing.",
       "openBilling": "Open Billing"
+    },
+    "general": {
+      "dataTitle": "Your details",
+      "email": "Sign-in email",
+      "weeklyTitle": "Weekly summary by email"
     }
   },
   "Audit": {
@@ -862,7 +877,8 @@
         "created": "Created the workspace",
         "renamed": "Renamed the workspace",
         "deletion_requested": "Requested workspace deletion",
-        "deletion_cancelled": "Undid workspace deletion"
+        "deletion_cancelled": "Undid workspace deletion",
+        "limit_changed": "Changed the invoice limit of a workspace"
       },
       "account": {"deletion_requested": "Requested account deletion", "deletion_cancelled": "Undid account deletion"}
     }
@@ -984,7 +1000,9 @@
       "oauth_denied": "You cancelled the sign-in. Pick another way to sign in when you are ready.",
       "oauth_unavailable": "This sign-in is not available yet. Use the code sent to your email.",
       "oauth_email_unverified": "The email on that account is not verified with the provider. Verify it there or sign in with the email code.",
-      "signup_disabled": "New accounts are not open on this instance. Ask an administrator to invite you."
+      "signup_disabled": "New accounts are not open on this instance. Ask an administrator to invite you.",
+      "retryCheck": "Try again",
+      "humanCheck": "To continue, turn off blockers for this site (or switch networks) and try again."
     },
     "perks": {
       "nfse": {
@@ -1050,22 +1068,27 @@
       "soon": "Coming soon: {names}."
     },
     "plans": {
+      "services": "{count} service invoices",
+      "products": "+ {count} <nw>NF-e</nw> or receipts",
+      "monthly_line": "a month",
+      "unlimited": "Unlimited invoices",
+      "unlimitedTypes": "Services, goods and receipts",
+      "unlimitedPeriod": "no monthly limit",
+      "fairUse": "Escala follows the fair use policy.",
       "title": "Pay for the number of invoices you issue.",
       "cycle": "Billing cycle",
       "monthly": "Monthly",
       "annual": "Yearly, {percent}% off",
       "choose": "Choose {plan}",
-      "single": "Without a plan, each single invoice costs {price}, from {min} invoices.",
+      "single": "Over your limit or without a plan? Each single invoice costs {price} and is worth 1 service invoice, or 10 <nw>NF-e</nw> or receipts.",
       "find": "Find the right plan for you",
       "fullPrice": "Price on the monthly plan",
       "save": "Save {amount} a year",
-      "perNote": "{price} per invoice",
       "yearlyPrice": "Yearly: {price} a month",
       "chargedYearly": "{total} once a year",
       "chargedMonthly": "Billed every month",
       "included": "Everything included:",
       "features": {
-        "types": "NFS-e, NF-e and NFC-e",
         "companies": "Unlimited companies",
         "email": "Emailed to your customer",
         "integrations": "Works with Hotmart, Kiwify and Stripe",
@@ -1283,14 +1306,13 @@
       "annualBadge": "30% discount"
     },
     "perMonth": "/month",
-    "notesPerMonth": "{count} invoices a month",
     "billedOnce": "{total} billed once a year",
     "currentPlan": "Your plan",
     "ctaPaid": "Choose plan",
     "plans": {
       "solo": {
         "name": "SOLO",
-        "bestFor": "Up to 100 invoices a month.",
+        "bestFor": "Up to 100 service invoices and 500 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1302,7 +1324,7 @@
       },
       "equipe": {
         "name": "EQUIPE",
-        "bestFor": "Up to 250 invoices a month.",
+        "bestFor": "Up to 250 service invoices and 2,000 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1315,7 +1337,7 @@
       },
       "empresa": {
         "name": "EMPRESA",
-        "bestFor": "Up to 600 invoices a month.",
+        "bestFor": "Up to 1,200 service invoices and 4,000 NF-e or receipts a month.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1327,7 +1349,7 @@
       },
       "escala": {
         "name": "ESCALA",
-        "bestFor": "Up to 1,200 invoices a month.",
+        "bestFor": "Unlimited invoices: services, goods and receipts.",
         "includes": {
           "nfse": "NFS-e emission via API",
           "companies": "Unlimited companies",
@@ -1346,7 +1368,7 @@
     "freeNote": "The first 5 invoices are free, no credit card required.",
     "avulso": {
       "title": "Single invoices",
-      "description": "No plan: {price} per invoice, from {min} invoices. They never expire.",
+      "description": "No plan: {price} per single invoice, from {min}. Each one is worth 1 service invoice, or 10 NF-e or receipts, and never expires.",
       "units": "How many invoices?",
       "total": "Total",
       "buy": "Buy invoices",
@@ -1354,16 +1376,17 @@
       "balance": "Single invoices available"
     },
     "calculator": {
+      "productsLabel": "NF-e and receipts a month",
       "title": "How many invoices do you issue a month?",
-      "label": "How many invoices a month?",
+      "label": "Service invoices a month",
       "result": "Best option",
       "plan": "{name} plan",
       "avulsoOnly": "Single invoices only",
       "extra": "+ {count} single invoices",
       "total": "Total per month",
       "others": "Other options",
-      "unit": "invoices / month",
-      "slider": "Adjust invoices per month",
+      "unit": "service invoices / month",
+      "slider": "Adjust service invoices per month",
       "zoneAvulso": "SINGLE"
     },
     "footnote": "The month's invoices do not carry over to the next month. Need more? Buy single invoices or change plan.",
@@ -1371,9 +1394,8 @@
       "recommended": "Recommended",
       "avulsoName": "SINGLE INVOICES",
       "avulsoBestFor": "No plan, no subscription. Pay only for what you use, from 3.",
-      "effective": "Works out to",
-      "perNote": "per invoice",
-      "planLine": "Plan · {count} invoices",
+      "perNote": "per single invoice",
+      "planLine": "Plan",
       "allPlans": "ALL PLANS",
       "avulsoCompanies": "No plan: 1 company. Recurring plans have unlimited companies."
     }
@@ -1385,16 +1407,19 @@
     },
     "crumb": "Pricing",
     "calculator": {
+      "productsUnit": "NF-e or receipts",
+      "productsSlider": "NF-e or receipts a month",
+      "productsValue": "{count} NF-e or receipts",
+      "empty": "Choose how many invoices you issue",
       "title": "How many invoices do you issue a month?",
-      "unit": "invoices",
-      "slider": "Invoices a month",
+      "unit": "service invoices",
+      "slider": "Service invoices a month",
       "value": "{count} invoices",
       "plan": "{plan} plan",
       "planExtra": "{plan} plan + {count, plural, one {# single invoice} other {# single invoices}}",
       "avulsoOnly": "Single invoices only",
       "perMonth": "a month",
-      "perMonthAnnual": "a month, on the yearly plan",
-      "perNote": "{price} per invoice"
+      "perMonthAnnual": "a month, on the yearly plan"
     },
     "plans": {
       "title": "Plans",
@@ -1425,11 +1450,11 @@
         },
         "limit": {
           "q": "What if I go over my plan?",
-          "a": "Issuing stops until the plan renews, you change plan or you buy single invoices. We never bill overage."
+          "a": "Each type has its own quota. When one runs out, Corvo uses your single invoices: 1 single invoice is worth 1 service invoice, or 10 NF-e or receipts. Without single invoices, issuing that type stops until the plan renews, you change plan or you buy more. We never bill overage. Escala has no limit."
         },
         "accumulate": {
           "q": "Do invoices roll over?",
-          "a": "Plan invoices do not carry over to the next month. Single invoices never expire and are used after the plan ones."
+          "a": "Plan invoices do not carry over to the next month. Single invoices, and what is left of a pack of 10 NF-e or receipts, never expire."
         },
         "pay": {
           "q": "How can I pay?",
@@ -1441,7 +1466,7 @@
         },
         "cost": {
           "q": "How much does it cost to issue invoices with Corvo?",
-          "a": "Plans cost from {from} to {to} a month and include {minNotes} to {maxNotes} invoices a month. With no plan, each single invoice costs {unit}, from {min} invoices. The first 5 invoices are free, with no card. There is no overage billing."
+          "a": "Plans cost from {from} to {to} a month. Solo includes {soloServices} service invoices and {soloProducts} NF-e or receipts a month; Escala, unlimited invoices. Without a plan, each single invoice costs {unit}, from {min}, and is worth 1 service invoice, or 10 NF-e or receipts. The first 5 invoices are free, with no card. There is no overage billing."
         }
       }
     },
@@ -1452,6 +1477,7 @@
     }
   },
   "Footer": {
+    "implementation": "On-premises setup",
     "brand": "© Corvo. All rights reserved.",
     "product": "Product",
     "pricing": "Pricing",
@@ -1494,7 +1520,7 @@
   "Terms": {
     "eyebrow": "LEGAL",
     "title": "Terms of Service",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "privacyNotice": "Privacy Notice",
     "dataProcessing": "Data Processing Addendum",
     "backToHome": "Back to home",
@@ -1505,7 +1531,7 @@
       },
       "s2": {
         "title": "2. What the Service provides",
-        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The current scope is NFS-e; goods invoices (NF-e) and consumer invoices (NFC-e) are not included."
+        "content": "Corvo lets you integrate the issuance and management of Brazilian electronic service invoices (NFS-e) into your software. The Service includes issuer company registration, certificate management, status tracking, access to XML and PDF when available, document delivery by email and webhooks. Issuance is asynchronous: confirmation that a request was submitted does not mean the invoice was authorized. Check the result through the API, dashboard or webhooks. The test environment produces documents with no fiscal validity and does not consume the production allowance. The Service includes NFS-e, NF-e (goods) and NFC-e (consumer sales)."
       },
       "s3": {
         "title": "3. Account, workspace and access",
@@ -1525,11 +1551,15 @@
       },
       "s7": {
         "title": "7. Plans, allowances and renewal",
-        "content": "The Solo, Equipe, Empresa and Escala plans set the monthly invoice allowance shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When the allowance runs out, issuing is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
+        "content": "The Solo, Equipe and Empresa plans have two monthly allowances: one for service invoices and another for NF-e and NFC-e combined. Escala has no limit on the number of invoices. The allowances are shown in the offer and in the dashboard. Every account gets 5 free invoices, once and without renewal, and does not need a plan to issue it. Test (sandbox) invoices are free, unlimited and do not use any allowance. On paid plans the allowance follows the monthly period shown in the dashboard; on the annual plan it renews every month for the 12 months. Allowances belong to the workspace, not to each member or API key. Unused plan invoices do not roll over or convert to money. When one of the allowances runs out and there are no single invoices, only that type of invoice is blocked until renewal, a plan change or a purchase of single invoices. Without a plan (single invoices only) the account can have 1 active company in production; the recurring plans allow unlimited companies."
       },
       "s8": {
         "title": "8. How usage and single invoices work",
-        "content": "Each production NFS-e authorized uses one invoice. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+        "content": "Each invoice authorized in production uses one unit of the allowance for its type. Without an allowance, 1 single invoice is worth 1 service invoice or 10 NF-e or NFC-e. What is left of that pack does not expire. When a request arrives, Corvo reserves one invoice while the issuance is in progress: from the plan allowance first and, once it is spent, from the single-invoice balance. Rejected or failed issuances give the reservation back; invoices still processing may temporarily reduce the available capacity. If authorization happens after the cycle changes, usage stays in the period where it was reserved. There is no overage billing: nothing is charged for usage beyond the allowance. Single invoices cost R$ 0.99 each, in purchases of at least 3, never expire and are used after the plan allowance."
+      },
+      "s8a": {
+        "title": "8.1. Fair use of the unlimited plan",
+        "content": "The Escala plan has no limit on the number of invoices. It is meant for the invoices of the customer's own business and of the clients they serve. In case of use far above normal, Corvo gets in touch before any change."
       },
       "s9": {
         "title": "9. Billing, plan changes and cancellation",
@@ -2313,7 +2343,8 @@
     "rateInvalid": "Enter a number, for example 6.54.",
     "rateRange": "The rate must be between 0 and 100.",
     "rateDecimals": "Use at most 2 decimal places.",
-    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies."
+    "companyLimit": "Without a plan the account can have 1 company. Subscribe to a plan for unlimited companies.",
+    "companyLimitShared": "This workspace has reached the number of companies allowed. Talk to whoever manages the plan."
   },
   "Onboarding": {
     "note": {
@@ -2893,6 +2924,7 @@
     "api_key_expired": "The API key has expired.",
     "api_key_not_found": "API key not found.",
     "api_key_not_allowed": "This feature is not available with an API key.",
+    "api_key_required": "This feature only works with an API key. Use a key to continue.",
     "environment_invalid": "Select the environment: test or live.",
     "unknown_permission": "Unknown permission.",
     "human_verification_required": "Confirm you are human to continue.",
@@ -2901,8 +2933,12 @@
     "otp_invalid_or_expired": "Invalid or expired code.",
     "otp_too_many_requests": "Too many code requests. Wait a bit and try again.",
     "email_unavailable": "The e-mail could not be sent right now. Try again shortly.",
+    "implementation_request_not_found": "This request no longer exists.",
+    "implementation_request_unavailable": "We could not receive your request right now. Try again shortly.",
     "mcp_auth_invalid": "Invalid authorization. Connect again.",
     "mcp_scope_not_allowed": "Your role in this workspace cannot grant these permissions.",
+    "mcp_invalid_client": "The app requesting access was not recognized.",
+    "mcp_invalid_redirect_uri": "The app's return address is not allowed.",
     "customer_already_exists": "Another saved customer already has this country and name. Add the tax id (NIF) or change the name.",
     "member_already_exists": "This person is already a member of the workspace.",
     "member_not_found": "Member not found.",
@@ -3048,7 +3084,7 @@
     "database_constraint_violation": "The data breaks a system rule. Check it and try again.",
     "customer_required": "Subscribe or buy notes before managing billing.",
     "daily_limit_exceeded": "You reached your plan's daily note limit. Try again tomorrow.",
-    "monthly_limit_exceeded": "You used all your plan's notes this month. Buy single notes or change plan.",
+    "monthly_limit_exceeded": "Your plan's quota for this type of invoice has run out. Buy single invoices or change plan.",
     "plan_blocked": "The plan is blocked. Settle the payment to issue.",
     "subscription_exists": "You already have an active subscription.",
     "subscription_required": "This action requires an active subscription.",
@@ -3093,7 +3129,19 @@
     "deletion_already_requested": "The deletion was already requested.",
     "deletion_not_reversible": "There is no deletion that can still be undone.",
     "account_deletion_pending": "Your account is scheduled for deletion. Undo that first.",
-    "deletion_session_required": "Only a person signed in to the dashboard can do this."
+    "deletion_session_required": "Only a person signed in to the dashboard can do this.",
+    "workspace_limit_reached": "This workspace's invoice limit for the month is used up.",
+    "workspace_plan_shared": "This workspace uses the plan of another workspace, so this cannot be done here.",
+    "workspace_pays_for_others": "Other workspaces use this one's plan, so this cannot be done now.",
+    "shared_no_notes": "The plan's invoices have run out. Talk to whoever manages the plan.",
+    "workspace_not_shared": "This workspace has its own plan.",
+    "workspace_limit_not_allowed": "Only a workspace that uses another one's plan has a monthly limit.",
+    "workspace_sharing_unavailable": "This installation cannot share a plan.",
+    "workspace_not_found": "Workspace not found. Check the ID you sent.",
+    "workspace_key_not_allowed": "This key cannot reach other workspaces. Use a full access key.",
+    "workspace_header_not_allowed": "The Corvo-Workspace header is not accepted here. Send the request without it.",
+    "workspace_external_id_taken": "Another workspace already uses this external ID. Choose a different one.",
+    "integration_issue_delay_too_long": "This installation cannot schedule that far ahead. Use fewer days."
   },
   "Legal": {
     "eyebrow": "LEGAL",
@@ -3108,7 +3156,7 @@
   },
   "Privacy": {
     "title": "Privacy Notice",
-    "effectiveDate": "Last updated: December 22, 2026",
+    "effectiveDate": "Last updated: December 28, 2026",
     "description": "How Corvo processes account data, fiscal documents, certificates and personal data when issuing NFS-e.",
     "sections": {
       "s1": {
@@ -3117,7 +3165,7 @@
       },
       "s2": {
         "title": "2. Data processed",
-        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions."
+        "content": "We process account and workspace data, such as names, email addresses, members and permissions; issuer and customer data, such as CPF or CNPJ tax identifiers, municipal registration, names, addresses and contact details; and fiscal data, such as service descriptions, amounts, taxes, service dates, identifiers, statuses, XML and PDF. We also process digital certificates and their passwords when submitted for issuance, webhook configurations and deliveries, authentication and access records, billing information and support communications. Submit only data needed for the operation; avoid including sensitive personal data in service descriptions. When a company requests an on-premises setup through the website form, we store the name, company, email, WhatsApp number and the answers about what it issues, its invoice volume and its server, only to answer the request and prepare a proposal. We also receive the request by email. The record is deleted 12 months after its last progress; when the request becomes a contract, it is kept. The IP address is used for protection against bots and to limit the number of submissions, and is not stored with the request."
       },
       "s3": {
         "title": "3. Purposes and legal bases",
@@ -3602,6 +3650,7 @@
       "guide": "Self-hosting guide"
     },
     "table": {
+      "implementation": "Want it delivered ready? Ask for an on-premises setup",
       "title": "Corvo Cloud or self-hosted",
       "caption": "Comparison between Corvo Cloud (corvo.tech) and an installation on your own server",
       "topic": "Item",
@@ -3650,7 +3699,12 @@
       "pushinpay": "Pix, boleto and recurring Pix paid on PushinPay.",
       "stripe": "Card, Pix and boleto paid on Stripe.",
       "kiwify": "Approved sales on Kiwify.",
+      "eduzz": "Digital product sales paid on Eduzz.",
+      "monetizze": "Finalized sales on Monetizze.",
+      "pagarme": "Orders paid on Pagar.me (card, Pix and boleto).",
+      "mercadopago": "Approved payments on Mercado Pago (Pix, card and boleto).",
       "hotmart": "Digital product purchases paid on Hotmart.",
+      "asaas": "Pix, boleto and card payments received on Asaas.",
       "other": "Confirmed payments."
     },
     "status": {
@@ -3680,6 +3734,7 @@
       },
       "hints": {
         "apiKey": "Optional. Do not use the secret key (sk_). Create a read-only restricted key (rk_): Corvo only looks up the tax ID, e-mail and sale items; it cannot charge, refund or change anything. Without it, sales missing a tax ID go to \"Pending sales\".",
+        "access_token": "Optional but recommended. Create the key under Integrations > API keys in Asaas. Corvo only looks up the charge's customer (name, tax ID, e-mail and address); it does not create, charge or change anything. Without it, the sale waits for the tax ID in \"Pending sales\"; once issued, Corvo remembers the customer for their next charges.",
         "appId": "Optional. The Woovi AppID, created in the applications area (API/Plugins) of your Woovi account. Corvo only uses it to read who paid the Pix of a Pix Automático installment (name, CPF/CNPJ and e-mail), because the notice for that installment does not carry the payer. Without it, the sale waits for the details once and Corvo remembers the subscription customer."
       },
       "awaitingSecret": {
@@ -3747,7 +3802,10 @@
         "processing": "Processing",
         "cancelRequested": "Cancellation requested",
         "cancelFailed": "Could not cancel the invoice",
-        "ignored": "Ignored"
+        "ignored": "Ignored",
+        "scheduled": "Goes out on {date}",
+        "refundedNotIssued": "Refunded, the invoice did not go out",
+        "disputedWaiting": "The payment was disputed. If you do not want the invoice, choose Do not issue."
       },
       "fixCustomer": "Add CPF/CNPJ",
       "taxIdLabel": "Customer CPF or CNPJ",
@@ -3774,7 +3832,19 @@
         "saved": "Settings saved.",
         "loadError": "Could not load the settings.",
         "cancelOnRefund": "Cancel the invoice on a refund",
-        "cancelOnRefundHint": "If the customer is refunded on the platform, Corvo asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection)."
+        "cancelOnRefundHint": "For refunds asked after the invoice went out: Corvo asks for the invoice to be cancelled. The invoice credit is not returned. Also select the refund events in the webhook (see Connection).",
+        "timing": {
+          "title": "When to issue the invoice",
+          "now": "Right away",
+          "nowHint": "As soon as the payment is approved.",
+          "later": "After a few days",
+          "laterHint": "Good if you offer a guarantee. Refunded before then, the invoice never goes out.",
+          "daysLabel": "days after the payment",
+          "daysHint": "From 1 to 30 days.",
+          "daysError": "Use a number from 1 to 30.",
+          "example": "Paid on {paid}, the invoice goes out on {out}.",
+          "nextSales": "Applies to the next sales."
+        }
       },
       "info": {
         "company": "Company",
@@ -3867,7 +3937,7 @@
         "action": "Enter the customer's document and issue the invoice."
       },
       "customer_memory_mismatch": {
-        "title": "This sale's e-mail differs from the e-mail of the customer we remember for this subscription.",
+        "title": "This sale's e-mail differs from the e-mail of the customer we remember for this subscription or platform record.",
         "action": "Check who paid and enter the customer's CPF or CNPJ to issue the invoice."
       },
       "refund_after_invoice": {
@@ -3897,6 +3967,10 @@
       "ignored_by_user": {
         "title": "You marked this sale as not needing an invoice.",
         "action": "Nothing to do."
+      },
+      "refunded_before_issue": {
+        "title": "The sale was refunded before the invoice went out.",
+        "action": "Nothing to do: the invoice did not go out."
       }
     },
     "errors": {
@@ -3954,7 +4028,7 @@
       "pickCustomer": "Search saved customers",
       "pickCustomerHint": "Optional. Pick a saved customer and the form is filled in; you can still edit everything or type by hand.",
       "pickedNote": "Filled in from the saved customer {name}. Check it before issuing.",
-      "rememberNote": "When you issue, Corvo remembers this customer for the next charges of this subscription: they go out on their own, without asking for the details again. If a charge comes with another e-mail, it stops so you can check.",
+      "rememberNote": "When you issue, Corvo remembers this customer for the next charges of the same subscription or platform record: they go out on their own, without asking for the details again. If a charge comes with another e-mail, it stops so you can check.",
       "emit": "Issue invoice",
       "issued": "Invoice issued.",
       "viewInvoice": "View invoice",
@@ -3969,8 +4043,11 @@
       "alreadyIssued": "This sale already has an invoice.",
       "noPermission": "To complete the sale, ask for the permission to manage integrations.",
       "anonymousTip": "Prefer to always issue without the customer's document? Turn on \"Issue even without the customer's CPF/CNPJ\" in the integration settings. It is faster, but the invoice has no identified customer.",
-      "settingsLink": "Open the integration settings"
-    }
+      "settingsLink": "Open the integration settings",
+      "noteScheduled": "The invoice of this sale is scheduled.",
+      "noteNotIssued": "The invoice of this sale did not go out."
+    },
+    "sharedQuotaAction": "Talk to whoever manages the plan and try again."
   },
   "LandingFaq": {
     "title": "Frequently asked questions",
@@ -4132,7 +4209,8 @@
       "history": "History",
       "purchaseOrder": "Purchase order",
       "notes": "Notes on the invoice"
-    }
+    },
+    "pausedByFailuresShared": "Paused after 3 failed attempts. Solve the cause and resume."
   },
   "Imports": {
     "title": "Import spreadsheet",
@@ -4255,7 +4333,8 @@
       "amountsLabel": "Amounts",
       "authorizedAmount": "Authorized amount",
       "pendingAmount": "Amount in progress",
-      "failedAmount": "Amount with errors"
+      "failedAmount": "Amount with errors",
+      "bodyPausedShared": "The other invoices have been issued. Once invoices are available, issue the rest without sending the spreadsheet again."
     },
     "rowError": {
       "ERROR_IMPORT_COMPANY_MISMATCH": "This row's CNPJ is not the chosen company's.",
@@ -4267,7 +4346,9 @@
       "ERROR_INSUFFICIENT_CREDITS": "Waiting for credits: top up and issue again.",
       "ERROR_QUOTA_EXCEEDED": "Waiting for credits: top up and issue again.",
       "ERROR_VALIDATION": "A field in this row is invalid.",
-      "fallback": "This row has a problem."
+      "fallback": "This row has a problem.",
+      "shared": "Waiting for invoices to be available. Issue again later.",
+      "ERROR_WORKSPACE_LIMIT_REACHED": "Waiting: this month's invoice limit is used up."
     },
     "recent": {
       "title": "Recent imports",
@@ -4288,7 +4369,8 @@
       "loadError": "Could not load the imports.",
       "retry": "Try again",
       "pendingBanner": "{count, plural, one {# import is waiting for credits} other {# imports are waiting for credits}}",
-      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off."
+      "pendingHint": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Top up and continue where you left off.",
+      "pendingHintShared": "{notes, plural, =1 {# invoice} other {# invoices}} waiting ({amount}). Continue once invoices are available."
     },
     "live": {
       "live": "Live",
@@ -4972,6 +5054,32 @@
     "readOnly": "Only members who issue NF-e can change the marketplaces.",
     "store": "Store: {storeId}"
   },
+  "AdminMcpAuthorize": {
+    "loading": "Loading…",
+    "wants": "{name} wants to access the Corvo administration",
+    "returnTo": "After you decide, you go back to {host}.",
+    "scopesTitle": "Permissions",
+    "scopes": {
+      "read": "Read the platform",
+      "readHint": "Numbers, health, pending items, users and history, with personal data masked.",
+      "roadmap": "Change the roadmap",
+      "roadmapHint": "Create and edit items, always with a preview and a confirmation."
+    },
+    "sendCode": "Send code",
+    "resend": "Send another code",
+    "code": "Confirmation code",
+    "codeHint": "We sent a code to {target}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "allowed": "Connected. You can go back to your agent.",
+    "denied": "Access denied.",
+    "errors": {
+      "invalid": "This authorization request is invalid. Start again from the app.",
+      "code": "Invalid or expired code. Ask for another one.",
+      "wait": "Too many attempts. Wait a little.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "Admin": {
     "title": "Admin",
     "navLabel": "Admin sections",
@@ -4979,10 +5087,61 @@
       "overview": "Overview",
       "users": "Users",
       "attention": "Needs attention",
+      "mcp": "MCP",
       "audit": "History",
       "health": "Health",
       "roadmap": "Roadmap",
-      "referrals": "Referrals"
+      "referrals": "Referrals",
+      "implementations": "Setup requests"
+    },
+    "implementations": {
+      "title": "Setup requests",
+      "subtitle": "Companies that want Corvo on their own server.",
+      "filterLabel": "Filter by status",
+      "all": "All",
+      "statuses": {
+        "new": "New",
+        "talking": "Talking",
+        "won": "Won",
+        "discarded": "Discarded"
+      },
+      "columns": {
+        "company": "Company",
+        "contact": "Contact",
+        "issues": "Issues",
+        "volume": "Invoices a month",
+        "server": "Has a server",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "issueOptions": {
+        "nfse": "Service",
+        "nfe": "NF-e",
+        "nfce": "Receipt"
+      },
+      "volumeOptions": {
+        "up_to_500": "Up to 500",
+        "500_to_5000": "500 to 5,000",
+        "over_5000": "Over 5,000"
+      },
+      "serverOptions": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not sure"
+      },
+      "notGiven": "Not given",
+      "whatsapp": "WhatsApp {number}",
+      "changeStatus": "Status of the request from {company}",
+      "delete": "Delete",
+      "deleteLabel": "Delete the request from {company}",
+      "deleteTitle": "Delete request",
+      "deleteBody": "Delete the request from {company}? This cannot be undone.",
+      "deleteConfirm": "Delete request",
+      "empty": "No requests yet.",
+      "emptyFiltered": "No requests with this status.",
+      "loadFailed": "Could not load the requests.",
+      "retry": "Try again",
+      "actionFailed": "Could not save. Try again."
     },
     "business": {
       "title": "This month's numbers",
@@ -5060,6 +5219,10 @@
           "title": "Issuing queue stalled",
           "help": "Invoices have been waiting in the queue for too long. Processing may have stopped."
         },
+        "uso_justo_ultrapassado": {
+          "title": "Fair use exceeded",
+          "help": "An account on an unlimited plan passed the limit of invoices in the period. Nothing was blocked."
+        },
         "certificado_vencendo": {
           "title": "Certificate expiring",
           "help": "Company certificates expire soon or have already expired."
@@ -5133,6 +5296,8 @@
       "own": "Own",
       "plan": "Plan",
       "usage": "Usage this month",
+      "usageProducts": "NF-e and receipts: {used} of {included}",
+      "usageUnlimited": "Unlimited. NF-e and receipts in the period: {products}",
       "usageValue": "{authorized} of {included} invoices used, {reserved} reserved",
       "periodEnd": "Period ends on {date}",
       "balance": "Extra balance",
@@ -5207,6 +5372,15 @@
         "result": "Result"
       },
       "actions": {
+        "implementation_request": {
+          "status": "Changed the status of a setup request",
+          "delete": "Deleted a setup request"
+        },
+        "mcp": {
+          "tool_call": "Called a tool over MCP",
+          "consent_approved": "Authorized an app on MCP",
+          "connection_revoked": "Revoked an MCP connection"
+        },
         "credit_grant": "Gave extra invoices",
         "user_viewed": "Opened a user",
         "nfe_access_changed": "Changed NF-e release",
@@ -5230,6 +5404,8 @@
       "queueEmpty": "No suggestion waiting.",
       "approve": "Approve",
       "decline": "Decline",
+      "archive": "Archive",
+      "restore": "Restore",
       "listTitle": "All items",
       "create": "New item",
       "filterLabel": "Filter by status",
@@ -5240,7 +5416,8 @@
         "planned": "Planned",
         "in_progress": "In progress",
         "launched": "Launched",
-        "declined": "Declined"
+        "declined": "Declined",
+        "archived": "Archived"
       },
       "columns": {
         "title": "Title",
@@ -5370,16 +5547,39 @@
       "retry": "Try again",
       "reloadFailed": "It could not be refreshed. What you see may be out of date.",
       "paidThisMonthNone": "No payouts paid"
+    },
+    "mcp": {
+      "title": "Admin MCP connections",
+      "columns": {
+        "app": "App",
+        "scopes": "Scopes",
+        "created": "Connected",
+        "expires": "Expires",
+        "used": "Last used",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "empty": "No connections yet.",
+      "off": "The admin MCP is switched off on this installation.",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke connection",
+      "revokeBody": "{name} loses access on its next call.",
+      "revokeConfirm": "Revoke access",
+      "revokeFailed": "Could not revoke. Try again."
     }
   },
   "IntegrationsPage": {
     "meta": {
       "title": "Payment and digital product integrations",
-      "description": "Connect Stripe, Woovi, AbacatePay, PushinPay, Hotmart or Kiwify. Paid, Corvo issues the invoice. Refunded, it cancels. Mercado Pago, Asaas, Pagar.me, Eduzz and Monetizze are coming soon."
+      "description": "Connect Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Hotmart, Kiwify, Eduzz or Monetizze. Paid, Corvo issues the invoice. Refunded, it cancels."
     },
     "crumb": "Integrations",
     "hero": {
-      "eyebrow": "Integrations · {count} live, {soon} coming soon",
+      "eyebrow": "Integrations · {count} live{soon, plural, =0 {} other {, # coming soon}}",
       "title": "Connect where you get paid. An invoice goes out for every paid sale.",
       "lead": "Copy an address, paste it in your platform and you are done. Paid, Corvo issues. Refunded, Corvo cancels, if you turn that rule on.",
       "cta": "Connect my platform",
@@ -5389,7 +5589,7 @@
       "title": "All integrations",
       "groupLabel": "Filter by type",
       "connect": "Connect {name}",
-      "cancelNote": "Automatic cancellation is a rule you turn on for each connection. Integrations marked \"Coming soon\" are not live yet.",
+      "cancelNote": "Automatic cancellation is a rule you turn on for each connection.",
     "soon": "Coming soon",
     "details": "See how it works"
     },
@@ -5413,7 +5613,7 @@
         "pays": "Payments",
         "emit": "Approved payment: issues the invoice",
         "cancel": "Refund: cancels the invoice. Chargeback: the sale is flagged for you to decide",
-        "extra": "With the Access Token, looks up the tax ID, e-mail and items of the payment (read only)",
+        "extra": "With the Access Token, reads the tax ID, e-mail and items of the payment (read only). Transfers and deposits do not create invoices",
         "note": "x-signature signature"
       },
       "stripe": {
@@ -5425,7 +5625,7 @@
       },
       "asaas": {
         "pays": "Pix, boleto and card",
-        "emit": "Payment received or confirmed: issues the invoice",
+        "emit": "Charge received or confirmed: issues the invoice (one per paid installment in an installment sale)",
         "cancel": "Refund: cancels the invoice. Chargeback requested: the sale is flagged for you to decide",
         "extra": "Turn off Asaas's own invoice so it does not go out twice",
         "note": "Token generated by Corvo"
@@ -5434,7 +5634,7 @@
         "pays": "Orders",
         "emit": "Paid order: issues the invoice",
         "cancel": "Refund or canceled order: cancels the invoice. Chargeback: the sale is flagged",
-        "extra": "Partial refunds are ignored",
+        "extra": "Partial refunds are ignored. Orders with several charges: only canceling the order counts",
         "note": "Webhook user and password"
       },
       "woovi": {
@@ -5475,14 +5675,14 @@
       "eduzz": {
         "pays": "Invoices",
         "emit": "Paid invoice: issues the invoice",
-        "cancel": "Refund, chargeback or canceled invoice: cancels the invoice",
-        "extra": "Invoice for the full amount or only your share",
+        "cancel": "Refund or canceled invoice: cancels the invoice. Chargeback: the sale is flagged for you to decide",
+        "extra": "Invoice for the amount paid. Partial refunds are ignored",
         "note": "Secret key (x-signature)"
       },
       "monetizze": {
         "pays": "Sales",
         "emit": "Finished or complete sale: issues the invoice",
-        "cancel": "Returned sale: cancels the invoice",
+        "cancel": "Returned sale: cancels the invoice. Blocked (disputed) sale: nothing changes",
         "extra": "Invoice for the full amount or only your share",
         "note": "Unique key"
       }
@@ -5521,7 +5721,7 @@
         },
         "share": {
           "title": "Full amount or only your share",
-          "body": "On Hotmart and Kiwify you choose: invoice for the full amount or only your share."
+          "body": "On Hotmart, Kiwify and Monetizze you choose: invoice for the full amount or only your share."
         },
         "once": {
           "title": "Never twice",
@@ -5627,6 +5827,14 @@
       "back": "See all integrations"
     },
     "platforms": {
+      "pagarme": {
+        "title": "Automatic NFS-e invoice for Pagar.me sales",
+        "desc": "Connect Pagar.me to Corvo and issue the NFS-e for every paid order, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Pagar.me and Corvo issues the NFS-e for every paid order. Refunded or canceled, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells on Pagar.me by card, Pix or boleto and needs to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Pagar.me and the company. Corvo generates the webhook address, a user and a password, shown only once. In the Pagar.me Dashboard, under Settings > Webhooks, create a webhook with the address and select order.paid, charge.refunded, order.canceled and chargeback.received. If there are user and password fields, fill them with the values shown.",
+        "verify": "The Pagar.me v5 docs describe no signature for its calls. Corvo checks the secret in the webhook address and, when the call carries basic authentication, the user and password."
+      },
       "stripe": {
         "title": "Automatic NFS-e invoice for Stripe sales",
         "desc": "Connect Stripe to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
@@ -5634,6 +5842,14 @@
         "who": "For anyone who gets paid through Stripe and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Stripe and the company. Copy the webhook address and add it in Stripe, under Developers > Webhooks, with the events charge.succeeded, charge.refunded and charge.dispute.created. Paste the signing secret (whsec) in Corvo. The restricted key is optional: read-only, it is used to look up the tax ID, email and items.",
         "verify": "Corvo checks the Stripe signature (the Stripe-Signature header, with the whsec secret) and the secret in the webhook address. A call without a valid signature is refused."
+      },
+      "asaas": {
+        "title": "Automatic NFS-e invoice for Asaas sales",
+        "desc": "Connect Asaas to Corvo and issue the NFS-e for every paid charge, with no code. A refund cancels the invoice if you turn the rule on. For MEI and Simples.",
+        "lead": "Connect Asaas and Corvo issues the NFS-e for every paid charge. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who charges by Pix, boleto or card on Asaas and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Asaas and the company. Copy the webhook address and the token. In Asaas, under Integrations > Webhooks, create a Charges webhook with the events PAYMENT_RECEIVED, PAYMENT_CONFIRMED, PAYMENT_REFUNDED and PAYMENT_CHARGEBACK_REQUESTED. The API key is optional: Corvo uses it to look up the customer's name, CPF/CNPJ, email and address.",
+        "verify": "Asaas sends, in the asaas-access-token header, the token you set on the webhook. Corvo generates that token and checks it on every call. A call without the right token is refused."
       },
       "woovi": {
         "title": "Automatic NFS-e invoice for Woovi sales",
@@ -5674,6 +5890,30 @@
         "who": "For producers who sell on Kiwify and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
         "connect": "In Corvo, pick Kiwify and the company. In Kiwify, under Apps > Webhooks, create a webhook with the connection address, leaving out affiliate and co-production sales. Pick a token, paste the same one in Corvo and select Approved purchase, Refunded purchase and Chargeback.",
         "verify": "Kiwify signs the call with your token (HMAC-SHA1). Corvo checks that signature and the secret in the webhook address."
+      },
+      "monetizze": {
+        "title": "Automatic NFS-e invoice for Monetizze sales",
+        "desc": "Connect Monetizze to Corvo and issue the NFS-e for every finalized sale, with no code. A returned sale cancels the invoice if you turn the rule on.",
+        "lead": "Connect Monetizze and Corvo issues the NFS-e for every finalized sale. Returned, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers and co-producers who sell on Monetizze and need to issue their own invoice, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Monetizze and the company. In Monetizze, under Ferramentas (Tools) > Postback, register a server to server postback with the connection address and pick the products. Copy the unique key (Chave única), paste it in Corvo and tick Finalizada/Aprovada, Completa and Devolvida.",
+        "verify": "Monetizze does not sign the call. Corvo checks the unique key (Chave única) sent in the call and the secret in the webhook address."
+      },
+      "eduzz": {
+        "title": "Automatic NFS-e invoice for Eduzz sales",
+        "desc": "Connect Eduzz to Corvo and issue the NFS-e for every paid invoice, with no code. A refund cancels the invoice if you turn the rule on. MEI and Simples.",
+        "lead": "Connect Eduzz and Corvo issues the NFS-e for every paid invoice. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For producers who sell on Eduzz and need to issue the invoice for their own sales, as a MEI or a Simples Nacional company.",
+        "connect": "In the Eduzz Console, under Webhooks > Security, create a secret key. In Corvo, pick Eduzz and the company and paste the key. Then, in Eduzz, create a webhook with the connection address and select the paid, refunded, chargeback and canceled invoice events.",
+        "verify": "Eduzz signs the call with your secret key (HMAC-SHA256). Corvo checks that signature and the secret in the webhook address."
+      },
+      "mercadopago": {
+        "title": "Automatic NFS-e invoice for Mercado Pago sales",
+        "desc": "Connect Mercado Pago to Corvo and issue the NFS-e for every approved payment, with no code. A refund cancels the invoice if you turn the rule on.",
+        "lead": "Connect Mercado Pago and Corvo issues the NFS-e for every approved payment. Refunded, it cancels the invoice, if you turn that rule on.",
+        "who": "For anyone who sells and gets paid through Mercado Pago and needs to issue NFS-e, as a MEI or a Simples Nacional company.",
+        "connect": "In Corvo, pick Mercado Pago and the company and paste the production Access Token. Copy the webhook address, add it under Webhooks > Configure notifications in your application and tick the Payments event. Paste in Corvo the secret signature Mercado Pago shows. Corvo only reads the payment; it does not charge, refund or change anything.",
+        "verify": "Corvo checks the Mercado Pago signature (the x-signature header, with the secret signature) and the secret in the webhook address. A call without a valid signature is refused."
       }
     }
   },
@@ -5860,8 +6100,8 @@
   "NfcePage": {
     "meta": {
       "title": "NFC-e API: the tax receipt for your register",
-      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test and in production, starting with SP.",
-      "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, starting with SP."
+      "description": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in test and in production, in every state except AM and MA.",
+      "descriptionLive": "Issue NFC-e (model 65) with the Corvo API: QR Code, 80 mm or A4 receipt and offline contingency. Available in production, in every state except AM and MA."
     },
     "crumb": "NFC-e",
     "hero": {
@@ -5873,7 +6113,7 @@
       "scope": "The consumer's CPF is optional. For Simples Nacional and MEI companies, with the state registration accredited for NFC-e.",
       "note": "Available in test mode (homologação). Production is turned on with NFE_PRODUCTION_ENABLED=true on your own installation.",
       "noteLive": "Available in production, with tax value.",
-      "release": "Starts with São Paulo. Other states are coming soon."
+      "release": "In every state except AM and MA. Test your state in homologação before relying on it in production."
     },
     "receipt": {
       "label": "NFC-e receipt example",
@@ -6397,6 +6637,100 @@
       "body": "Create the account, register the company and issue with no card. The test environment is always free."
     }
   },
+  "SiteStatusPage": {
+    "meta": {
+      "title": "Service status",
+      "description": "See whether Corvo is up: measurements of the API, dashboard and invoice issuing, the government systems and what has happened before."
+    },
+    "top": {
+      "ok": {
+        "title": "All systems up",
+        "lead": "{services} working."
+      },
+      "api": {
+        "title": "The API is down",
+        "lead": "The API is not responding."
+      },
+      "dashboard": {
+        "title": "The dashboard is down",
+        "lead": "The dashboard is not opening."
+      },
+      "emission": {
+        "title": "Invoice issuing is delayed",
+        "lead": "Some invoices are taking longer to go out. None were lost: they will go out on their own once things are back to normal."
+      },
+      "several": {
+        "title": "More than one service has a problem",
+        "lead": "{services} are having problems."
+      },
+      "unavailable": {
+        "title": "We can't read the measurements right now",
+        "lead": "Without them we can't say how Corvo is doing. Try again in a few minutes."
+      }
+    },
+    "checked": "{minutes, plural, =0 {Checked less than a minute ago} one {Checked # minute ago} other {Checked # minutes ago}}",
+    "now": {
+      "title": "What is happening",
+      "checking": "We are looking into it."
+    },
+    "services": {
+      "title": "Corvo's services",
+      "api": {
+        "name": "API",
+        "inline": "API",
+        "about": "To integrate and issue from your system"
+      },
+      "dashboard": {
+        "name": "Dashboard",
+        "inline": "dashboard",
+        "about": "Sign-in, invoices and settings"
+      },
+      "emission": {
+        "name": "Invoice issuing",
+        "inline": "invoice issuing",
+        "about": "From your request until it is sent to the government"
+      }
+    },
+    "state": {
+      "up": "Up",
+      "down": "Down",
+      "delayed": "Delayed"
+    },
+    "noMeasurementYet": "No measurements yet",
+    "measuring": "Measuring",
+    "uptime": "{percent}% up",
+    "since": "Since {date}",
+    "lastDays": "Last {days} days",
+    "alternative": {
+      "measured": "{days, plural, one {# day measured.} other {# days measured.}}",
+      "noFailure": "None with a failure.",
+      "short": "Short failure on {date}: {percent}% up.",
+      "long": "Long failure on {date}: {percent}% up."
+    },
+    "legend": {
+      "ok": "Normal",
+      "short": "Short failure",
+      "long": "Long failure",
+      "none": "Not measured"
+    },
+    "government": {
+      "title": "Government systems",
+      "lead": "If one of them goes down, the invoice waits in the queue. That does not count against us.",
+      "nfse": "Federal Revenue, service invoices",
+      "sefaz": "State tax offices (Sefaz), NF-e and NFC-e",
+      "ok": "Up",
+      "unstable": "Unstable",
+      "unstableStates": "{count, plural, one {Unstable in # state} other {Unstable in # states}}",
+      "unknown": "No reading right now"
+    },
+    "history": {
+      "title": "What has happened"
+    },
+    "method": {
+      "title": "How we measure",
+      "body": "An outside service tests Corvo every few minutes. We count every failure of ours, hosting included. Government outages are left out."
+    }
+  },
   "SiteRoadmapPage": {
     "meta": {
       "title": "Corvo roadmap: what is coming next",
@@ -6681,7 +7015,7 @@
     "unnamed": "My workspace",
     "create": "Create workspace",
     "rename": "Rename workspace",
-    "createTitle": "New workspace",
+    "createTitle": "Create workspace",
     "createHint": "Each workspace has its own companies, invoices, team, plan and credits. A new one starts with no paid plan.",
     "ownPlanHint": "Each workspace has its own plan: subscribe to a plan or buy loose invoices.",
     "owner": "You own it",
@@ -6689,7 +7023,7 @@
     "ownerWithoutPlan": "You own it · No plan",
     "guest": "Guest · {role}",
     "nameLabel": "Workspace name",
-    "submit": "Create",
+    "submit": "Create workspace",
     "createFailed": "Could not create the workspace.",
     "planRequired": "To create another workspace, one of yours needs an active paid plan.",
     "seePlans": "See plans",
@@ -6697,7 +7031,8 @@
     "cardSubtitle": "Shown in the switcher to the whole team.",
     "save": "Save",
     "saved": "Name saved.",
-    "renameFailed": "Could not rename the workspace."
+    "renameFailed": "Could not rename the workspace.",
+    "separateHint": "Each workspace has its own companies, invoices and team."
   },
   "Deletion": {
     "workspace": {
@@ -6725,9 +7060,14 @@
     "nameLabel": "Type {name} to confirm",
     "code": "Code sent by e-mail",
     "codeHint": "Request the code and type the 6 digits.",
-    "codeSent": "We sent the code to your e-mail.",
+    "codeSent": "We sent the code to your e-mail. If you request another, only the last one works.",
     "sendCode": "Send code",
     "resendCode": "Resend",
+    "resendIn": "Resend in {seconds}s",
+    "needName": "Type the workspace name.",
+    "nameMismatch": "The name does not match.",
+    "needCode": "Request the code by e-mail.",
+    "needDigits": "Type the 6 digits of the code.",
     "undoNote": "Undoing reopens the workspace but does not turn the plan, API keys, connections, integrations or schedules back on.",
     "undone": "Deletion undone. Turn on again what you want to use.",
     "failed": "Could not complete the request. Try again.",
@@ -6736,7 +7076,7 @@
   "SiteSales": {
     "meta": {
       "title": "Automatic invoices for online sales in Brazil",
-      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Stripe, Woovi, AbacatePay or PushinPay and the NFS-e issues itself."
+      "description": "Selling a course, mentoring, subscription or service online? Connect Hotmart, Kiwify, Eduzz, Monetizze, Stripe, Woovi, AbacatePay, PushinPay, Pagar.me, Mercado Pago or Asaas and the NFS-e issues itself."
     },
     "crumb": "Online sales",
     "hero": {
@@ -6761,6 +7101,11 @@
       },
       "more": "See the {name} integration",
       "items": {
+        "pagarme": {
+          "when": "An order is paid.",
+          "quit": "A refund or canceled order cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Partial refunds are ignored. For an order with several charges, only canceling the order counts."
+        },
         "hotmart": {
           "when": "A purchase is approved or completed.",
           "quit": "A refund or chargeback cancels the invoice.",
@@ -6771,10 +7116,25 @@
           "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
           "know": "Invoices the full amount or just your share."
         },
+        "eduzz": {
+          "when": "An invoice is paid.",
+          "quit": "A refund or canceled invoice cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Invoices the amount paid."
+        },
+        "monetizze": {
+          "when": "A sale is finalized or complete.",
+          "quit": "A returned sale cancels the invoice. A disputed sale changes nothing.",
+          "know": "Invoices the full amount or just your share."
+        },
         "stripe": {
           "when": "A charge is paid.",
           "quit": "A refund cancels the invoice. A dispute flags the sale for you to decide.",
           "know": "Looks up CPF or CNPJ, email and items with an optional read-only key."
+        },
+        "asaas": {
+          "when": "A charge is received or confirmed.",
+          "quit": "A refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "An installment sale gets one invoice per paid installment."
         },
         "woovi": {
           "when": "A Pix charge is paid.",
@@ -6790,6 +7150,11 @@
           "when": "A charge is paid, by Pix or boleto.",
           "quit": "A charge canceled after payment cancels the invoice.",
           "know": "The platform doesn't send the buyer's email, so the invoice isn't emailed automatically."
+        },
+        "mercadopago": {
+          "when": "A payment is approved.",
+          "quit": "A full refund cancels the invoice. A chargeback flags the sale for you to decide.",
+          "know": "Transfers and deposits to the account do not create invoices."
         }
       },
       "rule": "Automatic cancellation is a rule you turn on for each connection.",
@@ -6798,7 +7163,7 @@
     },
     "share": {
       "title": "Have a co-producer or affiliate?",
-      "lead": "On Hotmart and Kiwify, you choose whether the invoice covers the total paid or only the part you keep.",
+      "lead": "On Hotmart, Kiwify and Monetizze, you choose whether the invoice covers the total paid or only the part you keep.",
       "paid": "The customer paid",
       "paidAmount": "R$ 497.00",
       "partner": "Co-producer's share",
@@ -6951,7 +7316,10 @@
     "menu": "Menu"
   },
   "AppHome": {
+    "quotaTitle": "Invoices this period",
     "attention": {
+      "creditsServices": "{left, plural, =0 {None of your plan’s {total} service invoices are left} one {# of your plan’s {total} service invoices is left} other {# of your plan’s {total} service invoices are left}}",
+      "creditsProducts": "{left, plural, =0 {None of your plan’s {total} NF-e and receipts are left} one {# of your plan’s {total} NF-e and receipts is left} other {# of your plan’s {total} NF-e and receipts are left}}",
       "title": "Needs you",
       "viewAll": "View all",
       "rejected": "The invoice for {name} was rejected",
@@ -6972,7 +7340,11 @@
       "planRenews": "The plan renews on {date}.",
       "planEnds": "The plan ends on {date}.",
       "planBlocked": "The plan is paused and cannot issue invoices.",
-      "buy": "Buy invoices"
+      "buy": "Buy invoices",
+      "limit": "{name} has used {used} of its {total} invoices.",
+      "changeLimit": "Change limit",
+      "changeLimitName": "Change limit: {name}",
+      "unnamedWorkspace": "My workspace"
     },
     "authorized": {
       "title": "Authorized invoices",
@@ -7117,6 +7489,362 @@
         "examples": "Shop, café. The customer takes it right away.",
         "note": "Consumer receipt, NFC-e"
       }
+    },
+    "goesOut": "Goes out on {date}",
+    "skip": {
+      "action": "Do not issue",
+      "actionLabel": "Do not issue the invoice of {name}",
+      "title": "Do not issue this invoice?",
+      "body": "The scheduled invoice is cancelled and does not go out.",
+      "keep": "Go back",
+      "done": "Done, the invoice will not go out.",
+      "late": "The invoice already started going out. Check its status.",
+      "failed": "Could not cancel the invoice."
+    }
+  },
+  "SharedPlan": {
+    "create": {
+      "source": "Where the invoices come from",
+      "sharedTitle": "From the {name} plan",
+      "sharedText": "One single bill.",
+      "sharedTextRemaining": "One single bill. {count, plural, =0 {No invoices left} one {# invoice left} other {# invoices left}} this month.",
+      "ownTitle": "From its own plan",
+      "ownText": "Billed separately. Starts with no paid plan.",
+      "separate": "Either way, companies, invoices, customers and team stay separate from your other workspaces."
+    },
+    "limit": {
+      "optionalLabel": "Monthly limit (optional)",
+      "label": "Monthly limit",
+      "suffix": "invoices",
+      "createHint": "With no limit, this workspace can use every invoice of the plan.",
+      "changeHint": "Applies from now on. Leave empty for no limit.",
+      "invalid": "Type a whole number from 1 to 999,999, or leave it empty.",
+      "title": "Invoice limit: {name}",
+      "used": "{count, plural, =0 {No invoices used} one {# invoice used} other {# invoices used}} this month.",
+      "save": "Save limit",
+      "saveFailed": "The limit could not be saved."
+    },
+    "switcher": {
+      "plan": "{plan} plan",
+      "planLeft": "{plan} plan, {count, plural, =0 {no invoices left} one {# invoice left} other {# invoices left}}",
+      "sharedPlan": "Shared plan",
+      "principal": "Main",
+      "untilLimit": "{count, plural, =0 {No invoices before the limit} one {# invoice before the limit} other {# invoices before the limit}}",
+      "noLimit": "No limit",
+      "usesPlanOf": "Uses the {name} plan",
+      "ownPlan": "With their own plan",
+      "guests": "As a guest"
+    },
+    "usage": {
+      "loadFailed": "Usage could not be loaded.",
+      "monthTitle": "Invoices this month",
+      "ofTotal": "of {total} used",
+      "usedNoLimit": "used",
+      "barLabel": "{used} of {total} invoices used",
+      "left": "{count, plural, =0 {No invoices left.} one {# left.} other {# left.}}",
+      "renews": "Renews on {date}",
+      "limitRenews": "The limit renews on {date}.",
+      "buy": "Buy invoices",
+      "changePlan": "Change plan",
+      "whoUses": "Who uses this plan",
+      "columns": {
+        "workspace": "Workspace",
+        "used": "Used",
+        "limit": "Monthly limit",
+        "action": "Action"
+      },
+      "isPrincipal": "The main one",
+      "usedOfLimit": "{used} of {total}",
+      "usedCount": "{count} used",
+      "noLimit": "No limit",
+      "rowBar": "{name}: {used} of {total} invoices of the limit",
+      "changeLimit": "Change limit",
+      "setLimit": "Set limit",
+      "changeLimitOf": "Change limit: {name}",
+      "setLimitOf": "Set limit: {name}",
+      "avulsas": "{count, plural, one {# one-off note saved} other {# one-off notes saved}}",
+      "avulsasText": "They are used when a quota runs out.",
+      "inviteTitle": "Use this plan in another workspace",
+      "inviteText": "Create a workspace with its own companies, invoices and team, on the same bill.",
+      "whoPays": "Who pays for the plan",
+      "whoPaysText": "This workspace uses the plan of another workspace. For more invoices, talk to {name}.",
+      "whoPaysUnknown": "This workspace uses the plan of another workspace. For more invoices, talk to whoever manages the plan.",
+      "planName": "{name} plan"
+    },
+    "reached": {
+      "title": "This month's limit is used up",
+      "used": "The {name} workspace has used the {count} invoices of its limit.",
+      "usedUnknown": "The {name} workspace has used every invoice of its limit.",
+      "renews": "The limit renews on {date}.",
+      "ask": "To issue before then, ask {payer} to raise the limit.",
+      "askUnknown": "To issue before then, ask whoever manages the plan to raise the limit.",
+      "button": "Ask for more invoices",
+      "sent": "Request sent.",
+      "requestFailed": "The request could not be sent. Try again.",
+      "planTitle": "No invoices available",
+      "planText": "The plan's invoices have run out. To issue, talk to {payer}.",
+      "planTextUnknown": "The plan's invoices have run out. To issue, talk to whoever manages the plan."
+    }
+  },
+  "Quota": {
+    "allowanceUnlimited": "Unlimited",
+    "allowanceBoth": "{services} service + {products} NF-e or receipts",
+    "services": "Service invoices",
+    "products": "NF-e and receipts",
+    "of": "{used} of {total}",
+    "fallback": "If a quota runs out, Corvo uses your single invoices: you have {count}.",
+    "noPlan": "Without a plan, Corvo uses your single invoices: you have {count}.",
+    "emitted": "{count} issued",
+    "unlimited": "Unlimited on your plan",
+    "kept": "Your single invoices are kept: the plan uses none of them.",
+    "pack": "{count, plural, one {# product invoice} other {# product invoices}} left in the open pack."
+  },
+  "Statement": {
+    "title": "Usage statement",
+    "month": "Month",
+    "filtersLabel": "Filter the statement",
+    "filters": {
+      "all": "All",
+      "used": "Used",
+      "returned": "Returned",
+      "purchased": "Bought"
+    },
+    "othersAbove": "The notes of the other workspaces are in the table above.",
+    "columns": {
+      "when": "When",
+      "what": "What happened",
+      "balance": "Balance",
+      "quantity": "Quantity"
+    },
+    "today": "Today, {time}",
+    "yesterday": "Yesterday, {time}",
+    "onDay": "{date}, {time}",
+    "types": {
+      "nfse": "Service invoice",
+      "nfe": "NF-e",
+      "nfce": "Receipt",
+      "unknown": "Invoice"
+    },
+    "rejected": "{type, select, other {{name} rejected}}",
+    "notIssued": "{type, select, other {{name} not issued}}",
+    "cameBack": "The note came back to you",
+    "cameBackWith": "{customer}. The note came back to you",
+    "counterSale": "Counter sale",
+    "otherWorkspace": "Note from another workspace",
+    "pack": "Pack of 10 NF-e or receipts",
+    "openedBy": "{type, select, other {Opened by {name}}}",
+    "purchase": "One-off notes purchase",
+    "pix": "Pix",
+    "card": "Card",
+    "courtesy": "Courtesy notes",
+    "adjustment": "One-off notes adjustment",
+    "other": "Balance adjustment",
+    "balances": {
+      "plan": "Plan quota",
+      "avulso": "One-off",
+      "pack": "One-off pack",
+      "shared": "Shared plan"
+    },
+    "quantity": {
+      "note": "{sign}{count, plural, one {# note} other {# notes}}",
+      "avulso": "{sign}{count, plural, one {# one-off} other {# one-off}}"
+    },
+    "spoken": {
+      "noteOut": "{count, plural, one {# note used} other {# notes used}}",
+      "noteIn": "{count, plural, one {# note returned} other {# notes returned}}",
+      "avulsoOut": "{count, plural, one {# one-off note less} other {# one-off notes less}}",
+      "avulsoIn": "{count, plural, one {# one-off note more} other {# one-off notes more}}"
+    },
+    "loading": "Loading the statement",
+    "empty": "Nothing in this month.",
+    "emptyFiltered": "Nothing with this filter in this month.",
+    "failed": "The statement could not be loaded.",
+    "loadMore": "Show more"
+  },
+  "SiteImplementation": {
+    "meta": {
+      "title": "Corvo set up on your company's own server",
+      "description": "We install, configure and train your team to issue Brazilian service invoices, NF-e and receipts on your server. One-time payment, no monthly fee."
+    },
+    "crumb": "On-premises setup",
+    "hero": {
+      "title": "Corvo installed on your company's server.",
+      "lead": "We install it, configure it and train your team to issue service invoices, NF-e and receipts.",
+      "bullets": {
+        "once": "You pay for the setup once, with no monthly fee",
+        "data": "Invoices, certificates and customers stay on your server",
+        "limits": "No limit on invoices, companies or users"
+      }
+    },
+    "form": {
+      "title": "Ask for a proposal",
+      "lead": "Tell us the basics. We reply by WhatsApp or email.",
+      "name": "Your name",
+      "company": "Company",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "optional": "(optional)",
+      "issues": "What you issue",
+      "issuesHint": "pick one or more",
+      "issueOptions": {
+        "nfse": "Services",
+        "nfe": "NF-e",
+        "nfce": "Receipts"
+      },
+      "volume": "Invoices per month",
+      "volumeOptions": {
+        "up_to_500": "Up to 500",
+        "500_to_5000": "500 to 5,000",
+        "over_5000": "Over 5,000"
+      },
+      "server": "Do you have a server?",
+      "serverOptions": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "Not sure"
+      },
+      "submit": "Ask for a proposal",
+      "sending": "Sending…",
+      "retry": "Try again",
+      "privacy": "We use your data only to answer this request.",
+      "privacyLink": "Privacy Notice",
+      "errors": {
+        "name": "Enter your name.",
+        "company": "Enter the company name.",
+        "email": "Enter your email.",
+        "emailInvalid": "Check the email. The format is name@company.com.",
+        "whatsapp": "Check the number: a Brazilian area code and phone, like (11) 98765-4321. Or leave it empty.",
+        "issues": "Pick at least one: Services, NF-e or Receipts.",
+        "network": "We could not reach the server. Check your connection and try again. What you typed is still here. You can also write to {email}.",
+        "unavailable": "We could not receive your request right now. What you typed is still here. Try again or write to {email}.",
+        "robot": "We could not confirm you are not a robot. Try again or write to {email}.",
+        "tooMany": "Too many attempts in a row. Wait a few minutes and try again, or write to {email}.",
+        "invalid": "Something was not accepted. Check the fields and try again, or write to {email}."
+      },
+      "success": {
+        "title": "Request received",
+        "body": "We will get in touch to understand how your company issues invoices today. Then we send you a proposal with a fixed price.",
+        "edit": "Fix my details"
+      }
+    },
+    "included": {
+      "title": "What the setup includes.",
+      "items": {
+        "install": {
+          "title": "Installation",
+          "body": "We put Corvo on your server, in the cloud you already use or on a company machine, with its own address and security."
+        },
+        "setup": {
+          "title": "Configuration",
+          "body": "We register the companies, certificates, numbering and the sending of invoices by email. We test everything before it counts."
+        },
+        "training": {
+          "title": "Training",
+          "body": "We show your team how to issue, cancel, correct and find an invoice. Developers learn to use the API."
+        }
+      }
+    },
+    "steps": {
+      "title": "From first contact to first invoice.",
+      "label": "Step {number}",
+      "items": {
+        "talk": {
+          "title": "Conversation",
+          "body": "We learn what you issue, in what volume and with which systems."
+        },
+        "proposal": {
+          "title": "Proposal",
+          "body": "You get the fixed price and what is included, in writing."
+        },
+        "install": {
+          "title": "Installation and test",
+          "body": "We install and issue test invoices with your data, with no fiscal value."
+        },
+        "start": {
+          "title": "Training and go-live",
+          "body": "We train the team and follow the first real invoices."
+        }
+      }
+    },
+    "compare": {
+      "title": "Which of the two is for you?",
+      "columns": {
+        "topic": "Compare",
+        "self": "On your server",
+        "cloud": "On Corvo Cloud"
+      },
+      "rows": {
+        "payment": {
+          "label": "How you pay",
+          "self": "Once, for the setup",
+          "cloud": "Monthly or yearly"
+        },
+        "volume": {
+          "label": "Number of invoices",
+          "self": "No limit",
+          "cloud": "Depends on the plan"
+        },
+        "data": {
+          "label": "Where the data lives",
+          "self": "On your server",
+          "cloud": "On Corvo's servers"
+        },
+        "care": {
+          "label": "Who looks after the server and updates",
+          "self": "Your company",
+          "cloud": "Corvo"
+        },
+        "start": {
+          "label": "To get started",
+          "self": "After installation",
+          "cloud": "Right away, with 5 free invoices"
+        }
+      },
+      "plans": "Issuing only a few, or would rather not run a server?",
+      "plansLink": "See the cloud plans"
+    },
+    "yours": {
+      "title": "What your company takes care of.",
+      "items": {
+        "server": {
+          "title": "Server",
+          "body": "The machine or cloud where Corvo will run. We help you choose its size."
+        },
+        "certificate": {
+          "title": "A1 digital certificate",
+          "body": "One per issuing company, bought from a certificate authority."
+        },
+        "services": {
+          "title": "Email sending and backups",
+          "body": "The service that sends the invoices and the place for the backups. We set up both."
+        }
+      }
+    },
+    "faq": {
+      "title": "Common questions.",
+      "items": {
+        "monthly": {
+          "q": "Is there a monthly fee?",
+          "a": "No. You pay for the setup once. The costs that continue are your company's: server, certificate and email sending."
+        },
+        "updates": {
+          "q": "Are updates included?",
+          "a": "No. The setup delivers Corvo in the version of the installation day. New versions are open and free, and your team can install them by following the guide. This matters when the government changes an invoice rule."
+        },
+        "support": {
+          "q": "What if something stops working?",
+          "a": "Support is included for the first 90 days. After that, you can hire support when you need it."
+        },
+        "own": {
+          "q": "Can I install it myself?",
+          "a": "Yes. Corvo's code is open and the installation guide is free. The setup is for those who would rather get everything ready."
+        }
+      }
+    },
+    "closing": {
+      "title": "Want Corvo in-house?",
+      "lead": "Tell us how your company issues invoices today and get a proposal.",
+      "cta": "Ask for a proposal"
     }
   }
 }

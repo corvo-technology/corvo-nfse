@@ -14,7 +14,8 @@ const BRAND_COPY = {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMetadata({ locale, path: "/brand", ...BRAND_COPY[seoLocale(locale)] });
+  // Still a draft: kept out of search results (and of the sitemap), but not blocked in robots.txt, so the noindex is read.
+  return { ...pageMetadata({ locale, path: "/brand", ...BRAND_COPY[seoLocale(locale)] }), robots: { index: false, follow: true } };
 }
 
 

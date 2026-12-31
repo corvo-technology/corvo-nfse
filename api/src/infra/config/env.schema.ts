@@ -268,6 +268,8 @@ export const envSchema = z
       .default(3),
     TURNSTILE_ALLOWED_HOSTNAMES: z.string().min(1).default('localhost'),
     TURNSTILE_DEVELOPMENT_BYPASS_ENABLED: booleanFromEnv.default(false),
+    /** Asks for a Turnstile proof before e-mailing a login code. */
+    TURNSTILE_LOGIN_ENABLED: booleanFromEnv.default(false),
     DATABASE_URL: z.string().min(1),
     DB_SCHEMA: z
       .string()
@@ -302,6 +304,8 @@ export const envSchema = z
       .min(1)
       .default('corvo-checkpoint'),
     RATE_LIMIT_AUTHENTICATED: z.coerce.number().int().positive().default(300),
+    /** All the workspaces one API key acts in, together. */
+    RATE_LIMIT_API_KEY_TOTAL: z.coerce.number().int().positive().default(1200),
     RATE_LIMIT_PUBLIC: z.coerce.number().int().positive().default(120),
     RATE_LIMIT_TENANT: z.coerce.number().int().positive().default(600),
     MAX_CONCURRENT_REQUESTS: z.coerce.number().int().min(0).default(200),
@@ -448,6 +452,7 @@ export const envSchema = z
       .positive()
       .default(5),
     MONITOR_CERT_EXPIRY_DAYS: z.coerce.number().int().positive().default(15),
+    MONITOR_FAIR_USE_NOTES: z.coerce.number().int().positive().default(10000),
     /**
      * Optional backup route to the government: an HTTP CONNECT proxy (`http://user:pass@host:port`) that
      * runs OUTSIDE our host. Used only while the connection monitor says our network cannot reach the
@@ -475,7 +480,7 @@ export const envSchema = z
     OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().default(50),
     OUTBOX_LEASE_MS: z.coerce.number().int().positive().default(120000),
     OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
-    OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(15),
+    OUTBOX_SCHEDULE_MAX_DAYS: z.coerce.number().int().positive().default(30),
     // Daily purge of old finished rows (rules in outbox retention, typeorm-outbox-retention.ts). false = dry run: only counts and logs.
     DATA_RETENTION_ENABLED: booleanFromEnv.default(false),
     // Test (homologação) invoices in a final state are deleted, with their files, after this many days. Same switch as above.
@@ -555,12 +560,22 @@ export const envSchema = z
     DEPLOYMENT_MODE: z.enum(['cloud', 'self_hosted']).default('cloud'),
     /** Comma-separated, lowercase e-mails that are platform admins (verified e-mail required). Empty = nobody. */
     PLATFORM_ADMIN_EMAILS: z.string().optional(),
+    /** The administrative MCP (`/v1/platform-mcp`). Off: all of its routes answer 404. */
+    PLATFORM_MCP_ENABLED: booleanFromEnv.default(false),
     /** Who may create an account. Defaults to `open` in cloud and `closed` in self_hosted. */
     AUTH_SIGNUP_MODE: z.enum(['open', 'allowlist', 'closed']).optional(),
     /** With AUTH_SIGNUP_MODE=allowlist: comma-separated e-mails or @domains that may create an account. */
     AUTH_SIGNUP_ALLOWLIST: z.string().optional(),
     /** Public by nature: served by GET /v1/config so the web needs no rebuild. */
     TURNSTILE_SITE_KEY: optionalNonEmptyString(),
+    /**
+     * Who is told by e-mail about the requests of the public on-premises setup page (cloud only).
+     * The requests are stored either way; without it there is only no e-mail.
+     */
+    IMPLEMENTATION_REQUEST_EMAIL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().trim().email().optional(),
+    ),
     /** Defaults to `stripe` in cloud and to none in self_hosted. */
     PAYMENT_ALLOWED_PROVIDERS: z.string().optional(),
     PAYMENT_DEFAULT_PROVIDER: z.enum(['stripe', 'woovi']).default('stripe'),
@@ -814,6 +829,34 @@ export const envSchema = z
             message: `${key} is required when Stripe is enabled`,
           });
         }
+      }
+    }
+    if (env.TURNSTILE_LOGIN_ENABLED) {
+      for (const key of [
+        'TURNSTILE_SITE_KEY',
+        'TURNSTILE_SECRET_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when TURNSTILE_LOGIN_ENABLED=true`,
+          });
+        }
+      }
+      // The default only fits a local machine: in production it would refuse everyone.
+      if (
+        env.NODE_ENV === 'production' &&
+        env.TURNSTILE_ALLOWED_HOSTNAMES.split(',').every((hostname) =>
+          ['', 'localhost'].includes(hostname.trim().toLowerCase()),
+        )
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['TURNSTILE_ALLOWED_HOSTNAMES'],
+          message:
+            'TURNSTILE_ALLOWED_HOSTNAMES must list the hostname of the login page when TURNSTILE_LOGIN_ENABLED=true',
+        });
       }
     }
     if (env.STORAGE_PROVIDER === 's3') {

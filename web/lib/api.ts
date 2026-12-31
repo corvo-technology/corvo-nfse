@@ -1,5 +1,6 @@
+import type { UsageEntry, UsageEntryFilter } from "./usage-entries";
 import type { InvoiceOriginKind } from "@/lib/invoice-origin";
-import type { ProductFavorite, ProductFavoriteInput, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
+import type { NoteQuota, ProductFavorite, ProductFavoriteInput, CustomerPatch, ServiceFavorite, ServiceFavoriteInput, ForeignCustomer, SavedCustomer, CustomerRegistryInfo, ImportJob, ImportRow, ImportStart, ImportStatus, InvoiceSchedule, ScheduleFrequency, ScheduleRun, PaymentRecord, PixSubscription, ApiKey, ApiKeyCreated, CreditBalance, CreditTransaction, PlanSlug, Company, Certificate, Invoice, InvoiceStatus, CancellationReasonCode, InvoiceEvent, BillingPlan, BillingUsage, CreateCompanyInput, CompanyFormInput, InvoiceCalculation, CompanyFiscalProfile, FiscalProfileInput, CompanyServiceTaxProfile, ServiceTaxProfileInput, UpdateCompanyInput, CreateInvoiceInput, PlanQuote, WebhookEndpoint, WebhookDelivery, WebhookDeliveriesQuery, WebhookEvent, DeliveryStats } from "./types";
 import type { AuditActorFilter, AuditEvent } from "./audit";
 import type { NfeCreateInput } from "./nfe";
 import type { MeiLimit } from "./mei-limit";
@@ -30,7 +31,9 @@ export function toPage<T>(body: { data: T[]; pagination?: { limit?: number; hasM
 }
 export interface AvailableTenant { tenantId: string; membershipId: string; role: string; establishmentName: string;
   /** Sent with the session: whether the person owns it and, for an owner in the cloud, whether its plan is active. */
-  isOwner?: boolean; planActive?: boolean | null }
+  isOwner?: boolean; planActive?: boolean | null;
+  /** Uses the plan of another workspace (`payerTenantId`). The last two are null for who does not own it. All absent on an older API. */
+  sharesPlan?: boolean; payerTenantId?: string | null; planName?: string | null }
 export interface AuthContext { authUserId: string; activeTenantId: string; role: string; permissions: string[]; availableTenants: AvailableTenant[] }
 export interface Profile { name: string; email: string; weeklySummary?: boolean }
 /** What the workspace may use besides the basics; today only NF-e (released per account by the platform). */
@@ -141,9 +144,37 @@ export function query(params: object): string {
   return qs.size ? `?${qs}` : "";
 }
 export interface Workspace { id: string; name: string }
+/** Where the notes of a new workspace come from; left out, the workspace has its own plan. */
+export type WorkspacePlanChoice = { billing: "own" } | { billing: "shared"; monthlyLimit: number | null };
+export interface WorkspaceUsageRow { id: string; name: string; isPrincipal: boolean; used: number; monthlyLimit: number | null; remaining: number | null }
+export type WorkspaceUsage =
+  | { role: "payer"; planName: string; planSlug: string; included: number; used: number; remaining: number; avulsoBalance: number; periodStart: string; periodEnd: string; workspaces: WorkspaceUsageRow[]; unlimited?: boolean; services?: NoteQuota; products?: NoteQuota; packRemaining?: number; emitted?: number }
+  | { role: "shared"; used: number; monthlyLimit: number | null; remaining: number | null; periodEnd: string; payerContactName: string };
+/** Every value may be missing: an older answer must not break the screen. */
+function adaptUsage(wire: Partial<Record<string, unknown>>): WorkspaceUsage {
+  const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  const optional = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const quota = (value: unknown): NoteQuota | undefined => {
+    if (!value || typeof value !== "object") return undefined;
+    const q = value as Partial<Record<string, unknown>>;
+    return { included: optional(q.included), used: count(q.used), reserved: count(q.reserved), remaining: optional(q.remaining), unlimited: q.unlimited === true };
+  };
+  if (wire?.role === "shared") return { role: "shared", used: count(wire.used), monthlyLimit: optional(wire.monthlyLimit), remaining: optional(wire.remaining), periodEnd: text(wire.periodEnd), payerContactName: text(wire.payerContactName) };
+  if (wire?.role !== "payer") throw new ApiError(502, "Invalid response payload.");
+  const rows = Array.isArray(wire.workspaces) ? (wire.workspaces as Array<Partial<Record<string, unknown>>>) : [];
+  return {
+    unlimited: wire.unlimited === true, services: quota(wire.services), products: quota(wire.products), packRemaining: count(wire.packRemaining), emitted: optional(wire.emitted) ?? undefined,
+    role: "payer", planName: text(wire.planName), planSlug: text(wire.planSlug), included: count(wire.included), used: count(wire.used), remaining: count(wire.remaining), avulsoBalance: count(wire.avulsoBalance), periodStart: text(wire.periodStart), periodEnd: text(wire.periodEnd),
+    workspaces: rows.filter((row) => typeof row?.id === "string").map((row) => ({ id: text(row.id), name: text(row.name), isPrincipal: row.isPrincipal === true, used: count(row.used), monthlyLimit: optional(row.monthlyLimit), remaining: optional(row.remaining) })),
+  };
+}
 export const workspaces = {
   /** Creates a workspace and moves the session into it; the same key never creates two. */
-  create: async (name: string, creationKey: string) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name }), headers: { "Idempotency-Key": creationKey } })),
+  create: async (name: string, creationKey: string, plan?: WorkspacePlanChoice) => unwrap(await request<Envelope<Workspace>>("/workspaces", { ...json({ name, ...plan }), headers: { "Idempotency-Key": creationKey } })),
+  usage: async (signal?: AbortSignal) => adaptUsage(unwrap(await request<Envelope<Partial<Record<string, unknown>>>>("/workspaces/usage", { signal }))),
+  setLimit: async (id: string, monthlyLimit: number | null) => { await request<unknown>(`/workspaces/${idPath(id)}`, json({ monthlyLimit }, "PATCH")); },
+  requestLimit: async () => unwrap(await request<Envelope<{ requested?: boolean; alreadyRequested?: boolean }>>("/workspaces/current/limit-request", { method: "POST" })),
   rename: async (name: string) => unwrap(await request<Envelope<Workspace>>("/workspaces/current", json({ name }, "PATCH"))),
 };
 export const auth = {
@@ -167,7 +198,8 @@ export const auth = {
   oauthStartUrl: (provider: OAuthProvider, next?: string) => `${BASE}/auth/oauth/${provider}/authorize${next ? `?next=${encodeURIComponent(next)}` : ""}`,
   switchTenant: async (tenantId: string) => (await request<Envelope<Omit<SessionPayload, "status">>>("/auth/session/tenant", json({ tenantId }))).data,
   me: async () => (await request<Envelope<AuthContext>>("/auth/me")).data,
-  magicLinkRequest: async (email: string) => (await request<Envelope<MagicLinkChallenge>>("/auth/magic-link/request", json({ email }))).data,
+  /** `turnstileToken` is the proof the login asks for when the check is on; it works once. */
+  magicLinkRequest: async (email: string, turnstileToken?: string) => (await request<Envelope<MagicLinkChallenge>>("/auth/magic-link/request", { ...json({ email }), ...(turnstileToken ? { headers: { "x-turnstile-token": turnstileToken } } : {}) })).data,
   magicLinkVerify: async (email: string, challengeId: string, code: string) => (await request<Envelope<MagicLinkVerified>>("/auth/magic-link/verify", json({ email, challengeId, code }))).data,
 };
 export const apiKeys = {
@@ -345,12 +377,14 @@ export const invoices = {
   },
   email: async (id: string, idempotencyKey: string, to?: string) => (await request<Envelope<{ emailId: string; status: string }>>(`/invoices/${idPath(id)}/email`, { ...json(to ? { email: to } : {}), headers: { "idempotency-key": idempotencyKey } })).data,
 };
-interface BillingWire { plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean }; usage: { avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }
+interface BillingWire { shared?: boolean; plan: { slug: string; name: string; monthly_price_cents: number }; subscription?: { status: string; paid_until: string | null; cancel_at_period_end: boolean; scheduled_plan: string | null; blocked: boolean; pix_subscription?: PixSubscription | null; stripe_portal_available?: boolean; stripe_subscription?: boolean }; usage: { unlimited?: boolean; services?: NoteQuota; products?: NoteQuota; pack_remaining?: number; notes_emitted?: number; avulso_balance?: number; credits_used: number; credits_reserved: number; credits_remaining: number; monthly_allowance: number; daily_usage: number; daily_limit: number | null; active_companies: number; max_active_companies: number; period_start?: string; period_end?: string } }
 export function adaptBilling(wire: BillingWire): BillingPlan {
-  const u = wire.usage;
-  return { slug: wire.plan.slug, name: wire.plan.name, monthlyPriceCents: wire.plan.monthly_price_cents, subscription: { status: wire.subscription?.status ?? "none", paidUntil: wire.subscription?.paid_until ?? null, cancelAtPeriodEnd: wire.subscription?.cancel_at_period_end ?? false, scheduledPlan: wire.subscription?.scheduled_plan ?? null, blocked: wire.subscription?.blocked ?? false, pixSubscription: wire.subscription?.pix_subscription ?? null, stripePortalAvailable: wire.subscription?.stripe_portal_available ?? false, stripeSubscription: wire.subscription?.stripe_subscription ?? false }, usage: { creditsUsed: u.credits_used, creditsReserved: u.credits_reserved, creditsRemaining: u.credits_remaining, monthlyAllowance: u.monthly_allowance, dailyUsage: u.daily_usage, dailyLimit: u.daily_limit, activeCompanies: u.active_companies, maxActiveCompanies: u.max_active_companies, periodStart: u.period_start ?? "", periodEnd: u.period_end ?? "", avulsoBalance: u.avulso_balance ?? 0 } };
+  // A workspace that uses another one's plan answers `shared: true`, without the plan's own figures.
+  const u = wire.usage ?? ({} as BillingWire["usage"]);
+  return { ...(wire.shared ? { shared: true } : {}), slug: wire.plan?.slug ?? "", name: wire.plan?.name ?? "", monthlyPriceCents: wire.plan?.monthly_price_cents ?? 0, subscription: { status: wire.subscription?.status ?? "none", paidUntil: wire.subscription?.paid_until ?? null, cancelAtPeriodEnd: wire.subscription?.cancel_at_period_end ?? false, scheduledPlan: wire.subscription?.scheduled_plan ?? null, blocked: wire.subscription?.blocked ?? false, pixSubscription: wire.subscription?.pix_subscription ?? null, stripePortalAvailable: wire.subscription?.stripe_portal_available ?? false, stripeSubscription: wire.subscription?.stripe_subscription ?? false }, usage: { creditsUsed: u.credits_used, creditsReserved: u.credits_reserved, creditsRemaining: u.credits_remaining, monthlyAllowance: u.monthly_allowance, dailyUsage: u.daily_usage, dailyLimit: u.daily_limit, activeCompanies: u.active_companies, maxActiveCompanies: u.max_active_companies, periodStart: u.period_start ?? "", periodEnd: u.period_end ?? "", avulsoBalance: u.avulso_balance ?? 0, unlimited: u.unlimited ?? false, services: u.services, products: u.products, packRemaining: u.pack_remaining ?? 0, emitted: u.notes_emitted } };
 }
 export const billing = {
+  usageEntries: async (params: { month: string; kind?: UsageEntryFilter; cursor?: string; limit?: number }, signal?: AbortSignal) => toPage(await request<ListBody<UsageEntry>>(`/billing/usage/entries${query(params)}`, { signal })),
   plan: async (signal?: AbortSignal) => adaptBilling(unwrap(await request<Envelope<BillingWire>>("/billing/plan", { signal }))),
   usage: async () => unwrap(await request<Envelope<BillingUsage>>("/billing/usage")),
   plans: plans.list,
@@ -423,7 +457,7 @@ export const productFavorites = {
 };
 
 /** The roadmap, as the dashboard member sees it (no author, no workspace: the API never sends them). */
-export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined";
+export type RoadmapStatus = "pending" | "idea" | "planned" | "in_progress" | "launched" | "declined" | "archived";
 export interface RoadmapItem {
   id: string; status: "idea" | "planned" | "in_progress" | "launched";
   titlePt: string; descriptionPt: string; titleEn: string | null; descriptionEn: string | null;
@@ -480,14 +514,18 @@ export interface IntegrationSale {
   id: string; connectionId?: string; provider?: string; environment?: "test" | "live"; operationKey: string; commercialState: "pending" | "paid" | "refunded" | "disputed" | "canceled"; fiscalStatus: "none" | "blocked" | "needs_attention" | "submitted";
   blockReason: string | null; amountCents: number; currency: string; customer: { name: string | null; email: string | null; taxId: string | null; taxIdMasked: boolean; address?: SaleAddress } | null;
   paidAt: string | null; invoiceId: string | null; createdAt: string; updatedAt: string;
+  /** When the scheduled invoice goes out, while it still waits. */
+  invoiceScheduledFor?: string | null;
+  /** The scheduled invoice was cancelled before it went out. */
+  invoiceNotIssued?: boolean;
 }
 export interface SaleAddress { street?: string; city?: string; state?: string; zip?: string; country?: string; municipalityCode?: string }
 export interface IntegrationSaleDetail extends IntegrationSale { service: { code: string | null; description: string | null }; lastError: string | null; sendEmail: boolean;
   /** True when the sale belongs to a subscription whose customer Corvo remembers once an invoice goes out. */
   remembersCustomer?: boolean }
 export interface ResolveSaleInput { customer?: { name?: string; taxId: string; email?: string; address?: SaleAddress }; service?: { code?: string; description?: string }; sendEmail?: boolean }
-export interface IntegrationRuleInput { externalProductId?: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer?: boolean; cancelOnRefund?: boolean }
-export interface IntegrationRule { id: string; externalProductId: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer: boolean; cancelOnRefund: boolean }
+export interface IntegrationRuleInput { externalProductId?: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer?: boolean; cancelOnRefund?: boolean; issueAfterDays?: number }
+export interface IntegrationRule { id: string; externalProductId: string | null; service: { description?: string; code?: string }; sendEmail: boolean; allowAnonymousCustomer: boolean; cancelOnRefund: boolean; issueAfterDays: number }
 export interface IntegrationEvent { id: string; deliveryId: string; externalType: string; state: "received" | "processing" | "retry_pending" | "processed" | "ignored" | "needs_attention" | "dead"; attempts: number; lastError: string | null; operationId: string | null; createdAt: string }
 export interface CreateIntegrationInput { provider: string; companyId: string; environment: "test" | "live"; credentials: Record<string, string>; activeFrom?: string }
 export const integrations = {

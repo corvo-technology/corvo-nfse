@@ -199,6 +199,7 @@ export default function configuration(): AppConfiguration {
         .map((hostname) => hostname.trim().toLowerCase())
         .filter(Boolean),
       developmentBypassEnabled: env.TURNSTILE_DEVELOPMENT_BYPASS_ENABLED,
+      loginEnabled: env.TURNSTILE_LOGIN_ENABLED,
     },
     storage: {
       provider: env.STORAGE_PROVIDER,

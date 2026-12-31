@@ -30,13 +30,14 @@ vi.mock("@/lib/roadmap-public", async (original) => ({ ...(await original<typeof
 
 import RoadmapPage, { generateMetadata } from "@/app/[locale]/roadmap/page";
 import sitemap from "@/app/sitemap";
+import nextConfig from "@/next.config";
 import { buildLlmsTxt, loadRoadmapForLlms } from "@/lib/llms";
 import type { PublicRoadmapItem } from "@/lib/roadmap-public";
 import { proxy } from "@/proxy";
 import { NextRequest } from "next/server";
 
-const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null };
-const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const CLOUD = { deploymentMode: "cloud", billingEnabled: true, signupMode: "open", turnstileSiteKey: null, turnstileLogin: false };
+const SELF = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 const item = (id: string, status: PublicRoadmapItem["status"], over: Partial<PublicRoadmapItem> = {}): PublicRoadmapItem => ({
   id, status, titlePt: `Titulo ${id}`, descriptionPt: `Descricao ${id}`, titleEn: null, descriptionEn: null, likes: 3, launchedAt: null, ...over,
 });
@@ -87,11 +88,20 @@ describe("site roadmap page", () => {
     expect(mocks.roadmap).not.toHaveBeenCalled();
   });
 
-  it("is indexable with canonical and hreflang, and revalidates every minute", async () => {
+  it("is indexable with canonical and hreflang", async () => {
     const meta = await generateMetadata(params("en"));
     expect(meta.alternates?.canonical).toBe("https://www.corvo.tech/en/roadmap");
     expect(meta.alternates?.languages).toMatchObject({ pt: "https://www.corvo.tech/pt/roadmap" });
-    expect((await import("@/app/[locale]/roadmap/page")).revalidate).toBe(60);
+  });
+
+  it("is never prerendered nor kept by the CDN: a build without the API must not publish it empty", async () => {
+    const route = await import("@/app/[locale]/roadmap/page");
+    expect(route).toMatchObject({ dynamic: "force-dynamic" });
+    expect(route).not.toHaveProperty("revalidate");
+    const headers = await nextConfig.headers!();
+    const own = headers.findIndex((rule) => rule.source === "/:locale(en|pt)/roadmap");
+    expect(headers[own]?.headers).toEqual([{ key: "Cache-Control", value: expect.stringContaining("no-store") }]);
+    expect(own).toBeGreaterThan(headers.findIndex((rule) => rule.source === "/:locale(en|pt)/:path*"));
   });
 
   it("is a public path of the proxy", () => {

@@ -24,6 +24,7 @@ export class WebhookEventEmitter {
       type: params.type,
       environment: params.environment,
       createdAt: new Date().toISOString(),
+      workspaceId: params.tenantId,
       data: params.data,
     };
 

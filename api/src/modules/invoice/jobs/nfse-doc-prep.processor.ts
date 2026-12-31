@@ -296,16 +296,17 @@ export class NfseDocPrepProcessor extends WorkerHost {
         environment,
       );
 
+      const event: WebhookEvent = {
+        id: `evt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        type: eventType as WebhookEvent['type'],
+        environment,
+        createdAt: new Date().toISOString(),
+        workspaceId: tenantId,
+        data,
+      };
+
       for (const config of configs) {
         if (!config.active) continue;
-
-        const event: WebhookEvent = {
-          id: `evt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-          type: eventType as WebhookEvent['type'],
-          environment,
-          createdAt: new Date().toISOString(),
-          data,
-        };
 
         await this.outboxService.enqueue({
           tenantId,
@@ -321,6 +322,7 @@ export class NfseDocPrepProcessor extends WorkerHost {
           `Webhook ${eventType} enqueued for tenant ${tenantId}`,
         );
       }
+      await this.outboxService.publishToPayer(event);
     } catch (e: unknown) {
       this.logger.error(
         `Failed to emit webhook ${eventType}: ${e instanceof Error ? e.message : String(e)}`,

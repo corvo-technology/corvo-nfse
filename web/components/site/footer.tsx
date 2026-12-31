@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ReferralProgramLink } from "@/components/referrals/program-context";
+import { CloudLink } from "@/components/site/cloud-only";
 import { CookiePreferencesButton } from "@/components/site/cookie-preferences-button";
 import { CONTAINER } from "@/components/site/ui";
 import { CorvoWordmark } from "@/components/ui/corvo-logo";
 import { NoBreakTerms } from "@/lib/blog/inline";
+import { IMPLEMENTATION_PATH } from "@/lib/implementation";
 import { REFERRAL_PATH, REFERRAL_TERMS_PATH } from "@/lib/referral-pages";
 import { REPO_URL } from "@/lib/repo";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,8 @@ export function SiteFooter() {
             {link("/developers", "developers")}
             {link("/docs", "docs")}
             {link("/accountants", "accountants")}
+            {/* Cloud only: no empty bullet on a self-hosted install. */}
+            <li className="empty:hidden"><CloudLink href={`/${locale}${IMPLEMENTATION_PATH}`} className={LINK}>{t("implementation")}</CloudLink></li>
             <ReferralProgramLinkItem href={`/${locale}${REFERRAL_PATH}`} label={t("partners")} />
           </>)}
           {column("company", <>

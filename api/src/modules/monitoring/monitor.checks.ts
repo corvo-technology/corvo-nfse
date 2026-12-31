@@ -29,6 +29,14 @@ const REJECTION_WINDOW_HOURS = 1;
  */
 const finding = (code: MonitorCode): MonitorCode => code;
 
+/**
+ * The NFS-e that are ready to go out and have waited past the limit: `$1` is now, `$2` the limit in
+ * minutes (`MONITOR_QUEUE_STALE_MINUTES`). A scheduled note waits for its own date: it is late only
+ * after that date plus the limit. Shared with the public emission health check.
+ */
+export const STALE_NFSE_QUEUE_WHERE = `environment = 'live' AND status = 'queued'
+             AND COALESCE(scheduled_for, created_at) < $1::timestamptz - make_interval(mins => $2)`;
+
 function toTarget(row: Row): MonitorTarget {
   return {
     key: row.key,
@@ -39,7 +47,7 @@ function toTarget(row: Row): MonitorTarget {
 }
 
 /**
- * The nine checks. Each one is a read-only query over all tenants (the caller opens the platform
+ * The checks. Each one is a read-only query over all tenants (the caller opens the platform
  * read session) that answers "which targets have this problem right now". `t` qualifies a table
  * with the schema. Only live data counts: test notes and test connections are never reported.
  */
@@ -185,13 +193,11 @@ export function buildChecks(
     {
       code: finding('fila_emissao_parada'),
       async run(q, now) {
-        // A scheduled note waits for its own date: it is late only after that date plus the limit.
         const rows = await q<Row>(
           `SELECT 'global' AS key, (array_agg(id::text ORDER BY created_at))${SLICE} AS ids,
                   count(*)::int AS count, min(COALESCE(scheduled_for, created_at)) AS since
            FROM ${t('nfse_invoices')}
-           WHERE environment = 'live' AND status = 'queued'
-             AND COALESCE(scheduled_for, created_at) < $1::timestamptz - make_interval(mins => $2)
+           WHERE ${STALE_NFSE_QUEUE_WHERE}
            HAVING count(*) > 0`,
           [now, cfg.queueStaleMinutes],
         );
@@ -209,6 +215,36 @@ export function buildChecks(
              AND valid_until < $1::timestamptz + make_interval(days => $2)
            GROUP BY tenant_id`,
           [now, cfg.certExpiryDays],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: finding('uso_justo_ultrapassado'),
+      needsBilling: true,
+      async run(q, now) {
+        // The paying account's own period already counts its workspaces: service notes in the
+        // counters, product notes in its ledger. A target resolved in this period stays quiet, so
+        // the account is reported once per period.
+        const rows = await q<Row>(
+          `SELECT p.tenant_id::text AS key, ARRAY[p.tenant_id::text] AS ids,
+                  total.count, p.period_start AS since
+           FROM ${t('billing_usage_periods')} p
+           CROSS JOIN LATERAL (
+             SELECT (p.authorized + p.reserved + count(c.id))::int AS count
+             FROM ${t('credit_transactions')} c
+             WHERE c.tenant_id = p.tenant_id AND c.product_period_id = p.id
+               AND c.type = 'invoice_authorized'
+               AND NOT EXISTS (SELECT 1 FROM ${t('credit_transactions')} r
+                               WHERE r.tenant_id = c.tenant_id AND r.related_transaction_id = c.id
+                                 AND r.type = 'invoice_rejected')
+           ) total
+           WHERE p.unlimited AND p.period_start <= $1::timestamptz AND p.period_end > $1::timestamptz
+             AND total.count > $2
+             AND NOT EXISTS (SELECT 1 FROM ${t('monitor_findings')} f
+                             WHERE f.code = 'uso_justo_ultrapassado' AND f.target_key = p.tenant_id::text
+                               AND f.resolved_at IS NOT NULL AND f.first_seen_at >= p.period_start)`,
+          [now, cfg.fairUseNotes],
         );
         return rows.map(toTarget);
       },

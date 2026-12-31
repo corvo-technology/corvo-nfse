@@ -91,7 +91,7 @@ podem usar a mesma chave sem compartilhar a nota.
 
 ## Login por código de e-mail
 
-1. `POST /auth/magic-link/request` com `{ "email": "voce@empresa.com" }`.
+1. `POST /auth/magic-link/request` com `{ "email": "voce@empresa.com" }`. Se `GET /config` responder `turnstileLogin: true`, envie também o cabeçalho `x-turnstile-token` (Turnstile com ação `login`; cada token vale uma vez).
    Resposta HTTP 200:
 
 ```json
@@ -286,7 +286,7 @@ da documentação. Caminhos relativos a `/v1`; `S/K` = sessão ou chave de API.
 | POST   | `/integrations/connections/{id}/pause`       | S/K, `integrations.manage`        | Eventos continuam guardados; nada é emitido                           |
 | POST   | `/integrations/connections/{id}/disconnect`  | S/K, `integrations.manage`        | Definitivo                                                            |
 | GET    | `/integrations/connections/{id}/rules`       | S/K, `integrations.view`          | Regras de serviço                                                     |
-| PUT    | `/integrations/connections/{id}/rules`       | S/K, `integrations.manage`        | JSON: `rules[]` com `externalProductId?`, `service`, `sendEmail`, `allowAnonymousCustomer?`, `cancelOnRefund?` (padrão `false`: pede o cancelamento da nota quando o reembolso chega depois dela); substitui tudo |
+| PUT    | `/integrations/connections/{id}/rules`       | S/K, `integrations.manage`        | JSON: `rules[]` com `externalProductId?`, `service`, `sendEmail`, `allowAnonymousCustomer?`, `cancelOnRefund?` (padrão `false`: pede o cancelamento da nota quando o reembolso chega depois dela), `issueAfterDays?` (inteiro de 0 a 30, padrão `0`: a nota sai no pagamento; com N, sai N dias depois, e um reembolso antes disso cancela a nota agendada mesmo com `cancelOnRefund` desligado; acima do horizonte de agendamento a API responde 422 `INTEGRATION_ISSUE_DELAY_TOO_LONG`); substitui tudo |
 | GET    | `/integrations/connections/{id}/events`      | S/K, `integrations.view`          | Query: `limit` (ajustado a 1..100); sem o corpo do evento            |
 | GET    | `/integrations/connections/{id}/operations`  | S/K, `integrations.view`          | Query: `limit`; vendas com `fiscalStatus` e `blockReason`             |
 | PATCH  | `/integrations/operations/{id}/customer`     | S/K, `integrations.manage`        | JSON: `taxId`, `name?`, `email?`; só antes de o pedido ser fixado     |
@@ -336,7 +336,7 @@ Opcionais `customer`, `discount` (number), `externalId`, `email` (boolean) e `op
 `IMMEDIATE` é o padrão. Com `SCHEDULE`, envie `competenceDate` futura em
 `YYYY-MM-DD`; `data.scheduledFor` retorna a data ISO de liberação às
 00:00 em `America/Sao_Paulo` (ou `null` para emissão imediata). A nota permanece
-`queued` até esse instante. Datas além do horizonte configurado (15 dias por
+`queued` até esse instante. Datas além do horizonte configurado (30 dias por
 padrão) retornam HTTP 422 com issue code `schedule_horizon_exceeded`.
 
 O aceite persiste a nota, o evento e a mensagem da outbox na mesma transação.
@@ -694,7 +694,7 @@ dessas ações.
 - `amount`: > 0, no máximo 2 casas decimais.
 - `competenceDate`: data válida e não futura, exceto com `options.type = SCHEDULE`.
   Emissão agendada é liberada às 00:00 em `America/Sao_Paulo`; a resposta inclui
-  `scheduledFor`. O horizonte é `OUTBOX_SCHEDULE_MAX_DAYS` (15 dias por padrão).
+  `scheduledFor`. O horizonte é `OUTBOX_SCHEDULE_MAX_DAYS` (30 dias por padrão).
 
 > **Motor fiscal (IBS/CBS):** o `POST /invoices` é assíncrono: a nota passa por
 > um pipeline fiscal (perfil fiscal, classificação, aplicabilidade, ISS e
@@ -741,7 +741,7 @@ key/sessão autenticada com a permissão existente `nfse.invoices.issue`.
 O ambiente vem da API key (ou `X-Corvo-Environment` da sessão).
 
 O request é o mesmo de `CreateInvoiceDto`. Competência futura é aceita **sem**
-`options.type`; continua valendo o horizonte `OUTBOX_SCHEDULE_MAX_DAYS`, 15 dias
+`options.type`; continua valendo o horizonte `OUTBOX_SCHEDULE_MAX_DAYS`, 30 dias
 por padrão. Nenhum `scheduledFor` é usado ou retornado pelo cálculo. São
 selecionados os perfis vigentes na competência, inclusive quando futura.
 

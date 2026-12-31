@@ -5,13 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { Section, SectionIntro } from "@/components/site/blocks";
 import { Tabs } from "@/components/site/tabs";
 import { BUTTON_GREEN, BUTTON_OUTLINE, SIGNUP_HREF } from "@/components/site/ui";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, PLAN_CYCLES, chargeTotalCents, perMonthCents, perNoteCents, yearlySavingsCents, type BillingCycle } from "@/lib/plans-catalog";
+import { AVULSO_UNIT_CENTS, PLANS, PLAN_CYCLES, chargeTotalCents, perMonthCents, yearlySavingsCents, type BillingCycle } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
 import { cn } from "@/lib/utils";
 
 const HIGHLIGHTED = "equipe";
 /** Every paid plan has the same features; only the number of notes changes. */
-const FEATURES = ["types", "companies", "email", "integrations", "api", "downloads"] as const;
+const FEATURES = ["companies", "email", "integrations", "api", "downloads"] as const;
+/** Keeps "NF-e" in one piece on narrow screens. */
+const nw = (chunks: ReactNode) => <span className="whitespace-nowrap">{chunks}</span>;
 /** The yearly discount, read from the catalog. */
 const annualDiscount = Math.round((1 - PLANS[0].annualMonthlyCents / PLANS[0].monthlyCents) * 100);
 /** The yearly savings are whole reais for every plan, so they are shown without cents. */
@@ -49,8 +51,10 @@ function PlanCards({ cycle }: { cycle: BillingCycle }) {
             <p className={cn("mt-2.5 whitespace-nowrap text-[15px]", cycle === "annual" ? "font-semibold text-accent" : "text-text-2")}>
               {cycle === "annual" ? t("save", { amount: wholeBrl(yearlySavingsCents(plan)) }) : t("yearlyPrice", { price: brl(perMonthCents(plan, "annual")) })}
             </p>
-            <p className="mt-[18px] text-[17px] font-semibold">{plans("notesPerMonth", { count: nf.format(plan.credits) })}</p>
-            <p className="mt-1 text-[14.5px] text-text-2">{t("perNote", { price: brl(perNoteCents(plan, cycle)) })}</p>
+            {/* Three lines on every card, so they keep the same height. */}
+            <p className="mt-[18px] text-[17px] font-semibold">{plan.quota ? t("services", { count: nf.format(plan.quota.services) }) : t("unlimited")}</p>
+            <p className="mt-1 text-[14.5px] text-text-2">{plan.quota ? t.rich("products", { count: nf.format(plan.quota.products), nw }) : t("unlimitedTypes")}</p>
+            <p className="mt-0.5 text-[14.5px] text-text-2">{plan.quota ? t("monthly_line") : t("unlimitedPeriod")}</p>
             <Link href={SIGNUP_HREF} className={cn(highlighted ? BUTTON_GREEN : BUTTON_OUTLINE, "mt-[22px] w-full")}>{t("choose", { plan: name })}</Link>
             <p className="mt-2.5 whitespace-nowrap text-center text-[13.5px] text-text-2">
               {cycle === "annual" ? t("chargedYearly", { total: brl(chargeTotalCents(plan, cycle)) }) : t("chargedMonthly")}
@@ -88,7 +92,8 @@ export function PlansSection({ title, headingId = "site-plans", lead, footer, cl
       <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-[16px] text-text-2">
         {footer ?? (
           <>
-            <p>{t("single", { price: brl(AVULSO_UNIT_CENTS), min: AVULSO_MIN_UNITS })}</p>
+            <p>{t.rich("single", { price: brl(AVULSO_UNIT_CENTS), nw })}</p>
+            <p className="text-[14px]"><Link href={`/${locale}/terms#section-s8a`} className="underline underline-offset-4 hover:text-text">{t("fairUse")}</Link></p>
             <Link href={`/${locale}/pricing`} className="self-start font-semibold text-accent underline-offset-4 hover:underline">{t("find")}</Link>
           </>
         )}

@@ -27,7 +27,7 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ can: () => true, tenantId: "t1", fiscalEnvironment: "live" }),
 }));
 
-const selfHosted: DeploymentConfig = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null };
+const selfHosted: DeploymentConfig = { deploymentMode: "self_hosted", billingEnabled: false, signupMode: "closed", turnstileSiteKey: null, turnstileLogin: false };
 const plan = {
   slug: "solo", name: "Solo", monthlyPriceCents: 0,
   subscription: { status: "active", paidUntil: null, cancelAtPeriodEnd: false, scheduledPlan: null, blocked: false, pixSubscription: false },
@@ -51,7 +51,7 @@ describe("sidebar", () => {
     for (const config of [CLOUD_DEFAULT_CONFIG, undefined]) {
       renderSidebar(config);
       expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain("/app/billing");
-      expect(await screen.findByTestId("notes-available")).toBeTruthy();
+      expect(await screen.findByTestId("quota-lines")).toBeTruthy();
       expect(screen.queryByText("Self-hosted")).toBeNull();
       cleanup();
     }
@@ -61,7 +61,7 @@ describe("sidebar", () => {
     renderSidebar(selfHosted);
     await Promise.resolve();
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).not.toContain("/app/billing");
-    expect(screen.queryByTestId("notes-available")).toBeNull();
+    expect(screen.queryByTestId("quota-lines")).toBeNull();
     expect(screen.getByText("Self-hosted")).toBeTruthy();
     expect(hoisted.plan).not.toHaveBeenCalled();
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain("/app/settings");

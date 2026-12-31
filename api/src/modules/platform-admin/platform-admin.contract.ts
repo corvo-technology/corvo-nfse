@@ -90,6 +90,11 @@ export type PlatformUserDetail = {
       authorized: number;
       reserved: number;
       periodEnd: string;
+      /** No limit of notes; `included` is then only the stored allowance. */
+      unlimited: boolean;
+      /** NF-e and NFC-e. `authorized` and `reserved` above are service notes. */
+      productIncluded: number;
+      productUsed: number;
     } | null;
     avulsoBalance: number;
     companies: {
@@ -184,9 +189,15 @@ export type PlatformAuditEvent = {
   action:
     | 'credit_grant'
     | 'user_viewed'
+    // Admin MCP: origin, connection and tool name; never texts or personal data.
+    | 'mcp.tool_call'
+    | 'mcp.consent_approved'
+    | 'mcp.connection_revoked'
     | 'roadmap.create'
     | 'roadmap.update'
     | 'roadmap.delete'
+    | 'implementation_request.status'
+    | 'implementation_request.delete'
     // Old events: the release no longer exists, but the audit log keeps what was done.
     | 'nfe_access_changed'
     | 'nfce_access_set'
@@ -207,7 +218,13 @@ export type CreditGrantResult = {
 };
 
 export type RoadmapStatus =
-  'pending' | 'idea' | 'planned' | 'in_progress' | 'launched' | 'declined';
+  | 'pending'
+  | 'idea'
+  | 'planned'
+  | 'in_progress'
+  | 'launched'
+  | 'declined'
+  | 'archived';
 
 /** An item of the roadmap as the owner sees it. `suggested` tells it came from a customer (who, never). */
 export type PlatformRoadmapItem = {
@@ -226,4 +243,15 @@ export type PlatformRoadmapItem = {
   launchedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** A connection of the administrative MCP. */
+export type PlatformMcpConnectionRow = {
+  id: string;
+  clientName: string;
+  scopes: string[];
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+  status: 'active' | 'expired' | 'revoked';
 };

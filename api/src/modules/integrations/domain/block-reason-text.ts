@@ -56,13 +56,17 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
   },
   customer_memory_mismatch: {
     title:
-      'O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura.',
+      'O e-mail desta venda é diferente do e-mail do cliente que lembramos para esta assinatura ou este cadastro na plataforma.',
     action:
       'Confira quem pagou e informe o CPF ou CNPJ do cliente para emitir a nota.',
   },
   refund_after_invoice: {
     title: 'A venda foi reembolsada depois de a nota ser emitida.',
     action: 'Cancele a nota, se for o caso.',
+  },
+  refunded_before_issue: {
+    title: 'A venda foi reembolsada antes de a nota sair.',
+    action: 'Nada a fazer: a nota não saiu.',
   },
   cancel_requested: {
     title: 'O cancelamento da nota foi pedido por causa do reembolso.',

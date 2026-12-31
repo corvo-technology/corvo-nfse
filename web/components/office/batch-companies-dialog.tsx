@@ -85,7 +85,7 @@ export function BatchCompaniesDialog({ open, onClose, certificates, defaultSerie
               </Select>
             )}
           </Field>
-          <p className="text-[12.5px] text-text-4">{t("series", { series: defaultSeries })} <Link href="/app/settings" className="underline underline-offset-2">{t("seriesChange")}</Link></p>
+          <p className="text-[12.5px] text-text-4">{t("series", { series: defaultSeries })} <Link href="/app/settings/workspace" className="underline underline-offset-2">{t("seriesChange")}</Link></p>
           {lines.length > 0 && (
             <div data-testid="batch-preview" className="flex flex-col gap-1.5">
               <p className="text-[12.5px] font-medium text-text-2">{t("preview", { count: sendable.length })}</p>

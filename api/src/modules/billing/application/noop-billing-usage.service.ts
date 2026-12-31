@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { BillingUsageService } from './billing-usage.service';
+import { BillingUsageService, type NoteQuota } from './billing-usage.service';
+
+export const unlimitedQuota = (): NoteQuota => ({
+  included: null,
+  used: 0,
+  reserved: 0,
+  remaining: null,
+  unlimited: true,
+});
 
 /**
  * Usage for `self_hosted`: nothing is reserved, spent or settled, so no usage period or credit
@@ -26,6 +34,8 @@ export class NoopBillingUsageService extends BillingUsageService {
         name: 'Self-hosted',
         active: true,
         monthlyCreditAllowance: 0,
+        productNoteAllowance: 0,
+        unlimitedNotes: true,
         creditUnitPriceCents: 0,
         dailyLimit: null,
         maxActiveCompanies: 999999,
@@ -38,6 +48,8 @@ export class NoopBillingUsageService extends BillingUsageService {
         periodStart,
         periodEnd,
         included: 0,
+        productIncluded: 0,
+        unlimited: true,
         authorized: 0,
         reserved: 0,
         customerId: null,
@@ -48,6 +60,12 @@ export class NoopBillingUsageService extends BillingUsageService {
       avulsoBalance: 0,
       included_remaining: 0,
       hard_limit: 0,
+      unlimited: true,
+      services: unlimitedQuota(),
+      products: unlimitedQuota(),
+      packRemaining: 0,
+      emitted: 0,
+      shared: undefined,
     });
   }
 

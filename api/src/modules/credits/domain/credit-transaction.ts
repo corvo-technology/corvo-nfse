@@ -14,7 +14,11 @@ export type CreditTransactionType =
   | 'adjustment'
   | 'bonus';
 
-export type CreditSource = 'subscription' | 'avulso' | 'bonus';
+/** `shared`: a shared workspace's note, paid by another workspace; never its own balance. */
+export type CreditSource = 'subscription' | 'avulso' | 'bonus' | 'shared';
+
+/** A product note is paid by the period quota or by a unit of a pack of 10. */
+export type NoteBucket = 'product' | 'pack';
 
 export interface CreditTransactionProps {
   id: string;
@@ -40,6 +44,9 @@ export interface CreditTransactionProps {
   periodId?: string;
   isReservation?: boolean;
   relatedTransactionId?: string;
+  // Product notes: what paid and the period they count in (see the migration that added them).
+  noteBucket?: NoteBucket;
+  productPeriodId?: string;
   createdAt: Date;
 }
 
@@ -112,6 +119,12 @@ export class CreditTransaction {
   }
   get relatedTransactionId(): string | undefined {
     return this.props.relatedTransactionId;
+  }
+  get noteBucket(): NoteBucket | undefined {
+    return this.props.noteBucket;
+  }
+  get productPeriodId(): string | undefined {
+    return this.props.productPeriodId;
   }
   get createdAt(): Date {
     return this.props.createdAt;

@@ -1,6 +1,7 @@
 import {
   CreditTransaction,
   CreditTransactionType,
+  NoteBucket,
 } from '../domain/credit-transaction';
 import type { DocumentType } from '@/modules/fiscal-core/domain/document-type';
 import { CreditTransactionOrmEntity } from './credit-transaction.orm-entity';
@@ -27,6 +28,8 @@ export class CreditTransactionMapper {
       periodId: orm.periodId ?? undefined,
       isReservation: orm.isReservation,
       relatedTransactionId: orm.relatedTransactionId ?? undefined,
+      noteBucket: (orm.noteBucket as NoteBucket | undefined) ?? undefined,
+      productPeriodId: orm.productPeriodId ?? undefined,
       createdAt: orm.createdAt,
     });
   }
@@ -51,6 +54,8 @@ export class CreditTransactionMapper {
     orm.periodId = domain.periodId;
     orm.isReservation = domain.isReservation;
     orm.relatedTransactionId = domain.relatedTransactionId;
+    orm.noteBucket = domain.noteBucket;
+    orm.productPeriodId = domain.productPeriodId;
     orm.createdAt = domain.createdAt;
     return orm;
   }

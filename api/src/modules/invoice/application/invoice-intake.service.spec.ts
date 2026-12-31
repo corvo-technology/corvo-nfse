@@ -183,7 +183,7 @@ describe('InvoiceIntakeService', () => {
   it('keeps the future horizon and ordinary emission validation', async () => {
     const future = DateTime.now()
       .setZone('America/Sao_Paulo')
-      .plus({ days: 16 })
+      .plus({ days: 31 })
       .toISODate();
     if (!future) throw new Error('Invalid test date');
     await expect(
@@ -574,7 +574,7 @@ describe('InvoiceIntakeService saved customer name', () => {
   it('does not look up an anonymous invoice or an invalid document', async () => {
     await intake.prepare(dto(), 'tenant', 'live');
     await expect(
-      intake.prepare(dto({ taxId: '111' }) as never, 'tenant', 'live'),
+      intake.prepare(dto({ taxId: '111' }), 'tenant', 'live'),
     ).rejects.toBeInstanceOf(FiscalValidationError);
     expect(customers.find).not.toHaveBeenCalled();
   });

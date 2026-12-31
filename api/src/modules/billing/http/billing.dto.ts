@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -11,6 +12,12 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+import { CursorQuery } from '@/shared/http/pagination';
+import {
+  USAGE_ENTRY_FILTERS,
+  type UsageEntryFilter,
+} from '../domain/usage-entries';
 
 const PAID_PLANS = ['solo', 'equipe', 'empresa', 'escala'] as const;
 
@@ -69,4 +76,14 @@ export class PaymentStatusParams {
 }
 export class CheckoutSessionParams {
   @IsString() @MaxLength(255) sessionId!: string;
+}
+
+export class UsageEntriesDto extends CursorQuery {
+  /** Month in America/Sao_Paulo, `YYYY-MM`. */
+  @Matches(/^20\d{2}-(0[1-9]|1[0-2])$/)
+  month!: string;
+
+  @IsOptional()
+  @IsIn(USAGE_ENTRY_FILTERS)
+  kind?: UsageEntryFilter;
 }

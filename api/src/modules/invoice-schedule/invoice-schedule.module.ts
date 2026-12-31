@@ -56,7 +56,7 @@ import {
       provide: SCHEDULE_HORIZON_DAYS,
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
-        config.get<OutboxConfig>('outbox')?.scheduleMaxDays ?? 15,
+        config.get<OutboxConfig>('outbox')?.scheduleMaxDays ?? 30,
     },
     {
       provide: ScheduleFailureNotifier,

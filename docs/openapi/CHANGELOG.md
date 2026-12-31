@@ -6,8 +6,37 @@ Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs
 
 ## Unreleased
 
-Additive, no version bump yet.
+Additive, in the integration operations.
 
+- **Rules:** optional `issueAfterDays` (integer, 0 to 30, default 0) on `PUT /integrations/connections/{id}/rules`, returned by the rules answers. Above the scheduling horizon of the installation the API answers `422 INTEGRATION_ISSUE_DELAY_TOO_LONG`.
+- **Sales:** operations gain `invoiceScheduledFor` and `invoiceNotIssued`, and `blockReason` may now be `refunded_before_issue`.
+- **Behaviour:** the default of `OUTBOX_SCHEDULE_MAX_DAYS` goes from 15 to 30, so `competenceDate` may be at most 30 days ahead (31 for `RECURRING`).
+
+## 0.8.0 (2026-12-27)
+
+Contract `0.8.0` splits the plan quota in two: **service invoices (NFS-e)** and **NF-e + NFC-e**. Every change is additive: no field was removed, renamed or became nullable, and no operation was added.
+
+- **The older fields now speak about service invoices:** `balance`, `planRemaining`, `hardLimit` (`CreditBalance`); `canEmit`, `reason`, `creditsRemaining`, `creditsUsed`, `creditsReserved`, `monthlyAllowance` (`QuotaStatus`); `hard_limit`, `credits_*`, `monthly_allowance` (`BillingPlan`); `included`, `used`, `remaining` (`WorkspaceUsageReport`). An NF-e or NFC-e no longer lowers them.
+- **Unlimited plan (Escala):** those numeric fields, `PlanPrice.monthlyAllowance` and `Plan.monthlyCreditAllowance` show `999999`, and `canEmit` stays `true`.
+- **New fields:** `unlimited`, `services`, `products` (new schemas `NoteQuota` and `ProductNoteQuota`, the latter with `canEmit` for NF-e/NFC-e) and `packRemaining` on `CreditBalance`, `QuotaStatus` and `WorkspaceUsageReport`; `services`, `products`, `pack_remaining`, `notes_emitted`, `unlimited` on `BillingPlan.usage`; `product_note_allowance` and `unlimited_notes` on `BillingPlan.plan`; `productNoteAllowance` and `unlimited` on `PlanPrice`; `productNoteAllowance` and `unlimitedNotes` on `Plan`. In `included` and `remaining` of a `NoteQuota`, and in `productNoteAllowance` of `PlanPrice`, `null` means no limit.
+- **`GET /plans/recommend`:** optional query `products` (NF-e and NFC-e per month); the answer echoes it. `notes` keeps meaning service invoices and may now be `0` when `products` is not.
+- **Errors:** the codes did not change. The message of a quota refusal now says which type ran out.
+- **Behaviour:** one single note (avulsa) pays 1 NFS-e or 10 NF-e/NFC-e (a pack that never expires).
+
+## 0.7.0 (2026-12-25)
+
+Contract `0.7.0` adds **workspaces** to the public API: one for each company or client of your system, all using your plan. Every change is additive: nothing from 0.6.0 was removed or renamed, and a request without the new header behaves as before. Treat `code` and enum values as open strings.
+
+- **New operations:** `workspaces_create` (`POST /workspaces`), `workspaces_list` (`GET /workspaces`), `workspaces_get` (`GET /workspaces/{id}`), `workspaces_update` (`PATCH /workspaces/{id}`) and `workspaces_usage` (`GET /workspaces/usage`), with the new schemas `Workspace`, `WorkspaceUsageReport` and `WorkspaceUsageRow`. They need a `full_access` key. `POST /workspaces` needs an active paid plan (with a test key too), answers 201 when it creates and 200 when the same `externalId` or `Idempotency-Key` already made one, and never creates an API key. There is no delete, payment or plan change in the API.
+- **`Corvo-Workspace` header:** optional on every other API-key operation; names a workspace that uses your plan. Without it the workspace of the key is used. It is refused (`400`) on `/workspaces*` routes and in session requests. Every answer to a key request carries `Corvo-Workspace` with the workspace used.
+- **Webhooks:** every event envelope gains the top-level `workspaceId`. The webhooks of the workspace that pays also receive the events of the workspaces that use its plan. `WebhookDelivery` gains the optional `workspaceId` (only on those copies) and its `payload` is now described by the schema `WebhookEvent`.
+- **Rate limits:** 300 requests per minute per key and workspace (it was per key), with a ceiling of 1200 per minute per key. The per-workspace limit counts the workspace named in the header.
+- **New error codes:** `ERROR_WORKSPACE_NOT_FOUND` (404), `ERROR_WORKSPACE_KEY_NOT_ALLOWED` (403), `ERROR_WORKSPACE_HEADER_NOT_ALLOWED` (400), `ERROR_WORKSPACE_PLAN_REQUIRED` (403), `ERROR_WORKSPACE_PLAN_SHARED` (403), `ERROR_WORKSPACE_EXTERNAL_ID_TAKEN` (409), `ERROR_WORKSPACE_PENDING_DELETION` (409), `ERROR_WORKSPACE_SHARING_UNAVAILABLE` (400, self-hosted) and `ERROR_ACCOUNT_DELETION_PENDING` (409).
+
+Also in this version:
+
+- **NFC-e in more states:** `type: "nfce"` now accepts companies of every state except AM and MA; those two still answer `422 UF_NOT_ENABLED`. A configured state does not guarantee authorization: test it in homologação.
+- **NFC-e `urlChave` (description only):** the value is the text the SEFAZ of the state publishes and may come without `http://` or `https://` (GO and RJ now). Add `http://` before making it a link.
 - **One list of every type:** `InvoiceSummary` (`invoices_list` with `type=all`) gains `customerName`, `description`, `itemCount`, `scheduledFor`, `portalFlag`, `errorCode` and `errorMessage` (all nullable). `type=all` now accepts `origin` with `integration`, `schedule` or `import`; `dashboard` and `api` stay NFS-e only.
 - **Integrations, sale detail:** `IntegrationOperationDetail` (`integrationOperations_get`) gains `remembersCustomer` (boolean): true when the platform names a subscription that always bills the same customer, so confirming the customer on this sale also covers the next charges of that subscription. New `blockReason` `customer_memory_mismatch` (free text field, no schema change): the sale's e-mail differs from the customer remembered for its subscription.
 - **Customers:** the `search` of `customers_search` (and the MCP `customer_list` tool) also matches part of the e-mail.

@@ -5,6 +5,7 @@ import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storag
 import { UnitOfWorkPort } from '@/infra/transactions/unit-of-work.port';
 import { BillingRepository } from '@/modules/billing/domain/billing.repository';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { reserveNote } from '@/modules/billing/application/note-reservation';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import { accountNotice } from '@/shared/events/account-notice.events';
@@ -15,10 +16,6 @@ import type { CachePort } from '@/infra/redis/cache.port';
 import { ICreditTransactionRepository } from '@/modules/credits/domain/credit-transaction.repository';
 import { publicErrorCode } from '@/shared/http/api-error';
 import { BillingRuleError } from '@/modules/billing/domain/billing-period';
-import {
-  CREDIT_PRICE_READER,
-  type CreditPriceReader,
-} from '@/modules/fiscal-core/domain/credit-price';
 import { Invoice } from '../domain/invoice';
 import type { CancellationReason } from '../domain/cancellation-reason';
 import { ConcurrentInvoiceTransitionError } from '../domain/errors';
@@ -79,9 +76,6 @@ export class InvoiceLifecycleService {
     @Optional() private readonly eventBus?: ApplicationEventBus,
     @Optional() private readonly customerRecorder?: CustomerRecorder,
     @Optional() private readonly pdfRefresher?: InvoicePdfRefresher,
-    @Optional()
-    @Inject(CREDIT_PRICE_READER)
-    private readonly prices?: CreditPriceReader,
   ) {}
 
   async submit(
@@ -188,22 +182,20 @@ export class InvoiceLifecycleService {
   }
 
   private async reserveCredit(invoice: Invoice): Promise<void> {
-    const periodId = await this.usage.reserve(invoice.tenantId);
-    await this.credits.save(
-      {
-        tenantId: invoice.tenantId,
-        amount: -((await this.prices?.priceOf('nfse')) ?? 1),
+    await reserveNote(
+      this.usage,
+      this.credits,
+      invoice.tenantId,
+      'nfse',
+      () => ({
+        amount: -1,
         type: 'invoice_authorized',
         reservedInvoiceId: invoice.id,
         reservedDocumentType: 'nfse',
-        // null period = the avulso balance paid for this note.
-        periodId: periodId ?? undefined,
-        source: periodId === null ? 'avulso' : undefined,
         isReservation: true,
         description: `Reservation for invoice ${invoice.id}`,
         createdAt: new Date(),
-      },
-      invoice.tenantId,
+      }),
     );
   }
 

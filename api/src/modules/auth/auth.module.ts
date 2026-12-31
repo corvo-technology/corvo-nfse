@@ -37,6 +37,7 @@ import { TenantContextGuard } from './tenant-context.guard';
 import { ApplicationEventsModule } from '@/shared/events/application-events.module';
 import { SecurityModule } from '@/modules/security/security.module';
 import { TurnstileProofGuard } from '@/modules/security/http/turnstile-proof.guard';
+import { LoginTurnstileGuard } from '@/modules/security/http/login-turnstile.guard';
 import { AuthContextCacheService } from './application/auth-context-cache.service';
 import { AuthContextInvalidationListener } from './application/auth-context-invalidation.listener';
 import { CookieAuthGuard } from './application/cookie-auth.guard';
@@ -59,6 +60,10 @@ import { ApiKeyController } from './application/api-key.controller';
 import { PasswordlessWorkspaceService } from './application/passwordless-workspace.service';
 import { AuthOauthModule } from './auth-oauth.module';
 import { WorkspaceService } from './application/workspace.service';
+import { WorkspaceApiService } from './application/workspace-api.service';
+import { WorkspacePlanService } from './application/workspace-plan.service';
+import { SharedPlanDirectory } from './infra/shared-plan.directory';
+import { BillingUsageModule } from '@/modules/billing/billing-usage.module';
 import { WorkspaceController } from './http/workspace.controller';
 import { PlatformAdminPolicy } from './application/platform-admin.policy';
 import { ProxyModePolicy } from './application/proxy-mode.policy';
@@ -79,6 +84,7 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     EmailModule,
     AuthOauthModule,
     ReferralAttributionModule,
+    BillingUsageModule,
   ],
   controllers: [
     AuthController,
@@ -125,10 +131,14 @@ import { ReferralAttributionModule } from '@/modules/referrals/referral-attribut
     },
     TenantSettingsService,
     TurnstileProofGuard,
+    LoginTurnstileGuard,
     // NEW: identity & magic-link providers
     MagicLinkService,
     PasswordlessWorkspaceService,
     WorkspaceService,
+    WorkspaceApiService,
+    WorkspacePlanService,
+    SharedPlanDirectory,
     { provide: DEPLOYMENT_MODE, useValue: deploymentModeFromEnv() },
     { provide: IWorkspaceRepository, useClass: TypeOrmWorkspaceRepository },
     AuthIdentityService,

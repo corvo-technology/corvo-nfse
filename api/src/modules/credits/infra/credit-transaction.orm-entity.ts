@@ -1,5 +1,5 @@
 import { Index as ManagedIndex } from 'typeorm';
-import { Unique } from 'typeorm';
+import { Check, Unique } from 'typeorm';
 import {
   ForeignKey,
   Index,
@@ -21,6 +21,12 @@ import {
   ['periodId', 'tenantId'],
   ['id', 'tenantId'],
   { name: 'fk_credit_period_tenant' },
+)
+@ForeignKey(
+  'BillingUsagePeriod',
+  ['productPeriodId', 'tenantId'],
+  ['id', 'tenantId'],
+  { name: 'fk_credit_product_period_tenant' },
 )
 @ForeignKey(
   'CreditTransactionOrmEntity',
@@ -48,6 +54,14 @@ import {
   unique: true,
   where: `stripe_session_id IS NOT NULL AND type = 'purchase' AND created_at >= TIMESTAMPTZ '2026-11-05 00:00:00+00'`,
 })
+@Index('idx_credit_product_period', ['tenantId', 'productPeriodId'], {
+  where: `product_period_id IS NOT NULL`,
+})
+@Index('idx_credit_note_pack', ['tenantId'], {
+  where: `note_bucket = 'pack' OR pack_units IS NOT NULL`,
+})
+@Check('ck_credit_note_bucket', `"note_bucket" IN ('product', 'pack')`)
+@Check('ck_credit_pack_units', `"pack_units" > 0`)
 @Unique('uq_credit_transactions_id_tenant', ['id', 'tenantId'])
 @ManagedIndex('idx_credit_transactions_cursor', { synchronize: false })
 export class CreditTransactionOrmEntity {
@@ -114,6 +128,28 @@ export class CreditTransactionOrmEntity {
 
   @Column({ name: 'related_transaction_id', type: 'uuid', nullable: true })
   relatedTransactionId?: string;
+
+  /** On a shared workspace's reservation: who paid, and from which period or avulso debit. */
+  @Column({ name: 'paid_by_tenant_id', type: 'uuid', nullable: true })
+  paidByTenantId?: string;
+
+  @Column({ name: 'paid_period_id', type: 'uuid', nullable: true })
+  paidPeriodId?: string;
+
+  @Column({ name: 'paid_transaction_id', type: 'uuid', nullable: true })
+  paidTransactionId?: string;
+
+  /** Product notes only: whether the period quota or a pack of 10 paid. */
+  @Column({ name: 'note_bucket', type: 'varchar', length: 10, nullable: true })
+  noteBucket?: string;
+
+  /** The usage period a product note counts in. */
+  @Column({ name: 'product_period_id', type: 'uuid', nullable: true })
+  productPeriodId?: string;
+
+  /** On the avulso debit that opened a pack: the product notes it added. */
+  @Column({ name: 'pack_units', type: 'integer', nullable: true })
+  packUnits?: number;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

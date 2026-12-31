@@ -99,6 +99,7 @@ describePostgres('AbacatePay connector through the real pipeline', () => {
         sendEmail: false,
         allowAnonymousCustomer,
         cancelOnRefund,
+        issueAfterDays: 0,
       },
       {
         externalProductId: 'prod_consultoria',
@@ -106,6 +107,7 @@ describePostgres('AbacatePay connector through the real pipeline', () => {
         sendEmail: true,
         allowAnonymousCustomer,
         cancelOnRefund,
+        issueAfterDays: 0,
       },
     ]);
     const active = await connections.activate(tenant, created.id);

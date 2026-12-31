@@ -40,6 +40,7 @@ export type EnqueueCreditsLowInput = {
   planName: string;
   remaining: number;
   total: number;
+  notes: 'service' | 'product';
   /** Days until the credits run out at the recent pace; left out without enough history. */
   daysLeft?: number | null;
 };
@@ -152,6 +153,7 @@ export class EmailService {
         planName: input.planName,
         remaining: input.remaining,
         total: input.total,
+        notes: input.notes,
         daysLeft: input.daysLeft,
         billingUrl: billingUrl(
           this.config.get<string>('APP_URL') ?? DEFAULT_APP_URL,
@@ -236,6 +238,24 @@ export class EmailService {
     this.logger.debug(
       `Schedule paused email enqueued: ${emailId} → ${input.to}`,
     );
+  }
+
+  /**
+   * Tells the team about a request of the on-premises setup page (the database is its record).
+   * Retried for about an hour; a job that failed for good is not kept, like the other notices.
+   */
+  async enqueueImplementationRequest(
+    to: string,
+    email: RenderedEmail,
+  ): Promise<void> {
+    const emailId = `implementation_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const data: NoticeEmailJobData = { emailId, to, email, kind: 'notice' };
+    await this.queue.add('email', 'implementation-request', data, {
+      attempts: 8,
+      backoffMs: 30_000,
+      removeOnComplete: true,
+      removeOnFail: 0,
+    });
   }
 
   /** Any ready-made e-mail (a notice built by the caller), sent through the same queue. */

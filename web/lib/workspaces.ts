@@ -10,6 +10,15 @@ export function workspaceLabel(tenant: AvailableTenant, all: AvailableTenant[], 
   return several ? `${unnamed} (${tenant.tenantId.slice(0, 4)})` : unnamed;
 }
 
+/**
+ * The name typed to confirm a deletion: letter case and extra spaces do not count, anything else
+ * does. The API applies the same rule (account-deletion/domain/workspace-name-match.ts).
+ */
+export function matchesWorkspaceName(typed: string, name: string): boolean {
+  const comparable = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+  return comparable(typed) === comparable(name);
+}
+
 /** One key per attempt to create, so a double click creates one workspace. Works over plain http too. */
 export function newCreationKey(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");

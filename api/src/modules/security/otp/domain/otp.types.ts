@@ -10,6 +10,8 @@ export const OTP_PURPOSES = [
   'account_recovery',
   'magic_link_login',
   'account_deletion',
+  // Consent of the platform admin MCP: a sign-in code never satisfies it.
+  'platform_mcp_consent',
 ] as const;
 
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];

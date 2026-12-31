@@ -6,12 +6,13 @@ import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { faqMarkdown } from "@/lib/landing-faq";
 import { FAQ_PATH, siteFaqMarkdown } from "@/lib/site-faq";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, planNotes } from "@/lib/plans-catalog";
 import { PRICING_PATH, brl } from "@/lib/pricing-page";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { LIVE_INTEGRATIONS } from "@/lib/integrations-catalog";
 import { fetchDeploymentConfig } from "@/lib/deployment-config";
+import { IMPLEMENTATION_PATH } from "@/lib/implementation";
 import { ROADMAP_PATH } from "@/lib/roadmap";
 import { fetchPublicRoadmap, roadmapTitles } from "@/lib/roadmap-public";
 import { SITE_COPY, SITE_URL, type SeoLocale, pageUrl } from "@/lib/seo";
@@ -59,7 +60,7 @@ Corvo registers issuer companies, stores their A1 certificates, calculates taxes
 - Corvo serves only MEI and Simples Nacional (\`taxRegime\` is \`MEI\` or \`Simples Nacional\`; other regimes return \`422 ERROR_TAX_REGIME_NOT_SUPPORTED\`) and does not generate the DAS. An ME/EPP (Simples Nacional) must send its effective Simples rate as \`simplesRate\` when the company is created (\`simplesIssRate\` is optional, for ISS withholding) and updates it with \`PATCH /v1/companies/:id\`; it is sent on every NFS-e as \`pTotTribSN\`. A MEI sends no rate.
 - \`POST /v1/invoices/calculate\` shows the taxes (ISS, withholdings, IBS/CBS when they apply) without issuing, using no credit.
 - Batch issuance: \`POST /v1/invoices/batches\` takes \`{ "invoices": [...] }\` with 1 to 50 items (each item has the body of \`POST /v1/invoices\` plus an optional \`idempotencyKey\`) for one company or several, and answers \`202\` with \`{ total, accepted, rejected, results }\`, one result per item in the order sent (\`index\`, \`status\` \`accepted\` or \`rejected\`, \`invoice\` or \`error\`). Valid items are saved together in one transaction; invalid items come back \`rejected\` and are not saved. Repeating a batch with the same item \`idempotencyKey\`s returns the saved invoices with \`replayed: true\`. MCP tool: \`nfse_issue_batch\`.
-- Scheduled invoices: \`options.type: "SCHEDULE"\` with a future \`competenceDate\` (up to 15 days ahead).
+- Scheduled invoices: \`options.type: "SCHEDULE"\` with a future \`competenceDate\` (up to 30 days ahead).
 - An NF-e can be scheduled or repeated too: \`type: "nfe"\` with \`options.type\` \`SCHEDULE\` or \`RECURRING\`; the whole NF-e is checked at creation and items and price stay as saved. A NFC-e cannot be scheduled (\`INVOICE_OPERATION_NOT_SUPPORTED\`).
 - ISS base deduction: the optional \`deduction\` field (BRL) on \`POST /v1/invoices\` and \`POST /v1/invoices/calculate\` (and the MCP tools \`nfse_issue\` and \`nfse_calculate\`) is an amount the issuer declares to deduct from the ISS base, sent in the DPS as \`vDedRed/vDR\`. It must be greater than 0 and less than \`amount\` minus \`discount\` (\`0\` is the same as omitting it). The invoice is still issued for the full \`amount\`. The issuer is responsible for the declared value: Corvo does not check whether the deduction is allowed, and IBS/CBS and federal withholdings are not reduced by it.
 - Cancellation: \`POST /v1/invoices/:id/cancel\` with a \`reason\` (\`issue_error\`, \`service_not_provided\` or \`other\`). A \`queued\` invoice is cancelled immediately (\`200\`); an \`authorized\` NFS-e returns \`202\` with status \`cancelling\` while the cancellation event is sent to the Sefin, and the result arrives by webhook (\`nfse.invoice.cancelled\` or \`nfse.invoice.cancellation_rejected\`). An invoice still being issued (\`processing\`) records the request and is cancelled as soon as it is authorized. A \`description\` of 15–255 characters is required for an issued NFS-e or one being issued. Cancelling an issued NFS-e does not refund the credit. An invoice that cannot be cancelled (\`retry_pending\`, \`reconciliation_required\`, \`manual_review\`, \`rejected\`, \`failed\`) returns \`409 ERROR_INVOICE_NOT_CANCELLABLE\`; repeating the request on a \`cancelling\` or \`cancelled\` invoice, or on one with a pending cancellation, returns its current state.
@@ -143,11 +144,11 @@ const LABELS: Record<SeoLocale, Labels> = {
 /** One line about the pricing page, with the plans read from the same catalog the page shows. */
 function pricingLine(locale: SeoLocale): string {
   const pt = locale === "pt";
-  const plans = PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} ${brl(plan.monthlyCents)}/${pt ? "mês" : "month"} (${plan.credits} ${pt ? "notas" : "invoices"})`).join(", ");
+  const plans = PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} ${brl(plan.monthlyCents)}/${pt ? "mês" : "month"} (${planNotes(plan, pt ? "pt" : "en")})`).join("; ");
   const url = pageUrl(locale, PRICING_PATH);
   return pt
-    ? `- [Preços](${url}): planos ${plans}; 30% de desconto no anual; notas avulsas a ${brl(AVULSO_UNIT_CENTS)} (mínimo ${AVULSO_MIN_UNITS}); as 5 primeiras notas são grátis.`
-    : `- [Pricing](${url}): plans ${plans}; 30% off annually; single invoices at ${brl(AVULSO_UNIT_CENTS)} (minimum ${AVULSO_MIN_UNITS}); the first 5 invoices are free.`;
+    ? `- [Preços](${url}): planos ${plans}; 30% de desconto no anual; o Escala segue a política de uso justo; notas avulsas a ${brl(AVULSO_UNIT_CENTS)} (mínimo ${AVULSO_MIN_UNITS}), cada uma vale 1 nota de serviço ou 10 NF-e/cupons; as 5 primeiras notas são grátis.`
+    : `- [Pricing](${url}): plans ${plans}; 30% off annually; Escala follows the fair use policy; single invoices at ${brl(AVULSO_UNIT_CENTS)} (minimum ${AVULSO_MIN_UNITS}), each worth 1 service invoice or 10 NF-e/receipts; the first 5 invoices are free.`;
 }
 
 export const LLMS_PATHS: Record<SeoLocale, { index: string; full: string }> = {
@@ -223,6 +224,18 @@ function roadmapBlock(locale: SeoLocale, roadmap: RoadmapForLlms): string {
   ].join("\n\n");
 }
 
+/** Listed only in the cloud: a self-hosted install has no such page. */
+function implementationLine(locale: SeoLocale): string {
+  const page = pageUrl(locale, IMPLEMENTATION_PATH);
+  return locale === "en"
+    ? `- [On-premises setup](${page}): Corvo installed, configured and taught on a company's own server, paid once; updates are not included. Request a proposal by the form.`
+    : `- [Implantação em empresas](${page}): a Corvo instalada, configurada e ensinada no servidor da empresa, paga uma vez; atualizações não incluídas. A proposta é pedida pelo formulário.`;
+}
+
+export async function loadImplementationForLlms(): Promise<boolean> {
+  return (await fetchDeploymentConfig()).deploymentMode === "cloud";
+}
+
 /** Listed only while the program is on. */
 function referralLine(locale: SeoLocale): string {
   const page = pageUrl(locale, REFERRAL_PATH);
@@ -235,7 +248,7 @@ function referralLine(locale: SeoLocale): string {
  * `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no
  * roadmap. `referral` is true only while the referral program is on.
  */
-export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false): string {
+export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false, implementation = false): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
@@ -257,7 +270,7 @@ export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null =
   return [
     (locale === "en" ? enIntro : ptIntro)(nfeProductionEnabled()),
     `## ${labels.docs}\n\n${docs.join("\n")}`,
-    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${[...productPages(locale), ...(referral ? [referralLine(locale)] : [])].join("\n")}`,
+    `## ${locale === "en" ? "Product pages" : "Páginas do produto"}\n\n${[...productPages(locale), ...(implementation ? [implementationLine(locale)] : []), ...(referral ? [referralLine(locale)] : [])].join("\n")}`,
     `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,

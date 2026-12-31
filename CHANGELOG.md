@@ -5,6 +5,51 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: verificação quase invisível no login por e-mail
+- O pedido do código de login pode exigir o Cloudflare Turnstile. Só aparece algo na tela se a Cloudflare pedir uma confirmação.
+- **Configuração.** Nova variável `TURNSTILE_LOGIN_ENABLED`, desligada por padrão. Ligada, exige `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` e o hostname da tela de login em `TURNSTILE_ALLOWED_HOSTNAMES`.
+- **API.** A rota do código passa a ler o cabeçalho `x-turnstile-token`. `GET /v1/config` ganha `turnstileLogin`.
+
+### Added: página de implantação em empresas
+- **Site (só na nuvem).** `/pt/implementation` e `/en/implementation`: uma empresa pede a Corvo instalada no próprio servidor. Links no rodapé e em `/open-source`.
+- **API.** Rota pública `POST /v1/public/implementation-requests`, fora do contrato público, com Turnstile e limite por IP. O pedido é gravado e avisado por e-mail.
+- **Configuração.** Nova variável `IMPLEMENTATION_REQUEST_EMAIL`. Sem ela, o pedido é gravado e não sai e-mail.
+- **Admin.** Aba Implantações: lista os pedidos, muda a situação e apaga. Pedidos não fechados são apagados 12 meses depois da última mudança de situação.
+- **Migration.** `1798400000000-CreateImplementationRequests` (tabela nova).
+
+### Added: página de status com medição
+- `/status` mostra se a API, o painel e a emissão estão no ar, com o histórico de um monitor externo (90 dias no computador, 30 no celular), o estado dos sistemas do governo e o que já aconteceu. Falhas do governo não entram na conta. A página existe só na nuvem.
+- **API.** `GET /v1/health/api` e `/v1/health/emission` respondem 503 quando há problema; `/v1/health/government` resume o que foi observado. `live` e `ready` não mudam. Fora do contrato público.
+- **Self-host.** O serviço `web` do Compose passa a receber `DEPLOYMENT_MODE`.
+
+### Changed: cotas separadas por tipo de nota e Escala ilimitado
+- **Duas cotas por período.** Notas de serviço (NFS-e) e NF-e + NFC-e juntas: Solo 100 e 500, Equipe 250 e 2.000, Empresa 1.200 e 4.000; o Escala passa a ser ilimitado. Os preços não mudam.
+- **Avulsas.** 1 avulsa vale 1 NFS-e ou 10 NF-e/NFC-e. O que sobra de um pacote de 10 não expira.
+- **Migration** (só acrescenta): períodos pagos abertos ganham a cota de produto do plano, e os do Empresa e do Escala a nova cota de serviço. A tabela `document_credit_prices` deixa de ser lida.
+- **API (contrato 0.8.0).** Os campos antigos falam das notas de serviço; `services`, `products`, `unlimited` e `packRemaining` são novos. Veja `docs/openapi/CHANGELOG.md`.
+- **Uso justo.** Uma conta de plano ilimitado com mais de `MONITOR_FAIR_USE_NOTES` notas no período (padrão 10000) entra no resumo diário do vigia. Nada é bloqueado.
+
+### Changed: roadmap mais curto
+- A coluna "Lançado" mostra os 3 lançamentos mais recentes; "Ver todos" abre o resto, e o total continua no topo da coluna.
+- Novo status `archived` (Arquivado): o item fica guardado e sai do site público e do painel, mantendo a data de lançamento. A migration não arquiva nenhum item.
+
+### Fixed: tela de exclusão e e-mails em português
+- **Exclusão.** A tela pede o nome atual do workspace mesmo depois de renomear, sem recarregar; o nome não diferencia maiúsculas nem espaços sobrando; o botão diz o que falta; o reenvio do código mostra a contagem regressiva.
+- **E-mails.** Os avisos que saíam em português e inglês passam a sair só em português.
+
+### Added: workspaces pela API pública (contrato 0.7.0)
+- Uma chave `full_access` cria workspaces que usam o plano dela (`POST /workspaces`), lista, altera limite e `externalId`, consulta o consumo e age em cada um pelo cabeçalho `Corvo-Workspace`. A chave não muda e, sem o cabeçalho, nada muda.
+- Os webhooks do workspace que paga também recebem os eventos dos workspaces que usam o plano, e todo evento passa a ter `workspaceId`.
+- O limite de requisições passa a ser de 300 por minuto por chave e workspace, com teto de 1200 por chave (`RATE_LIMIT_API_KEY_TOTAL`).
+
+### Added: workspace que usa o plano de outro workspace (API)
+- `POST /workspaces` aceita `billing: "shared"` e `monthlyLimit`; `GET /workspaces/usage`, `PATCH /workspaces/:id` e `POST /workspaces/current/limit-request`.
+- Só a contagem de notas é compartilhada: os dados de cada workspace continuam isolados. Compra e pagamentos ficam no workspace que paga.
+
+### Changed: NFC-e em mais estados
+- **Estados.** A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA. Os incluídos agora não foram homologados por nós: teste no seu estado em homologação antes de usar em produção.
+- **Endereços corrigidos.** QR Code de GO e consulta por chave de GO, SP e RJ passam a usar os textos vigentes.
+
 ### Changed: "Notas" em uma tela só
 - **Uma lista.** NFS-e, NF-e e NFC-e ficam em `/app/invoices`, com as abas Todas, Serviço, Produto e Balcão (a aba vai na URL) e os filtros Situação, Origem e, em "Mais filtros", Empresa. `/app/nfe` redireciona para lá; emissão, detalhe e números pulados continuam nos mesmos endereços.
 - **O que precisa de você.** Um aviso no topo soma notas rejeitadas dos últimos 30 dias, notas em revisão manual e vendas pendentes, com o botão "Resolver".

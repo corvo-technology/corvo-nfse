@@ -152,9 +152,9 @@ describe("SaleResolveForm picking a saved customer", () => {
     await waitFor(() => expect(mocks.resolve).toHaveBeenCalled());
   });
 
-  it("says Corvo will remember the customer for the next charges only when the sale has a subscription", () => {
+  it("says Corvo will remember the customer for the next charges only when the platform names a subscription or customer", () => {
     wrap(<SaleResolveForm sale={detail({ remembersCustomer: true })} onChanged={vi.fn()} />);
-    expect(screen.getByTestId("remember-note").textContent).toMatch(/remembers this customer for the next charges of this subscription/);
+    expect(screen.getByTestId("remember-note").textContent).toMatch(/remembers this customer for the next charges of the same subscription or platform record/);
     cleanup();
     wrap(<SaleResolveForm sale={detail({ remembersCustomer: false })} onChanged={vi.fn()} />);
     expect(screen.queryByTestId("remember-note")).toBeNull();
@@ -167,7 +167,7 @@ describe("SaleResolveForm picking a saved customer", () => {
       expect(pt.Integrations.resolve[key]).toBeTruthy();
       expect(en.Integrations.resolve[key]).toBeTruthy();
     }
-    expect(pt.Integrations.resolve.rememberNote).toMatch(/lembra este cliente/);
+    expect(pt.Integrations.resolve.rememberNote).toMatch(/lembra este cliente.*mesmo cadastro na plataforma/);
   });
 });
 

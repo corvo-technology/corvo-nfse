@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ICompanyRepository } from '@/modules/company/domain/company.repository';
 import { QuotaService, QuotaStatus } from './quota.service';
+import { unlimitedQuota } from '@/modules/billing/application/noop-billing-usage.service';
 
 /** Same "no limit" sentinel the recurring plans use for companies. */
 const UNLIMITED = 999999;
@@ -19,6 +20,10 @@ export class UnlimitedQuotaService extends QuotaService {
     return {
       canEmit: true,
       creditsRemaining: UNLIMITED,
+      unlimited: true,
+      services: unlimitedQuota(),
+      products: { ...unlimitedQuota(), canEmit: true },
+      packRemaining: 0,
       avulsoBalance: 0,
       creditsUsed: 0,
       creditsReserved: 0,

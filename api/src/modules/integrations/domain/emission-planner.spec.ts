@@ -6,6 +6,10 @@ import {
 import type { NormalizedOperation } from './connector';
 import type { IntegrationRule } from './integration-rule';
 
+/** The request hash of `input()` as planned before `issueAfterDays` existed. */
+const HASH_WITHOUT_DELAY =
+  'c4ef3407cd9e3ff701ca74a21ad38c8cb9a112aab4d6754c23fdcb58f83f9c91';
+
 const rule: IntegrationRule = {
   id: 'r1',
   tenantId: 't',
@@ -15,6 +19,7 @@ const rule: IntegrationRule = {
   sendEmail: true,
   allowAnonymousCustomer: false,
   cancelOnRefund: false,
+  issueAfterDays: 0,
 };
 
 function snapshot(
@@ -63,6 +68,7 @@ function input(
     },
     operation: { snapshot: snap, commercialState: snap.commercialState },
     rules: over.rules ?? [rule],
+    now: new Date('2026-10-30T12:00:00Z'),
   };
 }
 
@@ -312,5 +318,70 @@ describe('planEmission', () => {
       state: 'SP',
     });
     expect(plan.request.email).toBe(false);
+  });
+});
+
+describe('planEmission with a delay after the payment', () => {
+  const delayed = (issueAfterDays: number): IntegrationRule[] => [
+    { ...rule, issueAfterDays },
+  ];
+  const planned = (
+    issueAfterDays: number,
+    paidAt: string,
+    now: string,
+    over: Partial<NormalizedOperation> = {},
+  ) => {
+    const plan = planEmission({
+      ...input({
+        rules: delayed(issueAfterDays),
+        snap: { paidAt: new Date(paidAt), ...over },
+      }),
+      now: new Date(now),
+    });
+    if (plan.kind !== 'issue') throw new Error('expected an issue plan');
+    return plan;
+  };
+
+  it('with 0 days asks exactly what it asked before the field existed, with the same hash', () => {
+    const plan = planned(0, '2026-10-30T01:30:00Z', '2026-12-01T12:00:00Z');
+    expect(plan.request.competenceDate).toBe('2026-10-29');
+    expect(plan.request).not.toHaveProperty('options');
+    // Computed on main, before the delay existed.
+    expect(plan.requestHash).toBe(HASH_WITHOUT_DELAY);
+  });
+
+  it('a day still ahead goes as a scheduled invoice dated that day', () => {
+    const plan = planned(7, '2026-01-05T15:00:00Z', '2026-01-05T15:00:01Z');
+    expect(plan.request).toMatchObject({
+      competenceDate: '2026-01-12',
+      options: { type: 'SCHEDULE' },
+    });
+  });
+
+  it.each([
+    ['today', '2026-01-12T11:00:00Z', '2026-01-12'],
+    ['already past', '2026-02-03T11:00:00Z', '2026-02-03'],
+  ])('a day that is %s issues now, dated today', (_, now, date) => {
+    const plan = planned(7, '2026-01-05T15:00:00Z', now);
+    expect(plan.request.competenceDate).toBe(date);
+    expect(plan.request).not.toHaveProperty('options');
+  });
+
+  it.each([
+    ['2026-01-28T15:00:00Z', 7, '2026-02-04'],
+    ['2028-02-27T15:00:00Z', 2, '2028-02-29'],
+    ['2026-12-30T15:00:00Z', 5, '2027-01-04'],
+    ['2026-12-01T15:00:00Z', 30, '2026-12-31'],
+  ])('counts calendar days from %s plus %i', (paidAt, days, expected) => {
+    expect(planned(days, paidAt, paidAt).request.competenceDate).toBe(expected);
+  });
+
+  it('counts from the São Paulo day of a payment made near midnight', () => {
+    // 23:30 of January 5th in São Paulo, already the 6th in UTC.
+    const late = '2026-01-06T02:30:00Z';
+    expect(planned(1, late, late).request.competenceDate).toBe('2026-01-06');
+    // 00:30 of January 6th in São Paulo.
+    const early = '2026-01-06T03:30:00Z';
+    expect(planned(1, early, early).request.competenceDate).toBe('2026-01-07');
   });
 });

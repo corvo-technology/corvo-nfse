@@ -48,6 +48,14 @@ export interface InvoiceWorkRef {
   reviewSince?: Date | null;
 }
 
+/** The little a list needs to say whether an invoice is waiting or never went out. */
+export interface InvoiceScheduleState {
+  id: string;
+  status: InvoiceStatus;
+  scheduledFor: Date | null;
+  authorizedAt: Date | null;
+}
+
 export interface IInvoiceRepository {
   /** Invoices of the tenant still waiting in the queue (status `queued`) in this environment. */
   countQueued(
@@ -90,6 +98,15 @@ export interface IInvoiceRepository {
     environment?: ExecutionEnvironment,
     options?: { forUpdate?: boolean },
   ): Promise<Invoice | null>;
+  /**
+   * One query for a whole list. Ids of another workspace or environment, and unknown ones,
+   * are left out. An empty list reads nothing.
+   */
+  findScheduleStates(
+    ids: string[],
+    tenantId: string,
+    environment: ExecutionEnvironment,
+  ): Promise<InvoiceScheduleState[]>;
   findByIdempotencyKey(
     key: string,
     tenantId: string,

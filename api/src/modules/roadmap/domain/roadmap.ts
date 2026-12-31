@@ -1,5 +1,11 @@
 export type RoadmapStatus =
-  'pending' | 'idea' | 'planned' | 'in_progress' | 'launched' | 'declined';
+  | 'pending'
+  | 'idea'
+  | 'planned'
+  | 'in_progress'
+  | 'launched'
+  | 'declined'
+  | 'archived';
 
 export interface RoadmapItemRow {
   id: string;

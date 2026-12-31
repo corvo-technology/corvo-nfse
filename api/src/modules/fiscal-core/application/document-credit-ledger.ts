@@ -1,10 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { reserveNote } from '@/modules/billing/application/note-reservation';
 import { ICreditTransactionRepository } from '@/modules/credits/domain/credit-transaction.repository';
-import {
-  CREDIT_PRICE_READER,
-  type CreditPriceReader,
-} from '../domain/credit-price';
 import type { DocumentRef } from '../domain/document-type';
 
 /** Statuses that give an unused live reservation back. */
@@ -31,31 +28,23 @@ export class DocumentCreditLedger {
   constructor(
     private readonly usage: BillingUsageService,
     private readonly credits: ICreditTransactionRepository,
-    @Inject(CREDIT_PRICE_READER) private readonly prices: CreditPriceReader,
   ) {}
 
   /** Spends one quota note (or avulso credit) and records the debit. Throws the billing rule when none is left. */
   async reserve(ref: DocumentRef): Promise<void> {
     if (ref.environment !== 'live') return;
-    const periodId = await this.usage.reserve(ref.tenantId);
-    await this.credits.save(
-      {
-        tenantId: ref.tenantId,
-        amount: -(await this.prices.priceOf(ref.type)),
-        type: 'invoice_authorized',
-        ...(ref.type === 'nfse'
-          ? { reservedInvoiceId: ref.id }
-          : { reservedNfeDocumentId: ref.id }),
-        reservedDocumentType: ref.type,
-        // null period = the avulso balance paid for this document.
-        periodId: periodId ?? undefined,
-        source: periodId === null ? 'avulso' : undefined,
-        isReservation: true,
-        description: `Reservation for ${ref.type} ${ref.id}`,
-        createdAt: new Date(),
-      },
-      ref.tenantId,
-    );
+    await reserveNote(this.usage, this.credits, ref.tenantId, ref.type, () => ({
+      // One note; what it costs (quota, avulso or pack) is decided by the reservation.
+      amount: -1,
+      type: 'invoice_authorized',
+      ...(ref.type === 'nfse'
+        ? { reservedInvoiceId: ref.id }
+        : { reservedNfeDocumentId: ref.id }),
+      reservedDocumentType: ref.type,
+      isReservation: true,
+      description: `Reservation for ${ref.type} ${ref.id}`,
+      createdAt: new Date(),
+    }));
   }
 
   /** `from` is the status the document left, `to` the one it reached. */
@@ -75,7 +64,6 @@ export class DocumentCreditLedger {
       await this.credits.save(
         {
           tenantId: ref.tenantId,
-          // What was reserved, not what the price is now.
           amount: -reservation.amount,
           type: 'invoice_rejected',
           source: reservation.source,

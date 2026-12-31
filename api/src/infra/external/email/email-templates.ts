@@ -115,12 +115,10 @@ export function otpEmail(input: {
     return emailLayout(
       `Seu código para confirmar a exclusão no ${brandName()}`,
       [
-        paragraph(
-          'Digite este código para confirmar a exclusão / Enter this code to confirm the deletion:',
-        ),
+        paragraph('Digite este código para confirmar a exclusão:'),
         code(input.code),
         note(
-          `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, não passe este código a ninguém e saia das outras sessões. / The code expires in ${input.expiresInMinutes} minutes. If this was not you, do not share it and sign out of your other sessions.`,
+          `O código expira em ${input.expiresInMinutes} minutos. Se não foi você, não passe este código a ninguém e saia das outras sessões.`,
         ),
       ],
     );
@@ -161,13 +159,15 @@ export function creditsLowEmail(input: {
   planName: string;
   remaining: number;
   total: number;
+  /** Which quota is running out. */
+  notes: 'service' | 'product';
   billingUrl: string;
   /** Days until the credits run out at the recent pace; left out when there is not enough history. */
   daysLeft?: number | null;
 }): RenderedEmail {
   const blocks = [
     paragraph(
-      `Restam ${input.remaining} de ${input.total} notas no plano ${input.planName}.`,
+      `Restam ${input.remaining} de ${input.total} ${input.notes === 'service' ? 'notas de serviço' : 'NF-e e cupons'} no plano ${input.planName}.`,
     ),
   ];
   if (input.daysLeft != null && input.daysLeft > 0)
@@ -531,6 +531,8 @@ const brDate = (date: Date): string =>
 export function planActivatedEmail(input: {
   planName: string;
   monthlyAllowance: number;
+  /** NF-e and NFC-e per month; null when the plan has no limit of notes. */
+  productNoteAllowance: number | null;
   /** Null when the plan has no limit of companies. */
   maxActiveCompanies: number | null;
   /** Price of a note beyond the plan, in cents. Zero or null: not mentioned. */
@@ -543,16 +545,20 @@ export function planActivatedEmail(input: {
   billingUrl: string;
 }): RenderedEmail {
   const name = input.planName;
+  const unlimited = input.productNoteAllowance === null;
+  const notes = unlimited
+    ? 'notas ilimitadas (serviço, produto e cupom)'
+    : `${plural(input.monthlyAllowance, 'nota de serviço', 'notas de serviço')} e ${input.productNoteAllowance} NF-e ou cupons por mês`;
   const limits = [
-    `No ${name} você tem ${input.monthlyAllowance} ${input.monthlyAllowance === 1 ? 'nota' : 'notas'} por mês e ${
+    `No ${name} você tem ${notes} e ${
       input.maxActiveCompanies === null
         ? 'pode cadastrar quantas empresas precisar'
         : `pode ter até ${input.maxActiveCompanies} ${input.maxActiveCompanies === 1 ? 'empresa ativa' : 'empresas ativas'}`
     }.`,
   ];
-  if (input.extraNoteCents)
+  if (input.extraNoteCents && !unlimited)
     limits.push(
-      `Se passar das ${input.monthlyAllowance}, cada nota a mais sai por ${brl(input.extraNoteCents)}.`,
+      `Se uma cota acabar, cada nota avulsa custa ${brl(input.extraNoteCents)} e vale 1 nota de serviço, ou 10 NF-e ou cupons.`,
     );
   const date = brDate(input.renewsAt);
   // Pix Automático and a monthly card subscription charge by themselves; a single Pix or a prepaid
@@ -641,7 +647,8 @@ export function monthlySummaryEmail(input: {
   total: string;
   topCustomers: string[];
   rejected: number;
-  creditsRemaining: number;
+  /** Null leaves the sentence out. */
+  creditsRemaining: { services: number; products: number } | null;
   hasAccountant: boolean;
   accountantUrl: string;
 }): RenderedEmail {
@@ -662,10 +669,13 @@ export function monthlySummaryEmail(input: {
         `${plural(input.rejected, 'nota foi rejeitada', 'notas foram rejeitadas')} pelo governo e não ${input.rejected === 1 ? 'foi emitida' : 'foram emitidas'}.`,
       ),
     );
+  if (input.creditsRemaining !== null)
+    blocks.push(
+      paragraph(
+        `Ainda restam ${plural(input.creditsRemaining.services, 'nota de serviço', 'notas de serviço')} e ${input.creditsRemaining.products} NF-e ou cupons na sua conta.`,
+      ),
+    );
   blocks.push(
-    paragraph(
-      `Ainda restam ${plural(input.creditsRemaining, 'nota', 'notas')} na sua conta.`,
-    ),
     button(
       input.accountantUrl,
       input.hasAccountant ? 'Enviar ao contador' : 'Cadastrar contador',
@@ -770,13 +780,45 @@ export function mcpConnectedEmail(input: {
 }
 
 export function creditsExhaustedEmail(input: {
+  /** Which quota ran out. */
+  notes: 'service' | 'product';
   billingUrl: string;
 }): RenderedEmail {
-  return emailLayout('Seus créditos acabaram', [
+  const service = input.notes === 'service';
+  const which = service ? 'notas de serviço' : 'NF-e e cupons';
+  return emailLayout(`Acabaram suas ${which}`, [
     paragraph(
-      'Você usou todas as notas e não conseguimos emitir uma nota. Adicione notas ou mude de plano para voltar a emitir.',
+      `Você usou todas as suas ${which} e não conseguimos emitir uma nota. Adicione notas avulsas ou mude de plano para voltar a emitir.`,
     ),
     button(input.billingUrl, 'Adicionar créditos'),
+  ]);
+}
+
+/** To the payer's owner: a workspace that uses its plan stopped at its monthly limit. */
+export function workspaceLimitReachedEmail(input: {
+  workspaceName: string | null;
+  url: string;
+}): RenderedEmail {
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  return emailLayout('Um workspace atingiu o limite de notas', [
+    paragraph(
+      `O workspace ${name}, que usa o seu plano, atingiu o limite mensal de notas. Ele só volta a emitir no próximo período ou se você aumentar o limite.`,
+    ),
+    button(input.url, 'Ver o consumo'),
+  ]);
+}
+
+/** To the payer's owner: someone in a shared workspace asked for more notes. */
+export function workspaceLimitRequestedEmail(input: {
+  workspaceName: string | null;
+  url: string;
+}): RenderedEmail {
+  const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
+  return emailLayout('Pedido de mais notas', [
+    paragraph(
+      `Alguém do workspace ${name}, que usa o seu plano, pediu mais notas. Você pode aumentar o limite mensal dele.`,
+    ),
+    button(input.url, 'Ver o consumo'),
   ]);
 }
 
@@ -1230,45 +1272,33 @@ export type DeletionNoticeInput = {
   settingsUrl: string;
 };
 
-/** Portuguese and English in one message: no language is recorded for a person. */
 export function deletionNoticeEmail(input: DeletionNoticeInput): RenderedEmail {
-  const day = (locale: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'long',
-      timeZone: 'America/Sao_Paulo',
-    }).format(input.scheduledAt);
+  const day = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'long',
+    timeZone: 'America/Sao_Paulo',
+  }).format(input.scheduledAt);
   const name = input.workspaceName ?? DEFAULT_WORKSPACE_NAME;
-  const account = input.target === 'account';
-  const pt = account ? 'sua conta' : `o workspace ${name}`;
-  const en = account ? 'your account' : `the workspace ${name}`;
-  const what = {
-    pt: 'as notas fiscais com XML e PDF, empresas, certificados e todos os outros dados',
-    en: 'invoices with XML and PDF, companies, certificates and all other data',
-  };
+  const erased =
+    input.target === 'account' ? 'sua conta' : `o workspace ${name}`;
+  const what =
+    'as notas fiscais com XML e PDF, empresas, certificados e todos os outros dados';
   if (input.kind === 'completed')
-    return emailLayout('Exclusão concluída / Deletion completed', [
+    return emailLayout('Exclusão concluída', [
       paragraph(
-        `Apagamos definitivamente ${pt}, com ${what.pt}. Guardamos só o registro dos pagamentos recebidos e um código derivado do seu e-mail, para não conceder as notas grátis de novo.`,
-      ),
-      paragraph(
-        `We permanently deleted ${en}, with ${what.en}. We only keep the record of payments received and a code derived from your e-mail, so the free invoices are not granted again.`,
+        `Apagamos definitivamente ${erased}, com ${what}. Guardamos só o registro dos pagamentos recebidos e um código derivado do seu e-mail, para não conceder as notas grátis de novo.`,
       ),
     ]);
-  const soon = input.kind === 'reminder';
   return emailLayout(
-    soon
-      ? 'Faltam poucos dias para a exclusão / Deletion is a few days away'
-      : 'Exclusão agendada / Deletion scheduled',
+    input.kind === 'reminder'
+      ? 'Faltam poucos dias para a exclusão'
+      : 'Exclusão agendada',
     [
       paragraph(
-        `Em ${day('pt-BR')} vamos apagar definitivamente ${pt}, com ${what.pt}. Até lá, dá só para consultar e baixar. Baixe os XML e PDF antes dessa data.`,
+        `Em ${day} vamos apagar definitivamente ${erased}, com ${what}. Até lá, dá só para consultar e baixar. Baixe os XML e PDF antes dessa data.`,
       ),
-      paragraph(
-        `On ${day('en-US')} we will permanently delete ${en}, with ${what.en}. Until then it is read-only. Download your XML and PDF files before that date.`,
-      ),
-      button(input.settingsUrl, 'Desfazer ou baixar / Undo or download'),
+      button(input.settingsUrl, 'Desfazer ou baixar'),
       note(
-        'Desfazer não reativa o plano, as chaves de API, as conexões nem os agendamentos. / Undoing does not turn the plan, API keys, connections or schedules back on.',
+        'Desfazer não reativa o plano, as chaves de API, as conexões nem os agendamentos.',
       ),
     ],
   );

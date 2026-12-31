@@ -38,6 +38,8 @@ import {
   invoiceRejectedHelpEmail,
   mcpConnectedEmail,
   webhookDeliveryFailedEmail,
+  workspaceLimitReachedEmail,
+  workspaceLimitRequestedEmail,
   type RenderedEmail,
 } from '@/infra/external/email/email-templates';
 import { EmailService } from '@/modules/email/application/email.service';
@@ -58,9 +60,14 @@ const PLATFORM_NAMES: Record<string, string> = {
   woovi: 'Woovi',
   stripe: 'Stripe',
   hotmart: 'Hotmart',
+  eduzz: 'Eduzz',
   kiwify: 'Kiwify',
+  monetizze: 'Monetizze',
   abacatepay: 'AbacatePay',
   pushinpay: 'PushinPay',
+  pagarme: 'Pagar.me',
+  mercadopago: 'Mercado Pago',
+  asaas: 'Asaas',
 };
 
 /** Turns account events into e-mails for the workspace admins. A failure never affects the action that caused it. */
@@ -176,6 +183,7 @@ export class AccountNoticeListener {
         message = planActivatedEmail({
           planName: notice.planName,
           monthlyAllowance: notice.monthlyAllowance,
+          productNoteAllowance: notice.productNoteAllowance,
           maxActiveCompanies: notice.maxActiveCompanies,
           extraNoteCents: notice.extraNoteCents,
           cycle: notice.cycle,
@@ -207,11 +215,36 @@ export class AccountNoticeListener {
         break;
       }
       case 'credits-exhausted': {
-        if (!(await this.once(`exhausted:${tenantId}`, DAY_MS))) return;
-        message = creditsExhaustedEmail({ billingUrl: this.page('billing') });
+        if (!(await this.once(`exhausted:${notice.notes}:${tenantId}`, DAY_MS)))
+          return;
+        message = creditsExhaustedEmail({
+          notes: notice.notes,
+          billingUrl: this.page('billing'),
+        });
         to = await this.recipients.emailsFor(tenantId);
         break;
       }
+      case 'workspace-limit-reached': {
+        // Once per billing period of each workspace.
+        const ttlMs =
+          Math.max(notice.periodEnd.getTime() - Date.now(), 0) + DAY_MS;
+        const key = `workspace-limit:${notice.sharedTenantId}:${notice.periodStart.toISOString()}`;
+        if (!(await this.once(key, ttlMs, held))) return;
+        message = workspaceLimitReachedEmail({
+          workspaceName: notice.workspaceName,
+          url: this.page('billing'),
+        });
+        to = await this.recipients.ownerEmailsFor(tenantId);
+        break;
+      }
+      case 'workspace-limit-requested':
+        // The request route allows one a day per workspace.
+        message = workspaceLimitRequestedEmail({
+          workspaceName: notice.workspaceName,
+          url: this.page('billing'),
+        });
+        to = await this.recipients.ownerEmailsFor(tenantId);
+        break;
       case 'integration-sale-needs-attention': {
         // The same sale is announced once, whatever the number of retries.
         if (

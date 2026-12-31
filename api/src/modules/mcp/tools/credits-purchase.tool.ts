@@ -14,6 +14,8 @@ import {
 import QRCode from 'qrcode';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import { executionEnvironment } from '@/modules/auth/execution-environment.guard';
+import type { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
+import { sharedPlanRefusal } from '@/modules/billing/domain/shared-plan-refusal';
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { CheckoutRouterService } from '@/modules/billing/application/checkout-router.service';
 import {
@@ -35,7 +37,7 @@ export const CREDITS_PURCHASE_TOOL = {
   description:
     `Create a charge to buy avulso invoice credits (R$ ${(AVULSO_UNIT_CENTS / 100).toFixed(2)} per note, minimum ${AVULSO_MIN_UNITS} notes, they never expire). ` +
     `Unit price is ${AVULSO_UNIT_CENTS / 100} BRL: before calling, confirm the quantity and the total amount with the person. ` +
-    'method "pix" returns a QR Code image, the copy-and-paste code and a payment link; method "card" returns a Stripe checkout link. ' +
+    'One avulso pays 1 NFS-e or 10 NF-e/NFC-e. method "pix" returns a QR Code image, the copy-and-paste code and a payment link; method "card" returns a Stripe checkout link. ' +
     'The person always completes the payment: show the QR Code or the link, then follow it with payment_status. This tool only creates the charge.' +
     CONFIRM_NOTE +
     ' The preview shows the quantity, the total in BRL and the method.',
@@ -92,6 +94,7 @@ function errorCode(error: unknown): string | undefined {
 export function createCreditsPurchaseHandler(
   checkout: Pick<CheckoutRouterService, 'start'>,
   companies?: Pick<CompanyService, 'listPage'>,
+  usage?: Pick<BillingUsageService, 'status'>,
 ) {
   /** The buyer who receives the invoice: what was passed, else the workspace's first company. */
   async function buyer(
@@ -126,6 +129,10 @@ export function createCreditsPurchaseHandler(
     );
     const errors = await validate(params);
     if (errors.length > 0) throw invalidInput(errors);
+
+    // Refused before the preview: a shared workspace buys nothing.
+    if ((await usage?.status(ctx.activeTenantId))?.shared)
+      throw sharedPlanRefusal();
 
     const amountCents = params.units * AVULSO_UNIT_CENTS;
     const amount = BRL.format(amountCents / 100).replaceAll(

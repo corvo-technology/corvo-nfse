@@ -104,7 +104,7 @@ Refunds and disputes are not special cases in the shared code: they are the same
 
 - If the event names the sale (a refund webhook that carries the order), use the same `operationKey` with `commercialState: 'refunded'` (or `'disputed'` for a chargeback or dispute).
 - If the event only names the original payment, set `refersTo: { ref, value }` and Corvo finds the sale whose `externalRefs[ref]` equals `value`. If there is no such sale, the event is ignored with `refund_sale_not_found` (see `pushinpay` and `woovi`).
-- What happens next is decided by the customer's rule: with "cancel invoice on refund" on (`cancelOnRefund`), a refund cancels the issued invoice; without it, and always for a dispute, the sale is only flagged (`refund_after_invoice`) for a person to decide. The connector never cancels anything itself.
+- What happens next is decided by the customer's rule: with "cancel invoice on refund" on (`cancelOnRefund`), a refund cancels the issued invoice; without it, and always for a dispute, the sale is only flagged (`refund_after_invoice`) for a person to decide. A rule may also issue the invoice some days after the payment (`issueAfterDays`); a refund before it goes out always cancels the scheduled invoice. The connector never cancels anything itself.
 - Partial refunds: only treat one as a refund if you can tell it apart from a full one. If you cannot, say so in the fixtures README.
 
 Throw `ConnectorDataError` when the data cannot become an invoice without a person looking at it, `ConnectorTransientError` for a failure worth retrying (network, 5xx), and `ConnectorAuthError` when the customer's credentials were rejected (the connection then asks to be reauthorized).

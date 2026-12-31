@@ -84,6 +84,7 @@ Copy [.env.example](.env.example) to `.env` for development outside Docker. The 
 | Storage | `STORAGE_PROVIDER`, `STORAGE_S3_*`, `STORAGE_PUBLIC_BASE_URL` |
 | Email and sign-in | `EMAIL_PROVIDER`, `SMTP_URL`, `RESEND_API_KEY`, `RESEND_BASE_URL`, `EMAIL_FROM`, `MAGIC_LINK_*`, `GOOGLE_*`, `GITHUB_*` |
 | Billing (cloud mode only) | `STRIPE_SECRET_KEY`, `STRIPE_PLATFORM_WEBHOOK_SECRET`, `STRIPE_PORTAL_CONFIGURATION_ID`, `STRIPE_CHECKOUT_*` |
+| On-premises setup page (cloud mode only) | `IMPLEMENTATION_REQUEST_EMAIL` (who is told by e-mail about a request; the requests are stored either way, empty: no e-mail), `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
 | Referral program (cloud mode only) | `REFERRAL_ENABLED` (default `false`), `REFERRAL_FIRST_PAYMENT_PERCENT`, `REFERRAL_RECURRING_PERCENT`, `REFERRAL_COMMISSION_MONTHS`, `REFERRAL_HOLD_DAYS`, `REFERRAL_MIN_PAYOUT_CENTS`, `REFERRAL_ATTRIBUTION_DAYS`. Commissions are written by the worker; payouts are made by hand and recorded in the admin. |
 | NF-e and NFC-e | `NFE_PRODUCTION_ENABLED` (default `false`: production blocked), `NFE_TEST_PROVIDER`, `NFE_SEFAZ_TIMEOUT_MS`, `NFE_RESP_TEC_*` |
 | NFS-e environments | `NFSE_TEST_PROVIDER` (`sefin` default, or `fake`), `NFSE_SEFIN_ENVIRONMENT` (`production` default, or `restricted`) |
@@ -168,4 +169,4 @@ docker build -f deploy/Dockerfile.api -t corvo-api:local api
 
 The same image runs the API and the worker (set `CORVO_RUNTIME_ROLE=worker` to start `dist/main.worker.js`; the default is `api`).
 
-Liveness uses `/v1/health/live` and readiness `/v1/health/ready`. See [SELF_HOSTING.md](../SELF_HOSTING.md) and [deploy/README.md](../deploy/README.md).
+Liveness uses `/v1/health/live` and readiness `/v1/health/ready`. Uptime monitors use `/v1/health/api` (Postgres and Redis) and `/v1/health/emission` (a worker is alive and no note that could go out is late), which answer 503 when down; `/v1/health/government` says what was observed of the government systems. See [SELF_HOSTING.md](../SELF_HOSTING.md) and [deploy/README.md](../deploy/README.md).

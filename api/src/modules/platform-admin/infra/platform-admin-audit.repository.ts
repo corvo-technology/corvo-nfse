@@ -8,10 +8,17 @@ import { PlatformAdminAuditOrmEntity } from './platform-admin-audit.orm-entity';
 export type PlatformAuditAction =
   | 'credit_grant'
   | 'user_viewed'
+  // Admin MCP: origin, connection and tool name; never texts or personal data.
+  | 'mcp.tool_call'
+  | 'mcp.consent_approved'
+  | 'mcp.connection_revoked'
   // Roadmap moderation: the payload has the item id and its status before and after, never the text.
   | 'roadmap.create'
   | 'roadmap.update'
   | 'roadmap.delete'
+  // Requests of the on-premises setup page: the payload has the id and the status, never the contact.
+  | 'implementation_request.status'
+  | 'implementation_request.delete'
   // Old events: the NF-e release no longer exists, but the audit log keeps what was done.
   | 'nfe_access_changed'
   | 'nfce_access_set'

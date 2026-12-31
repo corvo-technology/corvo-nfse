@@ -9,6 +9,7 @@ const rule = (id: string, product: string | null): IntegrationRule => ({
   sendEmail: false,
   allowAnonymousCustomer: false,
   cancelOnRefund: false,
+  issueAfterDays: 0,
 });
 const item = (externalProductId: string | null) => ({
   externalProductId,

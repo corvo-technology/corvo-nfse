@@ -115,6 +115,38 @@ export class DeletionStore {
     );
   }
 
+  /** The workspaces that spend this one's plan. */
+  async sharedWorkspaceIds(payerId: string): Promise<string[]> {
+    const rows = await this.asSystem((manager) =>
+      manager.query<{ id: string }[]>(
+        `SELECT id FROM ${this.table('tenants')} WHERE billing_tenant_id = $1`,
+        [payerId],
+      ),
+    );
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * The same check inside a workspace's transaction, after its row was updated: a creation that
+   * locked the row first has committed by then, and a later one sees the deletion request.
+   */
+  async paysForOthers(
+    manager: EntityManager,
+    payerId: string,
+  ): Promise<boolean> {
+    const system = (value: 'on' | 'off') =>
+      manager.query("SELECT set_config('app.system_context', $1, true)", [
+        value,
+      ]);
+    await system('on');
+    const rows = await manager.query<unknown[]>(
+      `SELECT 1 FROM ${this.table('tenants')} WHERE billing_tenant_id = $1 LIMIT 1`,
+      [payerId],
+    );
+    await system('off');
+    return rows.length > 0;
+  }
+
   async memberWorkspaceIds(userId: string): Promise<string[]> {
     const rows = await this.asSystem((manager) =>
       manager.query<{ tenant_id: string }[]>(

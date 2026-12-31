@@ -11,7 +11,9 @@ dependendo das suas próprias URLs de QR para serem habilitadas.
   seis operações, produção e homologação em hosts separados de NFC-e.
 - [SEFAZ-RJ: manual NFC-e de 29/04/2025, seções 1.8, 1.16, 2.4 a 2.6](https://portal.fazenda.rj.gov.br/dfe/wp-content/uploads/sites/17/2023/01/DF-e_NFC-e.pdf):
   confirma o autorizador SVRS e publica o mesmo endereço de consulta QR nos dois
-  ambientes. A consulta por chave usa a entrada pública /nfce/consulta.
+  ambientes.
+- [ENCAT: consulta por chave](https://nfce.encat.org/consulte-sua-nota-qr-code-versao-2-0/) (26/12/2026):
+  `www.fazenda.rj.gov.br/nfce/consulta`, nos dois ambientes, gravado sem esquema como publicado.
 - [NT 2025.001 v1.02, leiaute QR v3](https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?AspxAutoDetectCookieSupport=1&conteudo=3NLMgy80wTE%3D):
   o Corvo mantém o construtor v3 existente, com tpAmb no conteúdo do QR.
 

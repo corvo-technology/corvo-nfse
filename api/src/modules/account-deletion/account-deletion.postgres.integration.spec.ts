@@ -519,6 +519,11 @@ describeReal('deleting workspaces and accounts', () => {
         'free',
       );
       expect(sent(owner.email, /agendada/)).toBe(1);
+      // The undo of a workspace lives on its own tab of Configurações.
+      expect(
+        notices.find((n) => n.to === owner.email && /agendada/.test(n.subject))!
+          .text,
+      ).toContain('/app/settings/workspace');
       expect(
         await count(
           'account_audit_events',
@@ -648,9 +653,11 @@ describeReal('deleting workspaces and accounts', () => {
         job.purgeWorkspace(person.id, new Date(Date.now() + 5_000)),
       ]);
       const exists = await count('tenants', 'id = $1', [person.id]);
+      // 403: the workspace was erased before the request to undo was authenticated.
       expect([
         [200, false, 1],
         [409, true, 0],
+        [403, true, 0],
       ]).toContainEqual([undo, erased, exists]);
     });
   });
@@ -699,6 +706,11 @@ describeReal('deleting workspaces and accounts', () => {
         ]),
       ).toBe(1);
       expect(sent(person.email, /agendada/)).toBe(1);
+      expect(
+        notices.find(
+          (n) => n.to === person.email && /agendada/.test(n.subject),
+        )!.text,
+      ).not.toContain('/app/settings/workspace');
       const create = await call('POST', 'workspaces')
         .set('Idempotency-Key', randomUUID())
         .send({ name: 'Outro' })

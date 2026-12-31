@@ -3,7 +3,8 @@ import { join } from "node:path";
 
 export interface CatalogEntry {
   slug: string;
-  monthlyAllowance: number;
+  /** Quota per month; null when the plan has no limit of notes. */
+  allowance: { services: number; products: number } | null;
   basePriceCents: number;
   annualMonthlyCents: number;
 }
@@ -14,10 +15,10 @@ export interface CatalogEntry {
  */
 export function readPricingCatalog(): CatalogEntry[] {
   const source = readFileSync(join(__dirname, "..", "..", "..", "api", "src", "modules", "plans", "application", "pricing.service.ts"), "utf8");
-  const entries = [...source.matchAll(/(\w+): \{\s*basePriceCents: (\d+),\s*annualMonthlyCents: (\d+),[\s\S]*?allowance: (\d+),/g)];
-  return entries.map(([, slug, base, annual, allowance]) => ({
+  const entries = [...source.matchAll(/(\w+): \{\s*basePriceCents: (\d+),\s*annualMonthlyCents: (\d+),[\s\S]*?allowance: (null|\{ services: (\d+), products: (\d+) \}),/g)];
+  return entries.map(([, slug, base, annual, allowance, services, products]) => ({
     slug,
-    monthlyAllowance: Number(allowance),
+    allowance: allowance === "null" ? null : { services: Number(services), products: Number(products) },
     basePriceCents: Number(base),
     annualMonthlyCents: Number(annual),
   }));

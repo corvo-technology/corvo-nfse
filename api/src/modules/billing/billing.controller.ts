@@ -11,8 +11,11 @@ import {
   BadRequestException,
   Headers,
   Param,
+  Query,
   Logger,
+  UseGuards,
 } from '@nestjs/common';
+import { OwnPlanGuard } from './http/own-plan.guard';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiKeyEndpoint } from '@/modules/auth/api-key-endpoint.decorator';
 import { RequirePermission } from '@/modules/auth/require-permission.decorator';
@@ -23,12 +26,15 @@ import { CheckoutRouterService } from './application/checkout-router.service';
 import { WooviPaymentsService } from './application/woovi-payments.service';
 import { PaymentHistoryService } from './application/payment-history.service';
 import { BillingUsageService } from './application/billing-usage.service';
+import { NO_NOTE_LIMIT } from './domain/billing-policy';
 import {
   CheckoutDto,
   ChangePlanDto,
   CheckoutSessionParams,
   PaymentStatusParams,
+  UsageEntriesDto,
 } from './http/billing.dto';
+import { UsageEntriesQuery } from './infra/typeorm-usage-entries.query';
 import { PricingService } from '@/modules/plans/application/pricing.service';
 import { IPlanRepository } from '@/modules/plans/domain/plan.repository';
 import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
@@ -46,6 +52,7 @@ export class BillingController {
     private readonly checkoutRouter: CheckoutRouterService,
     private readonly pix: WooviPaymentsService,
     private readonly paymentHistory: PaymentHistoryService,
+    private readonly usageEntries: UsageEntriesQuery,
   ) {}
 
   @Get('plan')
@@ -62,20 +69,41 @@ export class BillingController {
         message: 'No plan assigned',
       });
 
-    // Payment dates and methods are only for who may see the payments.
-    const payments = req.authContext!.permissions.includes(
-      'billing.payments.view',
-    );
+    // Payment dates and methods are only for who may see the payments, and never from a
+    // shared workspace: they are the payer's.
+    const payments =
+      !billing.shared &&
+      req.authContext!.permissions.includes('billing.payments.view');
 
     return data({
-      plan: {
-        slug: plan.slug,
-        name: plan.name,
-        monthly_allowance: plan.monthlyCreditAllowance,
-        daily_limit: plan.dailyLimit,
-        max_active_companies: plan.maxActiveCompanies,
-        monthly_price_cents: this.pricingService.monthlyPriceCents(plan.slug),
-      },
+      ...(billing.shared ? { shared: true } : {}),
+      plan: billing.shared
+        ? {
+            slug: 'shared',
+            name: 'Plano compartilhado',
+            monthly_allowance: status.monthlyAllowance,
+            product_note_allowance: status.products.included,
+            unlimited_notes: status.unlimited,
+            daily_limit: status.dailyLimit,
+            max_active_companies: status.maxActiveCompanies,
+            monthly_price_cents: 0,
+          }
+        : {
+            slug: plan.slug,
+            name: plan.name,
+            monthly_allowance: plan.unlimitedNotes
+              ? NO_NOTE_LIMIT
+              : plan.monthlyCreditAllowance,
+            product_note_allowance: plan.unlimitedNotes
+              ? null
+              : plan.productNoteAllowance,
+            unlimited_notes: plan.unlimitedNotes,
+            daily_limit: plan.dailyLimit,
+            max_active_companies: plan.maxActiveCompanies,
+            monthly_price_cents: this.pricingService.monthlyPriceCents(
+              plan.slug,
+            ),
+          },
       subscription: payments
         ? await this.subscriptionDetails(tenantId, billing)
         : {
@@ -101,6 +129,11 @@ export class BillingController {
         max_active_companies: status.maxActiveCompanies,
         period_start: status.periodStart?.toISOString(),
         period_end: status.periodEnd?.toISOString(),
+        unlimited: status.unlimited,
+        services: status.services,
+        products: status.products,
+        pack_remaining: status.packRemaining,
+        notes_emitted: billing.emitted,
       },
     });
   }
@@ -149,6 +182,7 @@ export class BillingController {
   }
 
   @Get('payments')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async payments(@Req() req: RequestWithAuthContext) {
     return data(
@@ -158,6 +192,7 @@ export class BillingController {
 
   /** Polled by the Pix screen: tenant-scoped, so another account's payment id answers 404. */
   @Get('payments/:paymentId/status')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async paymentStatus(
     @Param() params: PaymentStatusParams,
@@ -185,7 +220,22 @@ export class BillingController {
     return data(await this.quotaService.getStatus(tenantId));
   }
 
+  /** The statement of the panel's usage tab: session only, outside the public contract. */
+  @Get('usage/entries')
+  @RequirePermission('billing.view')
+  async usageStatement(
+    @Query() query: UsageEntriesDto,
+    @Req() req: RequestWithAuthContext,
+  ) {
+    const { activeTenantId, permissions } = req.authContext!;
+    return this.usageEntries.page(activeTenantId, query, {
+      nfse: permissions.includes('nfse.invoices.view'),
+      nfe: permissions.includes('nfe.documents.view'),
+    });
+  }
+
   @Post(['checkout', 'subscribe'])
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.manage')
   async checkout(
     @Body() body: CheckoutDto,
@@ -234,6 +284,7 @@ export class BillingController {
   }
 
   @Get('checkout/:sessionId')
+  @UseGuards(OwnPlanGuard)
   @RequirePermission('billing.payments.view')
   async checkoutStatus(
     @Param() params: CheckoutSessionParams,
@@ -248,6 +299,7 @@ export class BillingController {
   }
 
   @Post('pix/cancel')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async cancelPix(@Req() req: RequestWithAuthContext) {
@@ -256,6 +308,7 @@ export class BillingController {
   }
 
   @Post('portal')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async portal(@Req() req: RequestWithAuthContext) {
@@ -263,6 +316,7 @@ export class BillingController {
   }
 
   @Post('upgrade')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async upgrade(
@@ -278,6 +332,7 @@ export class BillingController {
   }
 
   @Post('downgrade')
+  @UseGuards(OwnPlanGuard)
   @HttpCode(200)
   @RequirePermission('billing.manage')
   async downgrade(

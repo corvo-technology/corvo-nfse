@@ -231,7 +231,7 @@ function NotesList() {
               action={newNoteHref && !filtering ? <Link href={newNoteHref} className="btn btn-secondary">{t("emit")}</Link> : undefined}
             />
           ) : (
-            <NotesTable rows={rows} showType={tab === "all"} caption={t("title")} />
+            <NotesTable rows={rows} showType={tab === "all"} caption={t("title")} onChanged={() => { reload(); setRevision((value) => value + 1); }} />
           )}
         </div>
       )}

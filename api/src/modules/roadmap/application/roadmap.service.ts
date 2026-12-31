@@ -99,7 +99,7 @@ export class RoadmapService {
     };
   }
 
-  /** `pending` and `declined` do not exist for members (404); a `launched` one is closed (409). */
+  /** `pending`, `declined` and `archived` do not exist for members (404); a `launched` one is closed (409). */
   private async likeable(id: string): Promise<RoadmapItemRow> {
     const item = await this.repository.find(id);
     if (!item || !PUBLIC_STATUSES.includes(item.status as never))

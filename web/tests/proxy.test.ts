@@ -302,3 +302,13 @@ it("gives the company batch more time than the other routes", async () => {
   expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([120_000, 30_000]);
   timeout.mockRestore();
 });
+
+it("forwards the Turnstile proof to the login code request and to no other route", async () => {
+  fetchMock.mockImplementation(async () => new Response("{}", { status: 200 }));
+  const headers = { Origin: "http://localhost:4000", "sec-fetch-site": "same-origin", "content-type": "application/json", "x-turnstile-token": "proof" };
+  for (const [route, expected] of [["auth/magic-link/request", "proof"], ["auth/magic-link/verify", null], ["public/implementation-requests", null]] as const) {
+    fetchMock.mockClear();
+    await POST(new NextRequest(`http://localhost:4000/api/proxy/v1/${route}`, { method: "POST", headers, body: "{}" }), context(route));
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("x-turnstile-token"), route).toBe(expected);
+  }
+});

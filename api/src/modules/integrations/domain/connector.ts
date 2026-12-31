@@ -58,6 +58,28 @@ export interface CustomerAddress {
   municipalityCode?: string;
 }
 
+/**
+ * Where the goods of a sale go, as the platform reported it. Kept for a future product invoice:
+ * it never enters the service invoice, which only reads `customer.address`. Personal data.
+ */
+export interface DeliveryAddress {
+  /** `shipping`: sent as the delivery address; `customer`: the buyer's address, the only one sent. */
+  source: 'shipping' | 'customer';
+  /** May carry number and district too, when the platform sends one line for all of it. */
+  street?: string;
+  number?: string;
+  complement?: string;
+  district?: string;
+  /** 8 digits. */
+  zip?: string;
+  city?: string;
+  /** 2-letter UF. */
+  state?: string;
+  country?: string;
+  /** IBGE code; no platform is known to send it yet. */
+  municipalityCode?: string;
+}
+
 export interface NormalizedOperation {
   /** Identity of the individual charge, e.g. "charge:abc". */
   operationKey: string;
@@ -73,7 +95,16 @@ export interface NormalizedOperation {
     externalProductId: string | null;
     description: string | null;
     quantity: number;
+    /** Price of one unit, when the platform says it. */
+    unitPriceCents?: number;
+    /** Discount the platform reports on this item; see the connector for whether the price has it off. */
+    discountCents?: number;
+    /** The seller's product code, only when it is not the `externalProductId`. */
+    sku?: string;
   }>;
+  /** Shipping charged on the sale (part of `amountCents`), when the platform says it. */
+  freightCents?: number;
+  deliveryAddress?: DeliveryAddress;
   /** What was sold, as the platform describes it; used on the invoice when the rule sets no description. */
   description?: string | null;
   /**

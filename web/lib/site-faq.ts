@@ -2,7 +2,7 @@ import { COMPANY_NAME, COMPANY_TAX_ID } from "@/lib/company";
 import municipalities from "@/lib/docs/data/nfse-municipios.json";
 import { INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
-import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS } from "@/lib/plans-catalog";
+import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, planNotes } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
 import { REPO_URL, SELF_HOSTING_URL } from "@/lib/repo";
 import { SDKS } from "@/lib/sdks";
@@ -64,17 +64,15 @@ const soon = () => INTEGRATION_PLATFORMS.filter((p) => p.status === "soon").map(
 /** Price figures from the plan catalog, in both languages (BRL has the same format in both). */
 function prices() {
   const monthly = PLANS.map((plan) => plan.monthlyCents);
-  const credits = PLANS.map((plan) => plan.credits);
   const solo = PLANS[0];
   return {
     from: brl(Math.min(...monthly)),
     to: brl(Math.max(...monthly)),
-    minNotes: Math.min(...credits),
-    maxNotes: Math.max(...credits),
+    soloNotes: (locale: SeoLocale) => planNotes(solo, locale),
     unit: brl(AVULSO_UNIT_CENTS),
     min: AVULSO_MIN_UNITS,
     soloAnnual: brl(solo.annualMonthlyCents),
-    plans: (locale: SeoLocale) => listOf(locale, PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} (${number(locale, plan.credits)} ${locale === "pt" ? "notas por mês" : "invoices a month"}, ${brl(plan.monthlyCents)})`)),
+    plans: (locale: SeoLocale) => listOf(locale, PLANS.map((plan) => `${plan.slug.charAt(0).toUpperCase()}${plan.slug.slice(1)} (${planNotes(plan, locale)}, ${brl(plan.monthlyCents)})`)),
   };
 }
 
@@ -84,6 +82,11 @@ function rawSections(live: boolean): RawSection[] {
   const payNames = names("pay");
   const infoNames = names("info");
   const comingSoon = soon();
+  const one = comingSoon.length === 1;
+  const comingSoonNote = comingSoon.length === 0 ? { pt: "", en: "" } : {
+    pt: `${listOf("pt", comingSoon)} ainda não ${one ? "está" : "estão"} no ar.`,
+    en: `${listOf("en", comingSoon)} ${one ? "is" : "are"} not live yet.`,
+  };
   const sdkNames = SDKS.map((sdk) => sdk.name);
   const m = municipalities.counts;
   const asOf = municipalities.source.date;
@@ -199,8 +202,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "plataformas",
           q: { pt: "Quem vende por Stripe, Hotmart, Kiwify ou Woovi consegue emitir a nota automaticamente?", en: "Can sellers on Stripe, Hotmart, Kiwify or Woovi issue invoices automatically?" },
           a: {
-            pt: `Sim, a Corvo se conecta a ${listOf("pt", payNames)} (pagamentos) e a ${listOf("pt", infoNames)} (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código, e um reembolso pode cancelar a nota se você ligar essa regra. ${listOf("pt", comingSoon)} ainda não estão no ar.`,
-            en: `Yes, Corvo connects to ${listOf("en", payNames)} (payments) and to ${listOf("en", infoNames)} (digital products). Each approved payment becomes an NFS-e by itself, with no code, and a refund can cancel the invoice if you turn that rule on. ${listOf("en", comingSoon)} are not live yet.`,
+            pt: `Sim, a Corvo se conecta a ${listOf("pt", payNames)} (pagamentos) e a ${listOf("pt", infoNames)} (infoprodutos). Cada pagamento aprovado vira uma NFS-e sozinho, sem código, e um reembolso pode cancelar a nota se você ligar essa regra. ${comingSoonNote.pt}`.trimEnd(),
+            en: `Yes, Corvo connects to ${listOf("en", payNames)} (payments) and to ${listOf("en", infoNames)} (digital products). Each approved payment becomes an NFS-e by itself, with no code, and a refund can cancel the invoice if you turn that rule on. ${comingSoonNote.en}`.trimEnd(),
           },
           link: { path: "/integrations", label: { pt: "Ver as integrações", en: "See the integrations" } },
         },
@@ -214,8 +217,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "quanto-custa",
           q: { pt: "Quanto custa emitir nota fiscal pela Corvo?", en: "How much does it cost to issue invoices with Corvo?" },
           a: {
-            pt: `Os planos da Corvo custam de ${p.from} a ${p.to} por mês e incluem de ${number("pt", p.minNotes)} a ${number("pt", p.maxNotes)} notas por mês. Sem plano, cada nota avulsa custa ${p.unit}, a partir de ${p.min} notas. As 5 primeiras notas são grátis, sem cartão, e não há cobrança de excedente.`,
-            en: `Corvo plans cost from ${p.from} to ${p.to} a month and include from ${number("en", p.minNotes)} to ${number("en", p.maxNotes)} invoices a month. Without a plan, each single invoice costs ${p.unit}, starting at ${p.min} invoices. The first 5 invoices are free, with no card, and there is no overage billing.`,
+            pt: `Os planos da Corvo custam de ${p.from} a ${p.to} por mês. O Solo inclui ${p.soloNotes("pt")}; o Escala, notas ilimitadas, sob a política de uso justo. Sem plano, cada nota avulsa custa ${p.unit} e vale 1 nota de serviço, ou 10 NF-e ou cupons, a partir de ${p.min} avulsas. As 5 primeiras notas são grátis, sem cartão, e não há cobrança de excedente.`,
+            en: `Corvo plans cost from ${p.from} to ${p.to} a month. Solo includes ${p.soloNotes("en")}; Escala, unlimited invoices, under the fair use policy. Without a plan, each single invoice costs ${p.unit} and is worth 1 service invoice, or 10 NF-e or receipts, starting at ${p.min} single invoices. The first 5 invoices are free, with no card, and there is no overage billing.`,
           },
           link: { path: "/pricing", label: { pt: "Ver os preços", en: "See the pricing" } },
         },
@@ -240,8 +243,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "notas-avulsas",
           q: { pt: "Posso comprar só as notas que usar, sem plano?", en: "Can I buy only the invoices I use, without a plan?" },
           a: {
-            pt: `Sim, a Corvo vende notas avulsas, sem plano e sem mensalidade, a ${p.unit} cada, a partir de ${p.min} notas por compra. As notas avulsas não expiram e são usadas depois das notas do plano. Sem plano, a conta tem 1 empresa.`,
-            en: `Yes, Corvo sells single invoices, with no plan and no monthly fee, at ${p.unit} each, starting at ${p.min} invoices per purchase. Single invoices never expire and are used after the plan invoices. Without a plan, the account has 1 company.`,
+            pt: `Sim, a Corvo vende notas avulsas, sem plano e sem mensalidade, a ${p.unit} cada, a partir de ${p.min} por compra. Cada avulsa vale 1 nota de serviço, ou 10 NF-e ou cupons. As avulsas não expiram e são usadas quando a cota do tipo acaba. Sem plano, a conta tem 1 empresa.`,
+            en: `Yes, Corvo sells single invoices, with no plan and no monthly fee, at ${p.unit} each, starting at ${p.min} per purchase. Each one is worth 1 service invoice, or 10 NF-e or receipts. Single invoices never expire and are used when the quota of that type runs out. Without a plan, the account has 1 company.`,
           },
         },
         {
@@ -256,8 +259,8 @@ function rawSections(live: boolean): RawSection[] {
           id: "acabou-o-limite",
           q: { pt: "O que acontece na Corvo quando o limite do plano acaba?", en: "What happens on Corvo when the plan limit runs out?" },
           a: {
-            pt: "Na Corvo, a emissão é bloqueada até o plano renovar, você trocar de plano ou comprar notas avulsas, e nada é cobrado a mais por conta própria. As notas do plano não passam para o mês seguinte; as avulsas não expiram.",
-            en: "On Corvo, issuing is blocked until the plan renews, you change plan or you buy single invoices, and nothing extra is charged on its own. Plan invoices do not carry over to the next month; single invoices never expire.",
+            pt: "Na Corvo, as notas de serviço e as NF-e/NFC-e têm cotas separadas. Quando uma acaba, valem as notas avulsas; sem elas, a emissão daquele tipo é bloqueada até o plano renovar, você trocar de plano ou comprar, e nada é cobrado a mais por conta própria. O Escala não tem limite. As notas do plano não passam para o mês seguinte; as avulsas não expiram.",
+            en: "On Corvo, service invoices and NF-e/NFC-e have separate quotas. When one runs out, single invoices pay; without them, issuing that type is blocked until the plan renews, you change plan or you buy more, and nothing extra is charged on its own. Escala has no limit. Plan invoices do not carry over to the next month; single invoices never expire.",
           },
         },
         {
@@ -362,12 +365,12 @@ function rawSections(live: boolean): RawSection[] {
           q: { pt: "A NF-e e a NFC-e da Corvo já emitem em produção? Em quais estados?", en: "Do Corvo's NF-e and NFC-e issue in production yet? In which states?" },
           a: live
             ? {
-                pt: "Sim, a NF-e e a NFC-e da Corvo já emitem em produção, com valor fiscal. A NF-e funciona em todos os estados, pela SEFAZ de cada um ou pela SVRS. A NFC-e funciona em São Paulo e Goiás. Nos dois casos a empresa precisa de inscrição estadual habilitada na SEFAZ e do certificado A1 próprio.",
-                en: "Yes, Corvo's NF-e and NFC-e already issue in production, with fiscal value. The NF-e works in every state, through each state's SEFAZ or the SVRS. The NFC-e works in São Paulo and Goiás. In both cases the company needs a state registration enabled at the SEFAZ and its own A1 certificate.",
+                pt: "Sim, a NF-e e a NFC-e da Corvo já emitem em produção, com valor fiscal. A NF-e funciona em todos os estados, pela SEFAZ de cada um ou pela SVRS. A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA; isso não garante a autorização, então teste no seu em homologação. Nos dois casos a empresa precisa de inscrição estadual habilitada na SEFAZ e do certificado A1 próprio.",
+                en: "Yes, Corvo's NF-e and NFC-e already issue in production, with fiscal value. The NF-e works in every state, through each state's SEFAZ or the SVRS. The NFC-e has its addresses configured in every state except AM and MA; that does not guarantee authorization, so test yours in homologação. In both cases the company needs a state registration enabled at the SEFAZ and its own A1 certificate.",
               }
             : {
-                pt: "A NF-e e a NFC-e da Corvo funcionam em teste (homologação), sem valor fiscal; nesta instalação a produção está desligada e é ligada com NFE_PRODUCTION_ENABLED=true. A NF-e funciona em todos os estados, pela SEFAZ de cada um ou pela SVRS. A NFC-e funciona em São Paulo e Goiás. Nos dois casos a empresa precisa de inscrição estadual habilitada na SEFAZ e do certificado A1 próprio.",
-                en: "Corvo's NF-e and NFC-e work in test (homologação), with no fiscal value; on this installation production is off and is turned on with NFE_PRODUCTION_ENABLED=true. The NF-e works in every state, through each state's SEFAZ or the SVRS. The NFC-e works in São Paulo and Goiás. In both cases the company needs a state registration enabled at the SEFAZ and its own A1 certificate.",
+                pt: "A NF-e e a NFC-e da Corvo funcionam em teste (homologação), sem valor fiscal; nesta instalação a produção está desligada e é ligada com NFE_PRODUCTION_ENABLED=true. A NF-e funciona em todos os estados, pela SEFAZ de cada um ou pela SVRS. A NFC-e tem endereços cadastrados em todos os estados, menos AM e MA; isso não garante a autorização, então teste no seu em homologação. Nos dois casos a empresa precisa de inscrição estadual habilitada na SEFAZ e do certificado A1 próprio.",
+                en: "Corvo's NF-e and NFC-e work in test (homologação), with no fiscal value; on this installation production is off and is turned on with NFE_PRODUCTION_ENABLED=true. The NF-e works in every state, through each state's SEFAZ or the SVRS. The NFC-e has its addresses configured in every state except AM and MA; that does not guarantee authorization, so test yours in homologação. In both cases the company needs a state registration enabled at the SEFAZ and its own A1 certificate.",
               },
           link: { path: "/nfc-e", label: { pt: "Conhecer a NFC-e", en: "Learn about the NFC-e" } },
         },

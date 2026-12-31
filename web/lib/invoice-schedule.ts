@@ -12,3 +12,8 @@ export function formatScheduledDate(value: string, locale: string, withTime = fa
     timeZone: "America/Sao_Paulo",
   }).format(new Date(value));
 }
+
+/** "12 de janeiro": the day a waiting note goes out, in São Paulo. */
+export function formatIssueDay(value: string | Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(new Date(value));
+}

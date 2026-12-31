@@ -124,10 +124,7 @@ export class TypeOrmImportRepository extends ImportRepository {
     patch: Parameters<ImportRepository['updateStatus']>[2],
   ): Promise<void> {
     await runWithTenant(tenantId, () =>
-      this.imports().update(
-        { id, tenantId },
-        patch as QueryDeepPartialEntity<ImportOrmEntity>,
-      ),
+      this.imports().update({ id, tenantId }, patch),
     );
   }
 

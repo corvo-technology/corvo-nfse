@@ -12,6 +12,7 @@ const build = (pix: unknown) =>
     {} as never,
     pix as never,
     {} as never,
+    {} as never,
   );
 
 describe('BillingController payment status', () => {

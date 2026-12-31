@@ -2,29 +2,59 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /api
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Só ESM na versão grande seguinte; a api é CommonJS.
+      - dependency-name: nanoid
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@nestjs/event-emitter"
+        update-types: ["version-update:semver-major"]
+      # A execução é Node 24: tipos de versão mais nova escondem erro.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # A 30.5 quebra dezenas de suítes com o open-nfse (ESM).
+      - dependency-name: jest
+        versions: ["30.5.x"]
+      # Virou ESM na 0.21; em 0.x isso é uma atualização "minor".
+      - dependency-name: pdfkit
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # As menores mudam a versão da API de cobrança: atualização manual.
+      - dependency-name: stripe
+        update-types: ["version-update:semver-minor"]
+      # Só ESM na versão grande seguinte; o Jest da api não carrega.
+      - dependency-name: "@nestjs/schedule"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: fontkit
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # A execução é Node 24. Faixa em vez de "major" para a 24 ainda ser proposta.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
+      # A versão grande muda animações da tela: atualização própria.
+      - dependency-name: motion
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown:
       default-days: 7
   - package-ecosystem: docker
     directory: /deploy
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     cooldown:
       default-days: 7

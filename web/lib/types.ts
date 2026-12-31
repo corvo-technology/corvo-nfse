@@ -12,7 +12,7 @@ export type MemberRole = "Owner" | "Admin" | "Developer" | "Billing";
 /** `free` is the internal "no plan" placeholder. */
 export type PlanSlug = "free" | "solo" | "equipe" | "empresa" | "escala";
 export type CreditTransactionType = "purchase" | "message_sent" | "refund" | "adjustment" | "bonus";
-export type CreditSource = "avulso" | "subscription" | "bonus";
+export type CreditSource = "avulso" | "subscription" | "bonus" | "shared";
 
 // Auth types
 export interface User {
@@ -523,6 +523,15 @@ export interface InvoiceEvent {
 
 // ── Billing types ─────────────────────────────────────────────────────────────
 
+/** One type of note in the period; `included` and `remaining` are null without a limit. */
+export interface NoteQuota {
+  included: number | null;
+  used: number;
+  reserved: number;
+  remaining: number | null;
+  unlimited: boolean;
+}
+
 export interface BillingUsage {
   creditsUsed: number;
   creditsReserved: number;
@@ -535,6 +544,16 @@ export interface BillingUsage {
   periodStart: string;
   periodEnd: string;
   avulsoBalance: number;
+  /** No limit of notes of any type. */
+  unlimited?: boolean;
+  /** Service notes (NFS-e); the fields above are about them too. */
+  services?: NoteQuota;
+  /** NF-e and NFC-e together. */
+  products?: NoteQuota;
+  /** NF-e/NFC-e left in packs paid with avulsas. */
+  packRemaining?: number;
+  /** Every note of the period, both types. */
+  emitted?: number;
 }
 
 export interface PixSubscription {
@@ -573,6 +592,8 @@ export interface BillingSubscription {
 }
 
 export interface BillingPlan {
+  /** This workspace uses the plan of another one: no price, purchase or plan name is shown. */
+  shared?: boolean;
   slug: string;
   name: string;
   monthlyPriceCents: number;

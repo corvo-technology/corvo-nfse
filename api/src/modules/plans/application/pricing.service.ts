@@ -3,12 +3,18 @@ import { PlanSlug, PaidPlanSlug, BillingCycle } from '../domain/plan';
 import {
   AVULSO_MIN_UNITS,
   AVULSO_UNIT_CENTS,
+  PRODUCT_NOTES_PER_AVULSO,
 } from '@/modules/credits/domain/avulso';
+import { NO_NOTE_LIMIT } from '@/modules/billing/domain/billing-policy';
 
 export interface PriceQuote {
   slug: PlanSlug;
   name: string;
+  /** Service notes (NFS-e) per month; 999999 when unlimited. */
   monthlyAllowance: number;
+  /** NF-e and NFC-e per month, together; null when unlimited. */
+  productNoteAllowance: number | null;
+  unlimited: boolean;
   /** Full monthly price. */
   basePriceCents: number;
   /** Price per month in the chosen cycle (annual is discounted). */
@@ -22,7 +28,8 @@ type PricingEntry = {
   basePriceCents: number;
   annualMonthlyCents: number;
   name: string;
-  allowance: number;
+  /** null = unlimited, of every type. */
+  allowance: { services: number; products: number } | null;
   maxCompanies: number;
   support: 'community' | 'email' | 'priority';
 };
@@ -51,7 +58,7 @@ export class PricingService {
       basePriceCents: 5990,
       annualMonthlyCents: 4190,
       name: 'Solo',
-      allowance: 100,
+      allowance: { services: 100, products: 500 },
       maxCompanies: 999999,
       support: 'email',
     },
@@ -59,7 +66,7 @@ export class PricingService {
       basePriceCents: 11990,
       annualMonthlyCents: 8390,
       name: 'Equipe',
-      allowance: 250,
+      allowance: { services: 250, products: 2000 },
       maxCompanies: 999999,
       support: 'email',
     },
@@ -67,7 +74,7 @@ export class PricingService {
       basePriceCents: 23990,
       annualMonthlyCents: 16790,
       name: 'Empresa',
-      allowance: 600,
+      allowance: { services: 1200, products: 4000 },
       maxCompanies: 999999,
       support: 'priority',
     },
@@ -75,7 +82,7 @@ export class PricingService {
       basePriceCents: 39990,
       annualMonthlyCents: 27990,
       name: 'Escala',
-      allowance: 1200,
+      allowance: null,
       maxCompanies: 999999,
       support: 'priority',
     },
@@ -103,7 +110,9 @@ export class PricingService {
     return {
       slug: planSlug,
       name: entry.name,
-      monthlyAllowance: entry.allowance,
+      monthlyAllowance: entry.allowance?.services ?? NO_NOTE_LIMIT,
+      productNoteAllowance: entry.allowance?.products ?? null,
+      unlimited: entry.allowance === null,
       basePriceCents: entry.basePriceCents,
       monthlyEquivalentCents: monthlyEquivalent,
       chargeTotalCents:
@@ -112,33 +121,48 @@ export class PricingService {
     };
   }
 
-  /** Cheapest way to get N notes a month: a plan, a plan plus avulso notes, or avulso only. */
+  /**
+   * Cheapest way to cover a month of service notes and product notes (NF-e and NFC-e): a plan, a
+   * plan plus avulso notes, or avulso only. One avulso is one service note or ten product notes.
+   */
   recommendForNotes(
-    notesPerMonth: number,
+    servicesPerMonth: number,
     cycle: BillingCycle,
+    productsPerMonth = 0,
   ): { option: NotesOption; alternatives: NotesOption[] } {
+    const counts = [servicesPerMonth, productsPerMonth];
     if (
-      !Number.isInteger(notesPerMonth) ||
-      notesPerMonth < 1 ||
-      notesPerMonth > MAX_RECOMMEND_NOTES
+      counts.some(
+        (n) => !Number.isInteger(n) || n < 0 || n > MAX_RECOMMEND_NOTES,
+      ) ||
+      servicesPerMonth + productsPerMonth < 1
     )
       throw new Error(
-        `notes must be a whole number between 1 and ${MAX_RECOMMEND_NOTES}`,
+        `notes and products must be whole numbers from 0 to ${MAX_RECOMMEND_NOTES}, not both 0`,
       );
     // Avulso notes are sold in lots of at least AVULSO_MIN_UNITS.
     const buyable = (units: number) =>
       units === 0 ? 0 : Math.max(AVULSO_MIN_UNITS, units);
+    const avulsoFor = (services: number, products: number) =>
+      buyable(
+        Math.max(0, services) +
+          Math.ceil(Math.max(0, products) / PRODUCT_NOTES_PER_AVULSO),
+      );
+    const onlyAvulso = avulsoFor(servicesPerMonth, productsPerMonth);
     const options: NotesOption[] = [
       {
         planSlug: null,
-        avulsoUnits: buyable(notesPerMonth),
-        totalCents: buyable(notesPerMonth) * AVULSO_UNIT_CENTS,
+        avulsoUnits: onlyAvulso,
+        totalCents: onlyAvulso * AVULSO_UNIT_CENTS,
       },
       ...PAID_PLAN_SLUGS.map((slug) => {
         const quote = this.calculateQuote(slug, cycle);
-        const avulsoUnits = buyable(
-          Math.max(0, notesPerMonth - quote.monthlyAllowance),
-        );
+        const avulsoUnits = quote.unlimited
+          ? 0
+          : avulsoFor(
+              servicesPerMonth - quote.monthlyAllowance,
+              productsPerMonth - (quote.productNoteAllowance ?? 0),
+            );
         return {
           planSlug: slug,
           avulsoUnits,

@@ -10,12 +10,13 @@ import messages from "@/messages/en.json";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(), providers: vi.fn(), create: vi.fn(), validate: vi.fn(), activate: vi.fn(), pause: vi.fn(), disconnect: vi.fn(), putRules: vi.fn(), updateCredentials: vi.fn(), rules: vi.fn(), events: vi.fn(), get: vi.fn(), push: vi.fn(), search: "",
-  sales: vi.fn(), completeCustomer: vi.fn(), retry: vi.fn(), companies: vi.fn(), success: vi.fn(), error: vi.fn(), permissions: new Set<string>(),
+  sales: vi.fn(), cancel: vi.fn(), completeCustomer: vi.fn(), retry: vi.fn(), companies: vi.fn(), success: vi.fn(), error: vi.fn(), permissions: new Set<string>(),
 }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   integrations: { list: mocks.list, providers: mocks.providers, create: mocks.create, validate: mocks.validate, activate: mocks.activate, pause: mocks.pause, disconnect: mocks.disconnect, get: mocks.get, putRules: mocks.putRules, updateCredentials: mocks.updateCredentials, rules: mocks.rules, events: mocks.events, sales: mocks.sales, completeCustomer: mocks.completeCustomer, retry: mocks.retry },
   companies: { list: mocks.companies },
+  invoices: { cancel: mocks.cancel },
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "c1" }), useRouter: () => ({ push: mocks.push }), useSearchParams: () => new URLSearchParams(mocks.search) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ can: (p: string) => mocks.permissions.has(p), fiscalEnvironment: "test" }) }));
@@ -26,7 +27,12 @@ const abacate = { id: "abacatepay", name: "AbacatePay", version: "1", credential
 const pushinpay = { id: "pushinpay", name: "PushinPay", version: "1", credentialFields: [{ key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "webhookToken", label: "Webhook token (x-corvo-token header)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Pass the address as webhook_url and set the x-corvo-token header." }, supportedFlows: [] };
 const stripe = { id: "stripe", name: "Stripe", version: "1", credentialFields: [{ key: "apiKey", label: "Stripe restricted key", secret: true, optional: true }, { key: "webhookSigningSecret", label: "Webhook signing secret", secret: true, optional: true, afterUrl: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Add a webhook endpoint on Stripe." }, webhookEvents: ["charge.succeeded", "charge.refunded"], supportedFlows: ["charge"] };
 const kiwify = { id: "kiwify", name: "Kiwify", version: "1", credentialFields: [{ key: "token", label: "Webhook token", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Create a webhook on Kiwify without affiliations or co-productions." }, supportedFlows: ["order"] };
+const pagarme = { id: "pagarme", name: "Pagar.me", version: "1", credentialFields: [{ key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "webhookUser", label: "Webhook user (basic authentication)", secret: true, generate: true, revealOnce: true }, { key: "webhookPassword", label: "Webhook password (basic authentication)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Create a webhook on Pagar.me with the order.paid event." }, supportedFlows: ["order"] };
+const mercadopago = { id: "mercadopago", name: "Mercado Pago", version: "1", credentialFields: [{ key: "accessToken", label: "Mercado Pago production Access Token", secret: true }, { key: "webhookSigningSecret", label: "Webhook secret signature", secret: true, afterUrl: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Add the webhook on Mercado Pago and tick payment." }, supportedFlows: ["payment"] };
+const asaas = { id: "asaas", name: "Asaas", version: "1", credentialFields: [{ key: "access_token", label: "Asaas API key", secret: true, optional: true }, { key: "webhookToken", label: "Webhook token (asaas-access-token header)", secret: true, generate: true, revealOnce: true }], webhookInstructions: { pt: "pt", en: "Create a Charges webhook on Asaas and keep Asaas invoice issuing off." }, webhookEvents: ["PAYMENT_RECEIVED"], supportedFlows: ["pix"] };
 const hotmart = { id: "hotmart", name: "Hotmart", version: "1", credentialFields: [{ key: "hottok", label: "Hotmart hottok", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Add the webhook on Hotmart, paste your hottok and send a test." }, supportedFlows: ["purchase"] };
+const eduzz = { id: "eduzz", name: "Eduzz", version: "1", credentialFields: [{ key: "secretKey", label: "Eduzz secret key", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }], webhookInstructions: { pt: "pt", en: "Create the secret key and the webhook on Eduzz." }, webhookEvents: ["myeduzz.invoice_paid", "myeduzz.invoice_refunded"], supportedFlows: ["invoice"] };
+const monetizze = { id: "monetizze", name: "Monetizze", version: "1", credentialFields: [{ key: "chaveUnica", label: "Chave única", secret: true }, { key: "webhookSecret", label: "Webhook secret", secret: true, generate: true, inWebhookUrl: true }, { key: "invoiceValue", label: "Valor da nota", secret: false, optional: true, options: ["total", "mine"] }], webhookInstructions: { pt: "pt", en: "Register the postback in Monetizze." }, supportedFlows: ["sale"] };
 const company = { id: "co1", legalName: "Acme Ltda", tradeName: "Acme" };
 const connection = (over: Record<string, unknown> = {}) => ({ id: "c1", provider: "woovi", environment: "test", companyId: "co1", state: "active", externalAccountId: "acc", activeFrom: null, webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB", createdAt: "2026-10-29T12:00:00Z", ...over });
 const sale = (over: Record<string, unknown> = {}) => ({ id: "s1", operationKey: "charge:1", commercialState: "paid", fiscalStatus: "submitted", blockReason: null, amountCents: 4990, currency: "BRL", customer: { name: "Maria", email: null, taxId: "52998224725", taxIdMasked: false }, paidAt: "2026-10-29T15:00:00Z", invoiceId: "inv1", createdAt: "2026-10-29T15:00:00Z", updatedAt: "2026-10-29T15:00:00Z", ...over });
@@ -141,6 +147,24 @@ describe("Sales on the list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(mocks.retry).toHaveBeenCalledWith("b"));
     expect(screen.getAllByText("1 sale needs you").length).toBeGreaterThan(0);
+  });
+
+  it("a sale whose invoice waits says the day it goes out, and can be left unissued", async () => {
+    mocks.permissions.add("nfse.invoices.issue");
+    mocks.cancel.mockResolvedValue({ status: "cancelled" });
+    listWith([sale({ invoiceScheduledFor: "2027-01-12T12:00:00Z" })]);
+    expect(await screen.findByText("Goes out on January 12")).toBeTruthy();
+    expect(screen.queryByText("Invoice issued")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Do not issue the invoice of Maria" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Do not issue" }));
+    await waitFor(() => expect(mocks.cancel).toHaveBeenCalledWith("inv1", { reason: "other" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("without permission to cancel there is no \"Do not issue\", and a refunded waiting sale says the invoice did not go out", async () => {
+    listWith([sale({ id: "a", invoiceScheduledFor: "2027-01-12T12:00:00Z" }), sale({ id: "b", invoiceId: "inv2", commercialState: "refunded", blockReason: "refunded_before_issue", invoiceNotIssued: true })]);
+    expect(await screen.findByText("Refunded, the invoice did not go out")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Do not issue/ })).toBeNull();
   });
 
   it("says so when no sale arrived yet", async () => {
@@ -390,10 +414,127 @@ describe("Connect page", () => {
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ credentials: { token: "tok_fake", invoiceValue: "total" } }));
   });
 
+  it("Monetizze asks for the chave única, offers the invoice amount (total by default) and shows the guide", async () => {
+    mocks.providers.mockResolvedValue([woovi, abacate, stripe, monetizze]);
+    mocks.create.mockResolvedValue(connection({ provider: "monetizze", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S4", secrets: { webhookSecret: "S4" } }));
+    mocks.validate.mockResolvedValue(connection());
+    mocks.putRules.mockResolvedValue([]);
+    mocks.activate.mockResolvedValue(connection());
+    mocks.search = "provider=monetizze";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Chave única/);
+    expect(screen.queryByLabelText(/^Webhook secret/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.change(screen.getByLabelText(/Chave única/), { target: { value: "chave_fake" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText("Connected!");
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "monetizze", credentials: { chaveUnica: "chave_fake", invoiceValue: "total" } }));
+    expect(screen.getByText(/webhookSecret=S4/)).toBeTruthy();
+    expect(screen.getByText("Register the postback in Monetizze.")).toBeTruthy();
+  });
+
+  it("lists Monetizze among the platforms with its own description", async () => {
+    mocks.providers.mockResolvedValue([woovi, abacate, stripe, monetizze]);
+    wrap(<NewIntegrationPage />);
+    expect(await screen.findByText("Finalized sales on Monetizze.")).toBeTruthy();
+  });
+
   it("lists Kiwify among the platforms with its own description", async () => {
     mocks.providers.mockResolvedValue([woovi, abacate, stripe, kiwify]);
     wrap(<NewIntegrationPage />);
     expect(await screen.findByText("Approved sales on Kiwify.")).toBeTruthy();
+  });
+
+  it("Pagar.me asks for nothing required, shows the generated user and password once, and gives the guide", async () => {
+    mocks.providers.mockResolvedValue([woovi, pagarme]);
+    mocks.create.mockResolvedValue(connection({ provider: "pagarme", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S5", secrets: { webhookSecret: "S5", webhookUser: "USR7", webhookPassword: "PWD8" } }));
+    mocks.validate.mockResolvedValue(connection());
+    mocks.putRules.mockResolvedValue([]);
+    mocks.activate.mockResolvedValue(connection());
+    mocks.search = "provider=pagarme";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Company that issues the invoice/);
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText("Connected!");
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "pagarme", credentials: {} }));
+    expect(screen.getByText("USR7")).toBeTruthy();
+    expect(screen.getByText("PWD8")).toBeTruthy();
+    expect(screen.getByText("Create a webhook on Pagar.me with the order.paid event.")).toBeTruthy();
+  });
+
+  it("Eduzz asks for the secret key only, with no invoice amount choice, and shows the address and events", async () => {
+    mocks.providers.mockResolvedValue([woovi, abacate, stripe, eduzz]);
+    mocks.create.mockResolvedValue(connection({ provider: "eduzz", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S5", secrets: { webhookSecret: "S5" } }));
+    mocks.validate.mockResolvedValue(connection());
+    mocks.putRules.mockResolvedValue([]);
+    mocks.activate.mockResolvedValue(connection());
+    mocks.search = "provider=eduzz";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Eduzz secret key/);
+    expect(screen.queryByLabelText(/^Webhook secret/)).toBeNull();
+    expect(screen.queryByLabelText(/Invoice amount/)).toBeNull();
+    const button = screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Eduzz secret key/), { target: { value: "fake-key" } });
+    fireEvent.click(button);
+    await screen.findByText("Connected!");
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "eduzz", credentials: { secretKey: "fake-key" } }));
+    expect(screen.getByText(/webhookSecret=S5/)).toBeTruthy();
+    expect(screen.getByText("Create the secret key and the webhook on Eduzz.")).toBeTruthy();
+  });
+
+  it("Mercado Pago asks for the Access Token first, the signing secret only after the address, and shows the guide", async () => {
+    mocks.providers.mockResolvedValue([mercadopago]);
+    mocks.create.mockResolvedValue(connection({ provider: "mercadopago", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB?webhookSecret=S5", secrets: { webhookSecret: "S5" } }));
+    mocks.search = "provider=mercadopago";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Access Token/);
+    expect(screen.queryByLabelText(/signature/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.change(screen.getByLabelText(/Access Token/), { target: { value: "APP_USR-fake" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText(/webhookSecret=S5/);
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "mercadopago", credentials: { accessToken: "APP_USR-fake" } }));
+    expect(screen.getByText("Add the webhook on Mercado Pago and tick payment.")).toBeTruthy();
+  });
+
+  it("lists Mercado Pago among the platforms with its own description", async () => {
+    mocks.providers.mockResolvedValue([woovi, mercadopago]);
+    wrap(<NewIntegrationPage />);
+    expect(await screen.findByText("Approved payments on Mercado Pago (Pix, card and boleto).")).toBeTruthy();
+  });
+
+  it("lists Eduzz among the platforms with its own description", async () => {
+    mocks.providers.mockResolvedValue([woovi, abacate, stripe, eduzz]);
+    wrap(<NewIntegrationPage />);
+    expect(await screen.findByText("Digital product sales paid on Eduzz.")).toBeTruthy();
+  });
+
+  it("lists Pagar.me among the platforms with its own description", async () => {
+    mocks.providers.mockResolvedValue([woovi, pagarme]);
+    wrap(<NewIntegrationPage />);
+    expect(await screen.findByText("Orders paid on Pagar.me (card, Pix and boleto).")).toBeTruthy();
+  });
+
+  it("Asaas has an optional API key, shows the generated token once and lists Asaas among the platforms", async () => {
+    mocks.providers.mockResolvedValue([woovi, asaas]);
+    mocks.create.mockResolvedValue(connection({ provider: "asaas", state: "draft", webhookUrl: "https://api.corvo.tech/v1/integrations/inbound/PUB", secrets: { webhookToken: "TK-ASAAS" } }));
+    mocks.validate.mockResolvedValue(connection());
+    mocks.putRules.mockResolvedValue([]);
+    mocks.activate.mockResolvedValue(connection());
+    mocks.search = "provider=asaas";
+    wrap(<NewIntegrationPage />);
+    await screen.findByLabelText(/Company that issues the invoice/);
+    expect(screen.getByLabelText(/Asaas API key/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Webhook token/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Company that issues the invoice/), { target: { value: "co1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText("Connected!");
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ provider: "asaas", credentials: {} }));
+    expect(screen.getByText("TK-ASAAS")).toBeTruthy();
+    expect(screen.getByText(/keep Asaas invoice issuing off/)).toBeTruthy();
   });
 
   it("Hotmart asks for the hottok, offers the invoice amount option (total by default) and shows the guide", async () => {
@@ -514,7 +655,7 @@ describe("Connection page", () => {
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [
-      { externalProductId: null, service: { description: "Consultoria", code: "010101" }, sendEmail: true, allowAnonymousCustomer: true, cancelOnRefund: false },
+      { externalProductId: null, service: { description: "Consultoria", code: "010101" }, sendEmail: true, allowAnonymousCustomer: true, cancelOnRefund: false, issueAfterDays: 0 },
       { externalProductId: "prod_1", service: { code: "020202" }, sendEmail: false, allowAnonymousCustomer: false },
     ]));
   });
@@ -529,6 +670,66 @@ describe("Connection page", () => {
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [expect.objectContaining({ externalProductId: null, cancelOnRefund: true })]));
+  });
+
+  it("chooses to issue days after the payment, with an example from today, and keeps the other rules' delay", async () => {
+    mocks.rules.mockResolvedValue([rule(), rule({ id: "r2", externalProductId: "prod_1", issueAfterDays: 3 })]);
+    mocks.putRules.mockResolvedValue([]);
+    await openDetails();
+    const day = (offset: number) => new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + offset * 86_400_000));
+    const now = (await screen.findByRole("radio", { name: "Right away" })) as HTMLInputElement;
+    expect(now.checked).toBe(true);
+    expect(screen.queryByLabelText("days after the payment")).toBeNull();
+    expect(screen.queryByText(/the invoice goes out on/)).toBeNull();
+    expect(screen.getByText("Applies to the next sales.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "After a few days" }));
+    const days = screen.getByLabelText("days after the payment") as HTMLInputElement;
+    expect(days.value).toBe("7");
+    expect(days.getAttribute("inputmode")).toBe("numeric");
+    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(7)}.`)).toBeTruthy();
+    fireEvent.change(days, { target: { value: "12" } });
+    expect(screen.getByText(`Paid on ${day(0)}, the invoice goes out on ${day(12)}.`)).toBeTruthy();
+    expect(screen.getByText("Applies to the next sales.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.putRules).toHaveBeenCalledWith("c1", [
+      expect.objectContaining({ externalProductId: null, issueAfterDays: 12 }),
+      expect.objectContaining({ externalProductId: "prod_1", issueAfterDays: 3 }),
+    ]));
+  });
+
+  it.each(["0", "31", "45", "1.5", "abc", ""])("shows the range error for %j, keeps what was typed and does not save", async (typed) => {
+    mocks.rules.mockResolvedValue([rule({ issueAfterDays: 5 })]);
+    await openDetails();
+    const days = (await screen.findByLabelText("days after the payment")) as HTMLInputElement;
+    expect(days.value).toBe("5");
+    fireEvent.change(days, { target: { value: typed } });
+    expect(screen.getByText("Use a number from 1 to 30.")).toBeTruthy();
+    expect(days.value).toBe(typed);
+    expect(days.getAttribute("aria-invalid")).toBe("true");
+    const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.submit(save.closest("form")!);
+    expect(mocks.putRules).not.toHaveBeenCalled();
+  });
+
+  it("has the days field only with \"After a few days\", named by the words next to it, with the range as its description", async () => {
+    mocks.rules.mockResolvedValue([rule()]);
+    await openDetails();
+    const later = await screen.findByRole("radio", { name: "After a few days" });
+    expect(screen.queryByRole("textbox", { name: "days after the payment" })).toBeNull();
+    fireEvent.click(later);
+    const days = screen.getByRole("textbox", { name: "days after the payment" });
+    const note = () => document.getElementById(days.getAttribute("aria-describedby")!)?.textContent;
+    expect(note()).toBe("From 1 to 30 days.");
+    // A label may hold one control only: the field stays outside the radio's label.
+    expect(later.closest("label")!.contains(days)).toBe(false);
+    fireEvent.click(days);
+    expect((later as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(days, { target: { value: "45" } });
+    expect(note()).toBe("Use a number from 1 to 30.");
+    fireEvent.click(screen.getByRole("radio", { name: "Right away" }));
+    expect(screen.queryByRole("textbox", { name: "days after the payment" })).toBeNull();
+    expect(screen.queryByText(/the invoice goes out on/)).toBeNull();
   });
 
   it("shows the setting as on when the rule has it on, and members who only view cannot change it", async () => {

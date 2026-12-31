@@ -10,7 +10,11 @@ export interface IntegrationRule {
   allowAnonymousCustomer: boolean;
   /** When the platform reports a refund after the invoice was issued, ask for the invoice to be cancelled. */
   cancelOnRefund: boolean;
+  /** Days between the payment and the day the invoice goes out; 0 issues at the payment. */
+  issueAfterDays: number;
 }
+
+export const MAX_ISSUE_AFTER_DAYS = 30;
 
 import type { NormalizedOperation } from './connector';
 

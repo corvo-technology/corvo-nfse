@@ -119,7 +119,7 @@ const text = {
 
 describe('RoadmapService', () => {
   describe('curtir', () => {
-    it.each(['pending', 'declined'] as const)(
+    it.each(['pending', 'declined', 'archived'] as const)(
       'item %s retorna 404 ROADMAP_ITEM_NOT_FOUND',
       async (status) => {
         const { repo, service } = setup();
@@ -241,6 +241,13 @@ describe('RoadmapService', () => {
       expect(mine.likedByMe).toBe(false);
       expect(JSON.stringify(mine)).not.toContain(userB);
       expect(JSON.stringify(mine)).not.toContain(tenant);
+    });
+
+    it('item arquivado não sai na lista pública nem na do painel', async () => {
+      const { repo, service } = setup();
+      repo.add('archived', { launchedAt: '2026-11-01T00:00:00.000Z' });
+      expect(await service.publicItems()).toEqual([]);
+      expect((await service.board(userA)).items).toEqual([]);
     });
 
     it('a lista de membros não inclui pending nem declined', async () => {

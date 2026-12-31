@@ -107,6 +107,7 @@ export const API_ERROR_CODES = [
   'ERROR_CERTIFICATE_TAX_ID_MISMATCH',
   'ERROR_INSUFFICIENT_CREDITS',
   'ERROR_QUOTA_EXCEEDED',
+  'ERROR_WORKSPACE_LIMIT_REACHED',
   'ERROR_MONTHLY_LIMIT_EXCEEDED',
   'ERROR_DAILY_LIMIT_EXCEEDED',
   'ERROR_PLAN_BLOCKED',
@@ -139,6 +140,15 @@ export const API_ERROR_CODES = [
   'ERROR_DPS_SERIES_LOCKED',
   'ERROR_DPS_SERIES_INVALID',
   'ERROR_BATCH_TOO_LARGE',
+  'ERROR_WORKSPACE_NOT_FOUND',
+  'ERROR_WORKSPACE_KEY_NOT_ALLOWED',
+  'ERROR_WORKSPACE_HEADER_NOT_ALLOWED',
+  'ERROR_WORKSPACE_PLAN_REQUIRED',
+  'ERROR_WORKSPACE_PLAN_SHARED',
+  'ERROR_WORKSPACE_EXTERNAL_ID_TAKEN',
+  'ERROR_WORKSPACE_PENDING_DELETION',
+  'ERROR_WORKSPACE_SHARING_UNAVAILABLE',
+  'ERROR_ACCOUNT_DELETION_PENDING',
 ] as const;
 
 export const COMPONENT_SCHEMAS: Record<string, Schema> = {
@@ -799,7 +809,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       urlChave: nullable(
         str({
           description:
-            'NFC-e only: the address to consult the note by its key (`infNFeSupl`). Absent on an NF-e.',
+            'NFC-e only: the address to consult the note by its key (`infNFeSupl`), exactly as the SEFAZ of the state publishes it: it may have no scheme (add `http://` to make a link). Absent on an NF-e.',
         }),
       ),
       emissionType: int({
@@ -1622,7 +1632,11 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       eventType: str(),
       environment: str({ enum: ['test', 'live'] }),
       url: str({ format: 'uri' }),
-      payload: { type: 'object', additionalProperties: true },
+      workspaceId: uuid({
+        description:
+          'Only on a delivery to your webhooks for an event of a workspace that uses your plan: that workspace.',
+      }),
+      payload: ref('WebhookEvent'),
       statusCode: int(),
       responseBody: str(),
       errorMessage: str(),
@@ -1638,6 +1652,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     [
       'invoiceId',
       'documentId',
+      'workspaceId',
       'payload',
       'statusCode',
       'responseBody',
@@ -1647,6 +1662,22 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       'lastError',
     ],
   ),
+  WebhookEvent: obj(
+    {
+      id: str(),
+      type: str({
+        description: 'One of `WebhookEventType`, or `webhook.test`.',
+      }),
+      environment: str({ enum: ['test', 'live'] }),
+      createdAt: dateTime(),
+      workspaceId: uuid({
+        description:
+          'The workspace where the event happened. Always sent; absent only on events stored before contract 0.7.0.',
+      }),
+      data: { type: 'object', additionalProperties: true },
+    },
+    ['workspaceId'],
+  ),
   WebhookStats: obj({
     total: int(),
     sent: int(),
@@ -1655,7 +1686,79 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     delayed: int(),
   }),
 
+  // --- Workspaces ----------------------------------------------------------
+  Workspace: obj({
+    id: uuid({ description: 'Send it in the `Corvo-Workspace` header.' }),
+    name: str(),
+    externalId: nullable(str({ description: 'Your own reference.' })),
+    monthlyLimit: nullable(
+      int({ description: 'Notes per billing period; null = no limit.' }),
+    ),
+    used: int({ description: 'Notes used in the current billing period.' }),
+    remaining: nullable(
+      int({
+        description: 'Notes left under `monthlyLimit`; null without a limit.',
+      }),
+    ),
+    createdAt: dateTime(),
+  }),
+  WorkspaceUsageRow: obj({
+    id: uuid(),
+    name: str(),
+    externalId: nullable(str()),
+    monthlyLimit: nullable(int()),
+    used: int(),
+    remaining: nullable(int()),
+    isPrincipal: bool({
+      description: 'True for the workspace of the plan itself.',
+    }),
+  }),
+  WorkspaceUsageReport: obj({
+    periodStart: dateTime(),
+    periodEnd: dateTime(),
+    included: nullable(
+      int({
+        description:
+          'Notes of the plan in the period; null with the key of a workspace that uses another one.',
+      }),
+    ),
+    used: int({ description: 'Notes used in the period, all rows together.' }),
+    remaining: nullable(int()),
+    unlimited: bool({
+      description:
+        'No limit of notes. `included` and `remaining` then show 999999.',
+    }),
+    services: ref('NoteQuota'),
+    products: ref('NoteQuota'),
+    packRemaining: int(),
+    workspaces: array(ref('WorkspaceUsageRow')),
+  }),
+
   // --- Credits and billing -------------------------------------------------
+  NoteQuota: obj({
+    included: nullable(
+      int({ description: 'Plan quota of the period; null = no limit.' }),
+    ),
+    used: int(),
+    reserved: int({ description: 'Notes still being issued.' }),
+    remaining: nullable(
+      int({
+        description:
+          'Quota notes left, without avulsos and packs; null = no limit.',
+      }),
+    ),
+    unlimited: bool(),
+  }),
+  ProductNoteQuota: obj({
+    included: nullable(int()),
+    used: int(),
+    reserved: int(),
+    remaining: nullable(int()),
+    unlimited: bool(),
+    canEmit: bool({
+      description: 'Whether another NF-e or NFC-e can be issued now.',
+    }),
+  }),
   CreditBalance: obj({
     balance: int({
       description: 'Notes available: plan notes left plus loose notes.',
@@ -1665,6 +1768,15 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       description: 'Loose (one-off) notes bought separately.',
     }),
     hardLimit: int(),
+    unlimited: bool({
+      description:
+        'No limit of notes. `planRemaining` and `hardLimit` then show 999999.',
+    }),
+    services: ref('NoteQuota'),
+    products: ref('NoteQuota'),
+    packRemaining: int({
+      description: 'NF-e/NFC-e left in packs already paid with avulsos.',
+    }),
   }),
   CreditTransaction: obj(
     {
@@ -1691,7 +1803,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       amountBrlCents: int(),
       unitPriceCentsApplied: int(),
       planIdSnapshot: str(),
-      source: str({ enum: ['subscription', 'avulso', 'bonus'] }),
+      source: str({ enum: ['subscription', 'avulso', 'bonus', 'shared'] }),
       reservedInvoiceId: uuid(),
       periodId: str(),
       isReservation: bool(),
@@ -1718,7 +1830,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     name: str(),
     description: str(),
-    monthlyCreditAllowance: int({ description: 'Notes included per month.' }),
+    monthlyCreditAllowance: int({
+      description:
+        'Service notes (NFS-e) included per month; 999999 when unlimited.',
+    }),
+    productNoteAllowance: int({
+      description: 'NF-e and NFC-e included per month, together.',
+    }),
+    unlimitedNotes: bool(),
     dailyLimit: nullable(int()),
     maxActiveCompanies: int(),
     creditUnitPriceCents: int({
@@ -1742,7 +1861,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
   PlanPrice: obj({
     slug: str({ enum: ['solo', 'equipe', 'empresa', 'escala'] }),
     name: str(),
-    monthlyAllowance: int({ description: 'Notes included per month.' }),
+    monthlyAllowance: int({
+      description:
+        'Service notes (NFS-e) included per month; 999999 when unlimited.',
+    }),
+    productNoteAllowance: nullable(
+      int({ description: 'NF-e and NFC-e per month; null = no limit.' }),
+    ),
+    unlimited: bool(),
     basePriceCents: int({ description: 'Full monthly price, in centavos.' }),
     monthlyEquivalentCents: int({
       description:
@@ -1760,6 +1886,8 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       }),
       name: str(),
       monthly_allowance: int(),
+      product_note_allowance: nullable(int()),
+      unlimited_notes: bool(),
       daily_limit: nullable(int()),
       max_active_companies: int(),
       monthly_price_cents: int(),
@@ -1810,6 +1938,13 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
         }),
         period_start: dateTime(),
         period_end: dateTime(),
+        unlimited: bool(),
+        services: ref('NoteQuota'),
+        products: ref('ProductNoteQuota'),
+        pack_remaining: int(),
+        notes_emitted: int({
+          description: 'Every note of the period, both types.',
+        }),
       },
       ['period_start', 'period_end'],
     ),
@@ -1823,6 +1958,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
           'daily_limit_exceeded',
           'company_limit_exceeded',
           'plan_blocked',
+          'workspace_limit_reached',
         ],
         description: 'Why `canEmit` is false.',
       }),
@@ -1843,8 +1979,19 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       }),
       periodStart: nullable(dateTime()),
       periodEnd: nullable(dateTime()),
+      unlimited: bool({
+        description:
+          'No limit of notes. `creditsRemaining` and `monthlyAllowance` then show 999999.',
+      }),
+      services: ref('NoteQuota'),
+      products: ref('ProductNoteQuota'),
+      packRemaining: int(),
+      shared: bool({
+        description:
+          'Present when the workspace spends the notes of another workspace; the figures are its own.',
+      }),
     },
-    ['reason'],
+    ['reason', 'shared'],
   ),
 
   // --- Integrations --------------------------------------------------------
@@ -1920,6 +2067,10 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     sendEmail: bool(),
     allowAnonymousCustomer: bool(),
     cancelOnRefund: bool(),
+    issueAfterDays: int({
+      description:
+        'Days after the payment the invoice goes out (0 to 30); 0 issues at the payment.',
+    }),
   }),
   IntegrationEvent: obj({
     id: uuid(),
@@ -1985,6 +2136,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     ),
     paidAt: nullable(dateTime()),
     invoiceId: nullable(uuid()),
+    invoiceScheduledFor: nullable(
+      dateTime({
+        description: 'When the scheduled invoice goes out, while it waits.',
+      }),
+    ),
+    invoiceNotIssued: bool({
+      description: 'The scheduled invoice was cancelled before it went out.',
+    }),
     createdAt: dateTime(),
     updatedAt: dateTime(),
   }),
@@ -2006,6 +2165,14 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     customer: nullable({ type: 'object', additionalProperties: true }),
     paidAt: nullable(dateTime()),
     invoiceId: nullable(uuid()),
+    invoiceScheduledFor: nullable(
+      dateTime({
+        description: 'When the scheduled invoice goes out, while it waits.',
+      }),
+    ),
+    invoiceNotIssued: bool({
+      description: 'The scheduled invoice was cancelled before it went out.',
+    }),
     createdAt: dateTime(),
     updatedAt: dateTime(),
     service: obj({
@@ -2020,7 +2187,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     }),
     remembersCustomer: bool({
       description:
-        'True when the platform names a subscription that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges of that subscription.',
+        'True when the platform names a subscription or customer id that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges with that id.',
     }),
   }),
   IntegrationOperationResolved: obj({

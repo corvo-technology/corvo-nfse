@@ -1,0 +1,428 @@
+{
+  "abacatepay/checkout-completed.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Consultoria"
+      },
+      "amount": 100,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "checkout:bill_abc123xyz"
+    },
+    "requestHash": "69044e41decb775c76ec4dd956260b462c2f8eb59bbe0e2d4bf77c4f21114a6f"
+  },
+  "abacatepay/transparent-completed.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Carlos",
+        "taxId": "52998224725",
+        "email": "carlos@example.com"
+      },
+      "service": {
+        "code": "01.07.01"
+      },
+      "amount": 25,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "transparent:pix_char_1"
+    },
+    "requestHash": "87f09f4e7fdfeed677dc8379ce1f2158b4c462f5d1a72f045c59db2727465f6a"
+  },
+  "asaas/payment-received.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "John Doe",
+        "taxId": "24971563792",
+        "email": "john.doe@asaas.com.br",
+        "address": {
+          "street": "Av. Paulista, 150, Sala 201, Centro",
+          "city": "São Paulo",
+          "state": "SP",
+          "zip": "01310000"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Pedido 056984"
+      },
+      "amount": 100,
+      "competenceDate": "2024-06-12",
+      "email": true,
+      "externalId": "asaas:pay_080225913252"
+    },
+    "requestHash": "b0fad58a31907eb3ee8eaa2bdcd2d2ed45c9a017b7180b7c171a9867f8d51409"
+  },
+  "asaas/payment-confirmed-installment.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "John Doe",
+        "taxId": "24971563792",
+        "email": "john.doe@asaas.com.br",
+        "address": {
+          "street": "Av. Paulista, 150, Sala 201, Centro",
+          "city": "São Paulo",
+          "state": "SP",
+          "zip": "01310000"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Parcela 1 de 12."
+      },
+      "amount": 100,
+      "competenceDate": "2024-06-12",
+      "email": true,
+      "externalId": "asaas:pay_6600000000001"
+    },
+    "requestHash": "311c7738df6a9c86c2bc1f850f3da8ecae207a12d1b0d9638546d6fa9240b33c"
+  },
+  "eduzz/invoice-paid.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Alice Johnson",
+        "taxId": "52998224725",
+        "email": "alice.johnson@example.com",
+        "address": {
+          "street": "Rua avenida, 123",
+          "city": "Cidade",
+          "zip": "12345123",
+          "country": "BR"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Widget X, Gadget Y"
+      },
+      "amount": 301.5,
+      "competenceDate": "2024-01-10",
+      "email": true,
+      "externalId": "eduzz:12345678"
+    },
+    "requestHash": "cc981197f1ac5df06762a183bb462efb94be7c1d5c3396613e5340c27608cd50"
+  },
+  "eduzz/invoice-paid with a real UF": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Alice Johnson",
+        "taxId": "52998224725",
+        "email": "alice.johnson@example.com",
+        "address": {
+          "street": "Rua avenida, 123",
+          "city": "Cidade",
+          "state": "SP",
+          "zip": "12345123",
+          "country": "BR"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Widget X, Gadget Y"
+      },
+      "amount": 301.5,
+      "competenceDate": "2024-01-10",
+      "email": true,
+      "externalId": "eduzz:12345678"
+    },
+    "requestHash": "bd45312858f677bf91902b86bf5cf3c82c50f4d7a04ecf2cb292aa804ee5dbb3"
+  },
+  "hotmart/purchase-approved.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria Compradora",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Exemplo"
+      },
+      "amount": 97.9,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "hotmart:HP00000000000001"
+    },
+    "requestHash": "c6546ecd0115825e20dfe46f31ff94fee973da67702f7a5ea0d94af623e524bc"
+  },
+  "kiwify/order-approved.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Excel"
+      },
+      "amount": 100,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "kiwify:9b1c2d3e-0000-4000-8000-000000000001"
+    },
+    "requestHash": "292c698221ae9635389a766b366b24e75f8de201150f719912c99e58d19f0c9d"
+  },
+  "kiwify/subscription-order-approved.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Excel"
+      },
+      "amount": 100,
+      "competenceDate": "2026-11-29",
+      "email": true,
+      "externalId": "kiwify:9b1c2d3e-0000-4000-8000-000000000002"
+    },
+    "requestHash": "144043261bd684b4e69e15547238d1b172ea34de3c1ac8b2f9269ba936cbdc72"
+  },
+  "mercadopago/payment-approved.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com",
+        "address": {
+          "street": "Avenida Paulista, 1000",
+          "zip": "01310100"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Excel, E-book bonus"
+      },
+      "amount": 200,
+      "competenceDate": "2026-11-20",
+      "email": true,
+      "externalId": "mercadopago:999999999"
+    },
+    "requestHash": "ebec771e6ba39807f79917bc7c8959bdbc4ad8e54bd9830d9dd4a31d7b496044"
+  },
+  "monetizze/sale-approved.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria Compradora",
+        "taxId": "52998224725",
+        "email": "maria@example.com",
+        "address": {
+          "street": "Avenida Exemplo, 100 - Sala 2 - Centro",
+          "city": "Sao Paulo",
+          "state": "SP",
+          "zip": "01310100",
+          "country": "Brasil"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Exemplo"
+      },
+      "amount": 97.9,
+      "competenceDate": "2026-11-26",
+      "email": true,
+      "externalId": "monetizze:9000001"
+    },
+    "requestHash": "b5697e7ed55002ed613757b71e01ce99117a0308a5c7d8ea76276ecc724363c6"
+  },
+  "monetizze/sale-approved.form": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria Compradora",
+        "taxId": "52998224725",
+        "email": "maria@example.com",
+        "address": {
+          "street": "Avenida Exemplo, 100 - Sala 2 - Centro",
+          "city": "Sao Paulo",
+          "state": "SP",
+          "zip": "01310100",
+          "country": "Brasil"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Exemplo"
+      },
+      "amount": 97.9,
+      "competenceDate": "2026-11-26",
+      "email": true,
+      "externalId": "monetizze:9000001"
+    },
+    "requestHash": "b5697e7ed55002ed613757b71e01ce99117a0308a5c7d8ea76276ecc724363c6"
+  },
+  "pagarme/order-paid.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "FABIO",
+        "taxId": "09006068709",
+        "email": "abc@teste.com",
+        "address": {
+          "street": "10880, Malibu Point, Malibu Central",
+          "city": "Malibu",
+          "state": "CA",
+          "zip": "90265",
+          "country": "US"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Produto"
+      },
+      "amount": 123.56,
+      "competenceDate": "2022-06-29",
+      "email": true,
+      "externalId": "pagarme:or_ZdnB5BBCmYhk534R"
+    },
+    "requestHash": "9e3f6777b7bc8ac37d5a74eaa97bc2325d425cf1f5a44b338c3bd67c9b7c8352"
+  },
+  "pagarme/order-paid-cnpj.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Empresa Exemplo Ltda",
+        "taxId": "11222333000181",
+        "email": "financeiro@exemplo.com.br",
+        "address": {
+          "street": "Rua Exemplo, 100, Sala 2",
+          "city": "São Paulo",
+          "state": "SP",
+          "zip": "01310100",
+          "country": "BR"
+        }
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Consultoria mensal"
+      },
+      "amount": 250,
+      "competenceDate": "2026-11-20",
+      "email": true,
+      "externalId": "pagarme:or_Wm4sXk2LbQe9RtYa"
+    },
+    "requestHash": "385f3bb952e60b8d9f7f01038f2ffc4d7e2f1806dd5ac34b5ecfcd7459068b08"
+  },
+  "pagarme/order-paid-two-charges.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Pessoa Exemplo",
+        "taxId": "52998224725",
+        "email": "pessoa@exemplo.com.br"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de exemplo"
+      },
+      "amount": 300,
+      "competenceDate": "2026-11-22",
+      "email": true,
+      "externalId": "pagarme:or_Tc2nHd8VqPz5LmKa"
+    },
+    "requestHash": "b2dd5faa7e052b7501c837733349d867284bfbd9bcde0a83e1c91c72f3d50fa3"
+  },
+  "pushinpay/pix-paid.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725"
+      },
+      "service": {
+        "code": "01.07.01"
+      },
+      "amount": 25,
+      "competenceDate": "2026-12-01",
+      "email": false,
+      "externalId": "pushinpay:9c8a1f4e-2b7d-4c6a-9e11-3f5a7d2b8c10"
+    },
+    "requestHash": "b4fcaabd1ca4308f22ebab24fafd131a0b11d88936525d90742c2d7df23fc373"
+  },
+  "pushinpay/recurring-installment-paid.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Joao Pereira",
+        "taxId": "52998224725"
+      },
+      "service": {
+        "code": "01.07.01"
+      },
+      "amount": 49.9,
+      "competenceDate": "2026-12-01",
+      "email": false,
+      "externalId": "pushinpay:7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918"
+    },
+    "requestHash": "4bd52987214c5a980f2a8e605f0bc4a384a60d7e65696327a83070b3463a17f0"
+  },
+  "stripe/charge-succeeded.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Curso de Excel"
+      },
+      "amount": 100,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "stripe_charge:ch_3SabcdefGHIJ"
+    },
+    "requestHash": "837f4f1d068455a1514992316d68c508633ea249780b531201ed7a92e1f9374d"
+  },
+  "woovi/charge-completed.json": {
+    "request": {
+      "companyId": "company",
+      "customer": {
+        "name": "Maria da Silva",
+        "taxId": "52998224725",
+        "email": "maria@example.com"
+      },
+      "service": {
+        "code": "01.07.01",
+        "description": "Consultoria"
+      },
+      "amount": 49.9,
+      "competenceDate": "2026-10-29",
+      "email": true,
+      "externalId": "charge:pedido-123"
+    },
+    "requestHash": "1bcd02710e368d13a296bde83165852b8c44c9597aa8d00b297237fb940af20b"
+  },
+  "woovi/pix-automatic-cobr-completed.json": {
+    "request": {
+      "companyId": "company",
+      "service": {
+        "code": "01.07.01"
+      },
+      "amount": 59.9,
+      "competenceDate": "2026-11-29",
+      "email": false,
+      "externalId": "installment:UGl4QXV0b21hdGljQ29icjppbnN0LTE="
+    },
+    "requestHash": "eece580f7bbedbc6e78a3108043c982d26ccb821a171bb53f9669c5d5e663b03"
+  }
+}

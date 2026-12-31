@@ -109,6 +109,7 @@ describePostgres('Woovi connector through the real pipeline', () => {
         sendEmail: true,
         allowAnonymousCustomer: false,
         cancelOnRefund,
+        issueAfterDays: 0,
       },
     ]);
     return connections.activate(tenant, created.id);

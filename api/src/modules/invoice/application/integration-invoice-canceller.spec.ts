@@ -14,9 +14,10 @@ const command = {
 };
 
 function setup(cancel: jest.Mock) {
-  return new IntegrationInvoiceCanceller({
-    cancel,
-  } as unknown as InvoiceService);
+  return new IntegrationInvoiceCanceller(
+    { cancel } as unknown as InvoiceService,
+    {} as never,
+  );
 }
 
 describe('IntegrationInvoiceCanceller', () => {
@@ -46,5 +47,50 @@ describe('IntegrationInvoiceCanceller', () => {
     await expect(
       setup(jest.fn().mockRejectedValue(new Error('db down'))).cancel(command),
     ).rejects.toThrow('db down');
+  });
+});
+
+describe('IntegrationInvoiceCanceller.scheduledStates', () => {
+  const at = new Date('2027-01-12T12:00:00Z');
+  const row = (id: string, status: string, authorizedAt: Date | null) => ({
+    id,
+    status,
+    scheduledFor: at,
+    authorizedAt,
+  });
+
+  it('reads the whole list in a single query', async () => {
+    const findScheduleStates = jest
+      .fn()
+      .mockResolvedValue([
+        row('waiting', 'queued', null),
+        row('skipped', 'cancelled', null),
+        row('cancelled-after', 'cancelled', at),
+        row('rejected', 'rejected', null),
+      ]);
+    const findByIdAndTenantId = jest.fn();
+    const canceller = new IntegrationInvoiceCanceller(
+      {} as InvoiceService,
+      { findScheduleStates, findByIdAndTenantId } as never,
+    );
+    const ids = [
+      'waiting',
+      'skipped',
+      'cancelled-after',
+      'rejected',
+      'unknown',
+    ];
+
+    const states = await canceller.scheduledStates('tenant-1', 'test', ids);
+
+    expect(findScheduleStates).toHaveBeenCalledTimes(1);
+    expect(findScheduleStates).toHaveBeenCalledWith(ids, 'tenant-1', 'test');
+    expect(findByIdAndTenantId).not.toHaveBeenCalled();
+    expect(Object.fromEntries(states)).toEqual({
+      waiting: { waitingUntil: at, notIssued: false },
+      skipped: { waitingUntil: null, notIssued: true },
+      'cancelled-after': { waitingUntil: null, notIssued: false },
+      rejected: { waitingUntil: null, notIssued: false },
+    });
   });
 });

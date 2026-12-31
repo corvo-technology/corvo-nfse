@@ -10,6 +10,9 @@ import {
   InvoiceCancellationPort,
   type CancelInvoiceCommand,
   type CancelInvoiceResult,
+  type CancelBeforeIssueCommand,
+  type CancelBeforeIssueResult,
+  type ScheduledInvoiceState,
 } from '../domain/invoice-cancellation.port';
 import {
   InvoiceIssuancePort,
@@ -54,6 +57,15 @@ class FakeCancellation extends InvoiceCancellationPort {
     this.calls.push(command);
     if (this.error) return Promise.reject(this.error);
     return Promise.resolve(this.result);
+  }
+  beforeIssueCalls: CancelBeforeIssueCommand[] = [];
+  beforeIssue: CancelBeforeIssueResult = 'not_issued';
+  cancelBeforeIssue(command: CancelBeforeIssueCommand) {
+    this.beforeIssueCalls.push(command);
+    return Promise.resolve(this.beforeIssue);
+  }
+  scheduledStates() {
+    return Promise.resolve(new Map<string, ScheduledInvoiceState>());
   }
 }
 
@@ -109,6 +121,7 @@ function setup() {
       sendEmail: false,
       allowAnonymousCustomer: false,
       cancelOnRefund: false,
+      issueAfterDays: 0,
     },
   ];
   const issuance = new FakeIssuance();
@@ -1076,5 +1089,144 @@ describe('OperationEmitter remembering the customer of a subscription', () => {
       );
       expect(findByEmail).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('OperationEmitter with a delay after the payment', () => {
+  const paidNow = () =>
+    snapshot({ occurredAt: new Date(), paidAt: new Date() });
+  const refunded = () => ({
+    ...paidNow(),
+    commercialState: 'refunded' as const,
+  });
+
+  function delayed(cancelOnRefund = false) {
+    const h = setup();
+    h.rules.rules[0] = {
+      ...h.rules.rules[0],
+      issueAfterDays: 7,
+      cancelOnRefund,
+    };
+    return h;
+  }
+  async function scheduled(cancelOnRefund = false) {
+    const h = delayed(cancelOnRefund);
+    const op = await h.upsert(paidNow());
+    await h.emitter.run(op);
+    return { ...h, op };
+  }
+
+  it('asks for a scheduled invoice', async () => {
+    const { issuance, operations, op } = await scheduled();
+    expect(issuance.calls[0].request.options).toEqual({ type: 'SCHEDULE' });
+    expect(operations.rows.get(op.id)).toMatchObject({
+      fiscalStatus: 'submitted',
+      invoiceId: 'inv1',
+      blockReason: null,
+    });
+  });
+
+  it.each([false, true])(
+    'a refund before it goes out cancels it with "cancel on refund" %s',
+    async (cancelOnRefund) => {
+      const h = await scheduled(cancelOnRefund);
+      await h.emitter.run(await h.upsert(refunded()));
+      expect(h.cancellation.beforeIssueCalls).toEqual([
+        { tenantId: TENANT, environment: 'test', invoiceId: 'inv1' },
+      ]);
+      expect(h.cancellation.calls).toHaveLength(0);
+      expect(h.operations.rows.get(h.op.id)).toMatchObject({
+        fiscalStatus: 'submitted',
+        blockReason: 'refunded_before_issue',
+      });
+      // A repeated refund notice changes nothing.
+      await h.emitter.run(await h.upsert(refunded()));
+      expect(h.cancellation.beforeIssueCalls).toHaveLength(1);
+      expect(h.cancellation.calls).toHaveLength(0);
+      expect(h.operations.rows.get(h.op.id)?.blockReason).toBe(
+        'refunded_before_issue',
+      );
+    },
+  );
+
+  it('once it started being issued, "cancel on refund" decides: off only flags the sale', async () => {
+    const h = await scheduled(false);
+    h.cancellation.beforeIssue = 'started';
+    await h.emitter.run(await h.upsert(refunded()));
+    expect(h.cancellation.calls).toHaveLength(0);
+    expect(h.operations.rows.get(h.op.id)?.blockReason).toBe(
+      'refund_after_invoice',
+    );
+  });
+
+  it('once it started being issued, "cancel on refund" on asks for the cancellation, once', async () => {
+    const h = await scheduled(true);
+    h.cancellation.beforeIssue = 'started';
+    await h.emitter.run(await h.upsert(refunded()));
+    await h.emitter.run(await h.upsert(refunded()));
+    expect(h.cancellation.calls).toHaveLength(1);
+    expect(h.operations.rows.get(h.op.id)?.blockReason).toBe(
+      'cancel_requested',
+    );
+  });
+
+  it('a dispute while it waits only marks the sale, as before', async () => {
+    const h = await scheduled();
+    await h.emitter.run(
+      await h.upsert({ ...paidNow(), commercialState: 'disputed' }),
+    );
+    expect(h.cancellation.beforeIssueCalls).toHaveLength(0);
+    expect(h.operations.rows.get(h.op.id)?.blockReason).toBe(
+      'refund_after_invoice',
+    );
+  });
+
+  it('a retry of a frozen request after the day sends the same key and request', async () => {
+    const h = delayed();
+    const op = await h.upsert(paidNow());
+    jest
+      .spyOn(h.operations, 'setFiscal')
+      .mockImplementationOnce(() => Promise.reject(new Error('crash')));
+    await expect(h.emitter.run(op)).rejects.toThrow('crash');
+    jest.useFakeTimers({ now: Date.now() + 40 * 86_400_000 });
+    try {
+      await h.emitter.run(h.operations.rows.get(op.id)!);
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(h.issuance.calls[1]).toEqual(h.issuance.calls[0]);
+    expect(h.operations.rows.get(op.id)?.invoiceId).toBe('inv1');
+  });
+
+  it('a refund that arrives before the invoice id was recorded cancels by the key', async () => {
+    const h = delayed();
+    const op = await h.upsert(paidNow());
+    jest
+      .spyOn(h.operations, 'setFiscal')
+      .mockImplementationOnce(() => Promise.reject(new Error('crash')));
+    await expect(h.emitter.run(op)).rejects.toThrow('crash');
+    await h.emitter.run(await h.upsert(refunded()));
+    expect(h.cancellation.beforeIssueCalls).toEqual([
+      {
+        tenantId: TENANT,
+        environment: 'test',
+        idempotencyKey: h.issuance.calls[0].idempotencyKey,
+      },
+    ]);
+    expect(h.issuance.calls).toHaveLength(1);
+  });
+
+  it('a refund handled while the invoice was being created is applied right after', async () => {
+    const h = delayed();
+    const op = await h.upsert(paidNow());
+    jest.spyOn(h.issuance, 'issue').mockImplementationOnce(async () => {
+      await h.upsert(refunded());
+      return { invoiceId: 'inv1', replay: false };
+    });
+    await h.emitter.run(op);
+    expect(h.cancellation.beforeIssueCalls).toHaveLength(1);
+    expect(h.operations.rows.get(op.id)?.blockReason).toBe(
+      'refunded_before_issue',
+    );
   });
 });

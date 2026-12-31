@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { deletionNoticeEmail } from '@/infra/external/email/email-templates';
 import { EmailService } from '@/modules/email/application/email.service';
-import { DeletionStore } from '../infra/deletion.store';
+import { type DeletionScope, DeletionStore } from '../infra/deletion.store';
 
 /** Queues the recorded e-mails. Each is claimed first, so it goes out at most once. */
 @Injectable()
@@ -26,7 +26,7 @@ export class DeletionNotifier {
             target: notice.target,
             workspaceName: notice.workspaceName,
             scheduledAt: new Date(notice.scheduledAt),
-            settingsUrl: this.settingsUrl(),
+            settingsUrl: this.settingsUrl(notice.target),
           }),
         );
         await this.store.eraseNotice(notice.id);
@@ -41,12 +41,13 @@ export class DeletionNotifier {
     }
   }
 
-  private settingsUrl(): string {
+  /** Each deletion is undone on its own tab of Configurações. */
+  private settingsUrl(target: DeletionScope): string {
     const appUrl = (
       this.config.get<string>('APP_URL') || 'https://www.corvo.tech/app'
     )
       .replace(/\/+$/, '')
       .replace(/\/app$/, '');
-    return `${appUrl}/app/settings`;
+    return `${appUrl}/app/settings${target === 'workspace' ? '/workspace' : ''}`;
   }
 }

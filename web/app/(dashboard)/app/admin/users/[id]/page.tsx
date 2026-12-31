@@ -59,7 +59,7 @@ function WorkspaceBlock({ workspace, email, onGranted }: { workspace: PlatformWo
             <div>
               <p className="eyebrow">{t("usage")}</p>
               {workspace.usage
-                ? <><p>{t("usageValue", { authorized: workspace.usage.authorized, included: workspace.usage.included, reserved: workspace.usage.reserved })}</p><p className="text-sm text-text-3">{t("periodEnd", { date: date(workspace.usage.periodEnd) })}</p></>
+                ? <><p>{t("usageValue", { authorized: workspace.usage.authorized, included: workspace.usage.included, reserved: workspace.usage.reserved })}</p>{workspace.usage.unlimited ? <p className="text-sm text-text-3">{t("usageUnlimited", { products: workspace.usage.productUsed ?? 0 })}</p> : <p className="text-sm text-text-3">{t("usageProducts", { used: workspace.usage.productUsed ?? 0, included: workspace.usage.productIncluded ?? 0 })}</p>}<p className="text-sm text-text-3">{t("periodEnd", { date: date(workspace.usage.periodEnd) })}</p></>
                 : <p>{tc("unknown")}</p>}
             </div>
             <div><p className="eyebrow">{t("balance")}</p><p>{workspace.avulsoBalance}</p></div>

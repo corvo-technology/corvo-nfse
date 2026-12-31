@@ -56,7 +56,7 @@ export async function createPostgresHarness(
   await admin.query(`CREATE SCHEMA "${schema}"`);
   await admin.runMigrations();
   await admin.query(
-    `INSERT INTO "${schema}".plans (id,slug,name,monthly_credit_allowance,credit_unit_price_cents,daily_limit) VALUES ($1,'free','Free',100,0,NULL) ON CONFLICT (slug) DO NOTHING`,
+    `INSERT INTO "${schema}".plans (id,slug,name,monthly_credit_allowance,product_note_allowance,credit_unit_price_cents,daily_limit) VALUES ($1,'free','Free',100,100,0,NULL) ON CONFLICT (slug) DO NOTHING`,
     [randomUUID()],
   );
   await admin.query(`INSERT INTO "${schema}".tenants (id) VALUES ($1)`, [

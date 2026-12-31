@@ -12,6 +12,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { pickClientMessages } from "@/lib/client-messages";
 import { ReferralProgramProvider } from "@/components/referrals/program-context";
 import { fetchReferralRules } from "@/lib/referral-rules";
+import { CloudProvider } from "@/components/site/cloud-only";
+import { readDeploymentConfig } from "@/lib/deployment-config";
 import { rootMetadata, rootViewport } from "@/lib/root-metadata";
 import { publicFonts } from "@/fonts";
 import "../globals.css";
@@ -59,6 +61,8 @@ export default async function LocaleLayout({
   const messages = pickClientMessages(await getMessages());
   // Only decides the footer link: it follows the layout's own cache, not a shorter one.
   const referralProgram = (await fetchReferralRules(revalidate)) !== null;
+  // Links to cloud-only pages: hidden until the API says this is the cloud.
+  const cloud = (await readDeploymentConfig(revalidate))?.deploymentMode === "cloud";
 
   const language = locale === "pt" ? "pt-BR" : "en";
   const identity = {
@@ -99,7 +103,9 @@ export default async function LocaleLayout({
           <Providers>
             <ToastProvider>
               <JsonLd data={identity} />
-              <ReferralProgramProvider enabled={referralProgram}>{children}</ReferralProgramProvider>
+              <CloudProvider cloud={cloud}>
+                <ReferralProgramProvider enabled={referralProgram}>{children}</ReferralProgramProvider>
+              </CloudProvider>
             </ToastProvider>
           </Providers>
         </NextIntlClientProvider>

@@ -9,6 +9,8 @@ export type AccountNotice =
       planSlug: string;
       planName: string;
       monthlyAllowance: number;
+      /** NF-e and NFC-e per month; null when the plan has no limit of notes. */
+      productNoteAllowance: number | null;
       /** Null when the plan has no limit of companies. */
       maxActiveCompanies: number | null;
       /** Price of one note above the allowance, in cents; 0 when the plan has none. */
@@ -28,7 +30,22 @@ export type AccountNotice =
     }
   | { kind: 'api-key-created'; name: string }
   | { kind: 'mcp-connected'; clientName: string }
-  | { kind: 'credits-exhausted' }
+  | { kind: 'credits-exhausted'; notes: 'service' | 'product' }
+  // To the payer: a workspace that uses its plan reached its monthly limit. Once per period.
+  | {
+      kind: 'workspace-limit-reached';
+      sharedTenantId: string;
+      /** Null when nobody named the workspace. */
+      workspaceName: string | null;
+      periodStart: Date;
+      periodEnd: Date;
+    }
+  // To the payer: someone in a shared workspace asked for more notes.
+  | {
+      kind: 'workspace-limit-requested';
+      sharedTenantId: string;
+      workspaceName: string | null;
+    }
   // A webhook delivery gave up after every retry. Never carries the url, secret or body.
   | {
       kind: 'webhook-delivery-failed';

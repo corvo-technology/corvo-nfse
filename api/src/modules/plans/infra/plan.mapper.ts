@@ -9,6 +9,8 @@ export class PlanMapper {
       name: orm.name,
       description: orm.description ?? '',
       monthlyCreditAllowance: orm.monthlyCreditAllowance,
+      productNoteAllowance: orm.productNoteAllowance,
+      unlimitedNotes: orm.unlimitedNotes,
       dailyLimit: orm.dailyLimit,
       maxActiveCompanies: orm.maxActiveCompanies,
       creditUnitPriceCents: orm.creditUnitPriceCents,
@@ -31,6 +33,8 @@ export class PlanMapper {
     orm.name = domain.name;
     orm.description = domain.description || null;
     orm.monthlyCreditAllowance = domain.monthlyCreditAllowance;
+    orm.productNoteAllowance = domain.productNoteAllowance;
+    orm.unlimitedNotes = domain.unlimitedNotes;
     orm.dailyLimit = domain.dailyLimit;
     orm.maxActiveCompanies = domain.maxActiveCompanies;
     orm.creditUnitPriceCents = domain.creditUnitPriceCents;

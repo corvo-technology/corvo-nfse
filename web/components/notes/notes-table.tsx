@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/i18n-helpers";
-import { formatScheduledDate, isScheduled } from "@/lib/invoice-schedule";
+import { SkipNoteButton } from "@/components/notes/skip-note-button";
+import { canCancelInvoice } from "@/lib/invoice-cancellation";
+import { formatIssueDay, isScheduled } from "@/lib/invoice-schedule";
 import { noteAction, noteHref, type NoteRow } from "@/lib/notes";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useInvoiceErrorText } from "@/lib/use-api-error";
@@ -22,7 +24,7 @@ const TONE: Record<string, string> = {
 };
 
 /** The notes: a table on wide screens, a list whose whole line opens the note on phones. */
-export function NotesTable({ rows, showType, caption }: { rows: NoteRow[]; showType: boolean; caption: string }) {
+export function NotesTable({ rows, showType, caption, onChanged }: { rows: NoteRow[]; showType: boolean; caption: string; onChanged: () => void }) {
   const t = useTranslations("Notes");
   const ti = useTranslations("Invoices");
   const tn = useTranslations("Nfe.status");
@@ -36,8 +38,9 @@ export function NotesTable({ rows, showType, caption }: { rows: NoteRow[]; showT
   const name = (note: NoteRow) => note.customerName || ti("anonymousCustomer");
   const what = (note: NoteRow) => (note.itemCount > 1 ? t("items", { count: note.itemCount }) : note.description);
   const scheduled = (note: NoteRow) => note.type === "nfse" && isScheduled({ status: note.status as InvoiceStatus, scheduledFor: note.scheduledFor });
-  const state = (note: NoteRow) => (scheduled(note) ? ti("status.scheduled") : note.type === "nfse" ? ti(`status.${note.status}`) : tn(note.status));
+  const state = (note: NoteRow) => (scheduled(note) ? t("goesOut", { date: formatIssueDay(note.scheduledFor!, locale) }) : note.type === "nfse" ? ti(`status.${note.status}`) : tn(note.status));
   const tone = (note: NoteRow) => (scheduled(note) ? "text-info" : (TONE[note.status] ?? "text-warn"));
+  const skip = (note: NoteRow) => scheduled(note) && canCancelInvoice("queued", can("nfse.invoices.issue")) && <SkipNoteButton invoiceId={note.id} name={name(note)} onSkipped={onChanged} />;
   const refusal = (note: NoteRow) => (["rejected", "denied", "failed"].includes(note.status) && (note.errorMessage || note.errorCode) ? invoiceError(note.errorCode, note.errorMessage) : null);
   const when = (note: NoteRow) => <time dateTime={note.createdAt} title={new Date(note.createdAt).toLocaleString(locale === "pt" ? "pt-BR" : "en-US")}>{timeAgo(note.createdAt, tc)}</time>;
 
@@ -59,6 +62,7 @@ export function NotesTable({ rows, showType, caption }: { rows: NoteRow[]; showT
                 {when(note)}
               </span>
             </Link>
+            {skip(note) && <div className="px-4 pb-2">{skip(note)}</div>}
           </li>
         ))}
       </ul>
@@ -102,12 +106,12 @@ export function NotesTable({ rows, showType, caption }: { rows: NoteRow[]; showT
                 <td className={cell}>
                   <span className={`block whitespace-nowrap ${tone(note)}`}>{state(note)}</span>
                   {note.number !== null && <span className="block whitespace-nowrap text-[13px] text-text-3">{t("number", { number: note.number })}</span>}
-                  {scheduled(note) && <span className="block whitespace-nowrap text-[13px] text-text-3">{ti("scheduledFor", { date: formatScheduledDate(note.scheduledFor!, locale) })}</span>}
                   {note.portalFlag && note.status === "authorized" && <span className="block text-[13px] text-warn">{ti(`portalFlag.${note.portalFlag}`)}</span>}
                 </td>
                 <td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{money.format(note.amount)}</td>
                 <td className={`${cell} whitespace-nowrap text-text-2`}>{when(note)}</td>
-                <td className={`${cell} text-right`}>
+                <td className={`${cell} whitespace-nowrap text-right`}>
+                  {skip(note) && <span className="mr-4">{skip(note)}</span>}
                   {action && <Link href={action.href} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold text-accent hover:underline hover:underline-offset-4" aria-label={t(`${action.label}Label`, { name: name(note) })}>{t(action.label)}</Link>}
                 </td>
               </tr>

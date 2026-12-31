@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { LOCK_PORT } from '@/infra/redis/redis.constants';
 import type { LockPort } from '@/infra/redis/lock.port';
-import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
+import {
+  runWithoutDatabaseScope,
+  runWithTenant,
+} from '@/infra/persistence/typeorm/tenant-context.storage';
 import { BillingUsageService } from '@/modules/billing/application/billing-usage.service';
 import {
   CREDITS_USAGE_CHANGED,
@@ -42,18 +45,39 @@ export class CreditsLowNotifier {
 
   async notify(tenantId: string): Promise<void> {
     const status = await this.usage.status(tenantId);
-    const { included, authorized, reserved } = status.period;
+    // A shared workspace never hears about credits: the warning is about the payer, and goes there.
+    if (status.shared) {
+      const payerId = status.shared.payerTenantId;
+      await runWithoutDatabaseScope(() =>
+        runWithTenant(payerId, () => this.notify(payerId)),
+      );
+      return;
+    }
+    // A plan without limit has nothing to run out of.
+    if (status.unlimited) return;
+    for (const notes of ['service', 'product'] as const)
+      await this.warn(tenantId, status, notes);
+  }
+
+  private async warn(
+    tenantId: string,
+    status: Awaited<ReturnType<BillingUsageService['status']>>,
+    notes: 'service' | 'product',
+  ): Promise<void> {
+    const quota = notes === 'service' ? status.services : status.products;
+    const included = quota.included ?? 0;
     if (included <= 0) return;
-    const used = authorized + reserved;
+    const used = quota.used + quota.reserved;
     if (used < Math.ceil(included * CREDITS_LOW_THRESHOLD)) return;
 
-    // One warning per period: the marker lives until the period ends.
+    // One warning per period and quota: the marker lives until the period ends.
     const ttlMs = Math.max(
       status.period.periodEnd.getTime() - Date.now() + DAY_MS,
       DAY_MS,
     );
+    // The service marker keeps the key it always had, so nobody is warned twice.
     const marker = await this.locks.acquire(
-      `credits-low:${tenantId}:${status.period.id}`,
+      `credits-low:${tenantId}:${status.period.id}${notes === 'service' ? '' : ':product'}`,
       { ttlMs },
     );
     if (!marker) return;
@@ -64,22 +88,24 @@ export class CreditsLowNotifier {
       return;
     }
     const remaining = Math.max(included - used, 0);
-    const daysLeft = await this.forecast(
-      tenantId,
-      remaining,
-      status.period.periodEnd,
-    );
+    // The pace is measured on service invoices only.
+    const daysLeft =
+      notes === 'service'
+        ? await this.forecast(tenantId, remaining, status.period.periodEnd)
+        : null;
     for (const to of recipients)
       await this.email.enqueueCreditsLow({
         to,
         planName: status.plan.name,
         remaining,
         total: included,
+        notes,
         daysLeft,
       });
     this.logger.log({
       event: 'credits_low_notified',
       tenantId,
+      notes,
       used,
       included,
       recipients: recipients.length,

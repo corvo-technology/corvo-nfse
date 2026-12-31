@@ -13,6 +13,7 @@ import {
   Put,
   Query,
   Req,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -31,14 +32,25 @@ import {
   IIntegrationEventRepository,
   type IntegrationEventSummary,
 } from '../domain/integration-event.repository';
-import type { IntegrationOperation } from '../domain/integration-operation';
-import type { IntegrationRule } from '../domain/integration-rule';
+import {
+  asksForScheduledInvoice,
+  type IntegrationOperation,
+} from '../domain/integration-operation';
+import {
+  InvoiceCancellationPort,
+  type ScheduledInvoiceState,
+} from '../domain/invoice-cancellation.port';
+import {
+  MAX_ISSUE_AFTER_DAYS,
+  type IntegrationRule,
+} from '../domain/integration-rule';
 import {
   CompleteCustomerDto,
   CreateConnectionDto,
   IgnoreOperationDto,
   ResolveOperationDto,
   PutRulesDto,
+  RuleDto,
   UpdateCredentialsDto,
 } from './integrations.dto';
 
@@ -58,6 +70,7 @@ export class IntegrationsController {
     private readonly operationService: OperationService,
     private readonly eventRepo: IIntegrationEventRepository,
     private readonly config: ConfigService,
+    private readonly cancellation: InvoiceCancellationPort,
   ) {}
 
   @Get('providers')
@@ -255,6 +268,7 @@ export class IntegrationsController {
     @Body() body: PutRulesDto,
   ) {
     await this.visibleConnection(req, id);
+    this.assertWithinScheduleLimit(body.rules);
     const saved = await this.connections.replaceRules(
       tenantOf(req),
       id,
@@ -264,6 +278,7 @@ export class IntegrationsController {
         sendEmail: rule.sendEmail,
         allowAnonymousCustomer: rule.allowAnonymousCustomer ?? false,
         cancelOnRefund: rule.cancelOnRefund ?? false,
+        issueAfterDays: rule.issueAfterDays ?? 0,
       })),
     );
     return saved.map(presentRule);
@@ -303,7 +318,7 @@ export class IntegrationsController {
       id,
       clampLimit(limit),
     );
-    return rows.map(presentOperation);
+    return this.presentOperations(tenantOf(req), rows);
   }
 
   @Get('operations')
@@ -324,7 +339,7 @@ export class IntegrationsController {
       env,
       clampLimit(limit),
     );
-    return rows.map(presentOperation);
+    return this.presentOperations(tenantOf(req), rows);
   }
 
   @Get('operations/:id')
@@ -343,8 +358,11 @@ export class IntegrationsController {
         id,
         keyEnvironmentOf(req),
       );
+    const [presented] = await this.presentOperations(tenantOf(req), [
+      operation,
+    ]);
     return {
-      ...presentOperation(operation),
+      ...presented,
       service,
       lastError,
       sendEmail,
@@ -374,7 +392,7 @@ export class IntegrationsController {
     );
     return {
       outcome,
-      operation: presentOperation(operation),
+      operation: (await this.presentOperations(tenantOf(req), [operation]))[0],
     };
   }
 
@@ -388,14 +406,15 @@ export class IntegrationsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: IgnoreOperationDto,
   ) {
-    return presentOperation(
+    const [presented] = await this.presentOperations(tenantOf(req), [
       await this.operationService.ignore(
         tenantOf(req),
         id,
         body.reason,
         keyEnvironmentOf(req),
       ),
-    );
+    ]);
+    return presented;
   }
 
   @Patch('operations/:id/customer')
@@ -409,14 +428,15 @@ export class IntegrationsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: CompleteCustomerDto,
   ) {
-    return presentOperation(
+    const [presented] = await this.presentOperations(tenantOf(req), [
       await this.operationService.completeCustomer(
         tenantOf(req),
         id,
         body,
         keyEnvironmentOf(req),
       ),
-    );
+    ]);
+    return presented;
   }
 
   @Post('operations/:id/retry')
@@ -432,6 +452,44 @@ export class IntegrationsController {
       tenantOf(req),
       id,
       keyEnvironmentOf(req),
+    );
+  }
+
+  /** A delay the installation cannot schedule would only fail later, at the sale. */
+  private assertWithinScheduleLimit(rules: RuleDto[]): void {
+    const limit =
+      this.config.get<{ scheduleMaxDays?: number }>('outbox')
+        ?.scheduleMaxDays ?? MAX_ISSUE_AFTER_DAYS;
+    if (rules.some((rule) => (rule.issueAfterDays ?? 0) > limit))
+      throw new UnprocessableEntityException({
+        code: 'INTEGRATION_ISSUE_DELAY_TOO_LONG',
+        message: `This installation schedules invoices at most ${limit} days ahead`,
+      });
+  }
+
+  /** What a sale with a scheduled invoice shows depends on the invoice, not only on the sale. */
+  private async presentOperations(
+    tenantId: string,
+    operations: IntegrationOperation[],
+  ) {
+    const scheduled = operations.filter(
+      (op) => op.invoiceId && asksForScheduledInvoice(op),
+    );
+    const states = new Map<string, ScheduledInvoiceState>();
+    for (const environment of ['test', 'live'] as const) {
+      const ids = scheduled
+        .filter((op) => op.environment === environment)
+        .map((op) => op.invoiceId!);
+      if (ids.length === 0) continue;
+      for (const [id, state] of await this.cancellation.scheduledStates(
+        tenantId,
+        environment,
+        ids,
+      ))
+        states.set(id, state);
+    }
+    return operations.map((op) =>
+      presentOperation(op, states.get(op.invoiceId ?? '')),
     );
   }
 
@@ -493,9 +551,13 @@ const presentRule = (rule: IntegrationRule) => ({
   sendEmail: rule.sendEmail,
   allowAnonymousCustomer: rule.allowAnonymousCustomer,
   cancelOnRefund: rule.cancelOnRefund,
+  issueAfterDays: rule.issueAfterDays,
 });
 
-const presentOperation = (op: IntegrationOperation) => ({
+const presentOperation = (
+  op: IntegrationOperation,
+  note?: ScheduledInvoiceState,
+) => ({
   id: op.id,
   connectionId: op.connectionId,
   provider: op.provider,
@@ -509,6 +571,10 @@ const presentOperation = (op: IntegrationOperation) => ({
   customer: op.snapshot.customer,
   paidAt: op.snapshot.paidAt,
   invoiceId: op.invoiceId,
+  /** When the scheduled invoice goes out, while it still waits. */
+  invoiceScheduledFor: note?.waitingUntil ?? null,
+  /** The scheduled invoice was cancelled before it went out. */
+  invoiceNotIssued: note?.notIssued ?? false,
   createdAt: op.createdAt,
   updatedAt: op.updatedAt,
 });

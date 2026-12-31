@@ -75,7 +75,7 @@ export default function RoadmapPage() {
             {mine.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0 break-words text-[14px] text-text">{s.title}</span>
-                <Badge variant={s.status === "declined" ? "danger" : s.status === "pending" ? "warn" : "accent"}>{t(`mine.status.${s.status}`)}</Badge>
+                <Badge variant={s.status === "declined" ? "danger" : s.status === "pending" ? "warn" : s.status === "archived" ? "gray" : "accent"}>{t(`mine.status.${s.status}`)}</Badge>
               </div>
             ))}
           </Card>

@@ -190,6 +190,7 @@ export class RoadmapRepository implements IRoadmapRepository {
   /**
    * Partial update. `launched_at` is owned here: it gets now() when the item enters `launched` and
    * goes back to null when it leaves (an update that keeps `launched` keeps the original date).
+   * Archiving keeps the date, and coming back from `archived` to `launched` reuses it.
    */
   async update(
     id: string,
@@ -212,8 +213,11 @@ export class RoadmapRepository implements IRoadmapRepository {
       const p = `$${params.length}::text`;
       sets.push(`status = ${p}`);
       sets.push(
-        `launched_at = CASE WHEN ${p} <> 'launched' THEN NULL
-                           WHEN status = 'launched' THEN launched_at ELSE now() END`,
+        `launched_at = CASE WHEN ${p} = 'archived' THEN launched_at
+                           WHEN ${p} <> 'launched' THEN NULL
+                           WHEN status = 'launched' THEN launched_at
+                           WHEN status = 'archived' THEN COALESCE(launched_at, now())
+                           ELSE now() END`,
       );
     }
     sets.push('updated_at = now()');

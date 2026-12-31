@@ -10,7 +10,7 @@ import { platformAdmin, type PlatformHealth, type PlatformHealthFinding } from "
 
 const KNOWN_CODES = [
   "pix_pago_nao_liberado", "checkout_com_erro", "assinatura_inconsistente", "webhook_entrada_falhando",
-  "integracao_precisa_atencao", "nota_travada", "rejeicao_subindo", "fila_emissao_parada", "certificado_vencendo",
+  "integracao_precisa_atencao", "nota_travada", "rejeicao_subindo", "fila_emissao_parada", "certificado_vencendo", "uso_justo_ultrapassado",
 ];
 const PROVIDERS = ["stripe", "woovi"];
 

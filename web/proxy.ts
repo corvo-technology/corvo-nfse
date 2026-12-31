@@ -59,6 +59,7 @@ const publicPaths = new Set([
   "/login",
   "/app",
   "/mcp/authorize",
+  "/mcp/admin/authorize",
   "/accept-invite",
   "/unsubscribe",
   "/docs",
@@ -71,6 +72,8 @@ const publicPaths = new Set([
   "/brand",
   "/dpa",
   "/faq",
+  // 404 on its own on a self-hosted install.
+  "/implementation",
   "/integrations",
   "/nf-e",
   "/nfc-e",

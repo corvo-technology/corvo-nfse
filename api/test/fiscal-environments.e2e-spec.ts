@@ -599,7 +599,7 @@ describe('Fiscal environments with real HTTP, PostgreSQL, Redis, S3 and worker',
           jobs: (
             await app
               .get(BullmqQueueService)
-              .getQueue(name as any)
+              .getQueue(name)
               .getJobs(['failed', 'delayed', 'active', 'waiting'])
           ).map((job) => ({ name: job.name, failedReason: job.failedReason })),
         })),

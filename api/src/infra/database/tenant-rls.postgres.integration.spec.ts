@@ -42,6 +42,7 @@ import { TypeOrmMcpConnectionRepository } from '@/modules/mcp/infra/mcp-connecti
 import { TypeOrmTransactionContext } from '@/infra/persistence/typeorm/typeorm-transaction-context';
 import { TypeOrmBillingRepository } from '@/modules/billing/infra/typeorm-billing.repository';
 import { RlsConnectionScopeService } from './rls-connection-scope.service';
+import { AddNoteQuotasByType1798300000000 } from './migrations/1798300000000-AddNoteQuotasByType';
 import { EnforceTenantReferences1791740000000 } from './migrations/1791740000000-EnforceTenantReferences';
 import { TypeOrmTenantMembershipRepository } from '@/infra/persistence/typeorm/repositories/tenant-membership.repository';
 import { TypeOrmTenantInvitationRepository } from '@/infra/persistence/typeorm/repositories/tenant-invitation.repository';
@@ -935,7 +936,10 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
     const runner = admin.createQueryRunner();
     const migration = new EnforceTenantReferences1791740000000();
     const invalid = randomUUID();
+    // A later foreign key leans on a constraint this migration creates.
+    const later = new AddNoteQuotasByType1798300000000();
     try {
+      await later.down(runner);
       await migration.down(runner);
       await admin.query(
         `INSERT INTO ${table('credit_transactions')} (id,tenant_id,amount,type,period_id) VALUES ($1,$2,1,'bonus',$3)`,
@@ -949,6 +953,7 @@ describePostgres('strict tenant RLS with a restricted PostgreSQL role', () => {
         [invalid],
       );
       await migration.up(runner);
+      await later.up(runner);
     } finally {
       await runner.release();
     }
