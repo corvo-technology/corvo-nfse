@@ -6,6 +6,7 @@ import {
   type CommercialState,
   type Connector,
   type ConnectionView,
+  type DeliveryAddress,
   type DeliveryAuth,
   type InboundRequest,
   type IntegrationEnvironment,
@@ -180,6 +181,9 @@ export class AsaasConnector implements Connector {
     const externalReference = text(payment.externalReference);
     const installmentId = text(payment.installment);
     const paid = state === 'paid';
+    const buyer = paid
+      ? await this.buyerOf(connection, customerId)
+      : { customer: null };
     return {
       operationKey: `asaas:${paymentId}`,
       commercialState: state,
@@ -195,27 +199,33 @@ export class AsaasConnector implements Connector {
       currency: 'BRL',
       amountCents: amount,
       discountCents: 0,
-      customer: paid ? await this.customerOf(connection, customerId) : null,
+      customer: buyer.customer,
       items: [],
+      ...(buyer.deliveryAddress
+        ? { deliveryAddress: buyer.deliveryAddress }
+        : {}),
       description: text(payment.description),
       sellerIssuesInvoice: true,
     };
   }
 
   /** Without the key (or the customer) the sale simply has no document and waits in "Vendas pendentes". */
-  private async customerOf(
+  private async buyerOf(
     connection: ConnectionView,
     customerId: string | null,
-  ): Promise<NormalizedCustomer | null> {
+  ): Promise<{
+    customer: NormalizedCustomer | null;
+    deliveryAddress?: DeliveryAddress;
+  }> {
     const accessToken = connection.credentials.access_token;
-    if (!accessToken || !customerId) return null;
+    if (!accessToken || !customerId) return { customer: null };
     try {
       const customer = await this.client.getCustomer(
         accessToken,
         connection.environment,
         customerId,
       );
-      return {
+      const found: NormalizedCustomer = {
         name: customer.name,
         email: customer.email,
         taxId: normalizeTaxID(customer.cpfCnpj ?? undefined) ?? null,
@@ -224,10 +234,14 @@ export class AsaasConnector implements Connector {
           ? { address: customer.address }
           : {}),
       };
+      return {
+        customer: found,
+        deliveryAddress: customer.deliveryAddress,
+      };
     } catch (error) {
       // Only a customer that cannot be read (deleted, not found) is tolerated; a refused key or a
       // transient failure stops the sale so it is retried or the key replaced.
-      if (error instanceof ConnectorDataError) return null;
+      if (error instanceof ConnectorDataError) return { customer: null };
       throw error;
     }
   }
