@@ -3613,14 +3613,26 @@ curl -X POST "$BASE_URL/v1/integrations/connections/$CONNECTION_ID/activate" -H 
             [
               "`service_favorite_list`",
               "`nfse:read`",
-              "`company_id`, `kind?` (`service` ou `product`)",
+              "`company_id`, `kind?` (`service` ou `product`), `code?` (só produto)",
               "`{ favorites }`"
             ],
             [
               "`service_favorite_create`",
               "`nfse:write`",
-              "`company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?`; com `kind: \"product\"`: `description`, `ncm`, `unit_price`, `code?`, `gtin?`, `cest?`, `cfop?`, `unit?`, `csosn?`, `origin?`",
-              "O favorito salvo (até 50 serviços e 500 produtos por empresa; a mesma descrição de produto atualiza)"
+              "`company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?`; com `kind: \"product\"`: `description`, `ncm?`, `unit_price?`, `code?`, `gtin?`, `cest?`, `cfop?`, `cfop_interstate?`, `unit?`, `csosn?`, `origin?`",
+              "O favorito salvo (até 50 serviços e 5.000 produtos por empresa; a mesma descrição de produto atualiza)"
+            ],
+            [
+              "`service_favorite_update`",
+              "`nfse:write`",
+              "`company_id`, `favorite_id` e só o que muda; `null` limpa um campo opcional",
+              "O favorito atualizado"
+            ],
+            [
+              "`service_favorite_create_batch`",
+              "`nfse:write`",
+              "`company_id`, `items` (até 200 produtos: `description`, `ncm?`, `unit_price?`, `code?`, `gtin?`, `cest?`, `cfop?`, `cfop_interstate?`, `unit?`, `csosn?`, `origin?`)",
+              "`{ results, created, updated, errors }`; acha o produto salvo pelo código ou pela descrição, e campo ausente mantém o valor"
             ],
             [
               "`service_favorite_delete`",

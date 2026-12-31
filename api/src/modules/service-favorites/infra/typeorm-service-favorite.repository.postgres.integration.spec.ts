@@ -362,6 +362,33 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
       ).resolves.toEqual(updated);
     });
 
+    it('saves only the name, and keeps NCM and price until null clears them', async () => {
+      const name = {
+        kind: 'product' as const,
+        label: 'Só o nome',
+        description: 'Só o nome',
+      };
+      const created = await service.create(companyA, tenantA, name);
+      expect(created).toMatchObject({ ncm: null, unitPrice: null });
+      const saved = { ncm: '61091000', unitPrice: 9 };
+      const find = () => repository.findById(created.id, companyA, tenantA);
+      await service.update(created.id, companyA, tenantA, saved);
+      await service.update(created.id, companyA, tenantA, { cfop: '5102' });
+      await expect(find()).resolves.toMatchObject(saved);
+      await service.create(companyA, tenantA, name);
+      await expect(find()).resolves.toMatchObject(saved);
+      await service.saveProducts(companyA, tenantA, [{ input: name }]);
+      await expect(find()).resolves.toMatchObject(saved);
+      const cleared = { ncm: null, unitPrice: null };
+      await service.saveProducts(companyA, tenantA, [
+        { input: { ...name, ...cleared } },
+      ]);
+      await expect(find()).resolves.toMatchObject(cleared);
+      await service.update(created.id, companyA, tenantA, saved);
+      await service.update(created.id, companyA, tenantA, cleared);
+      await expect(find()).resolves.toMatchObject(cleared);
+    });
+
     it('edit: 404 outside the tenant or company, 409 on a taken code or name', async () => {
       const mine = await service.create(companyA, tenantA, item('Meu', 'M'));
       await service.create(companyA, tenantA, item('Outro', 'O'));

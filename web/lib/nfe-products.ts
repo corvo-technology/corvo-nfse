@@ -10,7 +10,7 @@ export type SavedProduct = Pick<NfeItemForm, "code" | "description" | "ncm" | "c
 export const LOCAL_PRODUCTS_KEY = "corvo.nfe.products";
 
 export function toItemFields(product: ProductFavorite): SavedProduct {
-  return { code: product.code, description: product.description, ncm: product.ncm, cfop: product.cfop ?? "", unit: product.unit, unitPrice: toMoneyText(product.unitPrice), csosn: product.csosn ?? "" };
+  return { code: product.code, description: product.description, ncm: product.ncm ?? "", cfop: product.cfop ?? "", unit: product.unit, unitPrice: product.unitPrice == null ? "" : toMoneyText(product.unitPrice), csosn: product.csosn ?? "" };
 }
 
 /** What the API needs to save an item as a product, or null while the item lacks a name or a valid NCM. */
@@ -22,7 +22,8 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
     description: description.slice(0, 120), code: item.code.trim().slice(0, 60), ncm,
     cfop: /^\d{4}$/.test(item.cfop) ? item.cfop : null,
     unit: item.unit.trim().toUpperCase().slice(0, 6) || "UN",
-    unitPrice: Math.max(0, toNumber(item.unitPrice)),
+    // Left out when empty, so the price already saved (or none) is kept.
+    ...(item.unitPrice.trim() ? { unitPrice: Math.max(0, toNumber(item.unitPrice)) } : {}),
     csosn: item.csosn || null,
   };
 }

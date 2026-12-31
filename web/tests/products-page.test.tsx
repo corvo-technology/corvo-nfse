@@ -41,6 +41,13 @@ describe("Products page", () => {
     expect(within(screen.getByRole("table")).getByText("Calça")).toBeTruthy();
   });
 
+  it("shows a dash for a product saved without NCM and price", async () => {
+    mocks.list.mockResolvedValue([{ ...product("p3", "Boné", "BON-1"), ncm: null, unitPrice: null }]);
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getAllByText(/—/).length).toBeGreaterThanOrEqual(2);
+  });
+
   it("asks before removing a product", async () => {
     mocks.remove.mockResolvedValue(undefined);
     renderPage();
