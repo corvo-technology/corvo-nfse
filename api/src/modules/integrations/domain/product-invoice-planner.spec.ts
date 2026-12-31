@@ -388,6 +388,125 @@ describe('what the three platforms give the product invoice', () => {
   });
 });
 
+describe('a single item without a unit price (Monetizze): deduced from the effective values', () => {
+  const paid = (
+    units: number,
+    productOverride?: NormalizedOperation['productOverride'],
+    over: Partial<NormalizedOperation> = {},
+  ) =>
+    sale({
+      amountCents: 10000,
+      freightCents: undefined,
+      items: [
+        {
+          externalProductId: 'CAN-01',
+          description: 'Caneca Esmaltada Branca',
+          quantity: 1,
+          soldQuantity: units,
+        },
+      ],
+      ...(productOverride ? { productOverride } : {}),
+      ...over,
+    });
+
+  describe.each([1, 3])('%i unit(s)', (units) => {
+    it.each([
+      ['nothing', {}, 10000, 10000],
+      ['freight', { freightCents: 1000 }, 9000, 10000],
+      ['other charges', { otherCents: 700 }, 9300, 10000],
+      ['discount', { discountCents: 500 }, 10500, 10000],
+      ['total paid', { paidCents: 12000 }, 12000, 12000],
+      [
+        'all four',
+        {
+          paidCents: 12000,
+          freightCents: 1000,
+          otherCents: 700,
+          discountCents: 500,
+        },
+        10800,
+        12000,
+      ],
+    ])('%s typed', (_what, typed, productsCents, total) => {
+      const snapshot = paid(units, typed);
+      const draft = draftProductSale(snapshot, input(snapshot));
+      expect(draft).toMatchObject({
+        productsCents,
+        totalCents: total,
+        paidCents: total,
+        differenceCents: 0,
+      });
+      expect(draft.items[0].totalCents).toBe(productsCents);
+      expect(draft.items[0].unitPrice).toBeCloseTo(
+        productsCents / 100 / units,
+        9,
+      );
+      expect(issued(snapshot).request.payments).toMatchObject([
+        { amount: total / 100 },
+      ]);
+    });
+  });
+
+  it('adds back the discount the platform reports, and takes off its freight', () => {
+    const snapshot = paid(1, undefined, {
+      discountCents: 500,
+      freightCents: 1000,
+    });
+    expect(draftProductSale(snapshot, input(snapshot))).toMatchObject({
+      productsCents: 9500,
+      discountCents: 500,
+      totalCents: 10000,
+    });
+  });
+
+  it.each([10000, 15000])(
+    'has no known price when a freight of %i leaves nothing for the product',
+    (freightCents) => {
+      const snapshot = paid(1, { freightCents });
+      expect(draftProductSale(snapshot, input(snapshot))).toMatchObject({
+        productsCents: null,
+        totalCents: null,
+      });
+      expect(reason(snapshot)).toBe('amount_mismatch');
+    },
+  );
+
+  it('does not deduce the prices of several items', () => {
+    const item = paid(1).items[0];
+    const snapshot = paid(1, { freightCents: 1000 }, { items: [item, item] });
+    expect(
+      draftProductSale(snapshot, input(snapshot)).items.map((i) => i.unitPrice),
+    ).toEqual([null, null]);
+  });
+});
+
+describe('a unit price sent by the platform (Pagar.me, Eduzz) is never recomputed', () => {
+  const typed = {
+    paidCents: 50000,
+    freightCents: 1000,
+    otherCents: 700,
+    discountCents: 500,
+  };
+
+  it.each([
+    [
+      'Pagar.me',
+      new PagarmeConnector(),
+      'pagarme/__fixtures__/order-paid.json',
+    ],
+    ['Eduzz', new EduzzConnector(), 'eduzz/__fixtures__/invoice-paid.json'],
+  ])('%s', async (_name, connector: Connector, path) => {
+    const snapshot = await normalize(connector, fixture(path));
+    const corrected = { ...snapshot, productOverride: typed };
+    const before = draftProductSale(snapshot, input(snapshot));
+    const after = draftProductSale(corrected, input(corrected));
+    expect(after.items.map((i) => [i.unitPrice, i.totalCents])).toEqual(
+      before.items.map((i) => [i.unitPrice, i.totalCents]),
+    );
+    expect(after.totalCents).toBe(before.productsCents! - 500 + 1000 + 700);
+  });
+});
+
 describe('municipalityByName', () => {
   it('matches the exact name within the UF, whatever the accents and punctuation', () => {
     expect(municipalityByName("alta floresta d'oeste", 'RO')?.code).toBe(

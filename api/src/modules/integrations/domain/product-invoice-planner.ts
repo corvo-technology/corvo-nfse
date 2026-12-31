@@ -183,13 +183,35 @@ interface Priced {
   totalCents: number | null;
 }
 
+interface SaleValues {
+  paidCents: number;
+  freightCents: number;
+  otherCents: number;
+  discountCents: number;
+}
+
+/** The values of the sale as they stand: what the client typed over what the platform sent. */
+function valuesOf(snapshot: NormalizedOperation): SaleValues {
+  const override = snapshot.productOverride;
+  return {
+    paidCents:
+      override?.paidCents ?? snapshot.paidCents ?? snapshot.amountCents,
+    freightCents: override?.freightCents ?? snapshot.freightCents ?? 0,
+    otherCents: override?.otherCents ?? 0,
+    discountCents: override?.discountCents ?? snapshot.discountCents,
+  };
+}
+
 /**
- * The price of each item. A single item without a unit price (Monetizze) is worth what the sale
- * was, less the freight the platform reports; with several items there is no way to tell.
+ * The price of each item. A single item without a unit price (Monetizze) is worth what was paid,
+ * less freight and other charges, plus the discount; with several items there is no way to tell.
  */
-function priced(snapshot: NormalizedOperation): Priced[] {
+function priced(snapshot: NormalizedOperation, values: SaleValues): Priced[] {
   const base =
-    (snapshot.paidCents ?? snapshot.amountCents) - (snapshot.freightCents ?? 0);
+    values.paidCents -
+    values.freightCents -
+    values.otherCents +
+    values.discountCents;
   return snapshot.items.map((item) => {
     const quantity = quantityOf(item);
     if (item.unitPriceCents !== undefined)
@@ -261,13 +283,11 @@ export function draftProductSale(
   const uf = address?.state ?? partial?.state;
   const interstate =
     uf && context.companyUf ? uf !== context.companyUf.toUpperCase() : null;
-  const prices = priced(snapshot);
+  const values = valuesOf(snapshot);
+  const { freightCents, otherCents, paidCents } = values;
+  const prices = priced(snapshot, values);
   const known = prices.every((price) => price.totalCents !== null);
   const totals = prices.map((price) => price.totalCents ?? 0);
-  const freightCents = override?.freightCents ?? snapshot.freightCents ?? 0;
-  const otherCents = override?.otherCents ?? 0;
-  const paidCents =
-    override?.paidCents ?? snapshot.paidCents ?? snapshot.amountCents;
   const discounts = known
     ? discountsOf(snapshot, totals, freightCents + otherCents, paidCents)
     : totals.map(() => 0);
