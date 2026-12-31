@@ -40,23 +40,23 @@ interface Row {
 const LABEL_MAX = 80;
 
 /** The only columns an update may write. */
-const COLUMNS: Record<keyof FavoriteChanges, string> = {
-  label: 'label',
-  description: 'description',
-  serviceCode: 'service_code',
-  amountCents: 'amount_cents',
-  municipalityCode: 'municipality_code',
-  code: 'code',
-  gtin: 'gtin',
-  ncm: 'ncm',
-  cest: 'cest',
-  cfop: 'cfop',
-  cfopInterstate: 'cfop_interstate',
-  unit: 'unit',
-  unitPrice: 'unit_price',
-  csosn: 'csosn',
-  origin: 'origin',
-};
+const COLUMNS: ReadonlyArray<readonly [keyof FavoriteChanges, string]> = [
+  ['label', 'label'],
+  ['description', 'description'],
+  ['serviceCode', 'service_code'],
+  ['amountCents', 'amount_cents'],
+  ['municipalityCode', 'municipality_code'],
+  ['code', 'code'],
+  ['gtin', 'gtin'],
+  ['ncm', 'ncm'],
+  ['cest', 'cest'],
+  ['cfop', 'cfop'],
+  ['cfopInterstate', 'cfop_interstate'],
+  ['unit', 'unit'],
+  ['unitPrice', 'unit_price'],
+  ['csosn', 'csosn'],
+  ['origin', 'origin'],
+];
 
 /** Matches the expression of idx_service_favorites_product_code. */
 const CODE_KEY = 'lower(btrim(code))';
@@ -283,8 +283,8 @@ export class TypeOrmServiceFavoriteRepository implements IServiceFavoriteReposit
   ): Promise<ServiceFavorite | null> {
     const params: unknown[] = [companyId, tenantId, id, kind];
     const sets: string[] = [];
-    for (const [field, column] of Object.entries(COLUMNS)) {
-      const value = changes[field as keyof FavoriteChanges];
+    for (const [field, column] of COLUMNS) {
+      const value = changes[field];
       if (value === undefined) continue;
       params.push(value);
       sets.push(`${column} = $${params.length}`);
