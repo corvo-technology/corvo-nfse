@@ -7,7 +7,7 @@ export const post: BlogPost = {
   description:
     "Conecte Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay ou Pagar.me à Corvo e a nota fiscal sai sozinha a cada venda paga.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-12-15",
+  updatedAt: "2026-12-30",
   cluster: "rotina",
   keywords: [
     "nota fiscal automática",
@@ -19,7 +19,7 @@ export const post: BlogPost = {
     "integração nota fiscal pagamento",
   ],
   answer:
-    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha. Funciona com Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay e Pagar.me. O reembolso cancela a nota, se você ligar essa regra.",
+    "Você conecta a plataforma de pagamento à Corvo, copiando um endereço de aviso para dentro dela. Quando uma venda é paga, a plataforma avisa a Corvo, e a nota fiscal de serviço é emitida sozinha, na hora ou depois do prazo que você escolher. Funciona com Asaas, Mercado Pago, Stripe, Woovi, AbacatePay, PushinPay e Pagar.me. Depois que a nota sai, o reembolso só a cancela se você ligar essa regra.",
   blocks: [
     {
       kind: "p",
@@ -39,6 +39,10 @@ export const post: BlogPost = {
       text: "O mesmo aviso chegando duas vezes gera **uma nota só**. Nunca em dobro. A lista completa está na [página de integrações](/pt/integrations).",
     },
     { kind: "h2", text: "Quando a nota é emitida em cada plataforma" },
+    {
+      kind: "p",
+      text: "Em cada conexão, você escolhe **quando emitir a nota**: na hora do pagamento, que é o padrão, ou de 1 a 30 dias depois. Se vier um reembolso total antes de a nota sair, ela não é emitida.",
+    },
     {
       kind: "table",
       head: ["Plataforma", "O que paga", "A nota sai quando"],
@@ -77,7 +81,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso e chargeback" },
     {
       kind: "p",
-      text: "Quando a plataforma avisa um reembolso, a Corvo cancela a nota, **se você ligar essa regra** na conexão. O cancelamento automático não vem ligado por padrão. Já o chargeback e a disputa, na maioria das plataformas, só deixam a venda marcada para você decidir. Todos os casos estão em [reembolso e chargeback: o que acontece com a nota fiscal](/pt/blog/reembolso-chargeback-nota-fiscal-cancelar).",
+      text: "Depois que a nota saiu, a Corvo a cancela no reembolso **se você ligar essa regra** na conexão. O cancelamento automático não vem ligado por padrão. Antes de a nota sair, o reembolso total impede a emissão mesmo com a regra desligada. Já o chargeback e a disputa, na maioria das plataformas, só deixam a venda marcada para você decidir. Todos os casos estão em [reembolso e chargeback: o que acontece com a nota fiscal](/pt/blog/reembolso-chargeback-nota-fiscal-cancelar).",
     },
     { kind: "h2", text: "Antes de conectar" },
     {
@@ -96,7 +100,7 @@ export const post: BlogPost = {
   faq: [
     {
       q: "Como emitir nota fiscal automática a cada venda?",
-      a: "Conecte a sua plataforma de pagamento à Corvo, colando o endereço de aviso que a Corvo mostra. Cada pagamento aprovado vira uma nota fiscal de serviço, sem você precisar emitir.",
+      a: "Conecte a sua plataforma de pagamento à Corvo, colando o endereço de aviso que a Corvo mostra. Cada pagamento aprovado vira uma nota fiscal de serviço, na hora ou depois do prazo que você escolher, sem você precisar emitir.",
     },
     {
       q: "Quais plataformas de pagamento a Corvo aceita?",
@@ -116,7 +120,7 @@ export const post: BlogPost = {
     },
     {
       q: "O reembolso cancela a nota?",
-      a: "Cancela, se você ligar a regra de cancelamento automático da conexão. Reembolsos parciais são ignorados no Asaas, no Mercado Pago, no Pagar.me e na Woovi.",
+      a: "Se a nota já saiu, cancela se você ligar a regra de cancelamento automático da conexão. Se ainda não saiu, o reembolso total impede a emissão. Reembolsos parciais são ignorados no Asaas, no Mercado Pago, no Pagar.me, no Stripe e na Woovi.",
     },
   ],
   readNext: [

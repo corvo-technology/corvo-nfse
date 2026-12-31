@@ -5,9 +5,9 @@ export const post: BlogPost = {
   title: "Reembolso e chargeback: o que acontece com a nota fiscal, e quando cancelar",
   seoTitle: "Reembolso e chargeback: cancelar a nota fiscal?",
   description:
-    "Cliente pediu reembolso ou abriu chargeback? Veja o que acontece com a nota fiscal na Corvo, quando ela cancela sozinha e quando a decisão fica com você.",
+    "Cliente pediu reembolso ou abriu chargeback? Veja o que acontece com a nota na Corvo antes e depois de ela sair, e quando a decisão é sua.",
   publishedAt: "2026-11-27",
-  updatedAt: "2026-12-25",
+  updatedAt: "2026-12-30",
   cluster: "regras",
   keywords: [
     "reembolso nota fiscal",
@@ -18,21 +18,34 @@ export const post: BlogPost = {
     "cancelamento automático nota fiscal",
   ],
   answer:
-    "Na Corvo, o reembolso cancela a nota fiscal sozinho, mas só se você ligar essa regra na conexão. O chargeback e a disputa, na maioria das plataformas, apenas deixam a venda marcada para você decidir. Na Hotmart, o chargeback conta como reembolso. Reembolso parcial é ignorado em algumas plataformas.",
+    "Na Corvo, depende de a nota já ter saído. Se ainda não saiu, o reembolso total impede a emissão. Se já saiu, o reembolso só cancela a nota sozinho se você ligar essa regra na conexão. O chargeback e a disputa, na maioria das plataformas, apenas deixam a venda marcada para você decidir. Na Hotmart, o chargeback conta como reembolso. Reembolso parcial é ignorado em algumas plataformas.",
   blocks: [
     {
       kind: "p",
-      text: "Você emitiu a nota, e o cliente pediu o dinheiro de volta. A nota some? Não sozinha. Este texto explica o que a Corvo faz em cada caso, para você não ser pego de surpresa.",
+      text: "O cliente pediu o dinheiro de volta. O que acontece com a nota depende de ela já ter saído ou não. Este texto explica o que a Corvo faz em cada caso, para você não ser pego de surpresa.",
     },
     {
       kind: "callout",
       tone: "warn",
       text: "Este texto explica o comportamento da Corvo. Se uma nota deve ser cancelada, e até quando, é uma questão fiscal que varia conforme o município e o estado. **Consulte o seu contador.**",
     },
-    { kind: "h2", text: "Reembolso: cancela a nota, se você ligar a regra" },
+    { kind: "h2", text: "Nota que ainda não saiu" },
     {
       kind: "p",
-      text: "Quando a plataforma avisa que uma venda foi reembolsada, a Corvo cancela a nota **se a regra de cancelamento automático estiver ligada** naquela conexão. Ela é uma regra que você liga em cada conexão. Com a regra desligada, a nota continua valendo, e o cancelamento fica com você.",
+      text: "Em cada conexão, a nota sai na hora do pagamento, que é o padrão, ou de 1 a 30 dias depois. Enquanto espera, a venda aparece com a data em que a nota vai sair, e você pode usar **Não emitir** naquela nota.",
+    },
+    {
+      kind: "p",
+      text: "Se vier um reembolso total antes de a nota sair, ela não é emitida, mesmo com a regra de cancelamento automático desligada. Não há nota para cancelar. Para isso, a plataforma precisa avisar o reembolso à Corvo: marque os eventos de reembolso nela. No Pagar.me, em pedido com mais de uma cobrança, só o cancelamento do pedido conta.",
+    },
+    {
+      kind: "p",
+      text: "Chargeback ou disputa durante a espera **não impede a nota**. A exceção é o chargeback da Hotmart, que conta como reembolso. Nas outras, a data continua valendo: se não quiser a nota, use **Não emitir**. A escolha do prazo é sua. Confirme o melhor momento com o seu contador.",
+    },
+    { kind: "h2", text: "Nota que já saiu: o reembolso cancela, se você ligar a regra" },
+    {
+      kind: "p",
+      text: "Quando a plataforma avisa que uma venda foi reembolsada, a Corvo cancela a nota **se a regra de cancelamento automático estiver ligada** naquela conexão. Ela é uma regra que você liga em cada conexão. Com a regra desligada, a nota que já saiu continua valendo, e o cancelamento fica com você.",
     },
     {
       kind: "p",
@@ -41,14 +54,14 @@ export const post: BlogPost = {
     { kind: "h2", text: "Chargeback e disputa: a decisão é sua" },
     {
       kind: "p",
-      text: "Chargeback é quando o cliente contesta a compra com o banco ou o cartão. Enquanto a contestação não termina, você ainda não sabe se vai perder o dinheiro. Por isso, na maioria das plataformas, a Corvo **só marca a venda** e deixa a decisão com você.",
+      text: "Chargeback é quando o cliente contesta a compra com o banco ou o cartão. Enquanto a contestação não termina, você ainda não sabe se vai perder o dinheiro. Por isso, na maioria das plataformas, a Corvo **só marca a venda** e deixa a decisão com você. A tabela abaixo mostra o que acontece depois que a nota saiu.",
     },
     {
       kind: "table",
       head: ["Plataforma", "Reembolso", "Chargeback ou disputa"],
       rows: [
         ["[Mercado Pago](/pt/integrations/mercadopago)", "Cancela a nota (reembolso parcial é ignorado)", "No chargeback, a venda fica marcada para você decidir"],
-        ["[Stripe](/pt/integrations/stripe)", "Cancela a nota", "A venda fica marcada para você decidir"],
+        ["[Stripe](/pt/integrations/stripe)", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada para você decidir"],
         ["[Asaas](/pt/integrations/asaas)", "Cancela a nota (reembolso parcial é ignorado)", "Pedido de chargeback: a venda fica marcada"],
         ["[Pagar.me](/pt/integrations/pagarme)", "Cancela a nota (reembolso parcial é ignorado)", "A venda fica marcada"],
         ["[Woovi](/pt/integrations/woovi)", "Devolução total do Pix cancela a nota (parcial é ignorada)", "Não se aplica"],
@@ -67,7 +80,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso parcial" },
     {
       kind: "p",
-      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi, na Hotmart, na Eduzz, no Pagar.me, no Mercado Pago e no Asaas: o aviso é ignorado. A nota continua com o valor original. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
+      text: "Se o cliente recebeu só uma parte do dinheiro de volta, a Corvo **não cancela** a nota na Woovi, na Hotmart, na Eduzz, no Pagar.me, no Mercado Pago, no Asaas e no Stripe: o aviso é ignorado. A nota que já saiu continua com o valor original, e a que ainda espera sai na data. Na PushinPay, na Kiwify, na AbacatePay e na Monetizze, a Corvo não separa parcial de total: se a plataforma avisar um reembolso, ele é tratado como total. Se o contador orientar emitir uma nota nova ou ajustar o valor, isso é feito por você.",
     },
     { kind: "h2", text: "Cancelar a nota ou deixar valer?" },
     {
@@ -101,15 +114,15 @@ export const post: BlogPost = {
   faq: [
     {
       q: "O reembolso cancela a nota fiscal automaticamente?",
-      a: "Na Corvo, só se você ligar a regra de cancelamento automático da conexão. Com a regra desligada, a nota continua valendo.",
+      a: "Se a nota já saiu, só se você ligar a regra de cancelamento automático da conexão. Com a regra desligada, ela continua valendo. Se a nota ainda não saiu, o reembolso total impede a emissão, mesmo com a regra desligada.",
     },
     {
       q: "O chargeback cancela a nota?",
-      a: "Na maioria das plataformas, não: a venda só fica marcada para você decidir. Na Hotmart, o chargeback conta como reembolso e cancela a nota, se a regra estiver ligada.",
+      a: "Na maioria das plataformas, não: a venda só fica marcada para você decidir. Na Hotmart, o chargeback conta como reembolso e cancela a nota, se a regra estiver ligada. Se a nota ainda não saiu, só o chargeback da Hotmart impede a emissão: nas outras, use Não emitir se não quiser a nota.",
     },
     {
       q: "E se o reembolso for parcial?",
-      a: "Na Woovi, na Hotmart, na Eduzz, no Pagar.me, no Mercado Pago e no Asaas, o reembolso parcial é ignorado e a nota não é cancelada. Fale com o contador sobre como tratar a diferença.",
+      a: "Na Woovi, na Hotmart, na Eduzz, no Pagar.me, no Mercado Pago, no Asaas e no Stripe, o reembolso parcial é ignorado: a nota não é cancelada nem deixa de sair. Na PushinPay, na Kiwify, na AbacatePay e na Monetizze, a Corvo não separa parcial de total. Fale com o contador sobre como tratar a diferença.",
     },
     {
       q: "Preciso cancelar a nota quando devolvo o dinheiro?",
