@@ -115,6 +115,21 @@ Notes:
 
 ---
 
+## 3-B. Update 2026-12-31: Atos Conjuntos RFB/CGIBS nº 27 and nº 30
+
+**Sources (official PDFs, read on 2026-12-31):**
+
+- Ato Conjunto nº 27, de 22/12/2026, <https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf>. Art. 1º changes the Ato nº 4/2026: "§ 1º Para os contribuintes optantes pelo [...] Simples Nacional não optantes pelo regime regular da CBS e do IBS, a obrigatoriedade de emissão dos documentos iniciar-se-á em 1º de março de 2027." Alíneas "e" (bens imateriais), "f" (condomínio) and "g" (locações) of inciso III also move to 1º de março de 2027.
+- Ato Conjunto nº 30, de 30/12/2026, <https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf>: confirms the agreement homologated by the STF that moves the start of IBS/CBS incidence and collection from 01/01/2027 to 01/03/2027.
+
+**Effect on `TAX_RULES`:**
+
+| Field | Before | After | Why |
+|---|---|---|---|
+| `simples.ibscbs-declaration.effectiveFrom` | (new rule) | `2027-03-01` | Ato 27, § 1º: Simples without the regular regime. Used only by the IBSCBS declaration switch |
+| `simples.ibscbs-effective.effectiveFrom` | `2027-01-01` | `2027-01-01` | also drives the regular regime option; to be reviewed against Ato 30 |
+| `RULES_VERSION` | `2026.12-r1` | `2026.12-r2` | rule added |
+
 ## 4. Rule `rounding.default` — `HALF_UP`, 2 places
 
 **Status: NOT VERIFIED as law (deliberately).** No source in this task's Step-1 list fixes a rounding rule for NFS-e/IBS-CBS computation (LC 214/2025, LC 116/2003, LC 227/2026, Ato Conjunto nº 4/2026, CGNFS-e orientation and Resolução CGSN texts read here contain no rounding mandate for this context). `mode: 'HALF_UP'`, `places: 2` is therefore encoded as an **internal computational convention**, pending fiscal confirmation (the plan already flags it as pending confirmation). It is not represented as legally verified.

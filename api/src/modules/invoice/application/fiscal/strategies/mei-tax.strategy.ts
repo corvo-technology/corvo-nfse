@@ -6,6 +6,7 @@ import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
 import { commonObligations } from './common-obligations';
 import {
   IBSCBS_DECLARATION_REASON,
+  ibsCbsDeclarationInForce,
   SIMPLES_IBSCBS_DECLARATION_MODE,
   type SimplesIbsCbsDeclarationMode,
 } from './ibscbs-declaration';
@@ -41,14 +42,12 @@ export class MeiTaxStrategy implements TaxStrategy {
     // exempt (Res. CGSN 140/2018, art. 106, § 1º, V, as per Res. CGSN 190/2026).
     let declares = false;
     if (this.declarationMode === 'simples-mei') {
-      const effective = input.policy.select(
-        'simples.ibscbs-effective',
+      const inForce = ibsCbsDeclarationInForce(
+        input.policy,
         input.invoice.competenceDate,
       );
-      if (!effective.ok) return err(effective.error);
-      declares =
-        input.invoice.competenceDate >=
-        effective.value.parameters.effectiveFrom;
+      if (!inForce.ok) return err(inForce.error);
+      declares = inForce.value;
     }
     const ibscbs: Obligation = {
       status: 'NOT_APPLICABLE',

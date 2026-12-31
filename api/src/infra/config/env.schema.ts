@@ -486,7 +486,7 @@ export const envSchema = z
     // Test (homologação) invoices in a final state are deleted, with their files, after this many days. Same switch as above.
     TEST_INVOICE_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     FISCAL_IBSCBS_UNAVAILABLE_MODE: z.enum(['block', 'warn']).default('block'),
-    // Simples Nacional/MEI: declare the IBSCBS group (CST/cClassTrib, no amounts) from 2027-01-01 (Ato Conjunto RFB/CGIBS 7/2026). off = unchanged.
+    // Simples Nacional/MEI: declare the IBSCBS group (CST/cClassTrib, no amounts) from 2027-03-01 (Ato Conjunto RFB/CGIBS 27/2026). off = unchanged.
     FISCAL_SIMPLES_IBSCBS_DECLARATION: z
       .enum(['off', 'simples', 'simples-mei'])
       .default('off'),

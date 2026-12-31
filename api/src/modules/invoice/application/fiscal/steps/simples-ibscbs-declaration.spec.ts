@@ -93,7 +93,7 @@ const applicabilityOf = (result: Result<StepOutcome, FiscalError>) => {
   return applicability;
 };
 
-describe('Simples Nacional / MEI: declaração do grupo IBSCBS (Ato Conjunto RFB/CGIBS 7/2026)', () => {
+describe('Simples Nacional / MEI: declaração do grupo IBSCBS (Ato Conjunto RFB/CGIBS 27/2026)', () => {
   describe('chave desligada (padrão)', () => {
     it.each([undefined, 'off' as const])(
       'Simples em 2027 segue sem declarar (modo %s)',
@@ -114,39 +114,39 @@ describe('Simples Nacional / MEI: declaração do grupo IBSCBS (Ato Conjunto RFB
   });
 
   describe('modo simples', () => {
-    it('declara a partir de 01/01/2027 (dia da vigência)', async () => {
+    it('declara a partir de 01/03/2027 (dia da vigência)', async () => {
       const a = applicabilityOf(
-        await run('simples', 'SIMPLES_NACIONAL', '2027-01-01'),
+        await run('simples', 'SIMPLES_NACIONAL', '2027-03-01'),
       );
       expect(a.ibscbsDeclaration).toBe(true);
       // Sem valores: cbs/ibs não são REQUIRED, então a Calculadora RTC não é chamada.
       expect(a.cbs.status).toBe('NOT_APPLICABLE');
       expect(a.ibs.status).toBe('NOT_APPLICABLE');
+      expect(a.legalReferences).toContainEqual(
+        expect.stringContaining('nº 27/2026'),
+      );
     });
 
-    it('não muda nada na véspera (31/12/2026)', async () => {
-      const a = applicabilityOf(
-        await run('simples', 'SIMPLES_NACIONAL', '2026-12-31'),
-      );
-      expect(a.ibscbsDeclaration).toBeUndefined();
-    });
-
-    it('declara também fora das alíneas d a h (subitem 1.03, vigente em 01/03/2027): declarar antes é permitido', async () => {
-      const a = applicabilityOf(
-        await run('simples', 'SIMPLES_NACIONAL', '2027-02-10', {
-          classification: { serviceCode: '010301' },
-        }),
-      );
-      expect(a.ibscbsDeclaration).toBe(true);
-    });
+    it.each(['2026-12-31', '2027-01-01', '2027-02-28'])(
+      'ainda não declara em %s',
+      async (date) => {
+        const a = applicabilityOf(
+          await run('simples', 'SIMPLES_NACIONAL', date),
+        );
+        expect(a.ibscbsDeclaration).toBeUndefined();
+        expect(a.legalReferences).not.toContainEqual(
+          expect.stringContaining('nº 27/2026'),
+        );
+      },
+    );
 
     it('não declara o MEI', async () => {
-      const a = applicabilityOf(await run('simples', 'MEI', '2027-01-05'));
+      const a = applicabilityOf(await run('simples', 'MEI', '2027-03-05'));
       expect(a.ibscbsDeclaration).toBeUndefined();
     });
 
     it('exige a classificação completa (CST, cClassTrib, cIndOp e NBS)', async () => {
-      const result = await run('simples', 'SIMPLES_NACIONAL', '2027-01-05', {
+      const result = await run('simples', 'SIMPLES_NACIONAL', '2027-03-05', {
         classification: { cst: null, nbsCode: null },
       });
       if (result.ok) throw new Error('expected a failure');
@@ -157,44 +157,52 @@ describe('Simples Nacional / MEI: declaração do grupo IBSCBS (Ato Conjunto RFB
     });
 
     it('exige a classificação validada no catálogo oficial', async () => {
-      const result = await run('simples', 'SIMPLES_NACIONAL', '2027-01-05', {
+      const result = await run('simples', 'SIMPLES_NACIONAL', '2027-03-05', {
         classification: { catalogValidated: false },
       });
       if (result.ok) throw new Error('expected a failure');
       expect(result.error.code).toBe('FISCAL_CLASSIFICATION_INVALID');
     });
 
-    it('não mexe no caminho da opção pelo regime regular (segue REQUIRED, sem declaração)', async () => {
-      const a = applicabilityOf(
-        await run('simples', 'SIMPLES_NACIONAL', '2027-01-05', {
-          profile: {
-            ibsCbsRegularOption: true,
-            ibsCbsRegularFrom: '2027-01-01',
-          },
-        }),
-      );
-      expect(a.ibscbsDeclaration).toBeUndefined();
-      expect(a.cbs.status).toBe('REQUIRED');
-    });
+    it.each(['2027-01-05', '2027-03-05'])(
+      'não mexe no caminho da opção pelo regime regular em %s (segue REQUIRED, sem declaração)',
+      async (date) => {
+        const a = applicabilityOf(
+          await run('simples', 'SIMPLES_NACIONAL', date, {
+            profile: {
+              ibsCbsRegularOption: true,
+              ibsCbsRegularFrom: '2027-01-01',
+            },
+          }),
+        );
+        expect(a.ibscbsDeclaration).toBeUndefined();
+        expect(a.cbs.status).toBe('REQUIRED');
+        expect(a.ibs.status).toBe('REQUIRED');
+      },
+    );
   });
 
   describe('modo simples-mei', () => {
-    it('o MEI declara a partir de 01/01/2027', async () => {
-      const a = applicabilityOf(await run('simples-mei', 'MEI', '2027-01-01'));
+    it('o MEI declara a partir de 01/03/2027', async () => {
+      const a = applicabilityOf(await run('simples-mei', 'MEI', '2027-03-01'));
       expect(a.ibscbsDeclaration).toBe(true);
       expect(a.cbs.status).toBe('NOT_APPLICABLE');
     });
 
-    it('o MEI não declara na véspera (31/12/2026)', async () => {
-      const a = applicabilityOf(await run('simples-mei', 'MEI', '2026-12-31'));
+    it('o MEI não declara na véspera (28/02/2027)', async () => {
+      const a = applicabilityOf(await run('simples-mei', 'MEI', '2027-02-28'));
       expect(a.ibscbsDeclaration).toBeUndefined();
     });
 
-    it('o Simples ME/EPP também declara', async () => {
-      const a = applicabilityOf(
-        await run('simples-mei', 'SIMPLES_NACIONAL', '2027-01-05'),
+    it('o Simples ME/EPP também declara, na mesma data', async () => {
+      const eve = applicabilityOf(
+        await run('simples-mei', 'SIMPLES_NACIONAL', '2027-02-28'),
       );
-      expect(a.ibscbsDeclaration).toBe(true);
+      expect(eve.ibscbsDeclaration).toBeUndefined();
+      const day = applicabilityOf(
+        await run('simples-mei', 'SIMPLES_NACIONAL', '2027-03-01'),
+      );
+      expect(day.ibscbsDeclaration).toBe(true);
     });
   });
 });

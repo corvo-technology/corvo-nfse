@@ -4,8 +4,8 @@ import { RULES_VERSION, TAX_RULES } from './rules';
 describe('TaxTransitionPolicy', () => {
   it('constructs from TAX_RULES and exposes the version', () => {
     const policy = new TaxTransitionPolicy();
-    expect(policy.rulesVersion).toBe('2026.12-r1');
-    expect(RULES_VERSION).toBe('2026.12-r1');
+    expect(policy.rulesVersion).toBe('2026.12-r2');
+    expect(RULES_VERSION).toBe('2026.12-r2');
   });
 
   it('selects the 2026 test-phase rule on dates inside its validity', () => {
@@ -104,6 +104,16 @@ describe('TaxTransitionPolicy', () => {
     const result = policy.select('simples.ibscbs-effective', '2027-01-01');
     if (!result.ok) throw new Error(result.error.message);
     expect(result.value.parameters.effectiveFrom).toBe('2027-01-01');
+  });
+
+  it('a declaração do Simples tem data própria: 01/03/2027 (Ato Conjunto 27/2026)', () => {
+    const policy = new TaxTransitionPolicy();
+    for (const date of ['2027-02-28', '2027-03-01']) {
+      const rule = policy.select('simples.ibscbs-declaration', date);
+      if (!rule.ok) throw new Error(rule.error.message);
+      expect(rule.value.parameters.effectiveFrom).toBe('2027-03-01');
+      expect(rule.value.legalReference).toContain('nº 27/2026');
+    }
   });
 
   describe('datas do Ato Conjunto RFB/CGIBS nº 7/2026', () => {

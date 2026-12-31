@@ -9,6 +9,7 @@ import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
 import { commonObligations } from './common-obligations';
 import {
   IBSCBS_DECLARATION_REASON,
+  ibsCbsDeclarationInForce,
   SIMPLES_IBSCBS_DECLARATION_MODE,
   type SimplesIbsCbsDeclarationMode,
 } from './ibscbs-declaration';
@@ -100,8 +101,14 @@ export class SimplesNacionalTaxStrategy implements TaxStrategy {
 
     // Without the regular option, IBS/CBS stay inside the DAS and are not
     // highlighted by the issuer. When the declaration switch is on, the DPS
-    // still declares the IBSCBS group without amounts (Ato Conjunto 7/2026).
-    const declares = ibsCbsInEra && this.declarationMode !== 'off';
+    // still declares the IBSCBS group without amounts, from the date of the
+    // Ato Conjunto 27/2026 (`simples.ibscbs-declaration`, not the date above).
+    let declares = false;
+    if (this.declarationMode !== 'off') {
+      const inForce = ibsCbsDeclarationInForce(policy, date);
+      if (!inForce.ok) return err(inForce.error);
+      declares = inForce.value;
+    }
     const ibscbs: Obligation = {
       status: 'NOT_APPLICABLE',
       reason: declares
