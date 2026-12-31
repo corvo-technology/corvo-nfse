@@ -15,6 +15,7 @@ import {
   type OperationDelivery,
   type ParsedDelivery,
 } from '../../domain/connector';
+import { deliveryAddressFrom } from '../../domain/delivery-address';
 
 /**
  * Fonte: https://developers.eduzz.com/docs/webhook e as páginas de referência
@@ -40,11 +41,20 @@ interface Person {
   address?: {
     street?: unknown;
     number?: unknown;
+    complement?: unknown;
+    neighborhood?: unknown;
     city?: unknown;
     state?: unknown;
     country?: unknown;
     zipCode?: unknown;
   } | null;
+}
+interface Item {
+  productId?: unknown;
+  name?: unknown;
+  price?: Money | null;
+  coupon?: { discount?: Money | null } | null;
+  skuReference?: unknown;
 }
 interface Envelope {
   id?: unknown;
@@ -60,7 +70,7 @@ interface Envelope {
     refund?: { type?: unknown; refundedAt?: unknown } | null;
     transaction?: { id?: unknown } | null;
     buyer?: Person | null;
-    items?: Array<{ productId?: unknown; name?: unknown }> | null;
+    items?: Item[] | null;
   } | null;
 }
 
@@ -98,6 +108,30 @@ const cents = (money: Money | null | undefined): number | null =>
   typeof money?.value === 'number' && Number.isFinite(money.value)
     ? Math.round(money.value * 100)
     : null;
+
+/**
+ * What a product invoice would need of an item. `price` is per item line (the items carry no
+ * quantity). Whether it already has the coupon off is not said by the docs.
+ */
+function productData(
+  item: Item,
+  currency: string,
+): { unitPriceCents?: number; discountCents?: number; sku?: string } {
+  const amount = (money: Money | null | undefined) => {
+    const value = cents(money);
+    const sameCurrency =
+      (text(money?.currency)?.toUpperCase() ?? currency) === currency;
+    return value !== null && value >= 0 && sameCurrency ? value : null;
+  };
+  const price = amount(item.price);
+  const discount = amount(item.coupon?.discount);
+  const sku = idOf(item.skuReference);
+  return {
+    ...(price !== null ? { unitPriceCents: price } : {}),
+    ...(discount !== null ? { discountCents: discount } : {}),
+    ...(sku && sku !== idOf(item.productId) ? { sku } : {}),
+  };
+}
 
 const isBrazil = (country: string | null): boolean =>
   !country || ['BRASIL', 'BRAZIL', 'BR'].includes(country.toUpperCase());
@@ -230,6 +264,7 @@ export class EduzzConnector implements Connector {
       externalProductId: idOf(item.productId),
       description: text(item.name),
       quantity: 1,
+      ...productData(item, currency),
     }));
     const description =
       items
@@ -237,6 +272,21 @@ export class EduzzConnector implements Connector {
         .filter(Boolean)
         .join(', ') || null;
     const transaction = idOf(data.transaction?.id);
+    const address = data.buyer?.address;
+    // Eduzz sends the buyer's address only, no separate delivery one.
+    const deliveryAddress =
+      paid && address
+        ? deliveryAddressFrom('customer', {
+            street: address.street,
+            number: address.number,
+            complement: address.complement,
+            district: address.neighborhood,
+            zip: address.zipCode,
+            city: address.city,
+            state: address.state,
+            country: address.country,
+          })
+        : undefined;
     return {
       operationKey: `eduzz:${invoice}`,
       commercialState: state,
@@ -255,6 +305,7 @@ export class EduzzConnector implements Connector {
       customer: paid ? this.customerOf(data.buyer) : null,
       items: paid ? items : [],
       description: paid ? description : null,
+      ...(deliveryAddress ? { deliveryAddress } : {}),
       // Assumption: the producer issues the invoice (Eduzz documents no field saying otherwise).
       sellerIssuesInvoice: true,
     };

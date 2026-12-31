@@ -18,6 +18,7 @@ import {
   moneyCents,
   readBody,
   readCustomer,
+  readDeliveryAddress,
   section,
   text,
   type MonetizzeBody,
@@ -211,6 +212,7 @@ export class MonetizzeConnector implements Connector {
     const productId = text(product.codigo);
     const name = text(product.nome);
     const paidAt = finished ?? started ?? new Date();
+    const deliveryAddress = readDeliveryAddress(body);
     return {
       operationKey,
       commercialState: 'paid',
@@ -223,6 +225,7 @@ export class MonetizzeConnector implements Connector {
       customer: readCustomer(body),
       items: [{ externalProductId: productId, description: name, quantity: 1 }],
       description: name,
+      ...(deliveryAddress ? { deliveryAddress } : {}),
       sellerIssuesInvoice: true,
     };
   }

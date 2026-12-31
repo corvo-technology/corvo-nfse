@@ -7,6 +7,7 @@ import {
   type Connector,
   type ConnectionView,
   type CustomerAddress,
+  type DeliveryAddress,
   type DeliveryAuth,
   type InboundRequest,
   type IntegrationEnvironment,
@@ -15,6 +16,7 @@ import {
   type OperationDelivery,
   type ParsedDelivery,
 } from '../../domain/connector';
+import { deliveryAddressFrom } from '../../domain/delivery-address';
 
 /** Events we act on, and what the sale becomes (https://docs.pagar.me/reference/eventos-de-webhook-1). */
 const EVENT_STATE: Record<string, CommercialState> = {
@@ -87,6 +89,33 @@ function addressOf(source: Json | null): CustomerAddress | undefined {
     country: text(address.country) ?? undefined,
   };
   return Object.values(result).some(Boolean) ? result : undefined;
+}
+
+/** Cents as Pagar.me sends them: a non-negative integer, or nothing. */
+const centsOf = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0
+    ? value
+    : null;
+
+/**
+ * The shipping address, else the buyer's. `line_1` is kept whole: the examples do not agree on
+ * what it holds, so number and district are not split out of it.
+ */
+function deliveryAddressOf(data: Json): DeliveryAddress | undefined {
+  const read = (source: DeliveryAddress['source'], owner: unknown) => {
+    const address = asObject(asObject(owner)?.address);
+    return address
+      ? deliveryAddressFrom(source, {
+          street: address.line_1,
+          complement: address.line_2,
+          zip: address.zip_code,
+          city: address.city,
+          state: address.state,
+          country: address.country,
+        })
+      : undefined;
+  };
+  return read('shipping', data.shipping) ?? read('customer', data.customer);
 }
 
 function customerOf(data: Json): NormalizedCustomer | null {
@@ -278,6 +307,8 @@ export class PagarmeConnector implements Connector {
       .filter((i): i is Json => i !== null)
       .map((item) => {
         const quantity = item.quantity;
+        // `amount` is the price of one unit: the order total is amount x quantity plus shipping.
+        const unitPrice = centsOf(item.amount);
         return {
           externalProductId: text(item.code),
           description: text(item.description),
@@ -287,8 +318,11 @@ export class PagarmeConnector implements Connector {
             quantity > 0
               ? quantity
               : 1,
+          ...(unitPrice !== null ? { unitPriceCents: unitPrice } : {}),
         };
       });
+    const freight = centsOf(asObject(data.shipping)?.amount);
+    const deliveryAddress = deliveryAddressOf(data);
     return {
       operationKey: `pagarme:${orderId}`,
       commercialState: 'paid',
@@ -304,6 +338,8 @@ export class PagarmeConnector implements Connector {
       discountCents: 0,
       customer: customerOf(data),
       items,
+      ...(freight !== null ? { freightCents: freight } : {}),
+      ...(deliveryAddress ? { deliveryAddress } : {}),
       description: items[0]?.description ?? null,
       sellerIssuesInvoice: true,
     };

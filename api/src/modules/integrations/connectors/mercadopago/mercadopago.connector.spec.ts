@@ -246,13 +246,21 @@ describe('MercadoPagoConnector.normalize', () => {
           externalProductId: 'curso-01',
           description: 'Curso de Excel',
           quantity: 1,
+          unitPriceCents: 15000,
         },
         {
           externalProductId: 'ebook-02',
           description: 'E-book bonus',
           quantity: 2,
+          unitPriceCents: 2500,
         },
       ],
+      deliveryAddress: {
+        source: 'customer',
+        street: 'Avenida Paulista',
+        number: '1000',
+        zip: '01310100',
+      },
       description: 'Curso de Excel, E-book bonus',
       sellerIssuesInvoice: true,
     });
