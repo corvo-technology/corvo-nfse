@@ -25,7 +25,7 @@ export function formErrors(form: ProductForm): (keyof ProductForm)[] {
     ["description", form.description.trim() !== ""],
     ["unitPrice", form.unitPrice.trim() === "" || parsePrice(form.unitPrice) !== null],
     ["ncm", filled(form.ncm, /^\d{8}$/)],
-    ["cfop", filled(form.cfop, /^\d{4}$/)],
+    ["cfop", filled(form.cfop, /^5\d{3}$/)],
     ["cfopInterstate", filled(form.cfopInterstate, /^6\d{3}$/)],
     ["gtin", filled(form.gtin, /^(\d{8}|\d{12,14})$/)],
     ["cest", filled(form.cest, /^\d{7}$/)],

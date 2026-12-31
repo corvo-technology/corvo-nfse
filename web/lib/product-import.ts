@@ -95,7 +95,7 @@ const FORMATS: Partial<Record<ImportField, (value: string) => boolean>> = {
   unitPrice: (v) => parsePrice(v) !== null,
   unit: (v) => v.length <= 6,
   ncm: (v) => /^\d{8}$/.test(v),
-  cfop: (v) => /^\d{4}$/.test(v),
+  cfop: (v) => /^5\d{3}$/.test(v),
   cfopInterstate: (v) => /^6\d{3}$/.test(v),
   csosn: (v) => ["101", "102", "400", "500"].includes(v),
   origin: (v) => /^[0-8]$/.test(v),

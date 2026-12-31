@@ -84,6 +84,21 @@ describe("form", () => {
     expect(formErrors({ ...EMPTY_FORM, description: "x", ncm: "12", cfopInterstate: "5102" })).toEqual(["ncm", "cfopInterstate"]);
   });
 
+  it("takes only a 5xxx CFOP inside the state, in the form and in the sheet", () => {
+    expect(formErrors({ ...EMPTY_FORM, description: "x", cfop: "6102" })).toEqual(["cfop"]);
+    expect(formErrors({ ...EMPTY_FORM, description: "x", cfop: "5.102" })).toEqual([]);
+    const [wrong] = reviewLines([line(2, { description: "Avental", cfop: "6102" })], []);
+    expect(wrong.problem).toEqual({ kind: "invalid", field: "cfop" });
+  });
+
+  it("counts a saved CFOP that does not start with 5 as missing, without changing it", () => {
+    expect(missingKey({ ncm: "69120000", cfop: "6102", cfopInterstate: "6102" })).toBe("cfop");
+    const stored = [product("p3", "Copo", "COP-1", { cfop: "6102" })];
+    const [row] = reviewLines([line(2, { description: "Copo", code: "COP-1" })], stored);
+    expect([row.status, row.missing]).toEqual(["update", "cfop"]);
+    expect(toBatchItem(row)).not.toHaveProperty("cfop");
+  });
+
   it("clears an empty field with null on edit, and leaves it out on create", () => {
     const form = { ...EMPTY_FORM, description: " Caneca ", ncm: "6912.00.00" };
     expect(toPatch(form)).toEqual({ description: "Caneca", code: null, unit: "UN", unitPrice: null, ncm: "69120000", cfop: null, cfopInterstate: null, csosn: null, origin: null, gtin: null, cest: null });

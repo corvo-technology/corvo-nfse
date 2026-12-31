@@ -30,7 +30,8 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
 
 /** The fiscal data a note needs and the product lacks. CSOSN and origin fall back to the company ones. */
 export function missingFiscal(product: Pick<ProductFavorite, "ncm" | "cfop" | "cfopInterstate">): { ncm: boolean; cfop: boolean; cfopInterstate: boolean; any: boolean } {
-  const ncm = !product.ncm; const cfop = !product.cfop; const cfopInterstate = !product.cfopInterstate;
+  const ncm = !product.ncm; // Inside the state the note only takes 5xxx: anything else saved there is as good as none.
+  const cfop = !product.cfop?.startsWith("5"); const cfopInterstate = !product.cfopInterstate;
   return { ncm, cfop, cfopInterstate, any: ncm || cfop || cfopInterstate };
 }
 

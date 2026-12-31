@@ -4571,7 +4571,7 @@
         "description": "Escreva o nome do produto.",
         "unitPrice": "Escreva um preço como 39,90.",
         "ncm": "O NCM tem 8 dígitos.",
-        "cfop": "O CFOP tem 4 dígitos.",
+        "cfop": "O CFOP no seu estado tem 4 dígitos e começa com 5.",
         "cfopInterstate": "O CFOP para outro estado tem 4 dígitos e começa com 6.",
         "gtin": "O código de barras tem 8, 12, 13 ou 14 dígitos.",
         "cest": "O CEST tem 7 dígitos."
@@ -4669,7 +4669,7 @@
         "unitPrice": "Escreva um preço como 39,90.",
         "unit": "A unidade tem até 6 letras.",
         "ncm": "O NCM tem 8 dígitos.",
-        "cfop": "O CFOP tem 4 dígitos.",
+        "cfop": "Tem 4 dígitos e começa com 5.",
         "cfopInterstate": "Tem 4 dígitos e começa com 6.",
         "csosn": "Use 101, 102, 400 ou 500.",
         "origin": "Use um número de 0 a 8.",

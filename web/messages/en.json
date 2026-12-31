@@ -4571,7 +4571,7 @@
         "description": "Type the product name.",
         "unitPrice": "Type a price like 39.90.",
         "ncm": "The NCM has 8 digits.",
-        "cfop": "The CFOP has 4 digits.",
+        "cfop": "The CFOP in your state has 4 digits and starts with 5.",
         "cfopInterstate": "The CFOP for another state has 4 digits and starts with 6.",
         "gtin": "The barcode has 8, 12, 13 or 14 digits.",
         "cest": "The CEST has 7 digits."
@@ -4669,7 +4669,7 @@
         "unitPrice": "Type a price like 39.90.",
         "unit": "The unit has up to 6 characters.",
         "ncm": "The NCM has 8 digits.",
-        "cfop": "The CFOP has 4 digits.",
+        "cfop": "It has 4 digits and starts with 5.",
         "cfopInterstate": "It has 4 digits and starts with 6.",
         "csosn": "Use 101, 102, 400 or 500.",
         "origin": "Use a number from 0 to 8.",
