@@ -104,6 +104,25 @@ describe("links from posts to the integration pages", () => {
   });
 });
 
+describe("when the sale invoice goes out", () => {
+  it.each([
+    "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze",
+    "nota-fiscal-automatica-para-cada-venda-integracoes",
+    "reembolso-chargeback-nota-fiscal-cancelar",
+  ])("%s mentions the 1 to 30 day wait", (slug) => {
+    const post = POSTS.find((item) => item.slug === slug)!;
+    expect(textsOf(post).join(" ")).toContain("de 1 a 30 dias depois");
+  });
+
+  it.each([
+    "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze",
+    "reembolso-chargeback-nota-fiscal-cancelar",
+  ])("%s says which date the delayed note carries", (slug) => {
+    const post = POSTS.find((item) => item.slug === slug)!;
+    expect(textsOf(post).join(" ")).toContain("A nota leva a data do dia em que sai.");
+  });
+});
+
 describe("blog discovery", () => {
   it("lists every post in the index structured data", () => {
     const [blog, list] = indexStructuredData() as unknown as [{ blogPost: unknown[] }, { itemListElement: unknown[] }];
