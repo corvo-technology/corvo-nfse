@@ -3141,7 +3141,14 @@
     "workspace_key_not_allowed": "This key cannot reach other workspaces. Use a full access key.",
     "workspace_header_not_allowed": "The Corvo-Workspace header is not accepted here. Send the request without it.",
     "workspace_external_id_taken": "Another workspace already uses this external ID. Choose a different one.",
-    "integration_issue_delay_too_long": "This installation cannot schedule that far ahead. Use fewer days."
+    "integration_issue_delay_too_long": "This installation cannot schedule that far ahead. Use fewer days.",
+    "integration_nfe_disabled": "The product invoice for integrations is not available on this installation.",
+    "integration_note_type_unsupported": "This platform does not send the items and address a product invoice needs.",
+    "integration_nfe_schedule_unsupported": "The product invoice cannot be scheduled. Set the issue delay to 0 on every rule.",
+    "integration_marketplace_unknown": "This marketplace is not saved on the company of the connection.",
+    "integration_product_unknown": "Unknown item of the sale or product of the company.",
+    "operation_not_product_invoice": "This sale does not issue a product invoice.",
+    "payment_description_not_allowed": "A payment description only goes with payment type 99 (other)."
   },
   "Legal": {
     "eyebrow": "LEGAL",

@@ -37,6 +37,7 @@ import { OutboxService } from '@/modules/invoice/application/outbox.service';
 import { TypeOrmOutboxRepository } from '@/modules/invoice/infra/typeorm-outbox.repository';
 import { OutboxHandlerRegistry } from '@/modules/invoice/application/outbox-handler.registry';
 import type { OutboxMessage } from '@/modules/invoice/domain/outbox-message';
+import type { ApplicationEventBus } from '@/shared/events/application-event-bus';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import { NfeCancelHandler } from '../application/nfe-cancel.handler';
 import { NfeCancelService } from '../application/nfe-cancel.service';
@@ -118,6 +119,8 @@ export interface NfeStackOptions {
   ibpt?: IIbptTable;
   /** Overrides of the NF-e settings of the company (`pCredSN`, `defaultCsosn`...). */
   settings?: Partial<NfeSettings>;
+  /** To hear what the module announces (a refused cancellation). */
+  bus?: ApplicationEventBus;
 }
 
 const COMPANY_TAX_ID = '11222333000181';
@@ -362,6 +365,7 @@ export function createNfeStack(
     transitions,
     events,
     publisher,
+    options.bus,
   );
   const sender = new NfeEventSender(
     registry,

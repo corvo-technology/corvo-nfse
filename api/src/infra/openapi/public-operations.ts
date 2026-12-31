@@ -120,6 +120,9 @@ const DELIVERY_PARAMS: Schema[] = [
 export const ADDED_IN_0_9_0: ReadonlySet<string> = new Set([
   'PATCH /companies/{companyId}/service-favorites/{favoriteId}',
   'POST /companies/{companyId}/service-favorites/products/batch',
+  'PATCH /integrations/connections/{id}',
+  'GET /integrations/connections/{id}/products',
+  'PUT /integrations/connections/{id}/products',
 ]);
 
 /**
@@ -1451,6 +1454,30 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     ok: { 200: data(ref('IntegrationConnection')) },
     errors: [409],
   },
+  'PATCH /integrations/connections/{id}': {
+    id: 'integrationConnections_updateSettings',
+    tag: 'Integrations',
+    description:
+      'Chooses the note the sales that arrive from now on issue (`noteType` `nfse`, the default, or `nfe`) and the saved marketplace named as intermediary. A sale keeps the kind it arrived with. Answers 422 `INTEGRATION_NFE_DISABLED`, `INTEGRATION_NOTE_TYPE_UNSUPPORTED`, `INTEGRATION_NFE_SCHEDULE_UNSUPPORTED` (a rule with `issueAfterDays`) or `INTEGRATION_MARKETPLACE_UNKNOWN`.',
+    ok: { 200: data(ref('IntegrationConnection')) },
+    errors: [409, 422],
+  },
+  'GET /integrations/connections/{id}/products': {
+    id: 'integrationConnections_listProducts',
+    tag: 'Integrations',
+    description:
+      'The products seen on the recent sales of the connection, each with the saved product it is linked to (chosen, or the only one with the same code). Answers 422 `INTEGRATION_NFE_DISABLED`.',
+    ok: { 200: list(ref('IntegrationSoldProduct')) },
+    errors: [422],
+  },
+  'PUT /integrations/connections/{id}/products': {
+    id: 'integrationConnections_linkProducts',
+    tag: 'Integrations',
+    description:
+      'Links products of the platform (`key`) to saved products; `productId` null goes back to the link by code. Answers 422 `INTEGRATION_NFE_DISABLED` or `INTEGRATION_PRODUCT_UNKNOWN`.',
+    ok: { 200: list(ref('IntegrationSoldProduct')) },
+    errors: [422],
+  },
   'GET /integrations/connections/{id}/rules': {
     id: 'integrationConnections_listRules',
     tag: 'Integrations',
@@ -1504,7 +1531,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'integrationOperations_resolve',
     tag: 'Integrations',
     description:
-      'Completes the data of a sale that waits for you (customer with CPF/CNPJ, name, e-mail and address; service code and description; whether to e-mail the invoice) and issues its invoice. Safe to repeat: a sale never gets two invoices. Answers 409 `OPERATION_HAS_INVOICE`, `OPERATION_NOT_RESOLVABLE` or `OPERATION_REQUEST_FIXED`, and 400 `INVALID_TAX_ID`.',
+      'Completes the data of a sale that waits for you (customer with CPF/CNPJ, name, e-mail and address; service code and description; whether to e-mail the invoice) and issues its invoice. Safe to repeat: a sale never gets two invoices. Answers 409 `OPERATION_HAS_INVOICE`, `OPERATION_NOT_RESOLVABLE` or `OPERATION_REQUEST_FIXED`, and 400 `INVALID_TAX_ID`. On a sale that issues a product invoice, `product` completes the address, links items, corrects discount, freight, other charges and the total paid, issues anyway (`issueAnyway`) or only saves (`issue` false).',
     ok: { 200: data(ref('IntegrationOperationResolved')) },
     errors: [400, 404, 409],
   },

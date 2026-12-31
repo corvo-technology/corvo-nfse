@@ -3141,7 +3141,14 @@
     "workspace_key_not_allowed": "Esta chave não tem acesso a outros workspaces. Use uma chave com acesso completo.",
     "workspace_header_not_allowed": "O cabeçalho Corvo-Workspace não é aceito aqui. Envie o pedido sem ele.",
     "workspace_external_id_taken": "Outro workspace já usa este ID externo. Escolha outro.",
-    "integration_issue_delay_too_long": "O prazo escolhido é maior do que esta instalação consegue agendar. Use menos dias."
+    "integration_issue_delay_too_long": "O prazo escolhido é maior do que esta instalação consegue agendar. Use menos dias.",
+    "integration_nfe_disabled": "A nota de produto nas integrações não está disponível nesta instalação.",
+    "integration_note_type_unsupported": "Esta plataforma não envia os itens e o endereço que a nota de produto precisa.",
+    "integration_nfe_schedule_unsupported": "A nota de produto não pode ser agendada. Deixe o prazo de emissão em 0 em todas as regras.",
+    "integration_marketplace_unknown": "Este intermediador não está cadastrado na empresa da conexão.",
+    "integration_product_unknown": "Item da venda ou produto da empresa não encontrado.",
+    "operation_not_product_invoice": "Esta venda não emite nota de produto.",
+    "payment_description_not_allowed": "A descrição do pagamento só vale para a forma 99 (outros)."
   },
   "Legal": {
     "eyebrow": "JURÍDICO",

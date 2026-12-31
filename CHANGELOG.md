@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: NF-e automática nas integrações (desligada por padrão)
+- A conexão da Pagar.me, Eduzz ou Monetizze pode emitir NF-e em vez de NFS-e. A venda sem dado fiscal, endereço, produto ligado ou com valor que não bate espera e mostra o motivo. Reembolso cancela pela regra da conexão.
+- **Privacidade.** Venda não finalizada parada há 90 dias perde o endereço de entrega (com `DATA_RETENTION_ENABLED`).
+- **Configuração.** Nova variável `INTEGRATIONS_NFE_ENABLED`, desligada por padrão.
+- **Migration.** `1798700000000-AddIntegrationProductInvoice` (colunas novas e a tabela `integration_product_links`).
+
 ### Added: verificação quase invisível no login por e-mail
 - O pedido do código de login pode exigir o Cloudflare Turnstile. Só aparece algo na tela se a Cloudflare pedir uma confirmação.
 - **Configuração.** Nova variável `TURNSTILE_LOGIN_ENABLED`, desligada por padrão. Ligada, exige `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` e o hostname da tela de login em `TURNSTILE_ALLOWED_HOSTNAMES`.
