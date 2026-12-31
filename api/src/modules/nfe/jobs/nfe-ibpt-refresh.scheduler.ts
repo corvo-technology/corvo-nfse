@@ -49,10 +49,34 @@ export class NfeIbptRefreshScheduler {
         this.logger.warn(
           `IBPT refresh stopped after ${MAX_CONSECUTIVE_ERRORS} failures in a row (${refreshed} of ${due.length} refreshed)`,
         );
+        await this.warnStale(now, limit);
         return;
       }
       if (pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
     }
     this.logger.log(`IBPT refresh: ${refreshed} of ${due.length} rates`);
+    if (due.length > 0) await this.warnStale(now, limit);
+  }
+
+  /**
+   * After the run, reads the cache again (read only): rates still expired or about to expire mean the
+   * refresh did not fix them (API down, token refused, NCM gone) and notes may carry `IBPT_TABLE_EXPIRED`
+   * or go without `vTotTrib`. Only counts are logged: never the credentials.
+   */
+  private async warnStale(now: Date, limit: string): Promise<void> {
+    try {
+      const { expired, expiringSoon } = await this.cache.countValidity(
+        saoPauloToday(now),
+        limit,
+      );
+      if (expired === 0 && expiringSoon === 0) return;
+      this.logger.warn(
+        `IBPT refresh finished with stale data: ${expired} cached rates already expired and ${expiringSoon} expiring within ${WINDOW_DAYS} days. Notes use the expired rate with IBPT_TABLE_EXPIRED; check the IBPT API credentials and availability`,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `IBPT refresh could not check the cache validity (${error instanceof Error ? error.name : 'Error'})`,
+      );
+    }
   }
 }
