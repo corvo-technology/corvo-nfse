@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/seo";
 import type { DocBlock, DocSection } from "./types";
 
 const fence = (language: string, code: string) => `\`\`\`${language}\n${code}\n\`\`\``;
@@ -50,5 +51,6 @@ export function sectionToMarkdown(section: DocSection, level = 1): string {
   const parts = [`${"#".repeat(level)} ${section.title}`];
   if (section.description) parts.push(section.description);
   for (const item of section.blocks) parts.push(block(item));
-  return parts.join("\n\n");
+  // Markdown is read away from the site: links to its own pages need the origin.
+  return parts.join("\n\n").replace(/\]\(\/(en|pt)\/docs\//g, `](${SITE_URL}/$1/docs/`);
 }

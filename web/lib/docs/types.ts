@@ -7,6 +7,7 @@ export type DocGroupKey = "gettingStarted" | "reference" | "guides" | "nfe";
 export type DocSlug =
   | "sdks"
   | "authentication"
+  | "workspaces"
   | "errors"
   | "rate-limits"
   | "companies"
