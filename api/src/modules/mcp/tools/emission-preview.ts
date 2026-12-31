@@ -219,6 +219,7 @@ interface GoodsBody {
   items?: { description?: string; quantity?: number; unitPrice?: number }[];
   payments?: { tPag?: string; amount?: number }[];
   intermediary?: { cnpj?: string; id?: string } | null;
+  modFrete?: number | string;
   change?: number;
   natOp?: string;
   additionalInfo?: string;
@@ -256,6 +257,7 @@ export function goodsSummary(body: unknown) {
     })),
     change: goods.change,
     intermediary: goods.intermediary,
+    freight_mode: goods.modFrete,
     nature_of_operation: goods.natOp,
     additional_info: goods.additionalInfo,
     external_id: goods.externalId,

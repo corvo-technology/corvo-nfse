@@ -8,6 +8,7 @@ import {
   type NfePaymentSnapshot,
   type NfeRecipient,
   type NfeTotalsSnapshot,
+  type NfeTransport,
 } from '../domain/nfe-document';
 import type { NfeItem } from '../domain/nfe-item';
 import type { NfeStatus } from '../domain/nfe-status';
@@ -47,7 +48,7 @@ export class NfeDocumentMapper {
         .map((item) => this.itemToDomain(item)),
       totals: row.totals as unknown as NfeTotalsSnapshot,
       payment: row.payment as unknown as NfePaymentSnapshot,
-      transport: { modFrete: 9 },
+      transport: row.transport as unknown as NfeTransport,
       additionalInfo: row.additionalInfo,
       externalId: row.externalId,
       idempotencyKey: row.idempotencyKey,
@@ -108,7 +109,7 @@ export class NfeDocumentMapper {
       recipient: s.recipient,
       totals: s.totals,
       payment: s.payment,
-      transport: s.transport,
+      transport: s.transport as unknown as Record<string, unknown>,
       additionalInfo: s.additionalInfo,
       externalId: s.externalId,
       idempotencyKey: s.idempotencyKey,

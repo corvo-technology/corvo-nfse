@@ -201,7 +201,7 @@ describe('NF-e groups', () => {
     });
   });
 
-  it('transp is modFrete 9', () => {
+  it('transp carries the modFrete of the draft (9 without freight)', () => {
     expect(transpGroup(context())).toEqual({ modFrete: 9 });
   });
 

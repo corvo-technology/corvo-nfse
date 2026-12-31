@@ -19,6 +19,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NumericOption } from '@/shared/http/numeric-option';
+import { NFE_MOD_FRETE, type NfeModFrete } from '../domain/nfe-input';
 
 const money = { maxDecimalPlaces: 2, allowNaN: false, allowInfinity: false };
 
@@ -446,6 +447,15 @@ export class NfeRequestDto {
   @ValidateNested()
   @Type(() => NfeIntermediaryDto)
   intermediary?: NfeIntermediaryDto | null;
+
+  @ApiPropertyOptional({
+    enum: NFE_MOD_FRETE,
+    description:
+      'Freight mode (`modFrete`): 0 contracted by the sender (CIF), 1 by the recipient (FOB), 2 by third parties, 3 own transport of the sender, 4 own transport of the recipient, 9 no transport. Left out: 0 when the items charge freight, else 9.',
+  })
+  @IsOptional()
+  @NumericOption('modFrete', NFE_MOD_FRETE)
+  modFrete?: NfeModFrete;
 
   @ApiProperty({ type: NfeRecipientDto })
   @IsObject()
