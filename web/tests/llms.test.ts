@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DOC_SLUGS, getDocsTree } from "@/lib/docs/registry";
+import { sectionToMarkdown } from "@/lib/docs/to-markdown";
 import { buildLlmsFull, buildLlmsTxt } from "@/lib/llms";
 import { GET as rootIndex } from "@/app/llms.txt/route";
 import { GET as localeFull } from "@/app/[locale]/llms-full.txt/route";
@@ -42,6 +43,12 @@ describe("llms.txt and llms-full.txt", () => {
       expect(buildLlmsTxt(locale)).toContain("tech.corvo:corvo-nfse");
       expect(buildLlmsTxt(locale)).not.toContain("technology.corvo:corvo-nfse");
     }
+  });
+
+  it.each(["en", "pt"] as const)("links between docs pages with the full address in the %s full text", (locale) => {
+    const full = buildLlmsFull(locale);
+    expect(full).toContain(`](https://www.corvo.tech/${locale}/docs/companies)`);
+    expect(sectionToMarkdown(getDocsTree(locale)!.pages.workspaces)).not.toContain("](/");
   });
 
   it("only links to doc pages that exist", () => {
