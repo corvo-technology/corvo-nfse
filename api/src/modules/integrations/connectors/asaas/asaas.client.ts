@@ -4,8 +4,10 @@ import {
   ConnectorDataError,
   ConnectorTransientError,
   type CustomerAddress,
+  type DeliveryAddress,
   type IntegrationEnvironment,
 } from '../../domain/connector';
+import { deliveryAddressFrom } from '../../domain/delivery-address';
 
 const BASE_URLS: Record<IntegrationEnvironment, string> = {
   live: 'https://api.asaas.com/v3',
@@ -18,6 +20,8 @@ export interface AsaasCustomer {
   /** As Asaas returns it; null when the customer has none. */
   cpfCnpj: string | null;
   address: CustomerAddress;
+  /** The same address field by field, to be kept on the sale; absent when there is none. */
+  deliveryAddress?: DeliveryAddress;
 }
 
 const text = (value: unknown): string | null =>
@@ -69,11 +73,23 @@ export class AsaasClient {
       environment,
       `/customers/${encodeURIComponent(customerId)}`,
     );
+    // `city` is an Asaas code, not IBGE: only `cityName` is used.
+    const deliveryAddress = deliveryAddressFrom('customer', {
+      street: body.address,
+      number: body.addressNumber,
+      complement: body.complement,
+      district: body.province,
+      zip: body.postalCode,
+      city: body.cityName,
+      state: body.state,
+      country: body.country,
+    });
     return {
       name: text(body.name),
       email: text(body.email),
       cpfCnpj: text(body.cpfCnpj),
       address: toAddress(body),
+      ...(deliveryAddress ? { deliveryAddress } : {}),
     };
   }
 

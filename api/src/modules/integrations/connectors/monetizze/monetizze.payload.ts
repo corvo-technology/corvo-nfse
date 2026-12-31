@@ -2,8 +2,10 @@ import { normalizeTaxID } from '@/shared/tax-id';
 import {
   ConnectorDataError,
   type CustomerAddress,
+  type DeliveryAddress,
   type NormalizedCustomer,
 } from '../../domain/connector';
+import { deliveryAddressFrom } from '../../domain/delivery-address';
 
 /**
  * Readers for the Monetizze postback. Monetizze documents the fields with PHP's `$_POST`
@@ -155,6 +157,28 @@ function addressOf(buyer: MonetizzeBody): CustomerAddress | undefined {
     ...(country ? { country } : {}),
   };
   return Object.keys(address).length > 0 ? address : undefined;
+}
+
+/**
+ * The postback has the buyer's address only, field by field. A zip that lost its leading zero
+ * ("integer, without dots") gets it back.
+ */
+export function readDeliveryAddress(
+  body: MonetizzeBody,
+): DeliveryAddress | undefined {
+  const buyer = asObject(body.comprador);
+  if (!buyer) return undefined;
+  const zipDigits = (text(buyer.cep) ?? '').replace(/\D/g, '');
+  return deliveryAddressFrom('customer', {
+    street: text(buyer.endereco),
+    number: text(buyer.numero),
+    complement: text(buyer.complemento),
+    district: text(buyer.bairro),
+    zip: zipDigits.length === 7 ? `0${zipDigits}` : zipDigits,
+    city: text(buyer.cidade),
+    state: text(buyer.estado),
+    country: text(buyer.pais),
+  });
 }
 
 /** A tax ID counts only for a Brazilian buyer (or one with no country); a foreigner is completed by hand. */

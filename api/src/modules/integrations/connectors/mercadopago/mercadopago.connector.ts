@@ -7,6 +7,7 @@ import {
   type Connector,
   type ConnectionView,
   type CustomerAddress,
+  type DeliveryAddress,
   type DeliveryAuth,
   type InboundRequest,
   type IntegrationEnvironment,
@@ -15,6 +16,7 @@ import {
   type OperationDelivery,
   type ParsedDelivery,
 } from '../../domain/connector';
+import { deliveryAddressFrom } from '../../domain/delivery-address';
 import { MercadoPagoClient } from './mercadopago.client';
 
 const MAX_ITEMS = 5;
@@ -122,16 +124,35 @@ function addressOf(value: unknown): CustomerAddress | null {
   return { ...(street ? { street } : {}), ...(zip ? { zip } : {}) };
 }
 
+/** The payment carries the buyer's address only (zip, street and number), no delivery one. */
+function deliveryAddressOf(payment: Obj): DeliveryAddress | undefined {
+  const raw = obj(obj(obj(payment.additional_info).payer).address);
+  return deliveryAddressFrom('customer', {
+    street: text(raw.street_name),
+    number: idText(raw.street_number),
+    zip: text(raw.zip_code),
+  });
+}
+
+/** `unit_price` comes in reais, as text or number. */
+function unitPriceCents(value: unknown): number | null {
+  const raw = idText(value);
+  const reais = raw === null ? NaN : Number(raw);
+  return Number.isFinite(reais) && reais >= 0 ? Math.round(reais * 100) : null;
+}
+
 function itemsOf(payment: Obj): NormalizedOperation['items'] {
   const list = obj(payment.additional_info).items;
   if (!Array.isArray(list)) return [];
   return list.slice(0, MAX_ITEMS).map((entry: unknown) => {
     const item = obj(entry);
     const quantity = Number(item.quantity);
+    const unitPrice = unitPriceCents(item.unit_price);
     return {
       externalProductId: idText(item.id),
       description: text(item.title),
       quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+      ...(unitPrice !== null ? { unitPriceCents: unitPrice } : {}),
     };
   });
 }
@@ -306,6 +327,7 @@ export class MercadoPagoConnector implements Connector {
       ...new Set(items.map((item) => item.description).filter(Boolean)),
     ] as string[];
     const reference = text(payment.external_reference);
+    const deliveryAddress = sale ? deliveryAddressOf(payment) : undefined;
     return {
       operationKey: `mercadopago:${paymentId}`,
       commercialState: state,
@@ -324,6 +346,7 @@ export class MercadoPagoConnector implements Connector {
       discountCents: 0,
       customer: sale ? customerOf(payment) : null,
       items,
+      ...(deliveryAddress ? { deliveryAddress } : {}),
       description: titles.length
         ? titles.join(', ')
         : text(payment.description),
