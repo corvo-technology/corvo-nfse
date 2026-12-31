@@ -97,12 +97,15 @@ function cellToText(value: ExcelJS.CellValue): string {
   return String(value).trim();
 }
 
-/** Excel stores calculated money with binary noise (110.00000000000001): snap to cents when that is all it is. */
+/**
+ * Excel stores calculated money with binary noise (110.00000000000001): snap to cents when that is all it is.
+ * Real extra decimals are written with a comma, so 124.725 is not read back as "124.725" reais with a thousands dot.
+ */
 function numberToText(value: number): string {
   const cents = value * 100;
   return Math.abs(cents - Math.round(cents)) < 1e-6
     ? String(Math.round(cents) / 100)
-    : String(value);
+    : String(value).replace('.', ',');
 }
 
 type GridRow = { line: number; cells: string[] };
