@@ -196,6 +196,68 @@ describe('sanitizeResponseBody', () => {
       expect(text).toContain('mensagem=erro visivel');
     });
 
+    describe('closing tag lookup', () => {
+      const run = (body: string) => sanitizeResponseBody(body).text;
+
+      it.each([
+        ['dot', '<app.token>fakedot</app.token>'],
+        ['colon', '<ds:Certificado>fakecolon</ds:Certificado>'],
+        ['hyphen', '<api-key>fakehyphen</api-key>'],
+      ])('closes tags with a %s in the name', (_label, element) => {
+        const text = run(`<a>antes</a>${element}<b>depois</b>`);
+        expect(text).not.toMatch(/fake(dot|colon|hyphen)/);
+        expect(text).toContain('<a>antes</a>');
+        expect(text).toContain('[REDACTED]');
+        expect(text).toContain('<b>depois</b>');
+      });
+
+      it('ignores case differences between opening and closing tags', () => {
+        const text = run('<Token>fakecase</tOKEN><b>depois</b>');
+        expect(text).not.toContain('fakecase');
+        expect(text).toContain('</tOKEN><b>depois</b>');
+      });
+
+      it('accepts spaces and line breaks before the closing >', () => {
+        const text = run('<token>fakespace</token \n\t ><b>depois</b>');
+        expect(text).not.toContain('fakespace');
+        // the sanitizer also collapses whitespace runs, so only the shape is fixed
+        expect(text).toMatch(/<token>\[REDACTED\]<\/token\s*><b>depois<\/b>/);
+      });
+
+      it('skips candidates with another name, including prefixes', () => {
+        const text = run(
+          '<token>fakeskip</token-extra></tokens></toke></token x></token><b>depois</b>',
+        );
+        expect(text).not.toContain('fakeskip');
+        expect(text).not.toContain('</token-extra>');
+        expect(text).not.toContain('</tokens>');
+        expect(text).toContain('<token>[REDACTED]</token><b>depois</b>');
+      });
+
+      it('masks to the end of the text when there is no closing tag', () => {
+        const text = run('<token>fakeopen <b>mais</b> fim');
+        expect(text).not.toContain('fakeopen');
+        expect(text).not.toContain('mais');
+        expect(text).not.toContain('fim');
+        expect(text).toContain('<token>[REDACTED]');
+      });
+
+      it('keeps offsets right when lowercasing would change the length', () => {
+        const text = run('<token>fakeunicode İİİ</token><b>depois İ</b>');
+        expect(text).not.toContain('fakeunicode');
+        expect(text).toContain('</token><b>depois İ</b>');
+      });
+
+      it('masks several elements and keeps the text between and after', () => {
+        const text = run(
+          '<token>fakeum</token> meio <senha>fakedois</SENHA> fim',
+        );
+        expect(text).not.toMatch(/fake(um|dois)/);
+        expect(text).toContain('</token> meio <senha>');
+        expect(text).toContain('</SENHA> fim');
+      });
+    });
+
     it('masks XML and HTML elements with sensitive names', () => {
       masked(
         '<senha>fakexml</senha><token>fakexmltoken</token><pfx>fakepfx</pfx>' +

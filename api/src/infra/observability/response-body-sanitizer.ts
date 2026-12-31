@@ -227,6 +227,45 @@ function maskKeyValues(text: string): string {
 
 const OPEN_TAG = /<([A-Za-z_][\w.:-]*)(?=[\s>/])[^<>]*>/g;
 
+const WHITESPACE = /\s/;
+
+/** ASCII-only case fold (tag names are ASCII); never changes string length. */
+function foldAscii(code: number): number {
+  return code >= 65 && code <= 90 ? code + 32 : code;
+}
+
+/**
+ * Finds `</name\s*>` (name compared case-insensitively) at or after `from`,
+ * without building a RegExp from the response body and without lowercasing
+ * the text (which could shift indices). Offsets refer to the original text.
+ */
+function findClosingTag(
+  text: string,
+  name: string,
+  from: number,
+): { start: number; end: number } | null {
+  let pos = text.indexOf('</', from);
+  while (pos !== -1) {
+    const nameStart = pos + 2;
+    let i = 0;
+    while (
+      i < name.length &&
+      nameStart + i < text.length &&
+      foldAscii(text.charCodeAt(nameStart + i)) ===
+        foldAscii(name.charCodeAt(i))
+    ) {
+      i++;
+    }
+    if (i === name.length) {
+      let end = nameStart + i;
+      while (end < text.length && WHITESPACE.test(text[end])) end++;
+      if (text[end] === '>') return { start: pos, end: end + 1 };
+    }
+    pos = text.indexOf('</', pos + 2);
+  }
+  return null;
+}
+
 /** `<senha>x</senha>`, `<pfx>..</pfx>`, `<ds:X509Certificate>..`: the whole element, or to the end if open. */
 function maskSensitiveElements(text: string): string {
   if (!text.includes('<')) return text;
@@ -237,13 +276,13 @@ function maskSensitiveElements(text: string): string {
   while ((match = OPEN_TAG.exec(text))) {
     if (match[0].endsWith('/>') || !isSecretName(match[1])) continue;
     const bodyStart = match.index + match[0].length;
-    const close = new RegExp(`</${match[1].replace(/\./g, '\\.')}\\s*>`, 'gi');
-    close.lastIndex = bodyStart;
-    const closing = close.exec(text);
+    const closing = findClosingTag(text, match[1], bodyStart);
     out +=
-      text.slice(last, bodyStart) + '[REDACTED]' + (closing ? closing[0] : '');
+      text.slice(last, bodyStart) +
+      '[REDACTED]' +
+      (closing ? text.slice(closing.start, closing.end) : '');
     if (!closing) return out;
-    last = closing.index + closing[0].length;
+    last = closing.end;
     OPEN_TAG.lastIndex = last;
   }
   return out + text.slice(last);
