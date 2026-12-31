@@ -82,6 +82,11 @@ const COPY: Record<MonitorCode, CodeCopy> = {
     what: 'Certificados digitais em uso estão vencidos ou perto de vencer. Quando vencem, o workspace deixa de emitir notas.',
     step: 'Avise o cliente (dono do workspace) para enviar um certificado novo antes do vencimento.',
   },
+  lista_municipios_desatualizada: {
+    summary: () => 'lista de municípios sem atualizar há mais de 3 dias',
+    what: 'O job diário que lê o painel de adesões da Receita não salva uma lista nova há mais de 3 dias. O site continua mostrando a última lista boa ou o arquivo do repositório.',
+    step: 'Veja nos logs do worker o motivo (nfse_municipalities_refresh_failed). Se o painel mudou de formato, corrija a leitura; enquanto isso, a lista pode ser atualizada pelo script do site.',
+  },
   uso_justo_ultrapassado: {
     summary: (i, cfg) =>
       `conta em plano ilimitado passou de ${cfg.fairUseNotes} notas no período (${i.count})`,

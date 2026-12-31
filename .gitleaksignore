@@ -13,3 +13,5 @@
 # Falso positivo: CPF fictício em um teste (variável já renomeada).
 810664c631e603b20f170f0ed63a3e0b1e642ba8:api/src/modules/platform-mcp/platform-mcp.tools.spec.ts:generic-api-key:292
 f849a0d799e1a5a8ede52f19e0a79d13f4b0fad5:api/src/modules/platform-mcp/platform-mcp.tools.spec.ts:generic-api-key:292
+# Falso positivo: chave do link público do painel da Receita (Power BI publicado na web), não é segredo.
+449fa33df71e2ab2e34affc81e0e34f2b46b7047:api/src/modules/nfse-municipalities/infra/panel.client.ts:generic-api-key:13

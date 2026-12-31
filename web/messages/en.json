@@ -5442,6 +5442,10 @@
           "title": "Issuing queue stalled",
           "help": "Invoices have been waiting in the queue for too long. Processing may have stopped."
         },
+        "lista_municipios_desatualizada": {
+          "title": "Municipality list out of date",
+          "help": "The list of municipalities on the national standard has not been refreshed for more than 3 days."
+        },
         "uso_justo_ultrapassado": {
           "title": "Fair use exceeded",
           "help": "An account on an unlimited plan passed the limit of invoices in the period. Nothing was blocked."

@@ -18,6 +18,10 @@
         "outDir": "dist"
       },
       {
+        "include": "modules/nfse-municipalities/data/*.json",
+        "outDir": "dist"
+      },
+      {
         "include": "infra/external/nfe/sefaz/certs/*",
         "outDir": "dist"
       },

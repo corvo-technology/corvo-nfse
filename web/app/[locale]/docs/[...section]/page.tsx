@@ -3,8 +3,10 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DocBlocks } from "@/components/docs/doc-blocks";
 import { DocsHeader } from "@/components/docs/docs-header";
+import { municipalitiesPage } from "@/lib/docs/municipalities-page";
 import { DOC_SLUGS, getDocsTree } from "@/lib/docs/registry";
 import type { DocSlug } from "@/lib/docs/types";
+import { fetchMunicipalities } from "@/lib/nfse-municipalities-server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbList, docsCrumbs, sdkSourceCode } from "@/lib/structured-data";
 import { SITE_COPY, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
@@ -44,7 +46,8 @@ export default async function DocsSectionPage({
   if (section.length !== 1) notFound();
   const tree = getDocsTree(locale);
   if (!tree) notFound();
-  const page = tree.pages[section[0] as DocSlug];
+  // The municipality page shows the list in use (the API's, else the repository's), not the bundled tree.
+  const page = section[0] === "municipalities" ? municipalitiesPage(seoLocale(locale), await fetchMunicipalities()) : tree.pages[section[0] as DocSlug];
   if (!page) notFound();
 
   const lang = seoLocale(locale);

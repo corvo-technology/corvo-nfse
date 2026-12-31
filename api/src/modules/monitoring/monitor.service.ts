@@ -113,7 +113,8 @@ export class MonitorService {
     return buildChecks(cfg, this.table).filter(
       (check) =>
         (!check.needsBilling || cfg.billingEnabled) &&
-        (!check.needsPix || cfg.pixEnabled),
+        (!check.needsPix || cfg.pixEnabled) &&
+        (!check.needsCloud || cfg.cloud),
     );
   }
 

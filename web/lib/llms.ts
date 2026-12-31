@@ -3,6 +3,8 @@ import { POSTS, postToMarkdown } from "@/lib/blog/registry";
 import { blogUrl, postUrl } from "@/lib/blog/seo";
 import { DOC_GROUPS, getDocsTree } from "@/lib/docs/registry";
 import { sectionToMarkdown } from "@/lib/docs/to-markdown";
+import { municipalitiesPage } from "@/lib/docs/municipalities-page";
+import type { MunicipalityData } from "@/lib/nfse-municipalities";
 import { faqMarkdown } from "@/lib/landing-faq";
 import { FAQ_PATH, siteFaqMarkdown } from "@/lib/site-faq";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
@@ -201,10 +203,10 @@ function productPages(locale: SeoLocale): string[] {
 }
 
 /** The full site FAQ (the /faq page), grouped by topic, under one heading that links to the page. */
-function siteFaqBlock(locale: SeoLocale): string {
+function siteFaqBlock(locale: SeoLocale, municipalities?: MunicipalityData): string {
   const title = locale === "en" ? "Corvo FAQ: direct answers" : "FAQ da Corvo: respostas diretas";
   const page = pageUrl(locale, FAQ_PATH);
-  return `## ${title}\n\n${locale === "en" ? "The same questions and answers as the page" : "As mesmas perguntas e respostas da página"} ${page}\n\n${siteFaqMarkdown(locale)}`;
+  return `## ${title}\n\n${locale === "en" ? "The same questions and answers as the page" : "As mesmas perguntas e respostas da página"} ${page}\n\n${siteFaqMarkdown(locale, undefined, municipalities)}`;
 }
 
 /** What Corvo is building: the titles of "planned" and "in progress", under one heading that links to the page. */
@@ -248,7 +250,7 @@ function referralLine(locale: SeoLocale): string {
  * `roadmap` is passed only in the cloud, when the list is known: a self-hosted instance has no
  * roadmap. `referral` is true only while the referral program is on.
  */
-export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false, implementation = false): string {
+export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null = null, referral = false, implementation = false, municipalities?: MunicipalityData): string {
   const tree = getDocsTree(locale)!;
   const labels = LABELS[locale];
   const other: SeoLocale = locale === "en" ? "pt" : "en";
@@ -274,20 +276,20 @@ export function buildLlmsTxt(locale: SeoLocale, roadmap: RoadmapForLlms | null =
     `## ${locale === "en" ? "Integrations" : "Integrações"}\n\n${integrationPages(locale).join("\n")}`,
     `## ${locale === "en" ? "Guides (blog, in Portuguese)" : "Guias (blog)"}\n\n${blogGuides(locale).join("\n")}`,
     `## ${labels.faq}\n\n${faqMarkdown(locale)}`,
-    siteFaqBlock(locale),
+    siteFaqBlock(locale, municipalities),
     ...(roadmap ? [roadmapBlock(locale, roadmap)] : []),
     `## ${labels.optional}\n\n${optional.join("\n")}`,
   ].join("\n\n") + "\n";
 }
 
-export function buildLlmsFull(locale: SeoLocale): string {
+export function buildLlmsFull(locale: SeoLocale, municipalities?: MunicipalityData): string {
   const tree = getDocsTree(locale)!;
   const body = [
     `# ${LABELS[locale].title}\n\n> ${SITE_COPY[locale].tagline}\n\nBase URL: https://api.corvo.tech/v1 · MCP: https://api.corvo.tech/mcp · Site: ${pageUrl(locale)}`,
     sectionToMarkdown(tree.home, 2),
     `## ${LABELS[locale].faq}\n\n${faqMarkdown(locale)}`,
-    siteFaqBlock(locale),
-    ...allSlugs().map((slug) => `${sectionToMarkdown(tree.pages[slug], 2)}\n\nSource: ${pageUrl(locale, `/docs/${slug}`)}`),
+    siteFaqBlock(locale, municipalities),
+    ...allSlugs().map((slug) => `${sectionToMarkdown(slug === "municipalities" ? municipalitiesPage(locale, municipalities) : tree.pages[slug], 2)}\n\nSource: ${pageUrl(locale, `/docs/${slug}`)}`),
     ...POSTS.map((post) => postToMarkdown(post, postUrl(post.slug))),
   ].join("\n\n---\n\n");
   return `${body}\n`;

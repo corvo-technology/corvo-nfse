@@ -21,6 +21,7 @@ const SLICE = `[1:${MAX_IDS}]`;
 const CHECKOUT_WINDOW_HOURS = 2;
 const LOOKBACK_DAYS = 7;
 const REJECTION_WINDOW_HOURS = 1;
+const MUNICIPALITY_LIST_MAX_AGE_DAYS = 3;
 
 /**
  * Names the problem a check looks for. A function (not a bare string) because these are watchdog
@@ -245,6 +246,20 @@ export function buildChecks(
                              WHERE f.code = 'uso_justo_ultrapassado' AND f.target_key = p.tenant_id::text
                                AND f.resolved_at IS NOT NULL AND f.first_seen_at >= p.period_start)`,
           [now, cfg.fairUseNotes],
+        );
+        return rows.map(toTarget);
+      },
+    },
+    {
+      code: finding('lista_municipios_desatualizada'),
+      needsCloud: true,
+      async run(q, now) {
+        const rows = await q<Row>(
+          `SELECT 'global' AS key, ARRAY['nfse_municipality_list'] AS ids,
+                  1 AS count, refreshed_at AS since
+           FROM ${t('nfse_municipality_list')}
+           WHERE refreshed_at < $1::timestamptz - make_interval(days => $2)`,
+          [now, MUNICIPALITY_LIST_MAX_AGE_DAYS],
         );
         return rows.map(toTarget);
       },

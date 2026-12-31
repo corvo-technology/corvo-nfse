@@ -11,6 +11,7 @@ export const MONITOR_CODES = [
   'fila_emissao_parada',
   'certificado_vencendo',
   'uso_justo_ultrapassado',
+  'lista_municipios_desatualizada',
 ] as const;
 export type MonitorCode = (typeof MONITOR_CODES)[number];
 
@@ -31,6 +32,8 @@ export const MONITOR_URGENCY: Record<MonitorCode, 'urgente' | 'pode_esperar'> =
     certificado_vencendo: 'pode_esperar',
     // Only in the daily digest, once per period: it never blocks anyone.
     uso_justo_ultrapassado: 'pode_esperar',
+    // One notice per occurrence: the digest tells each problem only once.
+    lista_municipios_desatualizada: 'pode_esperar',
   };
 
 export const DEFERRABLE_CODES = MONITOR_CODES.filter(
@@ -52,6 +55,8 @@ export interface MonitorConfig {
   fairUseNotes: number;
   /** Billing checks run only when the deployment bills (cloud with at least one payment provider). */
   billingEnabled: boolean;
+  /** Cloud deployment: the only one that refreshes the municipality list. */
+  cloud: boolean;
   /** The Pix check needs Woovi among the allowed payment providers. */
   pixEnabled: boolean;
   /** Base of the web app, without a trailing slash (APP_URL already ends in /app). */
@@ -75,6 +80,7 @@ export interface MonitorCheck {
   code: MonitorCode;
   needsBilling?: boolean;
   needsPix?: boolean;
+  needsCloud?: boolean;
   run(q: PlatformQuery, now: Date): Promise<MonitorTarget[]>;
 }
 

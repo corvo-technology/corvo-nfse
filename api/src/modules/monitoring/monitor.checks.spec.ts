@@ -14,6 +14,7 @@ const cfg: MonitorConfig = {
   certExpiryDays: 12,
   fairUseNotes: 10000,
   billingEnabled: true,
+  cloud: true,
   pixEnabled: true,
   appUrl: 'https://app.test/app',
 };
@@ -38,7 +39,7 @@ function fakeQuery(...answers: unknown[][]) {
 }
 
 describe('monitor checks', () => {
-  it('has the ten checks, billing ones marked', () => {
+  it('has the eleven checks, billing ones marked', () => {
     const all = buildChecks(cfg, t);
     expect(all.map((c) => c.code)).toEqual([
       'pix_pago_nao_liberado',
@@ -51,6 +52,7 @@ describe('monitor checks', () => {
       'fila_emissao_parada',
       'certificado_vencendo',
       'uso_justo_ultrapassado',
+      'lista_municipios_desatualizada',
     ]);
     expect(all.filter((c) => c.needsBilling).map((c) => c.code)).toEqual([
       'pix_pago_nao_liberado',

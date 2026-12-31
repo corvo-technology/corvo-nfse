@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: lista de municípios atualizada todo dia
+- A página `/docs/municipalities`, a busca, o FAQ e o aviso de município do painel usam a lista que a API lê do painel da Receita, sem publicar o site. Se a API não responder, vale o arquivo do repositório.
+- **API.** Job diário (só na nuvem) e rota pública `GET /v1/public/nfse-municipalities`, fora do contrato público. O monitoramento avisa quando a lista passa mais de 3 dias sem atualizar.
+- **Self-host.** Nada muda: a instalação própria continua com o arquivo do repositório.
+- **Migration.** `1798800000000-CreateNfseMunicipalityList` (tabela nova).
+
 ### Fixed: modalidade do frete da NF-e
 - A NF-e saía sempre com `modFrete` 9 (sem transporte), mesmo com frete cobrado. Agora, sem escolha, sai `0` (por conta do remetente) quando há frete nos itens e `9` quando não há. Notas já salvas não mudam.
 - **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.

@@ -36,6 +36,7 @@ export function readMonitorConfig(config: ConfigService): MonitorConfig {
     certExpiryDays: number('MONITOR_CERT_EXPIRY_DAYS', 15),
     fairUseNotes: number('MONITOR_FAIR_USE_NOTES', 10_000),
     billingEnabled,
+    cloud,
     pixEnabled: billingEnabled && providers.includes('woovi'),
     appUrl: (config.get<string>('APP_URL') ?? DEFAULT_APP_URL).replace(
       /\/+$/,

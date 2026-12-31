@@ -5442,6 +5442,10 @@
           "title": "Fila de emissão parada",
           "help": "Notas esperam na fila há tempo demais. O processamento pode ter parado."
         },
+        "lista_municipios_desatualizada": {
+          "title": "Lista de municípios desatualizada",
+          "help": "A lista de municípios no padrão nacional não atualiza há mais de 3 dias."
+        },
         "uso_justo_ultrapassado": {
           "title": "Uso justo ultrapassado",
           "help": "Uma conta de plano ilimitado passou do limite de notas no período. Nada foi bloqueado."

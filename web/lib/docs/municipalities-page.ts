@@ -2,7 +2,7 @@ import data from "@/lib/docs/data/nfse-municipios.json";
 import { summaryByState, type MunicipalityData } from "@/lib/nfse-municipalities";
 import type { DocSection, DocsLocale } from "./types";
 
-const municipalities = data as unknown as MunicipalityData;
+const fileData = data as unknown as MunicipalityData;
 
 const COPY = {
   pt: {
@@ -81,7 +81,7 @@ const formatDate = (iso: string, locale: DocsLocale) =>
   new Intl.DateTimeFormat(locale === "pt" ? "pt-BR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
 
 /** The page "Municípios no padrão nacional": the explanation, the searchable list and the totals by state. */
-export function municipalitiesPage(locale: DocsLocale): DocSection {
+export function municipalitiesPage(locale: DocsLocale, municipalities: MunicipalityData = fileData): DocSection {
   const copy = COPY[locale];
   const number = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US");
   const { counts, source } = municipalities;
