@@ -156,10 +156,9 @@ export function paymentsFor<P extends NfePaymentForm>(items: NfeItemForm[], paym
   return Math.round(toNumber(payments[0].amount) * 100) === Math.round(total * 100) ? payments : [{ ...payments[0], amount: total > 0 ? toMoneyText(total) : "" }];
 }
 
-/** The same rule as repeating a note in the API: 9 with freight charged was the old fixed value, so it goes back to automatic. */
+/** As repeating in the API: 9 opens as Automatic, which gives 9 without freight and 0 with it. */
 function copiedModFrete(doc: NfeDocument): NfeModFreteForm {
-  if (doc.modFrete === 9 && Number(doc.totals.vFrete) > 0) return "";
-  return NFE_MOD_FRETE.find((value) => value === String(doc.modFrete)) ?? "";
+  return NFE_MOD_FRETE.find((value) => value !== "9" && value === String(doc.modFrete)) ?? "";
 }
 
 /** Fills the form with a rejected note, to fix it and send it again. */

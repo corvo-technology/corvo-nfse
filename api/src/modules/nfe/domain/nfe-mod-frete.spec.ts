@@ -137,15 +137,31 @@ describe('NF-e modFrete (MOC 7.0, field X02)', () => {
     ).rejects.toThrow();
   });
 
-  it.each(VALUES)('repeating takes the %i of the original note', (modFrete) => {
-    // 9 with freight charged is the one exception, checked below.
-    const original = modFrete === 9 ? { modFrete } : withFreight({ modFrete });
-    expect(repeatRequest(documentOf(original)).modFrete).toBe(modFrete);
+  it.each([0, 1, 2, 3, 4] as const)(
+    'repeating takes the %i of the original note',
+    (modFrete) => {
+      const original = documentOf(withFreight({ modFrete }));
+      expect(repeatRequest(original).modFrete).toBe(modFrete);
+    },
+  );
+
+  it.each([
+    ['without freight', { modFrete: 9 as const }],
+    ['with freight charged', withFreight({ modFrete: 9 })],
+  ])('repeating a note with 9 %s leaves it out', (_, input) => {
+    expect(repeatRequest(documentOf(input)).modFrete).toBeUndefined();
   });
 
-  it('repeating a note with 9 and freight charged leaves it out, for the new rule', () => {
-    const body = repeatRequest(documentOf(withFreight({ modFrete: 9 })));
-    expect(body.modFrete).toBeUndefined();
+  it('repeating a note with 9 asks for the same as before the field existed', async () => {
+    const doc = NfeDocument.create({
+      ...documentParams({ companyId: inputFixture().companyId }),
+      ...contentFromDraft(draftFixture({ modFrete: 9 })),
+    });
+    const body = repeatRequest(doc);
+    const dto = await validateDto(NfeRequestDto, body);
+    expect(nfeRequestHash(dto)).toBe(
+      '1f70c0cf49bf1d8da8a63efd2f5ca5ef83ef535442f55942d5e3f7588ab39f04',
+    );
   });
 
   it('a request without the field keeps the idempotency hash it had before', async () => {

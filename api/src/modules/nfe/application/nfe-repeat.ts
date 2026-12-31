@@ -65,13 +65,10 @@ function intermediaryRequest(
   return { cnpj: intermediary.cnpj, id: intermediary.idCadIntTran };
 }
 
-/**
- * The `modFrete` of the copy. A note with 9 and freight charged was issued before the field existed
- * (9 was fixed): it is left out, so the copy follows the current default.
- */
+/** 9 is left out: without freight the default is 9 anyway, and freight added to the copy gets 0. */
 function repeatedModFrete(s: NfeDocumentSnapshot): NfeModFrete | undefined {
   const { modFrete } = s.transport;
-  return modFrete === 9 && money(s.totals.vFrete) > 0 ? undefined : modFrete;
+  return modFrete === 9 ? undefined : modFrete;
 }
 
 /**

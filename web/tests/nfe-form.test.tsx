@@ -376,11 +376,18 @@ describe("NF-e form: freight mode (modFrete)", () => {
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ modFrete: 1 });
   });
 
-  it("a copied note keeps its value, except 9 with freight charged", () => {
-    expect(fromDocument(doc(1, "10.00")).modFrete).toBe("1");
-    expect(fromDocument(doc(0, "0.00")).modFrete).toBe("0");
-    expect(fromDocument(doc(9, "0.00")).modFrete).toBe("9");
+  it("a copied note keeps 0 to 4; 9 opens as Automatic", () => {
+    for (const value of [0, 1, 2, 3, 4]) expect(fromDocument(doc(value, "10.00")).modFrete).toBe(String(value));
+    expect(fromDocument(doc(9, "0.00")).modFrete).toBe("");
     expect(fromDocument(doc(9, "10.00")).modFrete).toBe("");
     expect(fromDocument(doc(undefined, "0.00")).modFrete).toBe("");
+  });
+
+  it("a copy of a note with 9 that gets freight added sends no modFrete", () => {
+    const form = filled();
+    const items = form.items.map((item) => ({ ...item, freight: "12.50" }));
+    const input = toCreateInput({ ...form, items, modFrete: fromDocument(doc(9, "0.00")).modFrete });
+    expect(input.items[0]).toMatchObject({ freight: 12.5 });
+    expect(input).not.toHaveProperty("modFrete");
   });
 });
