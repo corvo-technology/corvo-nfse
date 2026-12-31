@@ -3,19 +3,25 @@
  * Builds web/lib/docs/data/nfse-municipios.json, the data behind the docs page "Municípios no padrão nacional".
  *
  * Sources (both public):
- *  - Receita Federal, Portal da NFS-e, "Monitoramento das Adesões" (spreadsheet of the municipalities):
- *    https://www.gov.br/nfse/pt-br/municipios/monitoramento-adesoes
+ *  - Receita Federal, the public panel "Monitoramento da Adesão dos Municípios à NFS-e" (--panel) or the
+ *    spreadsheet of the municipalities (--xlsx). Both are linked from the Portal da NFS-e, page
+ *    "Monitoramento das Adesões": https://www.gov.br/nfse/pt-br/municipios/monitoramento-adesoes
  *  - IBGE localities (the 7-digit code that the Corvo API takes as `municipalityCode`):
  *    https://servicodados.ibge.gov.br/api/v1/localidades/municipios
  *
- * Usage (download the two files first):
+ * Usage (download the two files first; use --panel or --xlsx, not both):
+ *   node scripts/build-nfse-municipalities.mjs --panel painel-AAAAMMDD.json --ibge municipios.json --date AAAA-MM-DD [--previous nfse-municipios.json] [--out arquivo.json]
  *   node scripts/build-nfse-municipalities.mjs --xlsx municipios-aderentes-AAAAMMDD.xlsx --ibge municipios.json --date AAAA-MM-DD [--previous nfse-municipios.json]
  *
- * Since 2026-11-10 the spreadsheet no longer has a start-date column (the old one was column N). With --previous
- * (a copy of the file as it was before this run), a municipality that has no date in the spreadsheet keeps the date
- * it had; a municipality that was never dated stays "". The status always comes from the spreadsheet.
+ * The panel file is the panel's data table saved as JSON: { "columns": [...], "rows": [[...]] }, with the columns
+ * UF, NomeMunicipio, AderenteAmbienteNacional, AderenteEmissorNacional, StatusPersonalizado. It is newer than
+ * the spreadsheet (which stopped on 2026-11-24). StatusPersonalizado is not used: the two "Aderente" columns
+ * ("Sim" or "Não") give the status.
  *
- * The spreadsheet has no IBGE code, so each row is matched by state + name. A few names differ from the
+ * Neither source has a start date anymore. With --previous (a copy of the file as it was before this run), a
+ * municipality that has no date in the source keeps the date it had; one that was never dated stays "".
+ *
+ * Neither source has an IBGE code, so each row is matched by state + name. A few names differ from the
  * IBGE spelling (or the municipality was renamed); those are listed in RENAMED below.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -23,12 +29,13 @@ import { inflateRawSync } from "node:zlib";
 import { resolve } from "node:path";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, value, i, all) => (value.startsWith("--") ? [...pairs, [value.slice(2), all[i + 1]]] : pairs), []));
-for (const key of ["xlsx", "ibge", "date"]) if (!args[key]) throw new Error(`Missing --${key}`);
-const OUT = resolve(import.meta.dirname, "../lib/docs/data/nfse-municipios.json");
+for (const key of ["ibge", "date"]) if (!args[key]) throw new Error(`Missing --${key}`);
+if (!args.panel === !args.xlsx) throw new Error("Give one source: --panel or --xlsx");
+const OUT = args.out ? resolve(args.out) : resolve(import.meta.dirname, "../lib/docs/data/nfse-municipios.json");
 /** IBGE code -> start date, from the file this run replaces. Empty without --previous. */
 const previousDates = new Map(args.previous ? JSON.parse(readFileSync(args.previous, "utf8")).rows.filter((row) => row[4]).map((row) => [row[0], row[4]]) : []);
 
-/** Same municipality, different name in the spreadsheet: [state, spreadsheet name (normalized)] -> IBGE code. */
+/** Same municipality, different name in the Receita's data: [state, Receita name (normalized)] -> IBGE code. */
 const RENAMED = new Map([
   ["GO|BOM JESUS", 5203500], // Bom Jesus de Goiás
   ["MT|SANTO ANTONIO DO LEVERGER", 5107800], // Santo Antônio de Leverger
@@ -42,6 +49,7 @@ const RENAMED = new Map([
   ["TO|SAO VALERIO DA NATIVIDADE", 1720499], // São Valério (renamed)
   ["MG|SAO THOME DAS LETRAS", 3165206], // São Tomé das Letras
   ["PR|MUNHOZ DE MELLO", 4116307], // Munhoz de Melo
+  ["MA|GOVERNADOR EDISON LOBAO", 2104552], // Ribeirãozinho do Maranhão (renamed)
 ]);
 
 const normalize = (text) =>
@@ -94,29 +102,46 @@ const stateOf = (m) => (m.microrregiao ? m.microrregiao.mesorregiao.UF.sigla : m
 const byKey = new Map(ibge.map((m) => [`${stateOf(m)}|${normalize(m.nome)}`, m]));
 const byCode = new Map(ibge.map((m) => [m.id, m]));
 
-const [header, ...sheet] = readSheet(args.xlsx);
-const expected = ["Regiao", "UF", "NomeMunicipio", "CNPJ", "StatusConvenioSEFIN", "AderenteAmbienteNacional", "AderenteEmissorNacional"];
-expected.forEach((name, i) => {
-  if (header["ABCDEFG"[i]] !== name) throw new Error(`Spreadsheet column ${"ABCDEFG"[i]} is "${header["ABCDEFG"[i]]}", expected "${name}"`);
-});
-
 /** 2 = Emissor Nacional, 1 = only shares notes with the national environment, 0 = agreement not active yet. */
-const statusOf = (row) => (row.E === "Conveniado Ativo" && row.F === "Sim" ? (row.G === "Sim" ? 2 : 1) : 0);
+const statusOf = (active, issuer) => (active ? (issuer ? 2 : 1) : 0);
+
+/** Each source gives the same shape: state, name, status and the start date ("" when it has none). */
+function fromSpreadsheet(path) {
+  const [header, ...sheet] = readSheet(path);
+  const expected = ["Regiao", "UF", "NomeMunicipio", "CNPJ", "StatusConvenioSEFIN", "AderenteAmbienteNacional", "AderenteEmissorNacional"];
+  expected.forEach((name, i) => {
+    if (header["ABCDEFG"[i]] !== name) throw new Error(`Spreadsheet column ${"ABCDEFG"[i]} is "${header["ABCDEFG"[i]]}", expected "${name}"`);
+  });
+  return sheet.map((row) => ({ uf: row.B, name: row.C, status: statusOf(row.E === "Conveniado Ativo" && row.F === "Sim", row.G === "Sim"), since: isoDate(row.N) }));
+}
+
+function fromPanel(path) {
+  const { columns, rows } = JSON.parse(readFileSync(path, "utf8"));
+  const expected = ["UF", "NomeMunicipio", "AderenteAmbienteNacional", "AderenteEmissorNacional", "StatusPersonalizado"];
+  expected.forEach((name, i) => {
+    if (columns[i] !== name) throw new Error(`Panel column ${i + 1} is "${columns[i]}", expected "${name}"`);
+  });
+  return rows.map(([uf, name, environment, issuer]) => {
+    for (const answer of [environment, issuer]) if (answer !== "Sim" && answer !== "Não") throw new Error(`Panel answer "${answer}" for ${uf}|${name}, expected "Sim" or "Não"`);
+    return { uf, name, status: statusOf(environment === "Sim", issuer === "Sim"), since: "" };
+  });
+}
+
 const isoDate = (text) => {
   const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(text ?? "");
   return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 };
 
-const rows = sheet.map((row) => {
-  const key = `${row.B}|${normalize(row.C)}`;
+const rows = (args.panel ? fromPanel(args.panel) : fromSpreadsheet(args.xlsx)).map(({ uf, name, status, since }) => {
+  const key = `${uf}|${normalize(name)}`;
   const match = RENAMED.has(key) ? byCode.get(RENAMED.get(key)) : byKey.get(key);
   if (!match) throw new Error(`No IBGE municipality for ${key}`);
-  return [match.id, match.nome, row.B, statusOf(row), isoDate(row.N) || previousDates.get(match.id) || ""];
+  return [match.id, match.nome, uf, status, since || previousDates.get(match.id) || ""];
 });
 rows.sort((a, b) => a[2].localeCompare(b[2]) || a[1].localeCompare(b[1], "pt-BR"));
 
 if (new Set(rows.map((r) => r[0])).size !== rows.length) throw new Error("An IBGE code was matched twice");
-if (rows.length !== ibge.length) throw new Error(`Spreadsheet has ${rows.length} rows, IBGE has ${ibge.length}`);
+if (rows.length !== ibge.length) throw new Error(`${args.panel ? "Panel" : "Spreadsheet"} has ${rows.length} rows, IBGE has ${ibge.length}`);
 
 const counts = { total: rows.length, emissorNacional: 0, ambienteNacional: 0, naoAtivo: 0 };
 for (const row of rows) counts[["naoAtivo", "ambienteNacional", "emissorNacional"][row[3]]]++;
