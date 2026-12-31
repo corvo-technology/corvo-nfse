@@ -9,7 +9,7 @@ import { fieldIssues } from "@/lib/api-errors";
 import { nfeMarketplaces, schedules as schedulesApi, type NfeMarketplace } from "@/lib/api";
 import { createNfe, getNfeSettings, resubmitNfe, validateNfe, type NfeSettings } from "@/lib/nfe";
 import { maskCurrency, maskState, maskTaxId, maskZip } from "@/lib/masks";
-import { emptyPayment, ieExample, issueErrors, NFE_IND_PRES, paidPreview, PAYMENT_MEANS, suggestedCfop, takesIntermediary, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeIndPresForm, type NfeItemForm } from "@/lib/nfe-form";
+import { emptyPayment, ieExample, issueErrors, NFE_IND_PRES, NFE_MOD_FRETE, paidPreview, PAYMENT_MEANS, suggestedCfop, takesIntermediary, toCreateInput, toMoneyText, totalsPreview, type NfeFormState, type NfeIndPresForm, type NfeItemForm, type NfeModFreteForm } from "@/lib/nfe-form";
 import type { Company } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useApiErrorText } from "@/lib/use-api-error";
@@ -33,7 +33,7 @@ interface NfeFormProps {
   resubmitId?: string;
 }
 
-const TOP_LEVEL = ["companyId", "natOp", "indPres", "intermediary", "intermediary.cnpj", "intermediary.id", "change", "additionalInfo"];
+const TOP_LEVEL = ["companyId", "natOp", "indPres", "intermediary", "intermediary.cnpj", "intermediary.id", "modFrete", "change", "additionalInfo"];
 /** Fields the form draws; a problem on any other field is listed on top, so it is never lost. */
 const isPlaced = (field: string) => /^(items|payments)\[\d+\]\./.test(field) || /^recipient\.(taxId|name|indIeDest|stateRegistration|email|address\.(street|number|complement|district|zip|cityCode|city|state))$/.test(field) || TOP_LEVEL.includes(field);
 
@@ -264,6 +264,14 @@ export function NfeForm({ companies, initial, resubmitId }: NfeFormProps) {
         <h2 className="font-medium">{t("items.title")}</h2>
         <p className="text-sm text-text-3">{t("taxNotice")}</p>
         <NfeItemsEditor companyId={form.companyId} items={items} onChange={setItems} errors={errors} defaultCsosn={settings?.defaultCsosn} defaultPCredSN={settings?.pCredSN} suggestedCfop={cfop} allExtras />
+        <Field className="sm:max-w-sm" label={t("modFrete")} hint={t("modFreteHint")} error={err("modFrete")}>
+          {(c) => (
+            <Select {...c} value={form.modFrete ?? ""} onChange={(e) => setForm({ ...form, modFrete: e.target.value as NfeModFreteForm })}>
+              <option value="">{t("modFreteAuto")}</option>
+              {NFE_MOD_FRETE.map((value) => <option key={value} value={value}>{t(`modFrete${value}`)}</option>)}
+            </Select>
+          )}
+        </Field>
         <p className="text-right text-sm text-text-2">{t("totalPreview")}: <strong className="font-mono">{money(total)}</strong></p>
       </Card>
 

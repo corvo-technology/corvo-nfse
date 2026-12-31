@@ -29,6 +29,7 @@ Product invoice (NF-e) from the sales integrations, also in `0.9.0`. Only additi
 - **`blockReason`** may now be `recipient_name_missing`, `recipient_ie_missing`, `recipient_address_missing`, `product_link_missing`, `product_data_missing`, `amount_mismatch`, `ready_to_issue` or `product_invoice_disabled`.
 - **New error codes:** `INTEGRATION_NFE_DISABLED`, `INTEGRATION_NOTE_TYPE_UNSUPPORTED`, `INTEGRATION_NFE_SCHEDULE_UNSUPPORTED`, `INTEGRATION_MARKETPLACE_UNKNOWN`, `INTEGRATION_PRODUCT_UNKNOWN` (422) and `OPERATION_NOT_PRODUCT_INVOICE` (400).
 - **NF-e payments:** optional `description` (`xPag`), only with `tPag` `99`.
+- **NF-e freight mode:** optional `modFrete` (0, 1, 2, 3, 4 or 9) on the NF-e request and on the NF-e answers. **Behaviour:** left out, an NF-e whose items charge `freight` now goes with `0` instead of `9`. The NFC-e is unchanged.
 
 ## 0.8.0 (2026-12-27)
 

@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: modalidade do frete da NF-e
+- A NF-e saía sempre com `modFrete` 9 (sem transporte), mesmo com frete cobrado. Agora, sem escolha, sai `0` (por conta do remetente) quando há frete nos itens e `9` quando não há. Notas já salvas não mudam.
+- **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.
+- **Painel.** Novo campo "Frete" na emissão da NF-e.
+
 ### Added: NF-e automática nas integrações (desligada por padrão)
 - A conexão da Pagar.me, Eduzz ou Monetizze pode emitir NF-e em vez de NFS-e. A venda sem dado fiscal, endereço, produto ligado ou com valor que não bate espera e mostra o motivo. Reembolso cancela pela regra da conexão.
 - **Privacidade.** Venda não finalizada parada há 90 dias perde o endereço de entrega (com `DATA_RETENTION_ENABLED`).
