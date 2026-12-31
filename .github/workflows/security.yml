@@ -51,7 +51,10 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             gitleaks git --log-opts="${BASE_SHA}..${HEAD_SHA}" --redact --no-banner --verbose --exit-code 1
           else
-            gitleaks git --redact --no-banner --verbose --exit-code 1
+            # Sem --log-opts o Gitleaks percorre todas as refs (inclusive branches
+            # que não estão na main). HEAD cobre todo o histórico alcançável do
+            # commit em checkout.
+            gitleaks git --log-opts=HEAD --redact --no-banner --verbose --exit-code 1
           fi
 
   sast:
