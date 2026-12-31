@@ -120,6 +120,31 @@ async function assertCodeFree(
     });
 }
 
+/**
+ * A field left out must not erase what the product with the same description has saved; null
+ * clears it. Without a saved value, the code is '' (no code), the unit UN and the rest null.
+ */
+function keepingSaved(
+  input: NewServiceFavorite,
+  saved: ServiceFavorite | null,
+): NewServiceFavorite {
+  const value = <K extends (typeof PRODUCT_FIELDS)[number]>(field: K) =>
+    (input[field] === undefined ? saved?.[field] : input[field]) ?? null;
+  return {
+    ...input,
+    code: value('code') ?? '',
+    gtin: value('gtin'),
+    ncm: value('ncm'),
+    cest: value('cest'),
+    cfop: value('cfop'),
+    cfopInterstate: value('cfopInterstate'),
+    unit: value('unit') ?? 'UN',
+    unitPrice: value('unitPrice'),
+    csosn: value('csosn'),
+    origin: value('origin'),
+  };
+}
+
 function defined<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(value).filter(([, item]) => item !== undefined),
@@ -218,20 +243,9 @@ export class ServiceFavoritesService {
           const same = await products.findByDescription(input.description);
           if (!same && (await products.count()) >= MAX_PRODUCTS_PER_COMPANY)
             throw productLimit();
-          await assertCodeFree(products, input.code, same);
-          return products.save({
-            ...input,
-            // A field left out must not erase what is saved; null clears it.
-            ncm: input.ncm === undefined ? (same?.ncm ?? null) : input.ncm,
-            unitPrice:
-              input.unitPrice === undefined
-                ? (same?.unitPrice ?? null)
-                : input.unitPrice,
-            cfopInterstate:
-              input.cfopInterstate === undefined
-                ? (same?.cfopInterstate ?? null)
-                : input.cfopInterstate,
-          });
+          const product = keepingSaved(input, same);
+          await assertCodeFree(products, product.code, same);
+          return products.save(product);
         },
       );
     const existing = await this.favorites.list(companyId, tenantId, 'service');

@@ -45,7 +45,7 @@ export class CreateServiceFavoriteDto {
     enum: ['service', 'product'],
     default: 'service',
     description:
-      'A `service` (fills the NFS-e) or a `product` (fills the NF-e and NFC-e items).',
+      'A `service` (fills the NFS-e) or a `product` (fills the NF-e and NFC-e items). A product with the description of a saved one updates it: a field left out keeps the saved value and null clears it.',
   })
   @IsOptional()
   @IsIn(['service', 'product'])

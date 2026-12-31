@@ -18,13 +18,17 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
   const description = item.description.trim();
   const ncm = item.ncm.replace(/\D/g, "");
   if (!description || ncm.length !== 8) return null;
+  const code = item.code.trim().slice(0, 60); const unit = item.unit.trim().toUpperCase().slice(0, 6);
+  // An empty field is left out, so what the saved product has is kept.
   return {
-    description: description.slice(0, 120), code: item.code.trim().slice(0, 60), ncm,
-    cfop: /^\d{4}$/.test(item.cfop) ? item.cfop : null,
-    unit: item.unit.trim().toUpperCase().slice(0, 6) || "UN",
-    // Left out when empty, so the price already saved (or none) is kept.
+    description: description.slice(0, 120), ncm,
+    ...(code ? { code } : {}),
+    ...(unit ? { unit } : {}),
+    // The item has one CFOP: 5xxx is the one of the company state, 6xxx the one for another state.
+    ...(/^5\d{3}$/.test(item.cfop) ? { cfop: item.cfop } : {}),
+    ...(/^6\d{3}$/.test(item.cfop) ? { cfopInterstate: item.cfop } : {}),
     ...(item.unitPrice.trim() ? { unitPrice: Math.max(0, toNumber(item.unitPrice)) } : {}),
-    csosn: item.csosn || null,
+    ...(item.csosn ? { csosn: item.csosn } : {}),
   };
 }
 
@@ -66,7 +70,7 @@ export async function importLocalProducts(companyId: string): Promise<boolean> {
   try {
     if (localStorage.getItem(LOCAL_PRODUCTS_KEY) === null) return false;
   } catch { return false; }
-  const inputs = local.map((p) => toProductInput({ code: p.code ?? "", description: p.description, ncm: p.ncm ?? "", cfop: p.cfop ?? "", unit: p.unit ?? "UN", unitPrice: p.unitPrice ?? "0", csosn: p.csosn ?? "" })).filter((i): i is ProductFavoriteInput => i !== null);
+  const inputs = local.map((p) => toProductInput({ code: p.code ?? "", description: p.description, ncm: p.ncm ?? "", cfop: p.cfop ?? "", unit: p.unit ?? "", unitPrice: p.unitPrice ?? "", csosn: p.csosn ?? "" })).filter((i): i is ProductFavoriteInput => i !== null);
   // The oldest first, so the newest ends as the last one saved.
   for (const input of inputs.reverse()) await productFavorites.save(companyId, input);
   try { localStorage.removeItem(LOCAL_PRODUCTS_KEY); } catch { /* blocked storage: nothing to clean */ }
