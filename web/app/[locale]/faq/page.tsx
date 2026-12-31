@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CtaLink, MarketingShell, PageHero } from "@/components/marketing/blocks";
 import { JsonLd } from "@/components/seo/json-ld";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
+import { fetchMunicipalities } from "@/lib/nfse-municipalities-server";
 import { FAQ_PATH, siteFaqJsonLd, siteFaqSections } from "@/lib/site-faq";
 import { SITE_NAME, SITE_URL, pageMetadata, pageUrl, seoLocale } from "@/lib/seo";
 import { breadcrumbList } from "@/lib/structured-data";
@@ -28,12 +29,13 @@ export default async function FaqPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "SiteFaqPage" });
   const live = nfeProductionEnabled();
-  const sections = siteFaqSections(locale, live);
+  const municipalities = await fetchMunicipalities();
+  const sections = siteFaqSections(locale, live, municipalities);
   const sectionTitle = "max-w-[760px] text-balance text-[clamp(26px,3.4vw,38px)] font-semibold leading-[1.08] tracking-[-0.03em] text-text";
 
   return (
     <MarketingShell>
-      <JsonLd data={[breadcrumbList([{ name: SITE_NAME, url: pageUrl(locale) }, { name: t("crumb"), url: pageUrl(locale, FAQ_PATH) }]), siteFaqJsonLd(locale, live)]} />
+      <JsonLd data={[breadcrumbList([{ name: SITE_NAME, url: pageUrl(locale) }, { name: t("crumb"), url: pageUrl(locale, FAQ_PATH) }]), siteFaqJsonLd(locale, live, municipalities)]} />
       <PageHero
         eyebrow={t("hero.eyebrow")}
         title={t("hero.title")}

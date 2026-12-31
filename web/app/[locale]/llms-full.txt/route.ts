@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { buildLlmsFull, markdownResponse } from "@/lib/llms";
+import { fetchMunicipalities } from "@/lib/nfse-municipalities-server";
 import { isSeoLocale } from "@/lib/seo";
 
 export const dynamic = "force-static";
@@ -15,5 +16,5 @@ export function generateStaticParams() {
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isSeoLocale(locale)) notFound();
-  return markdownResponse(buildLlmsFull(locale));
+  return markdownResponse(buildLlmsFull(locale, await fetchMunicipalities()));
 }

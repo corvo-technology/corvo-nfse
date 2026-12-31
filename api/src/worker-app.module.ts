@@ -89,6 +89,8 @@ import { TEST_INVOICE_RETENTION } from '@/modules/invoice/domain/test-invoice-re
 import { TypeOrmTestInvoiceRetention } from '@/modules/invoice/infra/typeorm-test-invoice-retention';
 import { PortalSyncScheduler } from '@/modules/portal-sync/jobs/portal-sync.scheduler';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
+import { NfseMunicipalitiesModule } from '@/modules/nfse-municipalities/nfse-municipalities.module';
+import { NfseMunicipalitiesRefreshScheduler } from '@/modules/nfse-municipalities/jobs/nfse-municipalities-refresh.scheduler';
 import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
 
 @Module({
@@ -142,6 +144,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
     MeiLimitNoticesModule,
     ReferralAttributionModule,
     AccountDeletionJobsModule,
+    NfseMunicipalitiesModule,
   ],
   providers: [
     WorkerHeartbeat,
@@ -195,6 +198,7 @@ import { DpsBuilder } from '@/modules/invoice/domain/fiscal/dps/dps-builder';
           LifecycleMonthlySummaryScheduler,
           LifecycleWeeklySummaryScheduler,
           LifecyclePaymentReminderScheduler,
+          NfseMunicipalitiesRefreshScheduler,
         ]),
   ],
 })

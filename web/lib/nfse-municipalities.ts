@@ -20,8 +20,52 @@ export type StatusFilter = "all" | "emissor" | "ambiente" | "inactive";
 
 const STATUS_OF_FILTER: Record<Exclude<StatusFilter, "all">, MunicipalityStatus> = { emissor: 2, ambiente: 1, inactive: 0 };
 
-/** Loaded on demand, so the 270 KB list is not part of the page itself. */
+const STATES = 27;
+/** Brazil has 5,571 municipalities; far fewer is a broken list. */
+const MIN_ROWS = 5_500;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const COUNT_OF_STATUS = ["naoAtivo", "ambienteNacional", "emissorNacional"] as const;
+
+function isRow(row: unknown): row is MunicipalityRow {
+  if (!Array.isArray(row) || row.length !== 5) return false;
+  const [ibge, name, uf, status, since] = row as unknown[];
+  if (!Number.isInteger(ibge) || typeof name !== "string" || !name) return false;
+  if (typeof uf !== "string" || !/^[A-Z]{2}$/.test(uf)) return false;
+  if (status !== 0 && status !== 1 && status !== 2) return false;
+  return typeof since === "string" && (since === "" || DATE.test(since));
+}
+
+function isSource(source: unknown): source is MunicipalityData["source"] {
+  const value = source as MunicipalityData["source"] | null | undefined;
+  // The url becomes a link on the page: only the government's.
+  return typeof value?.name === "string" && typeof value.url === "string" && value.url.startsWith("https://www.gov.br/") && typeof value.date === "string" && DATE.test(value.date);
+}
+
+/** A whole list, with totals that match its rows, or null. */
+export function parseMunicipalities(body: unknown): MunicipalityData | null {
+  const data = body as MunicipalityData | null | undefined;
+  if (!data || !isSource(data.source) || !Array.isArray(data.rows)) return null;
+  const { rows, counts } = data;
+  if (rows.length < MIN_ROWS || !rows.every(isRow)) return null;
+  if (new Set(rows.map((row) => row[0])).size !== rows.length || new Set(rows.map((row) => row[2])).size !== STATES) return null;
+  const tally = { total: rows.length, emissorNacional: 0, ambienteNacional: 0, naoAtivo: 0 };
+  for (const row of rows) tally[COUNT_OF_STATUS[row[3]]]++;
+  const matches = (Object.keys(tally) as (keyof typeof tally)[]).every((key) => counts?.[key] === tally[key]);
+  return matches ? data : null;
+}
+
+/**
+ * The list in use, for client components. Loaded on demand, so the 270 KB list is not part of the page
+ * itself: from the site's own route (which reads the API on the server), else the file of this build.
+ */
 export async function loadMunicipalities(): Promise<MunicipalityData> {
+  try {
+    const response = await fetch("/api/municipalities", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5_000) });
+    const data = response.ok ? parseMunicipalities(await response.json()) : null;
+    if (data) return data;
+  } catch {
+    // Offline or a broken answer: the file below.
+  }
   return (await import("@/lib/docs/data/nfse-municipios.json")).default as unknown as MunicipalityData;
 }
 

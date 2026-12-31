@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Added: lista de municípios atualizada todo dia
+- A página `/docs/municipalities`, a busca, o FAQ e o aviso de município do painel usam a lista que a API lê do painel da Receita, sem publicar o site. Se a API não responder, vale o arquivo do repositório.
+- **API.** Job diário (só na nuvem) e rota pública `GET /v1/public/nfse-municipalities`, fora do contrato público. O monitoramento avisa quando a lista passa mais de 3 dias sem atualizar.
+- **Self-host.** Nada muda: a instalação própria continua com o arquivo do repositório.
+- **Migration.** `1798800000000-CreateNfseMunicipalityList` (tabela nova).
+
 ### Added: NF-e automática nas integrações (desligada por padrão)
 - A conexão da Pagar.me, Eduzz ou Monetizze pode emitir NF-e em vez de NFS-e. A venda sem dado fiscal, endereço, produto ligado ou com valor que não bate espera e mostra o motivo. Reembolso cancela pela regra da conexão.
 - **Privacidade.** Venda não finalizada parada há 90 dias perde o endereço de entrega (com `DATA_RETENTION_ENABLED`).

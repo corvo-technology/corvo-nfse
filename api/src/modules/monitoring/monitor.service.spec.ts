@@ -74,6 +74,7 @@ function setup(
     code: MonitorCode;
     needsBilling?: boolean;
     needsPix?: boolean;
+    needsCloud?: boolean;
     run: jest.Mock;
   }>,
 ) {
@@ -298,6 +299,21 @@ describe('MonitorService', () => {
     ).toEqual(hours(1));
   });
 
+  it('a checagem só da nuvem não roda em instalação própria', async () => {
+    const run = jest.fn().mockResolvedValue([target()]);
+    const check = {
+      code: 'lista_municipios_desatualizada' as const,
+      needsCloud: true,
+      run,
+    };
+    await setup({ ...on, DEPLOYMENT_MODE: 'self_hosted' }, [check]).service.run(
+      t0,
+    );
+    expect(run).not.toHaveBeenCalled();
+    await setup(on, [check]).service.run(t0);
+    expect(run).toHaveBeenCalled();
+  });
+
   describe('billing desligado pula as checagens de cobrança', () => {
     const checks = () => {
       const bill = jest.fn().mockResolvedValue([target()]);
@@ -435,6 +451,22 @@ describe('MonitorService: resumo diário do que pode esperar', () => {
     await f.service.run(sp(14, '10:15'));
     await f.service.run(sp(15, '09:15'));
     expect(f.sent).toHaveLength(1);
+  });
+
+  it('lista de municípios parada: um aviso só por ocorrência, mesmo com repetição ligada', async () => {
+    const run = jest
+      .fn()
+      .mockResolvedValue([target({ key: 'global', count: 1 })]);
+    const f = setup({ ...on, MONITOR_REPEAT_HOURS: 1 }, [
+      { code: 'lista_municipios_desatualizada', needsCloud: true, run },
+    ]);
+    await f.service.run(sp(14, '09:15'));
+    await f.service.run(sp(15, '09:15'));
+    await f.service.run(sp(16, '09:15'));
+    expect(subjects(f)).toEqual([
+      '[Corvo][resumo] 1 problema novo para ver hoje',
+    ]);
+    expect(f.sent[0].text).toContain('sem atualizar há mais de 3 dias');
   });
 
   it('dois problemas viram um e-mail', async () => {

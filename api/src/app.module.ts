@@ -57,6 +57,7 @@ import { LifecycleEmailsModule } from '@/modules/lifecycle-emails/lifecycle-emai
 import { SentryModule } from '@/infra/observability/sentry.module';
 import { ReferralsModule } from '@/modules/referrals/referrals.module';
 import { AccountDeletionModule } from '@/modules/account-deletion/account-deletion.module';
+import { NfseMunicipalitiesModule } from '@/modules/nfse-municipalities/nfse-municipalities.module';
 
 @Module({
   imports: [
@@ -112,6 +113,7 @@ import { AccountDeletionModule } from '@/modules/account-deletion/account-deleti
     NfseExternalModule,
     ReferralsModule,
     AccountDeletionModule,
+    NfseMunicipalitiesModule,
   ],
   controllers: [PlanController],
   providers: [

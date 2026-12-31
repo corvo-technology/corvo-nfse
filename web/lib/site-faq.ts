@@ -1,6 +1,7 @@
 import { COMPANY_NAME, COMPANY_TAX_ID } from "@/lib/company";
-import municipalities from "@/lib/docs/data/nfse-municipios.json";
+import fileMunicipalities from "@/lib/docs/data/nfse-municipios.json";
 import { INTEGRATION_PLATFORMS } from "@/lib/integrations-catalog";
+import type { MunicipalityData } from "@/lib/nfse-municipalities";
 import { nfeProductionEnabled } from "@/lib/nfe-availability";
 import { AVULSO_MIN_UNITS, AVULSO_UNIT_CENTS, PLANS, planNotes } from "@/lib/plans-catalog";
 import { brl } from "@/lib/pricing-page";
@@ -16,6 +17,9 @@ import { SITE_URL, pageUrl, type SeoLocale } from "@/lib/seo";
  * numbers that can change (prices, plans, integrations, municipalities) are read from their source.
  */
 export const FAQ_PATH = "/faq";
+
+/** What the municipality answers quote. Pages pass the list in use; without it, the repository file. */
+export type MunicipalityFacts = Pick<MunicipalityData, "counts" | "source">;
 
 export interface FaqLink {
   label: string;
@@ -77,7 +81,7 @@ function prices() {
 }
 
 /** `live`: NF-e and NFC-e issue in production (NFE_PRODUCTION_ENABLED), which changes one answer. */
-function rawSections(live: boolean): RawSection[] {
+function rawSections(live: boolean, municipalities: MunicipalityFacts): RawSection[] {
   const p = prices();
   const payNames = names("pay");
   const infoNames = names("info");
@@ -532,8 +536,8 @@ function rawSections(live: boolean): RawSection[] {
 }
 
 /** The FAQ sections in one language, each answer with its link resolved to an absolute URL. */
-export function siteFaqSections(locale: SeoLocale, live = nfeProductionEnabled()): SiteFaqSection[] {
-  return rawSections(live).map((section) => ({
+export function siteFaqSections(locale: SeoLocale, live = nfeProductionEnabled(), municipalities: MunicipalityFacts = fileMunicipalities): SiteFaqSection[] {
+  return rawSections(live, municipalities).map((section) => ({
     id: section.id,
     title: section.title[locale],
     items: section.items.map((item) => ({
@@ -545,13 +549,13 @@ export function siteFaqSections(locale: SeoLocale, live = nfeProductionEnabled()
   }));
 }
 
-export const siteFaqItems = (locale: SeoLocale, live = nfeProductionEnabled()): SiteFaqItem[] => siteFaqSections(locale, live).flatMap((section) => section.items);
+export const siteFaqItems = (locale: SeoLocale, live = nfeProductionEnabled(), municipalities?: MunicipalityFacts): SiteFaqItem[] => siteFaqSections(locale, live, municipalities).flatMap((section) => section.items);
 
 /** Absolute URL of one question: the page plus its anchor. */
 export const faqItemUrl = (locale: SeoLocale, id: string) => `${pageUrl(locale, FAQ_PATH)}#${id}`;
 
 /** schema.org FAQPage with every question and answer on the page; each answer points at its own anchor. */
-export function siteFaqJsonLd(locale: SeoLocale, live = nfeProductionEnabled()): Record<string, unknown> {
+export function siteFaqJsonLd(locale: SeoLocale, live = nfeProductionEnabled(), municipalities?: MunicipalityFacts): Record<string, unknown> {
   const url = pageUrl(locale, FAQ_PATH);
   return {
     "@context": "https://schema.org",
@@ -562,7 +566,7 @@ export function siteFaqJsonLd(locale: SeoLocale, live = nfeProductionEnabled()):
     inLanguage: locale === "pt" ? "pt-BR" : "en",
     isPartOf: { "@id": `${SITE_URL}/#website` },
     publisher: { "@id": `${SITE_URL}/#organization` },
-    mainEntity: siteFaqItems(locale, live).map((item) => ({
+    mainEntity: siteFaqItems(locale, live, municipalities).map((item) => ({
       "@type": "Question",
       "@id": faqItemUrl(locale, item.id),
       name: item.question,
@@ -572,8 +576,8 @@ export function siteFaqJsonLd(locale: SeoLocale, live = nfeProductionEnabled()):
 }
 
 /** The whole FAQ as markdown, grouped by section, for llms.txt and llms-full.txt. */
-export function siteFaqMarkdown(locale: SeoLocale, live = nfeProductionEnabled()): string {
-  return siteFaqSections(locale, live)
+export function siteFaqMarkdown(locale: SeoLocale, live = nfeProductionEnabled(), municipalities?: MunicipalityFacts): string {
+  return siteFaqSections(locale, live, municipalities)
     .map(
       (section) =>
         `### ${section.title}\n\n${section.items
