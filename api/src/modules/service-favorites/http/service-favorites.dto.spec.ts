@@ -26,7 +26,18 @@ describe('CreateServiceFavoriteDto', () => {
     ).toEqual([]);
   });
 
-  it('a product needs description, NCM (8 digits) and unit price, not a label or service code', async () => {
+  it('a product only needs its name; NCM and price keep their format when sent', async () => {
+    expect(await fields({ kind: 'product', description: 'Camiseta' })).toEqual(
+      [],
+    );
+    expect(
+      await fields({
+        kind: 'product',
+        description: 'Camiseta',
+        ncm: null,
+        unitPrice: null,
+      }),
+    ).toEqual([]);
     expect(
       await fields({
         kind: 'product',
@@ -36,7 +47,12 @@ describe('CreateServiceFavoriteDto', () => {
       }),
     ).toEqual([]);
     expect(
-      await fields({ kind: 'product', description: 'x', ncm: '123' }),
+      await fields({
+        kind: 'product',
+        description: 'x',
+        ncm: '123',
+        unitPrice: -1,
+      }),
     ).toEqual(expect.arrayContaining(['ncm', 'unitPrice']));
     expect(
       await fields({
@@ -91,21 +107,31 @@ describe('UpdateServiceFavoriteDto', () => {
         unit: null,
         csosn: null,
         origin: null,
+        ncm: null,
+        unitPrice: null,
       }),
     ).toEqual([]);
-    expect(
-      await invalid({ description: null, ncm: null, unitPrice: null }),
-    ).toEqual(['description', 'ncm', 'unitPrice']);
+    expect(await invalid({ description: null })).toEqual(['description']);
+    expect(await invalid({ ncm: '123', unitPrice: -1 })).toEqual([
+      'ncm',
+      'unitPrice',
+    ]);
   });
 });
 
 describe('toProductRow', () => {
   it('answers the field and the reason of a bad item', async () => {
-    await expect(toProductRow({ description: 'x' })).resolves.toMatchObject({
+    await expect(toProductRow({ ncm: '61091000' })).resolves.toMatchObject({
       errors: expect.arrayContaining([
-        expect.objectContaining({ field: 'ncm', code: 'ERROR_REQUIRED' }),
+        expect.objectContaining({
+          field: 'description',
+          code: 'ERROR_REQUIRED',
+        }),
       ]) as unknown,
     });
+    await expect(
+      toProductRow({ description: 'x', ncm: '123' }),
+    ).resolves.toMatchObject({ errors: [{ field: 'ncm' }] });
     await expect(
       toProductRow({
         description: 'x',
@@ -115,5 +141,14 @@ describe('toProductRow', () => {
       }),
     ).resolves.toMatchObject({ errors: [{ field: 'price' }] });
     await expect(toProductRow('x')).resolves.toHaveProperty('errors');
+  });
+
+  it('keeps NCM and price left out as undefined and null as null', async () => {
+    await expect(toProductRow({ description: 'x' })).resolves.toMatchObject({
+      input: { ncm: undefined, unitPrice: undefined },
+    });
+    await expect(
+      toProductRow({ description: 'x', ncm: null, unitPrice: null }),
+    ).resolves.toMatchObject({ input: { ncm: null, unitPrice: null } });
   });
 });

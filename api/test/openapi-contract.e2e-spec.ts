@@ -775,13 +775,27 @@ describe('OpenAPI contract against the real API (e2e)', () => {
                 ncm: '61091000',
                 unitPrice: 39.9,
               },
-              { description: 'Sem NCM', unitPrice: 1 },
+              { description: 'NCM errado', ncm: '123' },
             ],
           },
           status: 200,
         },
       );
       expect(batch.body.data).toMatchObject({ updated: 1, errors: 1 });
+      const bare = await call('POST /companies/{companyId}/service-favorites', {
+        path,
+        body: { kind: 'product', description: 'Só o nome' },
+        status: 201,
+      });
+      expect(bare.body.data).toMatchObject({ ncm: null, unitPrice: null });
+      await call(
+        'PATCH /companies/{companyId}/service-favorites/{favoriteId}',
+        {
+          path: `${path}/${bare.body.data.id}`,
+          body: { ncm: null, unitPrice: null },
+          status: 200,
+        },
+      );
       const page = await call('GET /companies/{companyId}/service-favorites', {
         path: `${path}?kind=product&code=cam-1&limit=1`,
         status: 200,

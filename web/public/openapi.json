@@ -2193,7 +2193,7 @@
         ]
       },
       "post": {
-        "description": "Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: \"product\"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `cfopInterstate` left out keeps the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "description": "Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: \"product\"` it saves a product for the NF-e and NFC-e items: `description` and, optionally, `ncm` and `unitPrice` (both needed to issue a note with it), `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `ncm`, `unitPrice` and `cfopInterstate` left out keep the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
         "operationId": "serviceFavorites_create",
         "parameters": [
           {
@@ -14728,8 +14728,9 @@
             "type": "string"
           },
           "ncm": {
-            "description": "Product: NCM, 8 digits. Required for a product.",
+            "description": "Product: NCM, 8 digits. Needed to issue a note with it.",
             "example": "61091000",
+            "nullable": true,
             "pattern": "^\\d{8}$",
             "type": "string"
           },
@@ -14753,10 +14754,11 @@
             "type": "string"
           },
           "unitPrice": {
-            "description": "Product: price of one unit, in reais. Required for a product.",
+            "description": "Product: price of one unit, in reais. Needed to issue a note with it.",
             "example": 49.9,
             "maximum": 99999999999,
             "minimum": 0,
+            "nullable": true,
             "type": "number"
           }
         },
@@ -20270,6 +20272,7 @@
           "ncm": {
             "description": "NCM, 8 digits.",
             "example": "61091000",
+            "nullable": true,
             "pattern": "^\\d{8}$",
             "type": "string"
           },
@@ -20291,13 +20294,12 @@
             "example": 49.9,
             "maximum": 99999999999,
             "minimum": 0,
+            "nullable": true,
             "type": "number"
           }
         },
         "required": [
-          "description",
-          "ncm",
-          "unitPrice"
+          "description"
         ],
         "type": "object"
       },
@@ -22185,6 +22187,7 @@
           },
           "ncm": {
             "description": "Product: NCM, 8 digits.",
+            "nullable": true,
             "pattern": "^\\d{8}$",
             "type": "string"
           },
@@ -22210,6 +22213,7 @@
             "description": "Product: price of one unit, in reais.",
             "maximum": 99999999999,
             "minimum": 0,
+            "nullable": true,
             "type": "number"
           }
         },

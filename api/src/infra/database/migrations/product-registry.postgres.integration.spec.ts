@@ -89,7 +89,28 @@ describePostgres('product registry migration', () => {
     );
     expect(Number(count)).toBe(4);
 
+    // A product may be saved with only its name; a service still needs a code.
+    const bare = (kind: string, description: string) =>
+      db.query(
+        `INSERT INTO "${schema}".service_favorites (tenant_id,company_id,kind,label,description) VALUES ($1,$2,$3,$4::text,$4::text)`,
+        [tenant, company, kind, description],
+      );
+    await bare('product', 'Sem NCM');
+    await expect(bare('service', 'Sem código')).rejects.toThrow(
+      /ck_service_favorites_kind_fields/,
+    );
+
+    // The revert keeps that product and refuses new ones without NCM and price.
     await run('down');
     expect(await state()).toEqual({ column: false, index: undefined });
+    await expect(bare('product', 'Outro')).rejects.toThrow(
+      /ck_service_favorites_kind_fields/,
+    );
+    const [{ total }]: Array<{ total: string }> = await db.query(
+      `SELECT count(*) AS total FROM "${schema}".service_favorites`,
+    );
+    expect(Number(total)).toBe(5);
+    await run('up');
+    await bare('product', 'Outro');
   });
 });

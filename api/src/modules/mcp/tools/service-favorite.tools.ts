@@ -40,9 +40,8 @@ export class ServiceFavoriteListInput {
 }
 
 const isService = (o: ServiceFavoriteCreateInput) => o.kind !== 'product';
-const isProduct = (o: ServiceFavoriteCreateInput) => o.kind === 'product';
 const sentOnProduct = (o: ServiceFavoriteCreateInput, v: unknown) =>
-  isProduct(o) && v !== undefined && v !== null;
+  o.kind === 'product' && v !== undefined && v !== null;
 
 export class ServiceFavoriteCreateInput {
   @IsUUID() company_id!: string;
@@ -58,7 +57,7 @@ export class ServiceFavoriteCreateInput {
   @ValidateIf(sentOnProduct)
   @Matches(/^\d{8}$|^\d{12,14}$/)
   gtin?: string | null;
-  @ValidateIf(isProduct) @Matches(/^\d{8}$/) ncm?: string;
+  @ValidateIf(sentOnProduct) @Matches(/^\d{8}$/) ncm?: string | null;
   @ValidateIf(sentOnProduct) @Matches(/^\d{7}$/) cest?: string | null;
   @ValidateIf(sentOnProduct) @Matches(/^\d{4}$/) cfop?: string | null;
   @ValidateIf(sentOnProduct) @Matches(/^6\d{3}$/) cfop_interstate?:
@@ -68,11 +67,11 @@ export class ServiceFavoriteCreateInput {
   @MinLength(1)
   @MaxLength(6)
   unit?: string;
-  @ValidateIf(isProduct)
+  @ValidateIf(sentOnProduct)
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
   @Max(99999999999)
-  unit_price?: number;
+  unit_price?: number | null;
   @ValidateIf(sentOnProduct) @IsIn(['102', '101', '400', '500']) csosn?:
     string | null;
   @ValidateIf(sentOnProduct) @IsInt() @Min(0) @Max(8) origin?: number | null;
@@ -162,7 +161,7 @@ export const SERVICE_FAVORITE_LIST_TOOL = {
 export const SERVICE_FAVORITE_CREATE_TOOL = {
   name: 'service_favorite_create',
   description:
-    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 5000; the same description updates the saved one) send description, ncm and unit_price, and optionally code (unique in the company), gtin, cest, cfop, cfop_interstate, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
+    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 5000; the same description updates the saved one) send description and, optionally, ncm, unit_price (both needed to issue a note with it), code (unique in the company), gtin, cest, cfop, cfop_interstate, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -201,7 +200,7 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
         description: 'Product: your code',
       },
       gtin: { type: ['string', 'null'], description: 'Product: barcode' },
-      ncm: { type: 'string', description: 'Product: NCM, 8 digits' },
+      ncm: { type: ['string', 'null'], description: 'Product: NCM, 8 digits' },
       cest: {
         type: ['string', 'null'],
         description: 'Product: CEST, 7 digits',
@@ -218,7 +217,7 @@ export const SERVICE_FAVORITE_CREATE_TOOL = {
         description: 'Product: unit, default UN',
       },
       unit_price: {
-        type: 'number',
+        type: ['number', 'null'],
         description: 'Product: price of one unit in reais',
       },
       csosn: {
@@ -242,7 +241,7 @@ const PRODUCT_PROPERTIES = {
   },
   code: { type: ['string', 'null'], maxLength: 60, description: 'Your code' },
   gtin: { type: ['string', 'null'], description: 'Barcode' },
-  ncm: { type: 'string', description: 'NCM, 8 digits' },
+  ncm: { type: ['string', 'null'], description: 'NCM, 8 digits' },
   cest: { type: ['string', 'null'], description: 'CEST, 7 digits' },
   cfop: {
     type: ['string', 'null'],
@@ -253,7 +252,10 @@ const PRODUCT_PROPERTIES = {
     description: 'CFOP for a buyer in another state (starts with 6)',
   },
   unit: { type: ['string', 'null'], maxLength: 6, description: 'Unit' },
-  unit_price: { type: 'number', description: 'Price of one unit in reais' },
+  unit_price: {
+    type: ['number', 'null'],
+    description: 'Price of one unit in reais',
+  },
   csosn: { type: ['string', 'null'], description: '102, 101, 400 or 500' },
   origin: { type: ['integer', 'null'], description: 'Origin, 0 to 8' },
 } as const;
@@ -306,7 +308,7 @@ export const SERVICE_FAVORITE_CREATE_BATCH_TOOL = {
         items: {
           type: 'object',
           properties: PRODUCT_PROPERTIES,
-          required: ['description', 'ncm', 'unit_price'],
+          required: ['description'],
         },
       },
     },

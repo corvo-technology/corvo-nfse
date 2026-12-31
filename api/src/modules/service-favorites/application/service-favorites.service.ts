@@ -221,7 +221,12 @@ export class ServiceFavoritesService {
           await assertCodeFree(products, input.code, same);
           return products.save({
             ...input,
-            // A caller that does not know the field must not erase it.
+            // A field left out must not erase what is saved; null clears it.
+            ncm: input.ncm === undefined ? (same?.ncm ?? null) : input.ncm,
+            unitPrice:
+              input.unitPrice === undefined
+                ? (same?.unitPrice ?? null)
+                : input.unitPrice,
             cfopInterstate:
               input.cfopInterstate === undefined
                 ? (same?.cfopInterstate ?? null)
