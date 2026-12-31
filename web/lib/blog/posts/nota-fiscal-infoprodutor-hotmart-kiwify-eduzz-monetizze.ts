@@ -85,7 +85,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Reembolso dentro do prazo de garantia" },
     {
       kind: "p",
-      text: "Infoprodutos têm prazo de garantia, e o pedido de reembolso é comum. Por isso, dá para esperar a garantia passar antes de a nota sair. Um exemplo com garantia de 7 dias: você escolhe **Depois de alguns dias** e coloca 8. Quem pagou no dia 10 tem a nota marcada para o dia 18.",
+      text: "Infoprodutos têm prazo de garantia, e o pedido de reembolso é comum. Por isso, dá para esperar a garantia passar antes de a nota sair. Um exemplo com garantia de 7 dias: você escolhe **Depois de alguns dias** e coloca 8. Quem pagou no dia 10 tem a nota marcada para o dia 18. A nota leva a data do dia em que sai. Se a espera passar para o mês seguinte, ela conta no mês seguinte: confirme com o seu contador.",
     },
     {
       kind: "p",

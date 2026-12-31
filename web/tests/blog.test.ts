@@ -113,6 +113,14 @@ describe("when the sale invoice goes out", () => {
     const post = POSTS.find((item) => item.slug === slug)!;
     expect(textsOf(post).join(" ")).toContain("de 1 a 30 dias depois");
   });
+
+  it.each([
+    "nota-fiscal-infoprodutor-hotmart-kiwify-eduzz-monetizze",
+    "reembolso-chargeback-nota-fiscal-cancelar",
+  ])("%s says which date the delayed note carries", (slug) => {
+    const post = POSTS.find((item) => item.slug === slug)!;
+    expect(textsOf(post).join(" ")).toContain("A nota leva a data do dia em que sai.");
+  });
 });
 
 describe("blog discovery", () => {

@@ -32,7 +32,7 @@ export const post: BlogPost = {
     { kind: "h2", text: "Nota que ainda não saiu" },
     {
       kind: "p",
-      text: "Em cada conexão, a nota sai na hora do pagamento, que é o padrão, ou de 1 a 30 dias depois. Enquanto espera, a venda aparece com a data em que a nota vai sair, e você pode usar **Não emitir** naquela nota.",
+      text: "Em cada conexão, a nota sai na hora do pagamento, que é o padrão, ou de 1 a 30 dias depois. Enquanto espera, a venda aparece com a data em que a nota vai sair, e você pode usar **Não emitir** naquela nota. A nota leva a data do dia em que sai. Se a espera passar para o mês seguinte, ela conta no mês seguinte: confirme com o seu contador.",
     },
     {
       kind: "p",
