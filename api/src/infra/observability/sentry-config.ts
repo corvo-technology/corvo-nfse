@@ -1,4 +1,55 @@
 import type { ErrorEvent, NodeOptions } from '@sentry/nestjs';
+import { sanitizeResponseBody } from './response-body-sanitizer';
+
+/** The one extra context that survives `sanitizeSentryEvent`: a government 403, already sanitized. */
+export const ACCESS_DENIED_CONTEXT = 'corvo_access_denied';
+
+export type AccessDeniedDiagnostic = {
+  event: 'sefin_access_denied' | 'adn_access_denied';
+  status: 403;
+  host: string;
+  sefinEnvironment: 'restricted' | 'production';
+  responseBody: string;
+  truncated: boolean;
+};
+
+const ACCESS_DENIED_EVENTS = new Set([
+  'sefin_access_denied',
+  'adn_access_denied',
+]);
+const ACCESS_DENIED_HOSTS = new Set([
+  'sefin.nfse.gov.br',
+  'sefin.producaorestrita.nfse.gov.br',
+  'adn.nfse.gov.br',
+  'adn.producaorestrita.nfse.gov.br',
+]);
+
+/** Rebuilds the diagnostic field by field; anything off the allowlist is dropped, the body is sanitized again. */
+function sanitizeAccessDenied(value: unknown): AccessDeniedDiagnostic | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  if (
+    typeof raw.event !== 'string' ||
+    !ACCESS_DENIED_EVENTS.has(raw.event) ||
+    raw.status !== 403 ||
+    typeof raw.host !== 'string' ||
+    !ACCESS_DENIED_HOSTS.has(raw.host) ||
+    (raw.sefinEnvironment !== 'restricted' &&
+      raw.sefinEnvironment !== 'production')
+  )
+    return null;
+  const body = sanitizeResponseBody(
+    typeof raw.responseBody === 'string' ? raw.responseBody : '',
+  );
+  return {
+    event: raw.event as AccessDeniedDiagnostic['event'],
+    status: 403,
+    host: raw.host,
+    sefinEnvironment: raw.sefinEnvironment,
+    responseBody: body.text,
+    truncated: raw.truncated === true || body.truncated,
+  };
+}
 
 export type SentryEnvironment =
   NodeJS.ProcessEnv | Record<string, string | undefined>;
@@ -92,7 +143,11 @@ export function sanitizeSentryEvent(event: ErrorEvent): ErrorEvent {
 
   if (sanitized.contexts) {
     const { corvo, trace } = sanitized.contexts;
+    const accessDenied = sanitizeAccessDenied(
+      sanitized.contexts[ACCESS_DENIED_CONTEXT],
+    );
     sanitized.contexts = {
+      ...(accessDenied ? { [ACCESS_DENIED_CONTEXT]: accessDenied } : {}),
       ...(corvo ? { corvo: sanitizeRecord(corvo, SAFE_CONTEXT_KEYS) } : {}),
       ...(trace ? { trace } : {}),
     };
