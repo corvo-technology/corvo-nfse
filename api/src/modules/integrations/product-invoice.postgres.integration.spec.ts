@@ -479,6 +479,17 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
     });
   });
 
+  it('a product saved only with its name waits for the fiscal data', async () => {
+    await product({ ncm: null, unitPrice: null });
+    const auth = await connect();
+    await send(auth, order('or_12'));
+    await completeAddress((await sale(auth)).id);
+    expect(await sale(auth)).toMatchObject({
+      blockReason: 'product_data_missing',
+    });
+    expect(await notes()).toBe(0);
+  });
+
   it('a total that does not match waits; saving does not issue; "issue anyway" does, without taking any fee off', async () => {
     await product();
     const auth = await connect();
