@@ -4,7 +4,7 @@
 
 - Download: <https://corvo.tech/openapi.json> (same file as `docs/openapi/openapi.json`).
 - Production base URL: `https://api.corvo.tech/v1`. A self-hosted instance uses its own address (`PUBLIC_API_URL`, path `/v1`).
-- Version of the contract: `0.7.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
+- Version of the contract: `0.9.0`. What changed since the SDKs' `0.2.0` is in [CHANGELOG.md](./CHANGELOG.md), with the breaking changes first.
 
 ## How to use it
 
@@ -145,9 +145,11 @@ Where each part lives:
 | `customers_search` | GET | `/customers` | 0.3.0 | List saved customers, most recently used first |
 | `customers_update` | PATCH | `/customers/{taxId}` | 0.3.0 | Correct the name, email, address or state registration of a saved customer |
 | **Service favorites** | | | | |
+| `serviceFavorites_createProductBatch` | POST | `/companies/{companyId}/service-favorites/products/batch` | 0.9.0 | Save up to 200 products of the company at once |
 | `serviceFavorites_create` | POST | `/companies/{companyId}/service-favorites` | 0.3.0 | Save a favorite service for the company, or a product with `kind: "product"` |
 | `serviceFavorites_delete` | DELETE | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.3.0 | Remove a favorite (service or product) |
 | `serviceFavorites_list` | GET | `/companies/{companyId}/service-favorites` | 0.3.0 | List the favorite services of a company (`?kind=product` lists the products) |
+| `serviceFavorites_update` | PATCH | `/companies/{companyId}/service-favorites/{favoriteId}` | 0.9.0 | Change a favorite (product or service) |
 | **Workspaces** | | | | |
 | `workspaces_create` | POST | `/workspaces` | 0.7.0 | Create a workspace that uses your plan |
 | `workspaces_get` | GET | `/workspaces/{id}` | 0.7.0 | Get a workspace |

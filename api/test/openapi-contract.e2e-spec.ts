@@ -755,6 +755,52 @@ describe('OpenAPI contract against the real API (e2e)', () => {
       );
       expect(products.body.data).toHaveLength(1);
       expect(products.body.data[0].unitPrice).toBe(59.9);
+      await call(
+        'PATCH /companies/{companyId}/service-favorites/{favoriteId}',
+        {
+          path: `${path}/${created.body.data.id}`,
+          body: { cfopInterstate: '6102', cfop: null },
+          status: 200,
+        },
+      );
+      const batch = await call(
+        'POST /companies/{companyId}/service-favorites/products/batch',
+        {
+          path: `${path}/products/batch`,
+          body: {
+            items: [
+              {
+                description: 'Camiseta algodão',
+                code: 'CAM-1',
+                ncm: '61091000',
+                unitPrice: 39.9,
+              },
+              { description: 'NCM errado', ncm: '123' },
+            ],
+          },
+          status: 200,
+        },
+      );
+      expect(batch.body.data).toMatchObject({ updated: 1, errors: 1 });
+      const bare = await call('POST /companies/{companyId}/service-favorites', {
+        path,
+        body: { kind: 'product', description: 'Só o nome' },
+        status: 201,
+      });
+      expect(bare.body.data).toMatchObject({ ncm: null, unitPrice: null });
+      await call(
+        'PATCH /companies/{companyId}/service-favorites/{favoriteId}',
+        {
+          path: `${path}/${bare.body.data.id}`,
+          body: { ncm: null, unitPrice: null },
+          status: 200,
+        },
+      );
+      const page = await call('GET /companies/{companyId}/service-favorites', {
+        path: `${path}?kind=product&code=cam-1&limit=1`,
+        status: 200,
+      });
+      expect(page.body.pagination).toMatchObject({ hasMore: false });
       const services = await call(
         'GET /companies/{companyId}/service-favorites',
         { path, status: 200 },

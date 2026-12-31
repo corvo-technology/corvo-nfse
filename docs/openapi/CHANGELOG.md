@@ -4,9 +4,18 @@ What changed in the public API since **2026-10-26** (version `0.2.0` of the SDKs
 
 Built from `git log --since=2026-10-26` and the diff of the controllers and DTOs against commit `0543600` (the last one of 2026-10-26).
 
-## Unreleased
+## 0.9.0 (2026-12-31)
 
-Additive, in the integration operations.
+Contract `0.9.0` completes the product registry and collects what reached `main` after 0.8.0 in the integration operations. No field was removed or renamed.
+
+- **New operations:** `serviceFavorites_update` (`PATCH /companies/{companyId}/service-favorites/{favoriteId}`, a partial change; `null` clears an optional field) and `serviceFavorites_createProductBatch` (`POST /companies/{companyId}/service-favorites/products/batch`, up to 200 products, one answer per item), with the new schema `ProductBatchResult`.
+- **Products:** new optional `cfopInterstate` (starts with 6), the CFOP for a buyer in another state; `ServiceFavorite` answers it. Leaving it out of `serviceFavorites_create` keeps the saved value.
+- **`serviceFavorites_list`:** new optional query `code` (products only, exact, any case) and `limit` / `cursor`. Without `limit` and `cursor` the answer is the whole list, as before; with them it carries `pagination`.
+- **A product needs only its name:** `ncm` and `unitPrice` became optional and accept `null` in `serviceFavorites_create` (`kind: "product"`), `serviceFavorites_update` (`null` clears) and `serviceFavorites_createProductBatch`; when sent, the format is checked as before. Left out, the saved value is kept. The schema `ServiceFavorite` did not change (both were already nullable), but a product may now answer `null` in them: SDK code that assumed a value for a product must handle it.
+- **Product code is unique:** creating or changing a product to a code another product of the company has answers `409 ERROR_PRODUCT_CODE_TAKEN`. Codes repeated before this version stay, and saving such a product without changing its code still works.
+- **Limit:** up to 5000 products per company (was 500).
+- **New error codes:** `ERROR_PRODUCT_CODE_TAKEN` and `ERROR_PRODUCT_DESCRIPTION_TAKEN` (409); inside a batch item also `ERROR_PRODUCT_CODE_AMBIGUOUS` and `ERROR_PRODUCT_DUPLICATED_IN_BATCH`.
+- **Behaviour:** a wrong `kind` in `serviceFavorites_list` still answers `400 ERROR_VALIDATION`, now with `details`. Unknown query parameters are still ignored.
 
 - **Rules:** optional `issueAfterDays` (integer, 0 to 30, default 0) on `PUT /integrations/connections/{id}/rules`, returned by the rules answers. Above the scheduling horizon of the installation the API answers `422 INTEGRATION_ISSUE_DELAY_TOO_LONG`.
 - **Sales:** operations gain `invoiceScheduledFor` and `invoiceNotIssued`, and `blockReason` may now be `refunded_before_issue`.

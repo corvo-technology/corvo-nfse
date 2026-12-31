@@ -74,8 +74,8 @@ export default function ProductsPage() {
   const columns: Column<ProductFavorite>[] = [
     { id: "description", header: t("columns.description"), primary: true, cell: (p) => <span className="font-medium text-text">{p.description}</span> },
     { id: "code", header: t("columns.code"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] text-text-3">{p.code || "—"}</span> },
-    { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskNcm(p.ncm)}</span> },
-    { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{money(p.unitPrice)} / {p.unit}</span> },
+    { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{p.ncm ? maskNcm(p.ncm) : "—"}</span> },
+    { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{p.unitPrice == null ? "—" : money(p.unitPrice)} / {p.unit}</span> },
     ...(canEdit ? [{
       id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
       cell: (p: ProductFavorite) => <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>,

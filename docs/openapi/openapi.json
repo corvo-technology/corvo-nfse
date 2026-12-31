@@ -12,7 +12,7 @@
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
     "title": "Corvo API",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "servers": [
     {
@@ -2059,7 +2059,7 @@
     },
     "/companies/{companyId}/service-favorites": {
       "get": {
-        "description": "The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default). Permission: `nfse.invoices.view` or `nfe.documents.view`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
+        "description": "The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default); `code` finds products by their exact code, any case (more than one may answer when older data repeats it). The whole list is answered, unless `limit` or `cursor` is sent: then it comes in pages, with `pagination`. Permission: `nfse.invoices.view` or `nfe.documents.view`.\n\nPermission: `nfse.invoices.view` or `nfe.documents.view`.",
         "operationId": "serviceFavorites_list",
         "parameters": [
           {
@@ -2073,6 +2073,27 @@
             }
           },
           {
+            "description": "Page size (1 to 1000). Without `limit` and `cursor` there are no pages.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor from the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "kind",
             "required": false,
@@ -2081,6 +2102,17 @@
                 "service",
                 "product"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Products only: exact code, any case.",
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "maxLength": 60,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -2099,6 +2131,9 @@
                         "$ref": "#/components/schemas/ServiceFavorite"
                       },
                       "type": "array"
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/CursorPagination"
                     }
                   },
                   "required": [
@@ -2158,7 +2193,7 @@
         ]
       },
       "post": {
-        "description": "Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: \"product\"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop`, `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product. Up to 50 services and 500 products per company.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "description": "Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: \"product\"` it saves a product for the NF-e and NFC-e items: `description` and, optionally, `ncm` and `unitPrice` (both needed to issue a note with it), `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `ncm`, `unitPrice` and `cfopInterstate` left out keep the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
         "operationId": "serviceFavorites_create",
         "parameters": [
           {
@@ -2336,6 +2371,206 @@
           }
         ],
         "summary": "Remove a favorite (service or product)",
+        "tags": [
+          "Service favorites"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      },
+      "patch": {
+        "description": "Changes only the fields sent; `null` clears an optional one. Product fields do not apply to a service and the other way round (`400`). A `code` or description another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN` or `ERROR_PRODUCT_DESCRIPTION_TAKEN`). Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "serviceFavorites_update",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifier (UUID) of the favorite service.",
+            "in": "path",
+            "name": "favoriteId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceFavorite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ServiceFavorite"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Change a favorite (product or service)",
+        "tags": [
+          "Service favorites"
+        ],
+        "x-required-permissions": [
+          "nfse.invoices.issue",
+          "nfe.documents.issue"
+        ]
+      }
+    },
+    "/companies/{companyId}/service-favorites/products/batch": {
+      "post": {
+        "description": "Saves up to 200 products. Each item finds its saved product by `code`, otherwise by `description`, and updates it (a field left out is kept, `null` clears an optional one) or creates it. Answers 200 with one result per item, in the same order: a bad item never stops the others. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.\n\nPermission: `nfse.invoices.issue` or `nfe.documents.issue`.",
+        "operationId": "serviceFavorites_createProductBatch",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the company.",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductsBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductBatchResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Save up to 200 products of the company at once",
         "tags": [
           "Service favorites"
         ],
@@ -14396,6 +14631,23 @@
         ],
         "type": "object"
       },
+      "CreateProductsBatch": {
+        "properties": {
+          "items": {
+            "description": "Each item is checked on its own and answered in `results`; a bad one does not stop the others.",
+            "items": {
+              "$ref": "#/components/schemas/ProductBatchItem"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "CreateServiceFavorite": {
         "properties": {
           "amountCents": {
@@ -14415,6 +14667,12 @@
             "example": "5102",
             "nullable": true,
             "pattern": "^\\d{4}$",
+            "type": "string"
+          },
+          "cfopInterstate": {
+            "description": "Product: CFOP used when the buyer is in another state (4 digits, starts with 6). `cfop` stays the one for the company state.",
+            "example": "6102",
+            "nullable": true,
             "type": "string"
           },
           "code": {
@@ -14470,8 +14728,9 @@
             "type": "string"
           },
           "ncm": {
-            "description": "Product: NCM, 8 digits. Required for a product.",
+            "description": "Product: NCM, 8 digits. Needed to issue a note with it.",
             "example": "61091000",
+            "nullable": true,
             "pattern": "^\\d{8}$",
             "type": "string"
           },
@@ -14495,10 +14754,11 @@
             "type": "string"
           },
           "unitPrice": {
-            "description": "Product: price of one unit, in reais. Required for a product.",
+            "description": "Product: price of one unit, in reais. Needed to issue a note with it.",
             "example": 49.9,
             "maximum": 99999999999,
             "minimum": 0,
+            "nullable": true,
             "type": "number"
           }
         },
@@ -19958,6 +20218,161 @@
         ],
         "type": "object"
       },
+      "ProductBatchItem": {
+        "properties": {
+          "cest": {
+            "nullable": true,
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "cfop": {
+            "example": "5102",
+            "nullable": true,
+            "pattern": "^\\d{4}$",
+            "type": "string"
+          },
+          "cfopInterstate": {
+            "example": "6102",
+            "nullable": true,
+            "type": "string"
+          },
+          "code": {
+            "description": "Your own code. Used to find the saved product.",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "csosn": {
+            "enum": [
+              "102",
+              "101",
+              "400",
+              "500",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gtin": {
+            "nullable": true,
+            "pattern": "^\\d{8}$|^\\d{12,14}$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "product"
+            ],
+            "type": "string"
+          },
+          "ncm": {
+            "description": "NCM, 8 digits.",
+            "example": "61091000",
+            "nullable": true,
+            "pattern": "^\\d{8}$",
+            "type": "string"
+          },
+          "origin": {
+            "maximum": 8,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "unit": {
+            "example": "UN",
+            "maxLength": 6,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "unitPrice": {
+            "description": "Price of one unit, in reais.",
+            "example": 49.9,
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "type": "object"
+      },
+      "ProductBatchResult": {
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "errors": {
+                  "items": {
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "description": "The saved product.",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "index": {
+                  "description": "Position of the item, from 0.",
+                  "type": "integer"
+                },
+                "status": {
+                  "enum": [
+                    "created",
+                    "updated",
+                    "error"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "updated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "results",
+          "created",
+          "updated",
+          "errors"
+        ],
+        "type": "object"
+      },
       "ProductCalculateRequest": {
         "properties": {
           "companyId": {
@@ -20904,6 +21319,12 @@
             "type": "string"
           },
           "cfop": {
+            "description": "Product: CFOP for a buyer in the company state.",
+            "nullable": true,
+            "type": "string"
+          },
+          "cfopInterstate": {
+            "description": "Product: CFOP for a buyer in another state.",
             "nullable": true,
             "type": "string"
           },
@@ -21000,6 +21421,7 @@
           "ncm",
           "cest",
           "cfop",
+          "cfopInterstate",
           "unit",
           "unitPrice",
           "csosn",
@@ -21690,6 +22112,109 @@
             "additionalProperties": true,
             "description": "Invoice body fields to change; merged over the stored body and validated like an emission.",
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateServiceFavorite": {
+        "properties": {
+          "amountCents": {
+            "description": "Service only: default amount in cents.",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "cest": {
+            "description": "Product: CEST, 7 digits.",
+            "nullable": true,
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "cfop": {
+            "description": "Product: CFOP for a buyer in the company state.",
+            "example": "5102",
+            "nullable": true,
+            "pattern": "^\\d{4}$",
+            "type": "string"
+          },
+          "cfopInterstate": {
+            "description": "Product: CFOP for a buyer in another state (starts with 6).",
+            "example": "6102",
+            "nullable": true,
+            "type": "string"
+          },
+          "code": {
+            "description": "Product: your own code, unique in the company.",
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string"
+          },
+          "csosn": {
+            "enum": [
+              "102",
+              "101",
+              "400",
+              "500",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "description": "Service description, or the product name (up to 120 characters).",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gtin": {
+            "description": "Product: barcode, 8 to 14 digits.",
+            "nullable": true,
+            "pattern": "^\\d{8}$|^\\d{12,14}$",
+            "type": "string"
+          },
+          "label": {
+            "description": "Service only.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "municipalityCode": {
+            "description": "Service only: place of service (7 digits).",
+            "nullable": true,
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "ncm": {
+            "description": "Product: NCM, 8 digits.",
+            "nullable": true,
+            "pattern": "^\\d{8}$",
+            "type": "string"
+          },
+          "origin": {
+            "maximum": 8,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "serviceCode": {
+            "description": "Service only: cTribNac, 6 digits.",
+            "pattern": "^\\d{6}$",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Product: unit; null goes back to UN.",
+            "maxLength": 6,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "unitPrice": {
+            "description": "Product: price of one unit, in reais.",
+            "maximum": 99999999999,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
           }
         },
         "type": "object"

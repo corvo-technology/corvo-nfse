@@ -114,6 +114,15 @@ const DELIVERY_PARAMS: Schema[] = [
 ];
 
 /**
+ * Operations added in 0.9.0: editing a favorite and saving products in a batch. Used by the route
+ * table of docs/openapi/README.md.
+ */
+export const ADDED_IN_0_9_0: ReadonlySet<string> = new Set([
+  'PATCH /companies/{companyId}/service-favorites/{favoriteId}',
+  'POST /companies/{companyId}/service-favorites/products/batch',
+]);
+
+/**
  * Operations added in 0.7.0: the workspaces that use the key's plan. Used by the route table of
  * docs/openapi/README.md.
  */
@@ -992,15 +1001,42 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'serviceFavorites_list',
     tag: 'Service favorites',
     description:
-      'The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default). Permission: `nfse.invoices.view` or `nfe.documents.view`.',
-    ok: { 200: list(ref('ServiceFavorite')) },
+      'The services the company saved to reuse when issuing. `?kind=product` lists the saved products instead (`service` is the default); `code` finds products by their exact code, any case (more than one may answer when older data repeats it). The whole list is answered, unless `limit` or `cursor` is sent: then it comes in pages, with `pagination`. Permission: `nfse.invoices.view` or `nfe.documents.view`.',
+    ok: {
+      200: {
+        type: 'object',
+        required: ['data'],
+        properties: {
+          data: { type: 'array', items: ref('ServiceFavorite') },
+          pagination: ref('CursorPagination'),
+        },
+      },
+    },
+    paramDescriptions: {
+      limit:
+        'Page size (1 to 1000). Without `limit` and `cursor` there are no pages.',
+    },
   },
   'POST /companies/{companyId}/service-favorites': {
     id: 'serviceFavorites_create',
     tag: 'Service favorites',
     description:
-      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop`, `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product. Up to 50 services and 500 products per company.',
+      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description` and, optionally, `ncm` and `unitPrice` (both needed to issue a note with it), `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `ncm`, `unitPrice` and `cfopInterstate` left out keep the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.',
     ok: { 201: data(ref('ServiceFavorite')) },
+  },
+  'POST /companies/{companyId}/service-favorites/products/batch': {
+    id: 'serviceFavorites_createProductBatch',
+    tag: 'Service favorites',
+    description:
+      'Saves up to 200 products. Each item finds its saved product by `code`, otherwise by `description`, and updates it (a field left out is kept, `null` clears an optional one) or creates it. Answers 200 with one result per item, in the same order: a bad item never stops the others. Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ProductBatchResult')) },
+  },
+  'PATCH /companies/{companyId}/service-favorites/{favoriteId}': {
+    id: 'serviceFavorites_update',
+    tag: 'Service favorites',
+    description:
+      'Changes only the fields sent; `null` clears an optional one. Product fields do not apply to a service and the other way round (`400`). A `code` or description another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN` or `ERROR_PRODUCT_DESCRIPTION_TAKEN`). Permission: `nfse.invoices.issue` or `nfe.documents.issue`.',
+    ok: { 200: data(ref('ServiceFavorite')) },
   },
   'DELETE /companies/{companyId}/service-favorites/{favoriteId}': {
     id: 'serviceFavorites_delete',

@@ -36,6 +36,8 @@ describe('McpService tool registration', () => {
         'mei_limit_set_manual_revenue',
         'service_favorite_list',
         'service_favorite_create',
+        'service_favorite_create_batch',
+        'service_favorite_update',
         'service_favorite_delete',
         'service_profile_list',
         'service_profile_create',

@@ -184,10 +184,14 @@ import {
   createNfeMarketplaceListHandler,
 } from './tools/nfe-marketplace.tools';
 import {
+  SERVICE_FAVORITE_CREATE_BATCH_TOOL,
   SERVICE_FAVORITE_CREATE_TOOL,
   SERVICE_FAVORITE_DELETE_TOOL,
   SERVICE_FAVORITE_LIST_TOOL,
+  SERVICE_FAVORITE_UPDATE_TOOL,
+  createServiceFavoriteCreateBatchHandler,
   createServiceFavoriteCreateHandler,
+  createServiceFavoriteUpdateHandler,
   createServiceFavoriteDeleteHandler,
   createServiceFavoriteListHandler,
 } from './tools/service-favorite.tools';
@@ -655,6 +659,20 @@ export class McpService {
       [
         SERVICE_FAVORITE_CREATE_TOOL,
         createServiceFavoriteCreateHandler(
+          this.serviceFavorites,
+          this.companyService,
+        ),
+      ],
+      [
+        SERVICE_FAVORITE_CREATE_BATCH_TOOL,
+        createServiceFavoriteCreateBatchHandler(
+          this.serviceFavorites,
+          this.companyService,
+        ),
+      ],
+      [
+        SERVICE_FAVORITE_UPDATE_TOOL,
+        createServiceFavoriteUpdateHandler(
           this.serviceFavorites,
           this.companyService,
         ),

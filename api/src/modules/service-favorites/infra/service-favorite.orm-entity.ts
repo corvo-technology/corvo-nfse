@@ -47,6 +47,13 @@ export class ServiceFavoriteOrmEntity {
   @Column({ type: 'varchar', length: 8, nullable: true }) ncm!: string | null;
   @Column({ type: 'varchar', length: 7, nullable: true }) cest!: string | null;
   @Column({ type: 'varchar', length: 4, nullable: true }) cfop!: string | null;
+  @Column({
+    name: 'cfop_interstate',
+    type: 'varchar',
+    length: 4,
+    nullable: true,
+  })
+  cfopInterstate!: string | null;
   @Column({ type: 'varchar', length: 6, nullable: true }) unit!: string | null;
   @Column({
     name: 'unit_price',

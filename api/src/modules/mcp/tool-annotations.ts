@@ -96,6 +96,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   roadmap_like: write('Like a roadmap item', { idempotent: true }),
   roadmap_suggest: write('Suggest a feature'),
   service_favorite_create: write('Create a favorite service'),
+  service_favorite_create_batch: write('Save products in a batch'),
+  service_favorite_update: write('Update a favorite', { idempotent: true }),
   service_profile_create: write('Create a service tax profile'),
   service_profile_update: write('Update a service tax profile', {
     idempotent: true,
