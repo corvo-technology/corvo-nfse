@@ -192,6 +192,33 @@ describe('foreign addresses (endExt) and recipient', () => {
     }
   });
 
+  it.each([
+    ['3550308', 'São Paulo / SP'],
+    ['4205407', 'Florianópolis / SC'],
+    ['3545803', "Santa Bárbara d'Oeste / SP"],
+    ['9999999', '-'],
+  ])('prints the city of a taker elsewhere in Brazil (%s)', (cMun, city) => {
+    const end = {
+      localidade: { endNac: { cMun, CEP: '01001000' } },
+      xLgr: 'Rua Teste',
+      nro: '10',
+      xBairro: 'Centro',
+    };
+    const view = buildDanfseView(
+      withParties({
+        toma: { identificador: { CPF: '11144477735' }, xNome: 'Acme', end },
+      }),
+    );
+    const cells = (
+      grid(view, 'TOMADOR / ADQUIRENTE') as {
+        rows: { label: string; value: string }[][];
+      }
+    ).rows.flat();
+    expect(cells.find((c) => c.label === 'Município / Sigla UF')?.value).toBe(
+      city,
+    );
+  });
+
   it('prints the foreign recipient, and collapses it when it is the taker', () => {
     const dest = { identificador: { NIF: 'X123' }, xNome: 'Acme', end: abroad };
     const ibscbs = { indDest: '1', dest, valores: { trib: { gIBSCBS: {} } } };

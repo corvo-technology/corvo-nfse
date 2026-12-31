@@ -1,4 +1,5 @@
 import type { NFSe } from 'open-nfse';
+import { ufFromIbge } from '@/shared/fiscal/ibge-uf';
 import {
   DASH,
   dash,
@@ -12,6 +13,7 @@ import {
   formatPhone,
   formatTaxId,
 } from './danfse-format';
+import { municipalityName } from './danfse-municipalities';
 
 /**
  * Display model of the DANFSe (NT SE/CGNFS-e 008/2026, Anexo I). Everything here is already
@@ -223,10 +225,12 @@ function buildPlaces(
   const service = info.DPS.infDPS.serv?.locPrest;
   if (service && 'cLocPrestacao' in service)
     names.set(service.cLocPrestacao, info.xLocPrestacao);
-  // A municipality with the same code as the issuer's shares its state.
+  // The names in the note come first; the IBGE table covers the other cities (e.g. the customer's).
   return {
-    name: (code) => (code ? names.get(code) : undefined),
-    uf: (code) => (code ? ufs.get(code) : undefined),
+    name: (code) =>
+      code ? (names.get(code) ?? municipalityName(code)) : undefined,
+    uf: (code) =>
+      code ? (ufs.get(code) ?? ufFromIbge(code) ?? undefined) : undefined,
   };
 }
 
