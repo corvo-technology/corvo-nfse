@@ -219,6 +219,40 @@ describe('foreign addresses (endExt) and recipient', () => {
     );
   });
 
+  it('prints the city of a recipient and an intermediary elsewhere in Brazil', () => {
+    const inCity = (cMun: string) => ({
+      localidade: { endNac: { cMun, CEP: '01001000' } },
+      xLgr: 'Rua Teste',
+      nro: '10',
+      xBairro: 'Centro',
+    });
+    const view = buildDanfseView(
+      withParties({
+        toma: { identificador: { CPF: '11144477735' }, xNome: 'Acme' },
+        interm: {
+          identificador: { NIF: 'Y456' },
+          xNome: 'Broker',
+          end: inCity('4205407'),
+        },
+        IBSCBS: {
+          indDest: '1',
+          dest: {
+            identificador: { NIF: 'X123' },
+            xNome: 'Other',
+            end: inCity('3550308'),
+          },
+          valores: { trib: { gIBSCBS: {} } },
+        },
+      }),
+    );
+    expect(rows(grid(view, 'INTERMEDIÁRIO DA OPERAÇÃO'))).toContain(
+      'Florianópolis / SC',
+    );
+    expect(rows(grid(view, 'DESTINATÁRIO DA OPERAÇÃO'))).toContain(
+      'São Paulo / SP',
+    );
+  });
+
   it('prints the foreign recipient, and collapses it when it is the taker', () => {
     const dest = { identificador: { NIF: 'X123' }, xNome: 'Acme', end: abroad };
     const ibscbs = { indDest: '1', dest, valores: { trib: { gIBSCBS: {} } } };

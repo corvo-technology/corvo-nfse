@@ -71,7 +71,7 @@ export interface DanfseView {
 export interface DanfseOptions {
   /** Set when the invoice was cancelled or replaced: prints the diagonal watermark. */
   status?: 'cancelled' | 'replaced';
-  /** IBGE code -> municipality name, for addresses that only carry the code. */
+  /** IBGE code -> municipality name. Optional: only overrides the built-in IBGE table (danfse-municipalities.ts). */
   municipalities?: Readonly<Record<string, string>>;
   /** Extra lines for "Informações Complementares" (e.g. the test-environment disclaimer). */
   notes?: readonly string[];
