@@ -15,7 +15,12 @@
  * - `simples`: Simples ME/EPP declara o grupo a partir de 01/01/2027.
  * - `simples-mei`: o MEI também declara, por escolha de quem opera. Não é
  *   obrigação: a Resolução CGSN nº 140/2018, art. 106, § 1º, inciso V
- *   (Resolução CGSN nº 190/2026), dispensa o MEI.
+ *   (Resolução CGSN nº 190/2026), dispensa o MEI de destacar os valores. O item
+ *   15.4 do FAQ da NFS-e diverge; a norma prevalece sobre o FAQ.
+ *
+ * A CONFIRMAR: fontes secundárias dizem que o Ato Conjunto nº 27/2026 adiou o
+ * Simples sem opção pelo regime regular para 01/03/2027. A data do código
+ * (`simples.ibscbs-effective`) não muda sem o texto oficial.
  */
 export type SimplesIbsCbsDeclarationMode = 'off' | 'simples' | 'simples-mei';
 
