@@ -44,6 +44,8 @@ export class IntegrationOperationOrmEntity {
   idempotencyKey!: string | null;
   @Column({ name: 'invoice_id', type: 'uuid', nullable: true }) invoiceId!:
     string | null;
+  @Column({ name: 'note_type', type: 'varchar', length: 10, default: 'nfse' })
+  noteType!: string;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

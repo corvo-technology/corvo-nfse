@@ -992,6 +992,20 @@ describe('OpenAPI contract against the real API (e2e)', () => {
         path: `${base}/rules`,
         status: 200,
       });
+      await call('PATCH /integrations/connections/{id}', {
+        path: base,
+        body: { noteType: 'nfse', marketplaceId: null },
+        status: 200,
+      });
+      await call('PUT /integrations/connections/{id}/products', {
+        path: `${base}/products`,
+        body: { links: [] },
+        status: 200,
+      });
+      await call('GET /integrations/connections/{id}/products', {
+        path: `${base}/products`,
+        status: 200,
+      });
       await call('GET /integrations/connections/{id}/events', {
         path: `${base}/events`,
         status: 200,

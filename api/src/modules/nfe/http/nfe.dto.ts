@@ -349,6 +349,18 @@ export class NfePaymentDto {
   amount!: number;
 
   @ApiPropertyOptional({
+    minLength: 2,
+    maxLength: 60,
+    description:
+      'Description of the payment means (`xPag`), only with `tPag` 99 (other), which the SEFAZ requires it for (rejection 441).',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  description?: string;
+
+  @ApiPropertyOptional({
     type: NfceCardDto,
     description:
       'Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and 17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated).',

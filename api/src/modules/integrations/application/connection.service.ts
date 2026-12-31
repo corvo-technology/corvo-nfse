@@ -16,6 +16,7 @@ import {
   type ConnectionView,
   type Connector,
   type IntegrationEnvironment,
+  type NoteType,
 } from '../domain/connector';
 import {
   InvalidConnectionTransitionError,
@@ -27,6 +28,7 @@ import { IIntegrationConnectionRepository } from '../domain/integration-connecti
 import type { IntegrationRule } from '../domain/integration-rule';
 import { IIntegrationRuleRepository } from '../domain/integration-rule.repository';
 import { CredentialsService } from './credentials.service';
+import { ProductSales, type SoldProduct } from './product-sales.service';
 
 export interface CreateConnectionInput {
   provider: string;
@@ -34,7 +36,21 @@ export interface CreateConnectionInput {
   environment: IntegrationEnvironment;
   credentials: Record<string, string>;
   activeFrom?: Date;
+  noteType?: NoteType;
 }
+
+export interface ConnectionSettings {
+  noteType?: NoteType;
+  /** A saved marketplace of the company; null removes it. */
+  marketplaceId?: string | null;
+}
+
+const scheduleUnsupported = () =>
+  new UnprocessableEntityException({
+    code: 'INTEGRATION_NFE_SCHEDULE_UNSUPPORTED',
+    message:
+      'The product invoice (NF-e) cannot be scheduled: every rule must issue at the payment (issueAfterDays 0)',
+  });
 
 /** The platform refused the credential: a 422 the dashboard can translate, not a 500. */
 async function refusal<T>(check: () => Promise<T>): Promise<T> {
@@ -82,6 +98,7 @@ export class ConnectionService {
     private readonly credentials: CredentialsService,
     private readonly companies: CompanyService,
     private readonly audit?: AccountAuditRecorder,
+    private readonly products?: ProductSales,
   ) {}
 
   /** The audit trail never carries credentials, and a failure to write it never blocks the change. */
@@ -153,6 +170,7 @@ export class ConnectionService {
         });
     }
     precheck(connector, credentials);
+    if (input.noteType === 'nfe') this.assertProductInvoice(input.provider);
     await this.companies.findById(input.companyId, tenantId, input.environment);
     const now = new Date();
     return this.connections.insert({
@@ -166,6 +184,8 @@ export class ConnectionService {
       state: 'draft',
       credentialsEnc: this.credentials.seal(credentials),
       activeFrom: input.activeFrom ?? null,
+      noteType: input.noteType ?? 'nfse',
+      nfeMarketplaceId: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -305,7 +325,11 @@ export class ConnectionService {
         code: 'CONNECTION_WEBHOOK_SECRET_MISSING',
         message: 'Paste the webhook signing secret to activate',
       });
-    if ((await this.rules.countByConnection(id, tenantId)) === 0)
+    // A product invoice needs no rule: there is no service to say.
+    if (
+      connection.noteType !== 'nfe' &&
+      (await this.rules.countByConnection(id, tenantId)) === 0
+    )
       throw new ConflictException({
         code: 'CONNECTION_NEEDS_RULE',
         message: 'Add at least one rule before activating',
@@ -347,8 +371,117 @@ export class ConnectionService {
     id: string,
     rules: Array<Omit<IntegrationRule, 'id' | 'tenantId' | 'connectionId'>>,
   ): Promise<IntegrationRule[]> {
-    await this.get(tenantId, id);
+    const connection = await this.get(tenantId, id);
+    if (
+      connection.noteType === 'nfe' &&
+      rules.some((rule) => rule.issueAfterDays > 0)
+    )
+      throw scheduleUnsupported();
     return this.rules.replaceForConnection(id, tenantId, rules);
+  }
+
+  /** Whether this installation offers the product invoice. */
+  get productInvoiceEnabled(): boolean {
+    return this.products?.enabled ?? false;
+  }
+
+  /**
+   * The kind of note and the marketplace of a connection. The kind only applies to the sales that
+   * arrive from now on: each sale keeps the one it arrived with.
+   */
+  async updateSettings(
+    tenantId: string,
+    id: string,
+    changes: ConnectionSettings,
+  ): Promise<IntegrationConnection> {
+    const connection = await this.get(tenantId, id);
+    this.assertProductInvoiceEnabled();
+    if (connection.state === 'disconnected')
+      throw new ConflictException({
+        code: 'CONNECTION_DISCONNECTED',
+        message: 'A disconnected connection cannot be edited',
+      });
+    if (changes.noteType === 'nfe') {
+      this.assertProductInvoice(connection.provider);
+      const rules = await this.rules.listByConnection(id, tenantId);
+      if (rules.some((rule) => rule.issueAfterDays > 0))
+        throw scheduleUnsupported();
+    }
+    if (
+      changes.marketplaceId &&
+      !(await this.products!.marketplace(connection, changes.marketplaceId))
+    )
+      throw new UnprocessableEntityException({
+        code: 'INTEGRATION_MARKETPLACE_UNKNOWN',
+        message: 'Unknown marketplace of the company of this connection',
+      });
+    const saved = await this.connections.updateIf(
+      id,
+      tenantId,
+      [connection.state],
+      {
+        ...(changes.noteType ? { noteType: changes.noteType } : {}),
+        ...(changes.marketplaceId !== undefined
+          ? { nfeMarketplaceId: changes.marketplaceId }
+          : {}),
+        updatedAt: new Date(),
+      },
+    );
+    if (!saved) throw this.changedMeanwhile();
+    return saved;
+  }
+
+  async soldProducts(tenantId: string, id: string): Promise<SoldProduct[]> {
+    const connection = await this.get(tenantId, id);
+    this.assertProductInvoiceEnabled();
+    return this.products!.soldProducts(connection);
+  }
+
+  async linkProducts(
+    tenantId: string,
+    id: string,
+    links: Array<{ key: string; productId: string | null }>,
+  ): Promise<SoldProduct[]> {
+    const connection = await this.get(tenantId, id);
+    this.assertProductInvoiceEnabled();
+    const catalog = await this.products!.catalog(
+      connection.companyId,
+      tenantId,
+    );
+    const known = new Set(catalog.map((product) => product.id));
+    const seen = await this.products!.soldProducts(connection);
+    const keys = new Set(seen.map((sold) => sold.key));
+    // All or nothing is checked before the first write.
+    for (const link of links)
+      if (
+        !keys.has(link.key) ||
+        (link.productId !== null && !known.has(link.productId))
+      )
+        throw new UnprocessableEntityException({
+          code: 'INTEGRATION_PRODUCT_UNKNOWN',
+          message: 'Unknown item of the sale or product of the company',
+        });
+    for (const link of links)
+      await this.products!.saveLink(connection, link.key, link.productId);
+    return this.products!.soldProducts(connection);
+  }
+
+  private assertProductInvoiceEnabled(): void {
+    if (!this.products?.enabled)
+      throw new UnprocessableEntityException({
+        code: 'INTEGRATION_NFE_DISABLED',
+        message: 'The product invoice is not available on this installation',
+      });
+  }
+
+  private assertProductInvoice(provider: string): void {
+    this.assertProductInvoiceEnabled();
+    if (!this.registry.get(provider).manifest.noteTypes?.includes('nfe'))
+      throw new UnprocessableEntityException({
+        code: 'INTEGRATION_NOTE_TYPE_UNSUPPORTED',
+        message:
+          'This platform does not send the items and address a product invoice needs',
+      });
   }
 
   findByPublicId(publicId: string): Promise<IntegrationConnection | null> {

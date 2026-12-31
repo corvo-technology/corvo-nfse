@@ -14,6 +14,7 @@ import {
   type NormalizedOperation,
   type OperationDelivery,
   type ParsedDelivery,
+  type PaymentMethod,
 } from '../../domain/connector';
 import { deliveryAddressFrom } from '../../domain/delivery-address';
 
@@ -69,6 +70,8 @@ interface Envelope {
     paid?: Money | null;
     refund?: { type?: unknown; refundedAt?: unknown } | null;
     transaction?: { id?: unknown } | null;
+    paymentMethod?: unknown;
+    payment?: { method?: unknown } | null;
     buyer?: Person | null;
     items?: Item[] | null;
   } | null;
@@ -133,6 +136,23 @@ function productData(
   };
 }
 
+/** `data.paymentMethod` or `data.payment.method` with a matching NF-e payment type. */
+const PAYMENT_METHODS: Record<string, PaymentMethod> = {
+  creditcard: 'credit_card',
+  debitcard: 'debit_card',
+  pix: 'pix',
+  bankslip: 'boleto',
+  billet: 'boleto',
+  boleto: 'boleto',
+};
+
+const paymentMethodOf = (
+  data: NonNullable<Envelope['data']>,
+): PaymentMethod | undefined =>
+  PAYMENT_METHODS[
+    (text(data.paymentMethod) ?? text(data.payment?.method) ?? '').toLowerCase()
+  ];
+
 const isBrazil = (country: string | null): boolean =>
   !country || ['BRASIL', 'BRAZIL', 'BR'].includes(country.toUpperCase());
 
@@ -180,6 +200,7 @@ export class EduzzConnector implements Connector {
       'myeduzz.invoice_canceled',
     ],
     supportedFlows: ['invoice'],
+    noteTypes: ['nfse' as const, 'nfe' as const],
   };
 
   authenticate(
@@ -287,6 +308,7 @@ export class EduzzConnector implements Connector {
             country: address.country,
           })
         : undefined;
+    const paymentMethod = paid ? paymentMethodOf(data) : undefined;
     return {
       operationKey: `eduzz:${invoice}`,
       commercialState: state,
@@ -306,6 +328,7 @@ export class EduzzConnector implements Connector {
       items: paid ? items : [],
       description: paid ? description : null,
       ...(deliveryAddress ? { deliveryAddress } : {}),
+      ...(paymentMethod ? { paymentMethod } : {}),
       // Assumption: the producer issues the invoice (Eduzz documents no field saying otherwise).
       sellerIssuesInvoice: true,
     };

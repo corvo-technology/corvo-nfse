@@ -22,6 +22,14 @@ Contract `0.9.0` completes the product registry and collects what reached `main`
 - **Sales:** operations gain `invoiceScheduledFor` and `invoiceNotIssued`, and `blockReason` may now be `refunded_before_issue`.
 - **Behaviour:** the default of `OUTBOX_SCHEDULE_MAX_DAYS` goes from 15 to 30, so `competenceDate` may be at most 30 days ahead (31 for `RECURRING`).
 
+Product invoice (NF-e) from the sales integrations, also in `0.9.0`. Only additions, and only where `INTEGRATIONS_NFE_ENABLED` is on:
+
+- **New operations:** `integrationConnections_updateSettings` (`PATCH /integrations/connections/{id}`), `integrationConnections_listProducts` and `integrationConnections_linkProducts` (`GET` and `PUT /integrations/connections/{id}/products`).
+- **New optional fields:** `noteTypes` on `IntegrationProvider`; `noteType` on the connection creation, and `noteType` and `marketplaceId` on `IntegrationConnection`; `noteType` and `items` on the sales that issue a product invoice, plus `product` on their detail; `product` on `integrationOperations_resolve`.
+- **`blockReason`** may now be `recipient_name_missing`, `recipient_ie_missing`, `recipient_address_missing`, `product_link_missing`, `product_data_missing`, `amount_mismatch`, `ready_to_issue` or `product_invoice_disabled`.
+- **New error codes:** `INTEGRATION_NFE_DISABLED`, `INTEGRATION_NOTE_TYPE_UNSUPPORTED`, `INTEGRATION_NFE_SCHEDULE_UNSUPPORTED`, `INTEGRATION_MARKETPLACE_UNKNOWN`, `INTEGRATION_PRODUCT_UNKNOWN` (422) and `OPERATION_NOT_PRODUCT_INVOICE` (400).
+- **NF-e payments:** optional `description` (`xPag`), only with `tPag` `99`.
+
 ## 0.8.0 (2026-12-27)
 
 Contract `0.8.0` splits the plan quota in two: **service invoices (NFS-e)** and **NF-e + NFC-e**. Every change is additive: no field was removed, renamed or became nullable, and no operation was added.

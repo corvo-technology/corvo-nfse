@@ -149,6 +149,7 @@ services:
       # The public status page shows the cloud's measurements, so a self-hosted site has none.
       DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:-cloud}
       NFE_PRODUCTION_ENABLED: ${NFE_PRODUCTION_ENABLED:-false}
+      INTEGRATIONS_NFE_ENABLED: ${INTEGRATIONS_NFE_ENABLED:-false}
       SUPPORT_WHATSAPP_NUMBER: ${SUPPORT_WHATSAPP_NUMBER:-}
       SUPPORT_WHATSAPP_MESSAGE: ${SUPPORT_WHATSAPP_MESSAGE:-}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}

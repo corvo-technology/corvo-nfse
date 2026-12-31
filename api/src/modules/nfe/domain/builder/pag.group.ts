@@ -18,6 +18,7 @@ export function pagGroup(ctx: BuildContext): XmlNode {
   return {
     detPag: payments.map((p) => ({
       tPag: p.tPag,
+      xPag: p.description,
       vPag: centsToString(p.cents),
       card: p.card ? cardNode(p.card) : undefined,
     })),

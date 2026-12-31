@@ -2057,25 +2057,43 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       webhookInstructions: obj({ pt: str(), en: str() }),
       webhookEvents: array(str()),
       supportedFlows: array(str()),
+      noteTypes: array(str({ enum: ['nfse', 'nfe'] }), {
+        description:
+          'Notes a sale of this platform can issue. Present only where the product invoice is available (`INTEGRATIONS_NFE_ENABLED`).',
+      }),
     },
-    ['webhookEvents'],
+    ['webhookEvents', 'noteTypes'],
   ),
-  IntegrationConnection: obj({
-    id: uuid(),
-    provider: str(),
-    environment: str({ enum: ['test', 'live'] }),
-    companyId: uuid(),
-    state: str({
-      enum: ['draft', 'active', 'paused', 'reauth_required', 'disconnected'],
-    }),
-    externalAccountId: nullable(str()),
-    activeFrom: nullable(dateTime()),
-    webhookUrl: str({
-      format: 'uri',
-      description: 'Paste it into the payment platform.',
-    }),
-    createdAt: dateTime(),
-  }),
+  IntegrationConnection: obj(
+    {
+      id: uuid(),
+      provider: str(),
+      environment: str({ enum: ['test', 'live'] }),
+      companyId: uuid(),
+      state: str({
+        enum: ['draft', 'active', 'paused', 'reauth_required', 'disconnected'],
+      }),
+      externalAccountId: nullable(str()),
+      activeFrom: nullable(dateTime()),
+      webhookUrl: str({
+        format: 'uri',
+        description: 'Paste it into the payment platform.',
+      }),
+      createdAt: dateTime(),
+      noteType: str({
+        enum: ['nfse', 'nfe'],
+        description:
+          'Which invoice the sales that arrive from now on issue. Present only where the product invoice is available.',
+      }),
+      marketplaceId: nullable(
+        uuid({
+          description:
+            'Saved NF-e marketplace named as the intermediary of the product invoices.',
+        }),
+      ),
+    },
+    ['noteType', 'marketplaceId'],
+  ),
   IntegrationConnectionCreated: {
     allOf: [
       ref('IntegrationConnection'),
@@ -2123,104 +2141,164 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     operationId: nullable(uuid()),
     createdAt: dateTime(),
   }),
-  IntegrationOperation: obj({
-    id: uuid(),
-    connectionId: uuid(),
-    provider: str({ example: 'woovi' }),
-    environment: str({ enum: ['test', 'live'] }),
-    operationKey: str(),
-    commercialState: str({
-      enum: ['pending', 'paid', 'refunded', 'disputed', 'canceled'],
-    }),
-    fiscalStatus: str({
-      enum: ['none', 'blocked', 'needs_attention', 'submitted'],
-    }),
-    blockReason: nullable(
-      str({
-        description:
-          'Why no invoice was issued, for example `no_rule`, `customer_tax_id_missing`, `quota_exceeded`.',
+  IntegrationSaleItem: obj({
+    description: nullable(str()),
+    quantity: int(),
+  }),
+  IntegrationProductSale: obj({
+    items: array(
+      obj({
+        index: int(),
+        key: nullable(str()),
+        name: nullable(str()),
+        externalProductId: nullable(str()),
+        sku: nullable(str()),
+        quantity: int(),
+        unitPrice: nullable(num()),
+        totalCents: nullable(int()),
+        discountCents: int(),
+        freightCents: int(),
+        otherCents: int(),
+        product: nullable({ type: 'object', additionalProperties: true }),
+        source: nullable(str({ enum: ['manual', 'code'] })),
+        missingFields: array(str()),
       }),
     ),
-    amountCents: int(),
-    currency: str({ example: 'BRL' }),
-    customer: nullable(
-      obj(
-        {
-          name: nullable(str()),
-          email: nullable(str()),
-          taxId: nullable(str()),
-          taxIdMasked: bool(),
-          address: obj(
-            {
-              street: str(),
-              city: str(),
-              state: str(),
-              zip: str(),
-              country: str(),
-              municipalityCode: str(),
-            },
-            ['street', 'city', 'state', 'zip', 'country', 'municipalityCode'],
-          ),
-        },
-        ['address'],
+    productsCents: nullable(int()),
+    discountCents: int(),
+    freightCents: int(),
+    otherCents: int(),
+    totalCents: nullable(int()),
+    paidCents: int(),
+    differenceCents: nullable(int()),
+    differenceAccepted: bool(),
+    address: nullable({ type: 'object', additionalProperties: true }),
+    partialAddress: nullable({ type: 'object', additionalProperties: true }),
+  }),
+  IntegrationSoldProduct: obj({
+    key: str(),
+    externalProductId: nullable(str()),
+    sku: nullable(str()),
+    name: nullable(str()),
+    product: nullable(
+      obj({ id: uuid(), description: str(), code: nullable(str()) }),
+    ),
+    source: nullable(str({ enum: ['manual', 'code'] })),
+  }),
+  IntegrationOperation: obj(
+    {
+      id: uuid(),
+      connectionId: uuid(),
+      provider: str({ example: 'woovi' }),
+      environment: str({ enum: ['test', 'live'] }),
+      operationKey: str(),
+      commercialState: str({
+        enum: ['pending', 'paid', 'refunded', 'disputed', 'canceled'],
+      }),
+      fiscalStatus: str({
+        enum: ['none', 'blocked', 'needs_attention', 'submitted'],
+      }),
+      blockReason: nullable(
+        str({
+          description:
+            'Why no invoice was issued, for example `no_rule`, `customer_tax_id_missing`, `quota_exceeded`.',
+        }),
       ),
-    ),
-    paidAt: nullable(dateTime()),
-    invoiceId: nullable(uuid()),
-    invoiceScheduledFor: nullable(
-      dateTime({
-        description: 'When the scheduled invoice goes out, while it waits.',
+      amountCents: int(),
+      currency: str({ example: 'BRL' }),
+      customer: nullable(
+        obj(
+          {
+            name: nullable(str()),
+            email: nullable(str()),
+            taxId: nullable(str()),
+            taxIdMasked: bool(),
+            address: obj(
+              {
+                street: str(),
+                city: str(),
+                state: str(),
+                zip: str(),
+                country: str(),
+                municipalityCode: str(),
+              },
+              ['street', 'city', 'state', 'zip', 'country', 'municipalityCode'],
+            ),
+          },
+          ['address'],
+        ),
+      ),
+      paidAt: nullable(dateTime()),
+      invoiceId: nullable(uuid()),
+      invoiceScheduledFor: nullable(
+        dateTime({
+          description: 'When the scheduled invoice goes out, while it waits.',
+        }),
+      ),
+      invoiceNotIssued: bool({
+        description: 'The scheduled invoice was cancelled before it went out.',
       }),
-    ),
-    invoiceNotIssued: bool({
-      description: 'The scheduled invoice was cancelled before it went out.',
-    }),
-    createdAt: dateTime(),
-    updatedAt: dateTime(),
-  }),
-  IntegrationOperationDetail: obj({
-    id: uuid(),
-    connectionId: uuid(),
-    provider: str({ example: 'woovi' }),
-    environment: str({ enum: ['test', 'live'] }),
-    operationKey: str(),
-    commercialState: str({
-      enum: ['pending', 'paid', 'refunded', 'disputed', 'canceled'],
-    }),
-    fiscalStatus: str({
-      enum: ['none', 'blocked', 'needs_attention', 'submitted'],
-    }),
-    blockReason: nullable(str()),
-    amountCents: int(),
-    currency: str({ example: 'BRL' }),
-    customer: nullable({ type: 'object', additionalProperties: true }),
-    paidAt: nullable(dateTime()),
-    invoiceId: nullable(uuid()),
-    invoiceScheduledFor: nullable(
-      dateTime({
-        description: 'When the scheduled invoice goes out, while it waits.',
+      createdAt: dateTime(),
+      updatedAt: dateTime(),
+      noteType: str({
+        enum: ['nfse', 'nfe'],
+        description: 'Present on a sale that issues a product invoice.',
       }),
-    ),
-    invoiceNotIssued: bool({
-      description: 'The scheduled invoice was cancelled before it went out.',
-    }),
-    createdAt: dateTime(),
-    updatedAt: dateTime(),
-    service: obj({
-      code: nullable(str()),
-      description: nullable(str()),
-    }),
-    lastError: nullable(
-      str({ description: 'What the last attempt said, when it was refused.' }),
-    ),
-    sendEmail: bool({
-      description: 'Whether the invoice would be e-mailed to the customer.',
-    }),
-    remembersCustomer: bool({
-      description:
-        'True when the platform names a subscription or customer id that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges with that id.',
-    }),
-  }),
+      items: array(ref('IntegrationSaleItem')),
+    },
+    ['noteType', 'items'],
+  ),
+  IntegrationOperationDetail: obj(
+    {
+      id: uuid(),
+      connectionId: uuid(),
+      provider: str({ example: 'woovi' }),
+      environment: str({ enum: ['test', 'live'] }),
+      operationKey: str(),
+      commercialState: str({
+        enum: ['pending', 'paid', 'refunded', 'disputed', 'canceled'],
+      }),
+      fiscalStatus: str({
+        enum: ['none', 'blocked', 'needs_attention', 'submitted'],
+      }),
+      blockReason: nullable(str()),
+      amountCents: int(),
+      currency: str({ example: 'BRL' }),
+      customer: nullable({ type: 'object', additionalProperties: true }),
+      paidAt: nullable(dateTime()),
+      invoiceId: nullable(uuid()),
+      invoiceScheduledFor: nullable(
+        dateTime({
+          description: 'When the scheduled invoice goes out, while it waits.',
+        }),
+      ),
+      invoiceNotIssued: bool({
+        description: 'The scheduled invoice was cancelled before it went out.',
+      }),
+      createdAt: dateTime(),
+      updatedAt: dateTime(),
+      service: obj({
+        code: nullable(str()),
+        description: nullable(str()),
+      }),
+      lastError: nullable(
+        str({
+          description: 'What the last attempt said, when it was refused.',
+        }),
+      ),
+      sendEmail: bool({
+        description: 'Whether the invoice would be e-mailed to the customer.',
+      }),
+      remembersCustomer: bool({
+        description:
+          'True when the platform names a subscription or customer id that always bills the same customer: once an invoice goes out for this sale, Corvo remembers the customer for the next charges with that id.',
+      }),
+      noteType: str({ enum: ['nfse', 'nfe'] }),
+      items: array(ref('IntegrationSaleItem')),
+      product: ref('IntegrationProductSale'),
+    },
+    ['noteType', 'items', 'product'],
+  ),
   IntegrationOperationResolved: obj({
     outcome: ref('IntegrationOperationRetry'),
     operation: ref('IntegrationOperation'),

@@ -296,6 +296,15 @@ export const TENANT_ROUTES: Record<string, TenantRoute> = {
     params: connection,
     body: none,
   },
+  'PATCH integrations/connections/:id': {
+    params: connection,
+    body: () => ({ noteType: 'nfse' }),
+  },
+  'GET integrations/connections/:id/products': { params: connection },
+  'PUT integrations/connections/:id/products': {
+    params: connection,
+    body: () => ({ links: [] }),
+  },
   'GET integrations/connections/:id/rules': {
     params: connection,
     ownerReads: true,

@@ -25,6 +25,10 @@ export class IntegrationConnectionOrmEntity {
   @Column({ name: 'credentials_enc', type: 'text' }) credentialsEnc!: string;
   @Column({ name: 'active_from', type: 'timestamptz', nullable: true })
   activeFrom!: Date | null;
+  @Column({ name: 'note_type', type: 'varchar', length: 10, default: 'nfse' })
+  noteType!: string;
+  @Column({ name: 'nfe_marketplace_id', type: 'uuid', nullable: true })
+  nfeMarketplaceId!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

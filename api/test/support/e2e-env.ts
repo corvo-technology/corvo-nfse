@@ -36,3 +36,5 @@ process.env.CORS_ORIGINS ??= 'http://localhost:4000';
 process.env.NFE_TEST_PROVIDER = 'fake';
 // The release switch of the office mode: on, so its routes can be exercised (a workspace still starts in mode 1).
 process.env.NFSE_PROXY_MODE_ENABLED ??= 'true';
+// The product invoice of the sales integrations, off by default: on, so its routes can be exercised.
+process.env.INTEGRATIONS_NFE_ENABLED = 'true';

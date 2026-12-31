@@ -1,4 +1,8 @@
-import type { CommercialState, NormalizedOperation } from './connector';
+import type {
+  CommercialState,
+  NormalizedOperation,
+  NoteType,
+} from './connector';
 
 const ORDER: Record<Exclude<CommercialState, 'canceled'>, number> = {
   pending: 0,
@@ -40,7 +44,16 @@ export type BlockReason =
   | 'quota_exceeded'
   | 'company_not_ready'
   | 'invoice_rejected'
-  | 'ignored_by_user';
+  | 'ignored_by_user'
+  // Product invoice (NF-e) only, one per cause.
+  | 'recipient_name_missing'
+  | 'recipient_ie_missing'
+  | 'recipient_address_missing'
+  | 'product_link_missing'
+  | 'product_data_missing'
+  | 'amount_mismatch'
+  | 'ready_to_issue'
+  | 'product_invoice_disabled';
 
 export interface IntegrationOperation {
   id: string;
@@ -50,6 +63,8 @@ export interface IntegrationOperation {
   environment: 'test' | 'live';
   externalAccountId: string;
   operationKey: string;
+  /** Fixed when the sale arrives: changing the connection later never changes it. Left out means `nfse`. */
+  noteType?: NoteType;
   commercialState: CommercialState;
   fiscalStatus: FiscalStatus;
   blockReason: BlockReason | null;

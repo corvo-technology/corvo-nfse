@@ -273,6 +273,13 @@ export async function seedWorkspaceResources(
     description: `${MARKER} favorito`,
     service_code: '010601',
   });
+  await insert('integration_product_links', {
+    id: randomUUID(),
+    tenant_id: tenantId,
+    connection_id: id.connection,
+    product_key: `name:${MARKER}`,
+    product_id: id.favorite,
+  });
   await insert('nfe_marketplaces', {
     id: id.marketplace,
     tenant_id: tenantId,

@@ -23,7 +23,15 @@ import {
   type CustomerMemoryScope,
 } from '../domain/customer-memory';
 import { ICustomerMemoryRepository } from '../domain/customer-memory.repository';
-import { planEmission } from '../domain/emission-planner';
+import { commonBlockReason, planEmission } from '../domain/emission-planner';
+import {
+  ProductInvoiceRefused,
+  type IssueProductInvoiceCommand,
+} from '../domain/product-invoice.port';
+import { planProductInvoice } from '../domain/product-invoice-planner';
+import type { IntegrationConnection } from '../domain/integration-connection';
+import type { IntegrationRule } from '../domain/integration-rule';
+import { ProductSales } from './product-sales.service';
 import {
   asksForScheduledInvoice,
   type BlockReason,
@@ -70,10 +78,17 @@ export class OperationEmitter {
     private readonly savedCustomers?: SavedCustomerPort,
     private readonly memory?: ICustomerMemoryRepository,
     private readonly registry?: ConnectorRegistry,
+    private readonly products?: ProductSales,
   ) {}
 
-  /** Throws on unexpected errors so the caller retries; the frozen request makes a retry safe. */
-  async run(operation: IntegrationOperation): Promise<EventOutcome> {
+  /**
+   * Throws on unexpected errors so the caller retries; the frozen request makes a retry safe.
+   * `confirmed`: the client asked for it now, which releases a sale saved without issuing.
+   */
+  async run(
+    operation: IntegrationOperation,
+    options: { confirmed?: boolean } = {},
+  ): Promise<EventOutcome> {
     const { id, tenantId } = operation;
     const connection = await this.connections.get(
       tenantId,
@@ -86,29 +101,36 @@ export class OperationEmitter {
     if (operation.blockReason === 'ignored_by_user')
       return { state: 'processed', operationId: id };
 
+    const product = operation.noteType === 'nfe';
+    // The client saved the data without issuing: a repeated notice must not issue on its own.
+    if (
+      operation.blockReason === 'ready_to_issue' &&
+      operation.commercialState === 'paid' &&
+      !options.confirmed
+    )
+      return {
+        state: 'needs_attention',
+        operationId: id,
+        lastError: 'ready_to_issue',
+      };
+    if (product && !this.products?.enabled) {
+      const reason = commonBlockReason({
+        connection: { ...connection, externalAccountId: '' },
+        operation,
+      });
+      return reason
+        ? this.stop(operation, 'blocked', reason)
+        : this.stop(operation, 'needs_attention', 'product_invoice_disabled');
+    }
+
     let frozen = operation.emissionRequest ? operation : null;
     if (!frozen) {
       const rules = await this.rules.listByConnection(
         operation.connectionId,
         tenantId,
       );
-      const planFor = (snapshot: IntegrationOperation['snapshot']) =>
-        planEmission({
-          tenantId,
-          provider: operation.provider,
-          connection: {
-            id: connection.id,
-            companyId: connection.companyId,
-            state: connection.state,
-            activeFrom: connection.activeFrom,
-            environment: connection.environment,
-            externalAccountId: operation.externalAccountId,
-          },
-          operation: { snapshot, commercialState: operation.commercialState },
-          rules,
-          now: new Date(),
-        });
-      let plan = planFor(await this.withSavedCustomer(operation));
+      const planFor = await this.planner(operation, connection, rules);
+      let plan = await planFor(await this.withSavedCustomer(operation));
       if (
         plan.kind === 'needs_attention' &&
         plan.reason === 'customer_tax_id_missing'
@@ -122,7 +144,7 @@ export class OperationEmitter {
             'needs_attention',
             'customer_memory_mismatch',
           );
-        if (known.kind === 'found') plan = planFor(known.snapshot);
+        if (known.kind === 'found') plan = await planFor(known.snapshot);
       }
       if (plan.kind === 'blocked')
         return this.stop(operation, 'blocked', plan.reason);
@@ -147,6 +169,23 @@ export class OperationEmitter {
           environment: operation.environment,
           idempotencyKey: operation.idempotencyKey!,
         });
+      // The same for the NF-e, which has no schedule to cancel: it is found and dealt with.
+      const existing = product
+        ? await this.products!.findInvoice(operation, operation.idempotencyKey!)
+        : null;
+      if (existing) {
+        await this.operations.setFiscal(
+          id,
+          tenantId,
+          'submitted',
+          null,
+          existing,
+        );
+        return this.afterInvoice(
+          { ...operation, invoiceId: existing, blockReason: null },
+          connection.state,
+        );
+      }
       return this.stop(
         operation,
         'blocked',
@@ -155,13 +194,22 @@ export class OperationEmitter {
     }
 
     try {
-      const { invoiceId } = await this.issuance.issue({
+      const command = {
         tenantId,
         environment: operation.environment,
-        request: frozen.emissionRequest as unknown as CreateInvoiceDto,
         idempotencyKey: frozen.idempotencyKey!,
-        connectionId: operation.connectionId,
-      });
+      };
+      const { invoiceId } = product
+        ? await this.products!.issue({
+            ...command,
+            request:
+              frozen.emissionRequest as unknown as IssueProductInvoiceCommand['request'],
+          })
+        : await this.issuance.issue({
+            ...command,
+            request: frozen.emissionRequest as unknown as CreateInvoiceDto,
+            connectionId: operation.connectionId,
+          });
       await this.operations.setFiscal(
         id,
         tenantId,
@@ -172,13 +220,28 @@ export class OperationEmitter {
       await this.events.resolveAttention(id, tenantId);
       await this.rememberCustomer(operation, frozen);
       // A refund handled while the scheduled invoice was being created found nothing to cancel.
-      if (asksForScheduledInvoice(frozen)) {
+      if (product || asksForScheduledInvoice(frozen)) {
         const current = await this.operations.findById(id, tenantId);
         if (current?.commercialState === 'refunded')
           return this.afterInvoice(current, connection.state);
       }
       return { state: 'processed', operationId: id };
     } catch (error) {
+      if (error instanceof ProductInvoiceRefused) {
+        // Nothing exists under the key, except when it was already used with another body.
+        if (error.reason === 'invalid' || error.reason === 'company')
+          await this.operations.unfreezeEmission(id, tenantId);
+        return this.stop(
+          operation,
+          'needs_attention',
+          error.reason === 'company'
+            ? 'company_not_ready'
+            : error.reason === 'quota'
+              ? 'quota_exceeded'
+              : 'invoice_rejected',
+          error.message,
+        );
+      }
       // These fail before any invoice exists under the key, so the request can be released and re-planned.
       if (error instanceof FiscalValidationError) {
         await this.operations.unfreezeEmission(id, tenantId);
@@ -264,7 +327,9 @@ export class OperationEmitter {
             this.logger.warn(
               `Cancelling invoice ${operation.invoiceId} on refund while the connection is ${connectionState} (operation ${id})`,
             );
-          const result = await this.cancellation.cancel({
+          const canceller =
+            operation.noteType === 'nfe' ? this.products! : this.cancellation;
+          const result = await canceller.cancel({
             tenantId,
             environment: operation.environment,
             invoiceId: operation.invoiceId!,
@@ -301,6 +366,117 @@ export class OperationEmitter {
       }
     }
     return this.done(operation);
+  }
+
+  /** The SEFAZ refused the cancellation a refund asked for (the legal window is over, say). */
+  async cancellationRefused(
+    tenantId: string,
+    invoiceId: string,
+  ): Promise<void> {
+    const operation = await this.operations.findByInvoiceId(
+      invoiceId,
+      tenantId,
+    );
+    if (operation?.blockReason !== 'cancel_requested') return;
+    await this.operations.setFiscal(
+      operation.id,
+      tenantId,
+      'needs_attention',
+      'cancel_failed',
+    );
+    await this.tellOwners(operation, 'cancel_failed');
+  }
+
+  /**
+   * Records why a sale is not issued yet, without issuing it: for the client who saves the data
+   * of a product invoice to issue later.
+   */
+  async review(operation: IntegrationOperation): Promise<EventOutcome> {
+    const connection = await this.connections.get(
+      operation.tenantId,
+      operation.connectionId,
+    );
+    const rules = await this.rules.listByConnection(
+      operation.connectionId,
+      operation.tenantId,
+    );
+    const planFor = await this.planner(operation, connection, rules);
+    const plan = await planFor(await this.withSavedCustomer(operation));
+    return plan.kind === 'issue'
+      ? this.stop(operation, 'needs_attention', 'ready_to_issue')
+      : this.stop(operation, plan.kind, plan.reason);
+  }
+
+  /** The plan of the note this sale issues, service or product, for a version of its data. */
+  private async planner(
+    operation: IntegrationOperation,
+    connection: IntegrationConnection,
+    rules: IntegrationRule[],
+  ) {
+    const input = {
+      tenantId: operation.tenantId,
+      provider: operation.provider,
+      connection: {
+        id: connection.id,
+        companyId: connection.companyId,
+        state: connection.state,
+        activeFrom: connection.activeFrom,
+        environment: connection.environment,
+        externalAccountId: operation.externalAccountId,
+      },
+      rules,
+    };
+    const sale = (snapshot: IntegrationOperation['snapshot']) => ({
+      snapshot,
+      commercialState: operation.commercialState,
+    });
+    if (operation.noteType !== 'nfe')
+      return (snapshot: IntegrationOperation['snapshot']) =>
+        Promise.resolve(
+          planEmission({
+            ...input,
+            operation: sale(snapshot),
+            now: new Date(),
+          }),
+        );
+
+    const products = this.products!;
+    const context = await products.context(connection);
+    const marketplace = connection.nfeMarketplaceId
+      ? await products.marketplace(connection, connection.nfeMarketplaceId)
+      : null;
+    return async (snapshot: IntegrationOperation['snapshot']) => {
+      const taxId = snapshot.customer?.taxId;
+      return planProductInvoice({
+        ...input,
+        ...context,
+        operation: sale(snapshot),
+        intermediary: marketplace,
+        savedCustomer: taxId
+          ? await this.savedRecipient(operation, taxId)
+          : null,
+      });
+    };
+  }
+
+  private async savedRecipient(operation: IntegrationOperation, taxId: string) {
+    try {
+      return (
+        (await this.savedCustomers?.findRecipient?.(
+          operation.tenantId,
+          operation.environment,
+          taxId,
+        )) ?? null
+      );
+    } catch (error) {
+      // Without it a company buyer waits, which is the safe side.
+      this.logger.warn({
+        event: 'saved_customer_lookup_failed',
+        operationId: operation.id,
+        error: error instanceof Error ? error.name : 'unknown',
+      });
+      return null;
+    }
   }
 
   private async done(operation: IntegrationOperation): Promise<EventOutcome> {
@@ -510,11 +686,11 @@ export class OperationEmitter {
     if (!this.memory) return;
     try {
       const refs = this.customerRefs(operation);
-      const issued = (
-        frozen.emissionRequest as {
-          customer?: { taxId?: string; email?: string };
-        } | null
-      )?.customer;
+      const request = frozen.emissionRequest as {
+        customer?: { taxId?: string; email?: string };
+        recipient?: { taxId?: string; email?: string };
+      } | null;
+      const issued = request?.customer ?? request?.recipient;
       const taxId = issued?.taxId ? parseCustomerTaxId(issued.taxId) : null;
       if (refs.length === 0 || !taxId) return;
       const changed = await this.memory.remember(

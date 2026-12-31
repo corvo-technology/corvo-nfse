@@ -1,4 +1,9 @@
-import type { NormalizedCustomer, NormalizedOperation } from './connector';
+import type {
+  NormalizedCustomer,
+  NormalizedOperation,
+  NoteType,
+  ProductOverride,
+} from './connector';
 import type {
   BlockReason,
   FiscalStatus,
@@ -6,7 +11,8 @@ import type {
 } from './integration-operation';
 
 export interface FrozenEmission {
-  ruleId: string;
+  /** Null on a product invoice of a connection without a matching rule. */
+  ruleId: string | null;
   request: Record<string, unknown>;
   requestHash: string;
   idempotencyKey: string;
@@ -20,8 +26,21 @@ export abstract class IIntegrationOperationRepository {
     provider: string;
     environment: 'test' | 'live';
     externalAccountId: string;
+    /** Kept only when the sale is new. */
+    noteType?: NoteType;
     normalized: NormalizedOperation;
   }): Promise<IntegrationOperation>;
+  /** The sale of this connection that got this invoice. */
+  abstract findByInvoiceId(
+    invoiceId: string,
+    tenantId: string,
+  ): Promise<IntegrationOperation | null>;
+  /** The items of the recent sales of a connection, newest first (no buyer data). */
+  abstract listSoldItems(
+    connectionId: string,
+    tenantId: string,
+    limit: number,
+  ): Promise<NormalizedOperation['items']>;
   abstract findById(
     id: string,
     tenantId: string,
@@ -84,6 +103,7 @@ export abstract class IIntegrationOperationRepository {
       customer?: NormalizedCustomer;
       service?: { code?: string; description?: string };
       sendEmail?: boolean;
+      productOverride?: ProductOverride;
     },
   ): Promise<IntegrationOperation | null>;
   /** Only while the request is not frozen; returns null otherwise. */

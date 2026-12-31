@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { SavedCustomerPort } from '@/modules/integrations/domain/saved-customer.port';
+import {
+  SavedCustomerPort,
+  type KnownRecipient,
+} from '@/modules/integrations/domain/saved-customer.port';
 import { CustomerDirectory } from '../domain/customer-directory';
 
 /** Answers the integrations module from the workspace's saved customers. */
@@ -16,6 +19,22 @@ export class IntegrationSavedCustomers extends SavedCustomerPort {
   ): Promise<{ name: string; email: string | null } | null> {
     const saved = await this.directory.find({ tenantId, environment }, taxId);
     return saved ? { name: saved.name, email: saved.email } : null;
+  }
+
+  async findRecipient(
+    tenantId: string,
+    environment: 'test' | 'live',
+    taxId: string,
+  ): Promise<KnownRecipient | null> {
+    const saved = await this.directory.find({ tenantId, environment }, taxId);
+    return saved
+      ? {
+          name: saved.name,
+          email: saved.email,
+          indIeDest: saved.indIeDest,
+          stateRegistration: saved.stateRegistration,
+        }
+      : null;
   }
 
   async findByEmail(

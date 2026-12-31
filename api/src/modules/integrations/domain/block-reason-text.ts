@@ -74,7 +74,8 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
   },
   cancel_failed: {
     title: 'Não conseguimos cancelar a nota depois do reembolso.',
-    action: 'Tente de novo ou cancele a nota pela tela de notas fiscais.',
+    action:
+      'Veja o motivo na nota: se o prazo de cancelamento já passou, emita uma nota de devolução; se não, tente de novo.',
   },
   quota_exceeded: {
     title: 'Seus créditos de notas acabaram.',
@@ -88,6 +89,43 @@ export const BLOCK_REASON_TEXT: Record<BlockReason, BlockReasonText> = {
   invoice_rejected: {
     title: 'Os dados desta venda foram recusados na hora de emitir a nota.',
     action: 'Corrija os dados do cliente ou do serviço e emita de novo.',
+  },
+  recipient_name_missing: {
+    title: 'Falta o nome do comprador.',
+    action: 'Informe o nome do comprador e emita a nota.',
+  },
+  recipient_ie_missing: {
+    title:
+      'O comprador é uma empresa e não sabemos se ela é contribuinte do ICMS.',
+    action:
+      'Informe se ela é contribuinte, isenta ou não contribuinte (com a inscrição estadual, se for contribuinte) e emita a nota.',
+  },
+  recipient_address_missing: {
+    title: 'Falta o endereço do comprador.',
+    action:
+      'Complete rua, número, bairro, CEP, cidade e UF do comprador e emita a nota.',
+  },
+  product_link_missing: {
+    title: 'Falta ligar um produto da venda ao seu cadastro.',
+    action: 'Escolha o seu produto que corresponde ao item vendido.',
+  },
+  product_data_missing: {
+    title: 'Falta um dado fiscal no cadastro do produto.',
+    action:
+      'Confira código, NCM, unidade e CFOP do produto (o de outro estado, se o comprador for de fora) e tente emitir de novo.',
+  },
+  amount_mismatch: {
+    title: 'O valor da nota não bate com o que o comprador pagou.',
+    action:
+      'Confira desconto, frete e acréscimos, ou mande emitir assim mesmo. A taxa da plataforma não abate do valor.',
+  },
+  ready_to_issue: {
+    title: 'Os dados foram salvos e a nota ainda não foi emitida.',
+    action: 'Confira a venda e mande emitir.',
+  },
+  product_invoice_disabled: {
+    title: 'A nota de produto nas integrações está desligada nesta instalação.',
+    action: 'Emita a NF-e pela tela de notas fiscais.',
   },
   ignored_by_user: {
     title: 'Você marcou esta venda para não emitir nota.',

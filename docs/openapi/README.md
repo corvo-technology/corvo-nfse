@@ -196,13 +196,16 @@ Where each part lives:
 | `integrationConnections_create` | POST | `/integrations/connections` | 0.3.0 | Create a connection |
 | `integrationConnections_disconnect` | POST | `/integrations/connections/{id}/disconnect` | 0.3.0 | Disconnect for good |
 | `integrationConnections_get` | GET | `/integrations/connections/{id}` | 0.3.0 | Get a connection |
+| `integrationConnections_linkProducts` | PUT | `/integrations/connections/{id}/products` | 0.9.0 | Link products of the platform to saved products |
 | `integrationConnections_listEvents` | GET | `/integrations/connections/{id}/events` | 0.3.0 | Recent events received for a connection |
 | `integrationConnections_listOperations` | GET | `/integrations/connections/{id}/operations` | 0.3.0 | Recent operations (sales) and their invoice status |
+| `integrationConnections_listProducts` | GET | `/integrations/connections/{id}/products` | 0.9.0 | Products seen on the sales of a connection, with the saved product of each |
 | `integrationConnections_listRules` | GET | `/integrations/connections/{id}/rules` | 0.3.0 | List the rules of a connection |
 | `integrationConnections_list` | GET | `/integrations/connections` | 0.3.0 | List connections |
 | `integrationConnections_pause` | POST | `/integrations/connections/{id}/pause` | 0.3.0 | Stop issuing; events are still recorded |
 | `integrationConnections_replaceRules` | PUT | `/integrations/connections/{id}/rules` | 0.3.0 | Replace the rules of a connection |
 | `integrationConnections_updateCredentials` | PUT | `/integrations/connections/{id}/credentials` | 0.3.0 | Replace credentials (for example a rotated API key) |
+| `integrationConnections_updateSettings` | PATCH | `/integrations/connections/{id}` | 0.9.0 | Choose the kind of note of the next sales (service or product) and the marketplace |
 | `integrationConnections_validate` | POST | `/integrations/connections/{id}/validate` | 0.3.0 | Check the credentials and identify the external account |
 | `integrationOperations_completeCustomer` | PATCH | `/integrations/operations/{id}/customer` | 0.3.0 | Fill in the customer of an operation waiting for it |
 | `integrationOperations_get` | GET | `/integrations/operations/{id}` | 0.3.0 | One sale, with the service its invoice would describe |

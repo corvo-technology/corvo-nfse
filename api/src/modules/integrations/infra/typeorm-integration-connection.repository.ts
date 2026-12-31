@@ -99,6 +99,10 @@ export class TypeOrmIntegrationConnectionRepository extends IIntegrationConnecti
   }
 
   private toDomain(row: IntegrationConnectionOrmEntity): IntegrationConnection {
-    return { ...row, state: row.state as IntegrationConnection['state'] };
+    return {
+      ...row,
+      state: row.state as IntegrationConnection['state'],
+      noteType: row.noteType as IntegrationConnection['noteType'],
+    };
   }
 }

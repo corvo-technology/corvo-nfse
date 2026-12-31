@@ -7,7 +7,12 @@ import type {
 export type ConnectionChanges = Partial<
   Pick<
     IntegrationConnection,
-    'state' | 'credentialsEnc' | 'externalAccountId' | 'updatedAt'
+    | 'state'
+    | 'credentialsEnc'
+    | 'externalAccountId'
+    | 'noteType'
+    | 'nfeMarketplaceId'
+    | 'updatedAt'
   >
 >;
 

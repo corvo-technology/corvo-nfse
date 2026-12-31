@@ -3,7 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
-import type { NormalizedCustomer } from '../domain/connector';
+import type {
+  NormalizedCustomer,
+  NormalizedOperation,
+} from '../domain/connector';
 import {
   parseSnapshot,
   type BlockReason,
@@ -18,6 +21,31 @@ import { IntegrationOperationOrmEntity } from './integration-operation.orm-entit
 
 const rank = (column: string) =>
   `(CASE ${column} WHEN 'pending' THEN 0 WHEN 'paid' THEN 1 WHEN 'disputed' THEN 2 WHEN 'refunded' THEN 3 ELSE -1 END)`;
+
+/**
+ * The snapshot of a newer notice of the same state. On a product sale it keeps what the client
+ * typed: the corrections, the e-mail choice and the buyer marked as confirmed. If the items changed,
+ * the links (by item index) and the accepted difference no longer hold.
+ */
+const REFRESHED_SNAPSHOT = `(CASE
+  WHEN op.note_type = 'nfe' THEN
+    EXCLUDED.snapshot
+    || (CASE WHEN op.snapshot->'productOverride' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object('productOverride',
+          CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
+            THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
+            ELSE op.snapshot->'productOverride' END) END)
+    || (CASE WHEN op.snapshot->'sendEmailOverride' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object('sendEmailOverride', op.snapshot->'sendEmailOverride') END)
+    || (CASE WHEN op.snapshot->'customerConfirmed' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object(
+          'customer', op.snapshot->'customer',
+          'customerConfirmed', op.snapshot->'customerConfirmed') END)
+  ELSE EXCLUDED.snapshot END)`;
+
+/** The buyer a person typed, marked so a newer notice does not replace it. */
+const TYPED_CUSTOMER = (snapshot: string) =>
+  `jsonb_set(jsonb_set(${snapshot}, '{customer}', :customer::jsonb), '{customerConfirmed}', 'true'::jsonb)`;
 
 @Injectable()
 export class TypeOrmIntegrationOperationRepository extends IIntegrationOperationRepository {
@@ -37,8 +65,8 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       const table = this.table();
       const rows: Array<Record<string, unknown>> = await this.repo.query(
         `INSERT INTO ${table} AS op
-           (tenant_id, connection_id, provider, environment, external_account_id, operation_key, commercial_state, snapshot)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+           (tenant_id, connection_id, provider, environment, external_account_id, operation_key, commercial_state, snapshot, note_type)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
          ON CONFLICT (tenant_id, environment, provider, external_account_id, operation_key) DO UPDATE SET
            commercial_state = CASE
              WHEN op.commercial_state = 'canceled' THEN op.commercial_state
@@ -48,9 +76,11 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
              ELSE op.commercial_state END,
            snapshot = CASE
              WHEN ${rank('EXCLUDED.commercial_state')} > ${rank('op.commercial_state')}
-               OR (${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
-                   AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt')
-             THEN EXCLUDED.snapshot ELSE op.snapshot END,
+               THEN EXCLUDED.snapshot
+             WHEN ${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
+                  AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt'
+               THEN ${REFRESHED_SNAPSHOT}
+             ELSE op.snapshot END,
            updated_at = now()
          RETURNING *`,
         [
@@ -62,6 +92,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
           input.normalized.operationKey,
           input.normalized.commercialState,
           JSON.stringify(input.normalized),
+          input.noteType ?? 'nfse',
         ],
       );
       return this.fromRow(rows[0]);
@@ -90,6 +121,40 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
         [input.tenantId, input.connectionId, input.ref, input.value],
       );
       return rows.length > 0 ? this.fromRow(rows[0]) : null;
+    });
+  }
+
+  findByInvoiceId(
+    invoiceId: string,
+    tenantId: string,
+  ): Promise<IntegrationOperation | null> {
+    return runWithTenant(tenantId, async () => {
+      const row = await this.repo.findOne({ where: { invoiceId, tenantId } });
+      return row ? this.toDomain(row) : null;
+    });
+  }
+
+  listSoldItems(
+    connectionId: string,
+    tenantId: string,
+    limit: number,
+  ): Promise<NormalizedOperation['items']> {
+    return runWithTenant(tenantId, async () => {
+      const rows: Array<{ item: NormalizedOperation['items'][number] }> =
+        await this.repo.query(
+          `SELECT sale.item FROM (
+             SELECT snapshot, created_at FROM ${this.table()}
+             WHERE tenant_id = $1 AND connection_id = $2
+             ORDER BY created_at DESC LIMIT $3
+           ) recent
+           CROSS JOIN LATERAL jsonb_array_elements(
+             CASE WHEN jsonb_typeof(recent.snapshot->'items') = 'array'
+                  THEN recent.snapshot->'items' ELSE '[]'::jsonb END
+           ) AS sale(item)
+           ORDER BY recent.created_at DESC`,
+          [tenantId, connectionId, limit],
+        );
+      return rows.map((row) => row.item);
     });
   }
 
@@ -168,12 +233,16 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       let snapshot = 'snapshot';
       const params: Record<string, string> = {};
       if (resolution.customer) {
-        snapshot = `jsonb_set(${snapshot}, '{customer}', :customer::jsonb)`;
+        snapshot = TYPED_CUSTOMER(snapshot);
         params.customer = JSON.stringify(resolution.customer);
       }
       if (resolution.service) {
         snapshot = `jsonb_set(${snapshot}, '{serviceOverride}', :service::jsonb, true)`;
         params.service = JSON.stringify(resolution.service);
+      }
+      if (resolution.productOverride) {
+        snapshot = `jsonb_set(${snapshot}, '{productOverride}', :product::jsonb, true)`;
+        params.product = JSON.stringify(resolution.productOverride);
       }
       if (resolution.sendEmail !== undefined) {
         snapshot = `jsonb_set(${snapshot}, '{sendEmailOverride}', :sendEmail::jsonb, true)`;
@@ -271,7 +340,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
         .createQueryBuilder()
         .update()
         .set({
-          snapshot: () => `jsonb_set(snapshot, '{customer}', :customer::jsonb)`,
+          snapshot: () => TYPED_CUSTOMER('snapshot'),
           fiscalStatus: 'none',
           blockReason: null,
         })
@@ -308,6 +377,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       environment: row.environment as 'test' | 'live',
       externalAccountId: row.external_account_id as string,
       operationKey: row.operation_key as string,
+      noteType: (row.note_type as IntegrationOperation['noteType']) ?? 'nfse',
       commercialState:
         row.commercial_state as IntegrationOperation['commercialState'],
       fiscalStatus: row.fiscal_status as FiscalStatus,
@@ -326,6 +396,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
   private toDomain(row: IntegrationOperationOrmEntity): IntegrationOperation {
     return {
       ...row,
+      noteType: (row.noteType as IntegrationOperation['noteType']) ?? 'nfse',
       commercialState:
         row.commercialState as IntegrationOperation['commercialState'],
       fiscalStatus: row.fiscalStatus as FiscalStatus,

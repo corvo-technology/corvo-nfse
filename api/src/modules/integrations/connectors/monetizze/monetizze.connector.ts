@@ -11,6 +11,7 @@ import {
   type NormalizedOperation,
   type OperationDelivery,
   type ParsedDelivery,
+  type PaymentMethod,
 } from '../../domain/connector';
 import {
   brasiliaDate,
@@ -47,6 +48,24 @@ function sameText(a: string, b: string): boolean {
 }
 
 /** The status code of the sale; `tipoEvento` is the fallback when the sale block has none. */
+function paymentMethodOf(value: unknown): PaymentMethod | undefined {
+  const name = (text(value) ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+  if (name === 'pix') return 'pix';
+  if (name === 'boleto' || name === 'boleto bancario') return 'boleto';
+  if (name === 'cartao de credito') return 'credit_card';
+  if (name === 'cartao de debito') return 'debit_card';
+  return undefined;
+}
+
+/** `venda.quantidade`, when it is a whole number of units. */
+function unitsOf(value: unknown): number | null {
+  const raw = text(value);
+  return raw !== null && /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : null;
+}
+
 function statusOf(body: MonetizzeBody): number | null {
   return (
     codeOf(section(body, 'venda').codigo_status) ??
@@ -94,6 +113,7 @@ export class MonetizzeConnector implements Connector {
     },
     webhookEvents: ['Finalizada/Aprovada', 'Completa', 'Devolvida'],
     supportedFlows: ['sale'],
+    noteTypes: ['nfse' as const, 'nfe' as const],
   };
 
   authenticate(
@@ -213,6 +233,8 @@ export class MonetizzeConnector implements Connector {
     const name = text(product.nome);
     const paidAt = finished ?? started ?? new Date();
     const deliveryAddress = readDeliveryAddress(body);
+    const units = unitsOf(sale.quantidade);
+    const paymentMethod = paymentMethodOf(sale.formaPagamento);
     return {
       operationKey,
       commercialState: 'paid',
@@ -223,7 +245,17 @@ export class MonetizzeConnector implements Connector {
       amountCents: amount,
       discountCents: 0,
       customer: readCustomer(body),
-      items: [{ externalProductId: productId, description: name, quantity: 1 }],
+      items: [
+        {
+          externalProductId: productId,
+          description: name,
+          quantity: 1,
+          ...(units !== null ? { soldQuantity: units } : {}),
+        },
+      ],
+      // The product invoice is for what the buyer paid, whatever value the service invoice uses.
+      ...(useMyShare ? { paidCents: total ?? 0 } : {}),
+      ...(paymentMethod ? { paymentMethod } : {}),
       description: name,
       ...(deliveryAddress ? { deliveryAddress } : {}),
       sellerIssuesInvoice: true,

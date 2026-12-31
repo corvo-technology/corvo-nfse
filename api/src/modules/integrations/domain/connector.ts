@@ -10,6 +10,13 @@ export interface InboundRequest {
 }
 
 /** What a connector sees of a connection. Credentials are decrypted, in memory only. */
+/** Which invoice a sale issues: service (NFS-e, the default) or product (NF-e). */
+export type NoteType = 'nfse' | 'nfe';
+
+/** How the buyer paid, when the platform says it. */
+export type PaymentMethod =
+  'credit_card' | 'debit_card' | 'pix' | 'boleto' | 'bank_transfer' | 'cash';
+
 export interface ConnectionView {
   publicId: string;
   environment: IntegrationEnvironment;
@@ -101,10 +108,18 @@ export interface NormalizedOperation {
     discountCents?: number;
     /** The seller's product code, only when it is not the `externalProductId`. */
     sku?: string;
+    /** Units sold, when `quantity` does not say it; only the product invoice reads it. */
+    soldQuantity?: number;
   }>;
   /** Shipping charged on the sale (part of `amountCents`), when the platform says it. */
   freightCents?: number;
   deliveryAddress?: DeliveryAddress;
+  /** What the buyer paid, when `amountCents` is something else (a seller's share); only the product invoice reads it. */
+  paidCents?: number;
+  /** Only the product invoice reads it. */
+  paymentMethod?: PaymentMethod;
+  /** What the client typed to complete a product invoice. */
+  productOverride?: ProductOverride;
   /** What was sold, as the platform describes it; used on the invoice when the rule sets no description. */
   description?: string | null;
   /**
@@ -116,8 +131,38 @@ export interface NormalizedOperation {
   serviceOverride?: { code?: string; description?: string };
   /** The client's choice for this sale: send the invoice by e-mail or not. */
   sendEmailOverride?: boolean;
+  /** Set when a person typed `customer`. Stored only: never in the API nor in the invoice request. */
+  customerConfirmed?: boolean;
   /** False when the platform says someone else issues the invoice. */
   sellerIssuesInvoice: boolean;
+}
+
+/** Address the client typed for the goods of a sale. Personal data. */
+export interface ProductAddress {
+  street?: string;
+  number?: string;
+  complement?: string;
+  district?: string;
+  zip?: string;
+  city?: string;
+  state?: string;
+  cityCode?: string;
+}
+
+/** What the client corrected on a sale that issues a product invoice. */
+export interface ProductOverride {
+  address?: ProductAddress;
+  /** Saved product chosen for an item, by its position in `items`. */
+  items?: Record<string, string>;
+  discountCents?: number;
+  freightCents?: number;
+  otherCents?: number;
+  /** What the buyer paid, as the client confirmed it. */
+  paidCents?: number;
+  indIeDest?: 1 | 2 | 9;
+  stateRegistration?: string;
+  /** Issue although the note does not add up to what the buyer paid: the values the client saw. */
+  acceptedDifference?: { totalCents: number; paidCents: number };
 }
 
 export interface CredentialField {
@@ -151,6 +196,8 @@ export interface ConnectorManifest {
   /** The events the client must tick when registering the webhook, for platforms where that is a manual step. */
   webhookEvents?: string[];
   supportedFlows: string[];
+  /** Notes a sale of this platform can issue; left out, only the service invoice. */
+  noteTypes?: NoteType[];
 }
 
 export interface Connector {

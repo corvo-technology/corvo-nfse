@@ -3,18 +3,27 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { AccountAuditRecorder } from '@/modules/account-audit/domain/account-audit';
 import { parseCustomerTaxId } from '@/shared/tax-id';
 import type { ExecutionEnvironment } from '@/shared/domain/execution-environment';
 import type { EventOutcome } from './event-handler';
-import type { CustomerAddress } from '../domain/connector';
+import type {
+  CustomerAddress,
+  ProductAddress,
+  ProductOverride,
+} from '../domain/connector';
+import type { ProductSale } from '../domain/product-invoice-planner';
+import { productKeyOf } from '../domain/product-link';
 import type { IntegrationOperation } from '../domain/integration-operation';
 import { IIntegrationEventRepository } from '../domain/integration-event.repository';
 import { IIntegrationOperationRepository } from '../domain/integration-operation.repository';
 import { selectRule } from '../domain/integration-rule';
 import { IIntegrationRuleRepository } from '../domain/integration-rule.repository';
+import { ConnectionService } from './connection.service';
 import { OperationEmitter } from './operation-emitter.service';
+import { ProductSales } from './product-sales.service';
 
 export interface ResolveInput {
   customer?: {
@@ -25,6 +34,23 @@ export interface ResolveInput {
   };
   service?: { code?: string; description?: string };
   sendEmail?: boolean;
+  /** Only for a sale that issues a product invoice (NF-e). */
+  product?: ProductResolution;
+}
+
+export interface ProductResolution {
+  address?: ProductAddress;
+  links?: Array<{ item: number; productId: string }>;
+  discountCents?: number;
+  freightCents?: number;
+  otherCents?: number;
+  paidCents?: number;
+  indIeDest?: 1 | 2 | 9;
+  stateRegistration?: string;
+  /** Issue although the note does not add up to what the buyer paid. */
+  issueAnyway?: boolean;
+  /** False only saves the data: nothing is issued. */
+  issue?: boolean;
 }
 
 @Injectable()
@@ -35,6 +61,8 @@ export class OperationService {
     private readonly events: IIntegrationEventRepository,
     private readonly rules: IIntegrationRuleRepository,
     private readonly audit: AccountAuditRecorder,
+    private readonly connections?: ConnectionService,
+    private readonly products?: ProductSales,
   ) {}
 
   /** Sales of the workspace that wait for the client, newest first. */
@@ -58,6 +86,8 @@ export class OperationService {
     lastError: string | null;
     /** Whether the invoice would be e-mailed to the customer (the client's choice for this sale, else the rule's). */
     sendEmail: boolean;
+    /** What the NF-e of the sale would carry; only for a product invoice without one yet. */
+    product?: ProductSale;
   }> {
     const operation = await this.get(tenantId, id, environment);
     const rules = await this.rules.listByConnection(
@@ -77,8 +107,18 @@ export class OperationService {
       null;
     const text = (value: unknown) =>
       typeof value === 'string' && value ? value : null;
+    const product =
+      operation.noteType === 'nfe' &&
+      !operation.invoiceId &&
+      this.products?.enabled
+        ? await this.products.draft(
+            await this.connections!.get(tenantId, operation.connectionId),
+            operation,
+          )
+        : undefined;
     return {
       operation,
+      ...(product ? { product } : {}),
       lastError,
       sendEmail:
         operation.snapshot.sendEmailOverride ?? rule?.sendEmail ?? false,
@@ -120,9 +160,16 @@ export class OperationService {
       });
 
     const resolution = this.toResolution(current, input);
+    if (input.product)
+      resolution.productOverride = await this.productOverride(
+        current,
+        input.product,
+        resolution.customer,
+      );
     if (
       resolution.customer ||
       resolution.service ||
+      resolution.productOverride ||
       resolution.sendEmail !== undefined
     ) {
       const updated = await this.operations.applyResolution(
@@ -136,7 +183,11 @@ export class OperationService {
           message: 'The invoice request of this operation is already fixed',
         });
     }
-    const outcome = await this.emitter.run(await this.get(tenantId, id));
+    const saved = await this.get(tenantId, id);
+    const outcome =
+      input.product?.issue === false
+        ? await this.emitter.review(saved)
+        : await this.emitter.run(saved, { confirmed: true });
     const operation = await this.get(tenantId, id);
     await this.audit.record({
       tenantId,
@@ -148,6 +199,12 @@ export class OperationService {
         outcome: outcome.state,
         changed_customer: Boolean(resolution.customer),
         changed_service: Boolean(resolution.service),
+        ...(input.product
+          ? {
+              changed_product: true,
+              issue_anyway: Boolean(input.product.issueAnyway),
+            }
+          : {}),
       },
     });
     return { outcome, operation };
@@ -269,7 +326,87 @@ export class OperationService {
         code: 'OPERATION_HAS_INVOICE',
         message: 'This operation already has an invoice',
       });
-    return this.emitter.run(operation);
+    return this.emitter.run(operation, { confirmed: true });
+  }
+
+  /**
+   * What the client corrected, over what was corrected before. A chosen product is also linked for
+   * the connection, so the next sales of the same item need no answer.
+   */
+  private async productOverride(
+    current: IntegrationOperation,
+    input: ProductResolution,
+    customer: IntegrationOperation['snapshot']['customer'] | undefined,
+  ): Promise<ProductOverride> {
+    if (current.noteType !== 'nfe' || !this.products?.enabled)
+      throw new BadRequestException({
+        code: 'OPERATION_NOT_PRODUCT_INVOICE',
+        message: 'This sale does not issue a product invoice',
+      });
+    const connection = await this.connections!.get(
+      current.tenantId,
+      current.connectionId,
+    );
+    const before = current.snapshot.productOverride ?? {};
+    const override: ProductOverride = { ...before };
+    if (input.address)
+      override.address = {
+        ...before.address,
+        ...Object.fromEntries(
+          Object.entries(input.address)
+            .filter(([, value]) => value !== undefined && value !== null)
+            .map(([key, value]) => [key, String(value).trim()]),
+        ),
+      };
+    for (const field of [
+      'discountCents',
+      'freightCents',
+      'otherCents',
+      'paidCents',
+      'indIeDest',
+      'stateRegistration',
+    ] as const)
+      if (input[field] !== undefined && input[field] !== null)
+        Object.assign(override, { [field]: input[field] });
+
+    if (input.links?.length) {
+      const catalog = await this.products.catalog(
+        connection.companyId,
+        connection.tenantId,
+      );
+      override.items = { ...before.items };
+      const keys: Array<[string, string]> = [];
+      for (const link of input.links) {
+        const item = current.snapshot.items[link.item];
+        if (!item || !catalog.some((p) => p.id === link.productId))
+          throw new UnprocessableEntityException({
+            code: 'INTEGRATION_PRODUCT_UNKNOWN',
+            message: 'Unknown item of the sale or product of the company',
+          });
+        override.items[String(link.item)] = link.productId;
+        const key = productKeyOf(item);
+        if (key) keys.push([key, link.productId]);
+      }
+      for (const [key, productId] of keys)
+        await this.products.saveLink(connection, key, productId);
+    }
+
+    if (input.issueAnyway) {
+      const sale = await this.products.draft(connection, {
+        ...current,
+        snapshot: {
+          ...current.snapshot,
+          ...(customer ? { customer } : {}),
+          productOverride: override,
+        },
+      });
+      if (sale.totalCents !== null)
+        override.acceptedDifference = {
+          totalCents: sale.totalCents,
+          paidCents: sale.paidCents,
+        };
+    }
+    return override;
   }
 
   /** An API key only sees operations of its own environment (test or live). */

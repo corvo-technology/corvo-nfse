@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ApplicationEventBus } from '@/shared/events/application-event-bus';
+import {
+  NFE_CANCELLATION_REJECTED,
+  type NfeCancellationRejected,
+} from '@/shared/events/nfe-cancellation.events';
 import { FiscalWebhookPublisher } from '@/modules/fiscal-core/application/fiscal-webhook.publisher';
 import type { NewOutboxMessage } from '@/modules/invoice/domain/outbox-message';
 import type { NfeDocument } from '../domain/nfe-document';
@@ -39,6 +44,8 @@ export class NfeEventOutcomeService {
     private readonly transitions: NfeTransitionService,
     private readonly events: TypeormNfeEvents,
     private readonly webhooks: FiscalWebhookPublisher,
+    /** Optional so hand-wired tests can leave it out. */
+    @Optional() private readonly bus?: ApplicationEventBus,
   ) {}
 
   /** The SEFAZ registered it (135/136). A cancellation ends the NF-e `cancelled`, with no refund. */
@@ -169,6 +176,13 @@ export class NfeEventOutcomeService {
           'rejected',
           patch,
         );
+      // A sale of an integration that asked for this cancellation has to say it did not happen.
+      else
+        this.bus?.publishBestEffort<NfeCancellationRejected>({
+          name: NFE_CANCELLATION_REJECTED,
+          tenantId: doc.tenantId,
+          documentId: doc.id,
+        });
       return;
     }
     await this.transitions.touch(keyOf(doc), {

@@ -6351,6 +6351,105 @@
         "x-required-permissions": [
           "integrations.view"
         ]
+      },
+      "patch": {
+        "description": "Chooses the note the sales that arrive from now on issue (`noteType` `nfse`, the default, or `nfe`) and the saved marketplace named as intermediary. A sale keeps the kind it arrived with. Answers 422 `INTEGRATION_NFE_DISABLED`, `INTEGRATION_NOTE_TYPE_UNSUPPORTED`, `INTEGRATION_NFE_SCHEDULE_UNSUPPORTED` (a rule with `issueAfterDays`) or `INTEGRATION_MARKETPLACE_UNKNOWN`.\n\nPermission: `integrations.manage`.",
+        "operationId": "integrationConnections_updateSettings",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the connection.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/IntegrationConnection"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Choose the kind of note of the next sales (service or product) and the marketplace",
+        "tags": [
+          "Integrations"
+        ],
+        "x-required-permissions": [
+          "integrations.manage"
+        ]
       }
     },
     "/integrations/connections/{id}/activate": {
@@ -6889,6 +6988,193 @@
           }
         ],
         "summary": "Stop issuing; events are still recorded",
+        "tags": [
+          "Integrations"
+        ],
+        "x-required-permissions": [
+          "integrations.manage"
+        ]
+      }
+    },
+    "/integrations/connections/{id}/products": {
+      "get": {
+        "description": "The products seen on the recent sales of the connection, each with the saved product it is linked to (chosen, or the only one with the same code). Answers 422 `INTEGRATION_NFE_DISABLED`.\n\nPermission: `integrations.view`.",
+        "operationId": "integrationConnections_listProducts",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the connection.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/IntegrationSoldProduct"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Products seen on the sales of a connection, with the saved product of each",
+        "tags": [
+          "Integrations"
+        ],
+        "x-required-permissions": [
+          "integrations.view"
+        ]
+      },
+      "put": {
+        "description": "Links products of the platform (`key`) to saved products; `productId` null goes back to the link by code. Answers 422 `INTEGRATION_NFE_DISABLED` or `INTEGRATION_PRODUCT_UNKNOWN`.\n\nPermission: `integrations.manage`.",
+        "operationId": "integrationConnections_linkProducts",
+        "parameters": [
+          {
+            "description": "Identifier (UUID) of the connection.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorvoWorkspace"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductLinks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/IntegrationSoldProduct"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Link products of the platform to saved products",
         "tags": [
           "Integrations"
         ],
@@ -7533,7 +7819,7 @@
     },
     "/integrations/operations/{id}/resolve": {
       "post": {
-        "description": "Completes the data of a sale that waits for you (customer with CPF/CNPJ, name, e-mail and address; service code and description; whether to e-mail the invoice) and issues its invoice. Safe to repeat: a sale never gets two invoices. Answers 409 `OPERATION_HAS_INVOICE`, `OPERATION_NOT_RESOLVABLE` or `OPERATION_REQUEST_FIXED`, and 400 `INVALID_TAX_ID`.\n\nPermission: `integrations.manage`.",
+        "description": "Completes the data of a sale that waits for you (customer with CPF/CNPJ, name, e-mail and address; service code and description; whether to e-mail the invoice) and issues its invoice. Safe to repeat: a sale never gets two invoices. Answers 409 `OPERATION_HAS_INVOICE`, `OPERATION_NOT_RESOLVABLE` or `OPERATION_REQUEST_FIXED`, and 400 `INVALID_TAX_ID`. On a sale that issues a product invoice, `product` completes the address, links items, corrects discount, freight, other charges and the total paid, issues anyway (`issueAnyway`) or only saves (`issue` false).\n\nPermission: `integrations.manage`.",
         "operationId": "integrationOperations_resolve",
         "parameters": [
           {
@@ -14373,6 +14659,23 @@
         },
         "type": "object"
       },
+      "ConnectionSettings": {
+        "properties": {
+          "marketplaceId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "noteType": {
+            "enum": [
+              "nfse",
+              "nfe"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CorrectNfe": {
         "properties": {
           "correction": {
@@ -14523,6 +14826,13 @@
             "enum": [
               "test",
               "live"
+            ],
+            "type": "string"
+          },
+          "noteType": {
+            "enum": [
+              "nfse",
+              "nfe"
             ],
             "type": "string"
           },
@@ -15985,6 +16295,20 @@
             "format": "uuid",
             "type": "string"
           },
+          "marketplaceId": {
+            "description": "Saved NF-e marketplace named as the intermediary of the product invoices.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "noteType": {
+            "description": "Which invoice the sales that arrive from now on issue. Present only where the product invoice is available.",
+            "enum": [
+              "nfse",
+              "nfe"
+            ],
+            "type": "string"
+          },
           "provider": {
             "type": "string"
           },
@@ -16210,6 +16534,20 @@
             "nullable": true,
             "type": "string"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationSaleItem"
+            },
+            "type": "array"
+          },
+          "noteType": {
+            "description": "Present on a sale that issues a product invoice.",
+            "enum": [
+              "nfse",
+              "nfe"
+            ],
+            "type": "string"
+          },
           "operationKey": {
             "type": "string"
           },
@@ -16319,9 +16657,22 @@
             "nullable": true,
             "type": "string"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationSaleItem"
+            },
+            "type": "array"
+          },
           "lastError": {
             "description": "What the last attempt said, when it was refused.",
             "nullable": true,
+            "type": "string"
+          },
+          "noteType": {
+            "enum": [
+              "nfse",
+              "nfe"
+            ],
             "type": "string"
           },
           "operationKey": {
@@ -16331,6 +16682,9 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "product": {
+            "$ref": "#/components/schemas/IntegrationProductSale"
           },
           "provider": {
             "example": "woovi",
@@ -16429,6 +16783,144 @@
         ],
         "type": "object"
       },
+      "IntegrationProductSale": {
+        "properties": {
+          "address": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "differenceAccepted": {
+            "type": "boolean"
+          },
+          "differenceCents": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "discountCents": {
+            "type": "integer"
+          },
+          "freightCents": {
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "properties": {
+                "discountCents": {
+                  "type": "integer"
+                },
+                "externalProductId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "freightCents": {
+                  "type": "integer"
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "key": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "missingFields": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "otherCents": {
+                  "type": "integer"
+                },
+                "product": {
+                  "additionalProperties": true,
+                  "nullable": true,
+                  "type": "object"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "sku": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "manual",
+                    "code",
+                    null
+                  ],
+                  "nullable": true,
+                  "type": "string"
+                },
+                "totalCents": {
+                  "nullable": true,
+                  "type": "integer"
+                },
+                "unitPrice": {
+                  "nullable": true,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "index",
+                "key",
+                "name",
+                "externalProductId",
+                "sku",
+                "quantity",
+                "unitPrice",
+                "totalCents",
+                "discountCents",
+                "freightCents",
+                "otherCents",
+                "product",
+                "source",
+                "missingFields"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "otherCents": {
+            "type": "integer"
+          },
+          "paidCents": {
+            "type": "integer"
+          },
+          "partialAddress": {
+            "additionalProperties": true,
+            "nullable": true,
+            "type": "object"
+          },
+          "productsCents": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "totalCents": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "productsCents",
+          "discountCents",
+          "freightCents",
+          "otherCents",
+          "totalCents",
+          "paidCents",
+          "differenceCents",
+          "differenceAccepted",
+          "address",
+          "partialAddress"
+        ],
+        "type": "object"
+      },
       "IntegrationProvider": {
         "properties": {
           "credentialFields": {
@@ -16480,6 +16972,17 @@
           },
           "name": {
             "type": "string"
+          },
+          "noteTypes": {
+            "description": "Notes a sale of this platform can issue. Present only where the product invoice is available (`INTEGRATIONS_NFE_ENABLED`).",
+            "items": {
+              "enum": [
+                "nfse",
+                "nfe"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "supportedFlows": {
             "items": {
@@ -16590,6 +17093,81 @@
         "required": [
           "service",
           "sendEmail"
+        ],
+        "type": "object"
+      },
+      "IntegrationSaleItem": {
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "description",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "IntegrationSoldProduct": {
+        "properties": {
+          "externalProductId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "product": {
+            "nullable": true,
+            "properties": {
+              "code": {
+                "nullable": true,
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "description",
+              "code"
+            ],
+            "type": "object"
+          },
+          "sku": {
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "manual",
+              "code",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "externalProductId",
+          "sku",
+          "name",
+          "product",
+          "source"
         ],
         "type": "object"
       },
@@ -18101,6 +18679,12 @@
             ],
             "description": "Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and 17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated)."
           },
+          "description": {
+            "description": "Description of the payment means (`xPag`), only with `tPag` 99 (other), which the SEFAZ requires it for (rejection 441).",
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          },
           "tPag": {
             "description": "Payment means (tPag), 2 digits.",
             "example": "17",
@@ -19166,6 +19750,12 @@
               }
             ],
             "description": "Cards, PIX and other electronic payments. The SEFAZ requires it with `tPag` 03, 04 and 17 (rejection 391): left out, Corvo sends `tpIntegra` 2 (not integrated)."
+          },
+          "description": {
+            "description": "Description of the payment means (`xPag`), only with `tPag` 99 (other), which the SEFAZ requires it for (rejection 441).",
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
           },
           "tPag": {
             "description": "Payment means (tPag), 2 digits.",
@@ -20554,6 +21144,39 @@
         ],
         "type": "object"
       },
+      "ProductLink": {
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "productId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "productId"
+        ],
+        "type": "object"
+      },
+      "ProductLinks": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProductLink"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "links"
+        ],
+        "type": "object"
+      },
       "ProductNoteQuota": {
         "properties": {
           "canEmit": {
@@ -20870,6 +21493,9 @@
           "customer": {
             "$ref": "#/components/schemas/SaleCustomer"
           },
+          "product": {
+            "$ref": "#/components/schemas/SaleProduct"
+          },
           "sendEmail": {
             "type": "boolean"
           },
@@ -20955,6 +21581,113 @@
         "required": [
           "taxId"
         ],
+        "type": "object"
+      },
+      "SaleItemLink": {
+        "properties": {
+          "item": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "productId"
+        ],
+        "type": "object"
+      },
+      "SaleProduct": {
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SaleProductAddress"
+          },
+          "discountCents": {
+            "maximum": 99999999999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "freightCents": {
+            "maximum": 99999999999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "indIeDest": {
+            "enum": [
+              1,
+              2,
+              9
+            ],
+            "type": "number"
+          },
+          "issue": {
+            "type": "boolean"
+          },
+          "issueAnyway": {
+            "type": "boolean"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/SaleItemLink"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "otherCents": {
+            "maximum": 99999999999,
+            "minimum": 0,
+            "type": "number"
+          },
+          "paidCents": {
+            "maximum": 99999999999,
+            "minimum": 1,
+            "type": "number"
+          },
+          "stateRegistration": {
+            "pattern": "^\\d{2,14}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SaleProductAddress": {
+        "properties": {
+          "city": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "cityCode": {
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "complement": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "district": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "number": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "state": {
+            "pattern": "^[A-Za-z]{2}$",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "zip": {
+            "pattern": "^\\d{8}$",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SaleService": {
