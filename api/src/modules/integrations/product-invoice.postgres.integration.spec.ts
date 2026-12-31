@@ -137,18 +137,22 @@ function postback(
     comprador: Record<string, unknown>;
   };
   body.produto.codigo = 'CAN-01';
-  Object.assign(body.venda, {
+  const venda = {
+    ...body.venda,
     codigo: code,
     codigo_status: over.status ?? 2,
     dataFinalizada: `2026-11-${{ 2: 26, 4: 28, 6: 27 }[over.status ?? 2]} 15:00:00`,
     valor: over.amount ?? '92.70',
     quantidade: over.quantity ?? 2,
-  });
-  delete body.comprador.numero;
-  delete body.comprador.bairro;
-  if (over.taxId !== undefined) body.comprador.cnpj_cpf = over.taxId;
-  Object.assign(body.comprador, over.buyer);
-  return JSON.stringify(body);
+  };
+  const base: Record<string, unknown> = {
+    ...body.comprador,
+    ...(over.taxId !== undefined ? { cnpj_cpf: over.taxId } : {}),
+  };
+  delete base.numero;
+  delete base.bairro;
+  const comprador = { ...base, ...over.buyer };
+  return JSON.stringify({ ...body, venda, comprador });
 }
 
 const refundOf = (id: string) =>
