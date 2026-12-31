@@ -73,6 +73,12 @@ describe("searching municipalities", () => {
     expect(found.every((row) => row[2] === "SP")).toBe(true);
   });
 
+  it("still finds a renamed municipality by its old name", () => {
+    for (const query of ["governador edison lobão", "ribeirãozinho do maranhão"]) {
+      expect(filterMunicipalities(rows, { ...all, query }).map((row) => row[0])).toEqual([2104552]);
+    }
+  });
+
   it("puts names that start with the search first", () => {
     const found = filterMunicipalities(rows, { ...all, query: "bom" });
     expect(normalizeSearch(found[0][1]).startsWith("bom")).toBe(true);

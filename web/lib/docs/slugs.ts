@@ -4,7 +4,7 @@ export const NFE_SLUGS = ["nfe", "nfe-company", "nfe-issue", "nfe-errors", "nfe-
 
 /** Published docs paths. Split from the content trees so redirects can import it without the page bodies. */
 export const DOC_GROUPS: { key: DocGroupKey; slugs: DocSlug[] }[] = [
-  { key: "gettingStarted", slugs: ["sdks", "authentication", "errors", "rate-limits"] },
+  { key: "gettingStarted", slugs: ["sdks", "authentication", "workspaces", "errors", "rate-limits"] },
   {
     key: "reference",
     slugs: ["companies", "certificates", "invoices", "imports", "webhooks", "billing"],

@@ -1,7 +1,7 @@
 /**
  * Municipalities on the national NFS-e standard: the data behind the docs page
  * "Municípios no padrão nacional". The file is built by scripts/build-nfse-municipalities.mjs
- * from the Receita Federal spreadsheet and the IBGE list.
+ * from the Receita Federal panel of adhesions and the IBGE list.
  */
 
 /** 2 = Emissor Nacional, 1 = shares notes with the national environment only, 0 = agreement not active yet. */
@@ -42,11 +42,14 @@ export interface MunicipalityFilter {
   status: StatusFilter;
 }
 
+/** Renamed municipalities people still look for by the old name (the Receita still uses it). */
+const FORMER_NAMES: Record<number, string> = { 2104552: "Governador Edison Lobão" };
+
 const names = new WeakMap<readonly MunicipalityRow[], string[]>();
 function normalizedNames(rows: readonly MunicipalityRow[]): string[] {
   let cached = names.get(rows);
   if (!cached) {
-    cached = rows.map((row) => normalizeSearch(row[1]));
+    cached = rows.map((row) => normalizeSearch(`${row[1]} ${FORMER_NAMES[row[0]] ?? ""}`));
     names.set(rows, cached);
   }
   return cached;
