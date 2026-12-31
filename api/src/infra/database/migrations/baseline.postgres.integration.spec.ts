@@ -116,6 +116,8 @@ describePostgres('Corvo baseline PostgreSQL integration', () => {
         // Kept for the previous API version; this one no longer reads it.
         'document_credit_prices',
         'migrations',
+        // The municipality list repository, plain SQL.
+        'nfse_municipality_list',
       ].sort(),
     );
     expect(new Set(db.entityMetadatas.map((m) => m.tableName)).size).toBe(

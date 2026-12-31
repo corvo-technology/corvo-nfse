@@ -7,7 +7,7 @@ import {
   toMunicipalityList,
   type MunicipalityList,
 } from '../domain/municipality-list';
-import { NfseMunicipalityListRepository } from '../infra/nfse-municipality-list.repository';
+import { MunicipalityListRepository } from '../domain/municipality-list.repository';
 import { NfsePanelClient } from '../infra/panel.client';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,7 +25,7 @@ export const referenceList = (): MunicipalityList =>
 export class NfseMunicipalitiesService {
   constructor(
     private readonly panel: NfsePanelClient,
-    private readonly repository: NfseMunicipalityListRepository,
+    private readonly repository: MunicipalityListRepository,
   ) {}
 
   /** The last good list, or null before the first one. */

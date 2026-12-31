@@ -3,23 +3,21 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { runWithoutDatabaseScope } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { schemaQualifier } from '@/modules/platform-admin/infra/read/schema-qualifier';
-import type { MunicipalityRow } from '../domain/municipality-list';
-
-export interface StoredMunicipalityList {
-  rows: MunicipalityRow[];
-  /** Day the panel said it was updated (YYYY-MM-DD). */
-  panelDate: string;
-}
+import {
+  MunicipalityListRepository,
+  type StoredMunicipalityList,
+} from '../domain/municipality-list.repository';
 
 /**
  * The last good list, one row in the platform table `nfse_municipality_list` (public data: no
  * tenant, no RLS).
  */
 @Injectable()
-export class NfseMunicipalityListRepository {
+export class NfseMunicipalityListRepository extends MunicipalityListRepository {
   private readonly table: string;
 
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {
+    super();
     this.table = schemaQualifier(dataSource)('nfse_municipality_list');
   }
 
@@ -38,7 +36,7 @@ export class NfseMunicipalityListRepository {
     return row ?? null;
   }
 
-  /** One statement, so readers see the old list or the new one. Never goes back to an older date. */
+  /** One statement, so readers see the old list or the new one. */
   async save(list: StoredMunicipalityList, now: Date): Promise<void> {
     await this.query(
       `INSERT INTO ${this.table} AS current (id, rows, panel_date, refreshed_at)

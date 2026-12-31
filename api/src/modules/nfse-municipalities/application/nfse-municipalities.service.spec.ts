@@ -1,7 +1,4 @@
-import type {
-  NfseMunicipalityListRepository,
-  StoredMunicipalityList,
-} from '../infra/nfse-municipality-list.repository';
+import type { StoredMunicipalityList } from '../domain/municipality-list.repository';
 import { MAX_RESPONSE_BYTES, NfsePanelClient } from '../infra/panel.client';
 import { NfseMunicipalitiesRefreshScheduler } from '../jobs/nfse-municipalities-refresh.scheduler';
 import {
@@ -83,7 +80,7 @@ function setup(stored: StoredMunicipalityList | null = null) {
   };
   const service = new NfseMunicipalitiesService(
     new NfsePanelClient(),
-    repository as unknown as NfseMunicipalityListRepository,
+    repository,
   );
   return { service, repository, state };
 }

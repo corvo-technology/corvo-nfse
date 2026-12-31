@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IS_SELF_HOSTED } from '@/shared/deployment-mode';
 import { NfseMunicipalitiesService } from './application/nfse-municipalities.service';
+import { MunicipalityListRepository } from './domain/municipality-list.repository';
 import { PublicNfseMunicipalitiesController } from './http/public-nfse-municipalities.controller';
 import { NfseMunicipalityListRepository } from './infra/nfse-municipality-list.repository';
 import { NfsePanelClient } from './infra/panel.client';
@@ -10,7 +11,10 @@ import { NfsePanelClient } from './infra/panel.client';
   controllers: IS_SELF_HOSTED ? [] : [PublicNfseMunicipalitiesController],
   providers: [
     NfsePanelClient,
-    NfseMunicipalityListRepository,
+    {
+      provide: MunicipalityListRepository,
+      useClass: NfseMunicipalityListRepository,
+    },
     NfseMunicipalitiesService,
   ],
   exports: [NfseMunicipalitiesService],
