@@ -131,6 +131,8 @@ export interface NormalizedOperation {
   serviceOverride?: { code?: string; description?: string };
   /** The client's choice for this sale: send the invoice by e-mail or not. */
   sendEmailOverride?: boolean;
+  /** Set when a person typed `customer`. Stored only: never in the API nor in the invoice request. */
+  customerConfirmed?: boolean;
   /** False when the platform says someone else issues the invoice. */
   sellerIssuesInvoice: boolean;
 }

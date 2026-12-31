@@ -24,15 +24,28 @@ const rank = (column: string) =>
 
 /**
  * The snapshot of a newer notice of the same state. On a product sale it keeps what the client
- * typed; if the items changed, the links (by item index) and the accepted difference no longer hold.
+ * typed: the corrections, the e-mail choice and the buyer marked as confirmed. If the items changed,
+ * the links (by item index) and the accepted difference no longer hold.
  */
 const REFRESHED_SNAPSHOT = `(CASE
-  WHEN op.note_type = 'nfe' AND op.snapshot->'productOverride' IS NOT NULL THEN
-    jsonb_set(EXCLUDED.snapshot, '{productOverride}',
-      CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
-        THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
-        ELSE op.snapshot->'productOverride' END)
+  WHEN op.note_type = 'nfe' THEN
+    EXCLUDED.snapshot
+    || (CASE WHEN op.snapshot->'productOverride' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object('productOverride',
+          CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
+            THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
+            ELSE op.snapshot->'productOverride' END) END)
+    || (CASE WHEN op.snapshot->'sendEmailOverride' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object('sendEmailOverride', op.snapshot->'sendEmailOverride') END)
+    || (CASE WHEN op.snapshot->'customerConfirmed' IS NULL THEN '{}'::jsonb
+        ELSE jsonb_build_object(
+          'customer', op.snapshot->'customer',
+          'customerConfirmed', op.snapshot->'customerConfirmed') END)
   ELSE EXCLUDED.snapshot END)`;
+
+/** The buyer a person typed, marked so a newer notice does not replace it. */
+const TYPED_CUSTOMER = (snapshot: string) =>
+  `jsonb_set(jsonb_set(${snapshot}, '{customer}', :customer::jsonb), '{customerConfirmed}', 'true'::jsonb)`;
 
 @Injectable()
 export class TypeOrmIntegrationOperationRepository extends IIntegrationOperationRepository {
@@ -220,7 +233,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       let snapshot = 'snapshot';
       const params: Record<string, string> = {};
       if (resolution.customer) {
-        snapshot = `jsonb_set(${snapshot}, '{customer}', :customer::jsonb)`;
+        snapshot = TYPED_CUSTOMER(snapshot);
         params.customer = JSON.stringify(resolution.customer);
       }
       if (resolution.service) {
@@ -327,7 +340,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
         .createQueryBuilder()
         .update()
         .set({
-          snapshot: () => `jsonb_set(snapshot, '{customer}', :customer::jsonb)`,
+          snapshot: () => TYPED_CUSTOMER('snapshot'),
           fiscalStatus: 'none',
           blockReason: null,
         })

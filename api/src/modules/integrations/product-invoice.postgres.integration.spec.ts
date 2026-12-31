@@ -28,7 +28,10 @@ import { EventProcessorService } from './application/event-processor.service';
 import { InboundReceiverService } from './application/inbound-receiver.service';
 import { NfeCancellationListener } from './application/nfe-cancellation.listener';
 import { OperationEmitter } from './application/operation-emitter.service';
-import { OperationService } from './application/operation.service';
+import {
+  OperationService,
+  type ResolveInput,
+} from './application/operation.service';
 import { ProductSales } from './application/product-sales.service';
 import { EduzzConnector } from './connectors/eduzz/eduzz.connector';
 import { MonetizzeConnector } from './connectors/monetizze/monetizze.connector';
@@ -114,7 +117,12 @@ function order(
  */
 function postback(
   code: string,
-  over: { status?: 2 | 6; quantity?: number; taxId?: string } = {},
+  over: {
+    status?: 2 | 6;
+    quantity?: number;
+    taxId?: string;
+    buyer?: { nome: string; email: string };
+  } = {},
 ) {
   const body = JSON.parse(
     readFileSync(
@@ -137,6 +145,7 @@ function postback(
   delete body.comprador.numero;
   delete body.comprador.bairro;
   if (over.taxId !== undefined) body.comprador.cnpj_cpf = over.taxId;
+  Object.assign(body.comprador, over.buyer);
   return JSON.stringify(body);
 }
 
@@ -633,6 +642,142 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
       const after = await sale(auth);
       expect(after.snapshot.occurredAt).toEqual(newer);
       expect(after.snapshot.productOverride).toBeUndefined();
+    });
+  });
+
+  describe('a newer notice of the same state, over the buyer and the e-mail choice', () => {
+    const typed = {
+      name: 'Joana Digitada',
+      email: 'joana@example.com',
+      taxId: '11144477735',
+    };
+    const platform = { nome: 'Outro Nome', email: 'outro@example.com' };
+
+    /** A sale without the buyer's document, saved without issuing. */
+    async function saved(code: string, input: ResolveInput) {
+      const caneca = await product();
+      const auth = await connect({ provider: 'monetizze' });
+      await h.admin.query(
+        `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
+      );
+      await send(auth, postback(code, { taxId: '' }));
+      await sales.resolve(h.tenantId, (await sale(auth)).id, {
+        ...input,
+        product: {
+          address: { number: '10', district: 'Centro' },
+          links: [{ item: 0, productId: caneca.id }],
+          issue: false,
+        },
+      });
+      return auth;
+    }
+
+    it.each([
+      ['the same items', '9200001', 2],
+      ['other items', '9200002', 3],
+    ])(
+      'keeps the typed buyer with %s, and does not issue',
+      async (_, code, quantity) => {
+        const auth = await saved(code, { customer: typed });
+        await send(
+          auth,
+          postback(code, {
+            status: 6,
+            quantity,
+            taxId: '',
+            buyer: platform,
+          }),
+        );
+        const after = await sale(auth);
+        expect(after.snapshot.items[0].soldQuantity).toBe(quantity);
+        expect(after.snapshot.customer).toEqual({
+          ...typed,
+          taxIdMasked: false,
+        });
+        expect(after.snapshot.customerConfirmed).toBe(true);
+        expect(after).toMatchObject({ fiscalStatus: 'needs_attention' });
+        expect(after.blockReason).not.toBe('customer_tax_id_missing');
+        expect(await notes()).toBe(0);
+      },
+    );
+
+    it('keeps the buyer filled in through the customer route', async () => {
+      const auth = await connect({ provider: 'monetizze' });
+      await h.admin.query(
+        `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
+      );
+      await send(auth, postback('9200003', { taxId: '' }));
+      await sales.completeCustomer(h.tenantId, (await sale(auth)).id, typed);
+      await send(
+        auth,
+        postback('9200003', { status: 6, taxId: '', buyer: platform }),
+      );
+      expect((await sale(auth)).snapshot.customer).toEqual({
+        ...typed,
+        taxIdMasked: false,
+      });
+    });
+
+    it('keeps the choice of not sending the e-mail, also when it is issued', async () => {
+      const auth = await saved('9200004', {
+        customer: typed,
+        sendEmail: false,
+      });
+      await send(auth, postback('9200004', { status: 6, taxId: '' }));
+      const after = await sale(auth);
+      expect(after.snapshot.sendEmailOverride).toBe(false);
+      expect(await notes()).toBe(0);
+
+      await sales.resolve(h.tenantId, after.id, {
+        product: { issueAnyway: true },
+      });
+      const issued = await sale(auth);
+      expect(await notes()).toBe(1);
+      expect(JSON.stringify(issued.emissionRequest)).not.toContain(
+        'customerConfirmed',
+      );
+      expect(issued.emissionRequest).toMatchObject({
+        recipient: { name: typed.name },
+      });
+    });
+
+    it('takes the new buyer of the platform when nobody typed one', async () => {
+      const auth = await saved('9200005', { sendEmail: false });
+      await send(
+        auth,
+        postback('9200005', { status: 6, taxId: typed.taxId, buyer: platform }),
+      );
+      const after = await sale(auth);
+      expect(after.snapshot.customer).toMatchObject({
+        name: platform.nome,
+        email: platform.email,
+        taxId: typed.taxId,
+      });
+      expect(after.snapshot.customerConfirmed).toBeUndefined();
+      expect(after.snapshot.sendEmailOverride).toBe(false);
+    });
+
+    it('a service invoice sale takes the new buyer and choice, as before', async () => {
+      const auth = await connect({ provider: 'monetizze', noteType: 'nfse' });
+      await h.admin.query(
+        `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
+      );
+      await send(auth, postback('9200006', { taxId: '' }));
+      const { id } = await sale(auth);
+      await sales.completeCustomer(h.tenantId, id, typed);
+      await operations.applyResolution(id, h.tenantId, { sendEmail: false });
+      await send(
+        auth,
+        postback('9200006', { status: 6, taxId: '', buyer: platform }),
+      );
+      const { snapshot } = await sale(auth);
+      expect(snapshot.customer).toMatchObject({
+        name: platform.nome,
+        email: platform.email,
+      });
+      expect(snapshot.customer?.taxId).toBeFalsy();
+      expect(snapshot.sendEmailOverride).toBeUndefined();
+      expect(snapshot.customerConfirmed).toBeUndefined();
     });
   });
 
