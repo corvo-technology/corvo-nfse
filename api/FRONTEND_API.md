@@ -892,8 +892,10 @@ A tabela mostra as ferramentas principais. A lista completa (empresas, certifica
 | `nfse_email_resend` | `nfse:write` | `invoice_id`, `email?` | `{ invoice_id, email_id, status }` |
 | `company_update` | `nfse:write` | `company_id`, `trade_name?`, `municipality_code?`, `default_service_code?`, `address?` | `{ id, trade_name, municipality_code, default_service_code, address }` |
 | `accountant_package_send` | `nfse:write` | `company_id` ou `tax_id`, `month?`, `confirm` (sem `true`, só prévia) | `{ sent, status, month, recipient, note_count }` |
-| `service_favorite_list` | `nfse:read` | `company_id` | `{ favorites }` |
+| `service_favorite_list` | `nfse:read` | `company_id`, `kind?`, `code?` (produtos) | `{ favorites }` |
 | `service_favorite_create` | `nfse:write` | `company_id`, `label`, `description`, `service_code`, `amount_cents?`, `municipality_code?` | favorito salvo |
+| `service_favorite_create_batch` | `nfse:write` | `company_id`, `items` (até 200 produtos) | `{ results, created, updated, errors }` |
+| `service_favorite_update` | `nfse:write` | `company_id`, `favorite_id` e os campos que mudam (`null` limpa os opcionais) | favorito salvo |
 | `service_favorite_delete` | `nfse:write` | `company_id`, `favorite_id` | `{ favorite_id, deleted: true }` |
 | `service_profile_list` | `nfse:read` | `company_id`, `date?` | `{ profiles }` |
 | `service_profile_create` | `nfse:write` | `company_id`, `name`, `service_code`, `effective_from`, `nbs_code?`, `cst?`, `class_code?`, `operation_indicator?` (os três juntos ou nenhum), ISS e retenções | perfil salvo |

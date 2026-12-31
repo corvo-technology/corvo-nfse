@@ -4,15 +4,17 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ExecutionEnvironmentGuard,
   executionEnvironment,
@@ -25,26 +27,22 @@ import type {
 } from '@/modules/auth/auth-context';
 import { CompanyService } from '@/modules/company/application/company.service';
 import { data } from '@/shared/http/response';
+import type { CursorPage } from '@/shared/http/pagination';
 import type { DataEnvelope } from '@/shared/http/response';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
+import type { ProductBatchResult } from '../application/service-favorites.service';
 import type {
-  FavoriteKind,
   NewServiceFavorite,
   ServiceFavorite,
 } from '../domain/service-favorite';
 import {
+  CreateProductsBatchDto,
   CreateServiceFavoriteDto,
+  ListServiceFavoritesQuery,
   PRODUCT_DESCRIPTION_MAX,
+  UpdateServiceFavoriteDto,
 } from './service-favorites.dto';
-
-function kindOf(value: string | undefined): FavoriteKind {
-  if (value === undefined || value === 'service') return 'service';
-  if (value === 'product') return 'product';
-  throw new BadRequestException({
-    code: 'ERROR_VALIDATION',
-    message: 'kind must be service or product',
-  });
-}
+import { toProductRow } from './product-row';
 
 function toNewFavorite(dto: CreateServiceFavoriteDto): NewServiceFavorite {
   if (dto.kind !== 'product')
@@ -70,6 +68,7 @@ function toNewFavorite(dto: CreateServiceFavoriteDto): NewServiceFavorite {
     ncm: dto.ncm,
     cest: dto.cest ?? null,
     cfop: dto.cfop ?? null,
+    cfopInterstate: dto.cfopInterstate,
     unit: dto.unit ?? 'UN',
     unitPrice: dto.unitPrice,
     csosn: dto.csosn ?? null,
@@ -114,14 +113,24 @@ export class ServiceFavoritesController {
     summary:
       'List the favorite services of a company (`?kind=product` lists the products)',
   })
-  @ApiQuery({ name: 'kind', required: false, enum: ['service', 'product'] })
   async list(
     @Param('companyId', new ParseUUIDPipe()) companyId: string,
     @Req() req: RequestWithAuthContext,
-    @Query('kind') kind?: string,
-  ): Promise<DataEnvelope<ServiceFavorite[]>> {
+    @Query() query: ListServiceFavoritesQuery,
+  ): Promise<DataEnvelope<ServiceFavorite[]> | CursorPage<ServiceFavorite>> {
     const tenantId = await this.scope(companyId, req);
-    return data(await this.favorites.list(companyId, tenantId, kindOf(kind)));
+    const kind = query.kind ?? 'service';
+    if (query.code !== undefined && kind !== 'product')
+      throw new BadRequestException({
+        code: 'ERROR_VALIDATION',
+        message: 'code only applies to kind=product',
+      });
+    // Without limit or cursor the whole list comes, as it always did.
+    if (query.limit === undefined && query.cursor === undefined)
+      return data(
+        await this.favorites.list(companyId, tenantId, kind, query.code),
+      );
+    return this.favorites.listPage(companyId, tenantId, kind, query);
   }
 
   @Post()
@@ -139,6 +148,39 @@ export class ServiceFavoritesController {
     const tenantId = await this.scope(companyId, req);
     return data(
       await this.favorites.create(companyId, tenantId, toNewFavorite(dto)),
+    );
+  }
+
+  @Post('products/batch')
+  @HttpCode(200)
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiOperation({ summary: 'Save up to 200 products of the company at once' })
+  async createProductsBatch(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Body() dto: CreateProductsBatchDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<ProductBatchResult>> {
+    const tenantId = await this.scope(companyId, req);
+    const rows = await Promise.all(dto.items.map(toProductRow));
+    return data(await this.favorites.saveProducts(companyId, tenantId, rows));
+  }
+
+  @Patch(':favoriteId')
+  @ApiKeyEndpoint()
+  @RequirePermission(['nfse.invoices.issue', 'nfe.documents.issue'])
+  @ApiOperation({ summary: 'Change a favorite (product or service)' })
+  async update(
+    @Param('companyId', new ParseUUIDPipe()) companyId: string,
+    @Param('favoriteId', new ParseUUIDPipe()) favoriteId: string,
+    @Body() dto: UpdateServiceFavoriteDto,
+    @Req() req: RequestWithAuthContext,
+  ): Promise<DataEnvelope<ServiceFavorite>> {
+    const tenantId = await this.scope(companyId, req);
+    return data(
+      await this.favorites.update(favoriteId, companyId, tenantId, {
+        ...dto,
+      }),
     );
   }
 

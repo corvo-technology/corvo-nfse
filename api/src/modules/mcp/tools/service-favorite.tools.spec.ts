@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import type { AuthContext } from '@/modules/auth/auth-context';
 import {
+  createServiceFavoriteCreateBatchHandler,
   createServiceFavoriteCreateHandler,
+  createServiceFavoriteUpdateHandler,
   createServiceFavoriteDeleteHandler,
   createServiceFavoriteListHandler,
 } from './service-favorite.tools';
@@ -27,6 +29,7 @@ const favorite = {
   ncm: null,
   cest: null,
   cfop: null,
+  cfopInterstate: null,
   unit: null,
   unitPrice: null,
   csosn: null,
@@ -58,7 +61,12 @@ describe('service favorite tools', () => {
       amount_cents: 15000,
     });
     expect(findById).toHaveBeenCalledWith(companyId, 'tenant-1', 'test');
-    expect(list).toHaveBeenCalledWith(companyId, 'tenant-1', 'service');
+    expect(list).toHaveBeenCalledWith(
+      companyId,
+      'tenant-1',
+      'service',
+      undefined,
+    );
   });
 
   it('lists the products with kind product', async () => {
@@ -77,7 +85,12 @@ describe('service favorite tools', () => {
       { list },
       { findById },
     )({ company_id: companyId, kind: 'product' }, ctx);
-    expect(list).toHaveBeenCalledWith(companyId, 'tenant-1', 'product');
+    expect(list).toHaveBeenCalledWith(
+      companyId,
+      'tenant-1',
+      'product',
+      undefined,
+    );
     expect(result.favorites[0]).toMatchObject({
       kind: 'product',
       ncm: '61091000',
@@ -182,6 +195,86 @@ describe('service favorite tools', () => {
     await expect(
       handler({ company_id: companyId, favorite_id: favoriteId }, ctx),
     ).rejects.toThrow('not found');
+  });
+
+  it('edits with the tool names, keeping null and refusing unknown arguments', async () => {
+    const update = jest.fn().mockResolvedValue(favorite);
+    const handler = createServiceFavoriteUpdateHandler(
+      { update },
+      { findById },
+    );
+    await handler(
+      {
+        company_id: companyId,
+        favorite_id: favoriteId,
+        unit_price: 10,
+        cfop_interstate: null,
+      },
+      ctx,
+    );
+    const [id, company, tenant, changes] = update.mock.calls[0] as [
+      string,
+      string,
+      string,
+      Record<string, unknown>,
+    ];
+    expect([id, company, tenant]).toEqual([favoriteId, companyId, 'tenant-1']);
+    expect(JSON.parse(JSON.stringify(changes))).toEqual({
+      unitPrice: 10,
+      cfopInterstate: null,
+    });
+    await expect(
+      handler(
+        { company_id: companyId, favorite_id: favoriteId, price: 1 },
+        ctx,
+      ),
+    ).rejects.toThrow(/price/);
+    await expect(
+      handler(
+        {
+          company_id: companyId,
+          favorite_id: favoriteId,
+          cfop_interstate: '5102',
+        },
+        ctx,
+      ),
+    ).rejects.toThrow(/cfopInterstate/);
+  });
+
+  it('saves a batch and names the failing field as the tool does', async () => {
+    const saveProducts = jest.fn((_c: string, _t: string, rows: unknown[]) =>
+      Promise.resolve({
+        results: rows.map((row, index) => ({
+          index,
+          status: 'errors' in (row as object) ? 'error' : 'created',
+          ...(row as { errors?: [] }),
+        })),
+        created: 1,
+        updated: 0,
+        errors: 1,
+      }),
+    );
+    const handler = createServiceFavoriteCreateBatchHandler(
+      { saveProducts } as never,
+      { findById },
+    );
+    const result = await handler(
+      {
+        company_id: companyId,
+        items: [
+          { description: 'A', ncm: '61091000', unit_price: 1 },
+          { description: 'B', ncm: '61091000' },
+        ],
+      },
+      ctx,
+    );
+    expect(result.results[0].status).toBe('created');
+    expect(result.results[1].errors).toEqual([
+      expect.objectContaining({ field: 'unit_price' }),
+    ]);
+    await expect(
+      handler({ company_id: companyId, items: [] }, ctx),
+    ).rejects.toThrow(/items/);
   });
 
   it('does not touch favorites of a company outside the tenant', async () => {

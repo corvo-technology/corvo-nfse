@@ -1,7 +1,11 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateServiceFavoriteDto } from './service-favorites.dto';
+import {
+  CreateServiceFavoriteDto,
+  UpdateServiceFavoriteDto,
+} from './service-favorites.dto';
+import { toProductRow } from './product-row';
 
 const fields = async (body: Record<string, unknown>) =>
   (await validate(plainToInstance(CreateServiceFavoriteDto, body))).map(
@@ -48,5 +52,68 @@ describe('CreateServiceFavoriteDto', () => {
 
   it('refuses an unknown kind', async () => {
     expect(await fields({ kind: 'other', description: 'x' })).toContain('kind');
+  });
+});
+
+describe('cfopInterstate', () => {
+  const product = {
+    kind: 'product',
+    description: 'x',
+    ncm: '61091000',
+    unitPrice: 1,
+  };
+
+  it('starts with 6 and has 4 digits; cfop keeps the old rule', async () => {
+    for (const cfopInterstate of ['5102', '610', '61020'])
+      expect(await fields({ ...product, cfopInterstate })).toEqual([
+        'cfopInterstate',
+      ]);
+    expect(
+      await fields({ ...product, cfopInterstate: '6102', cfop: '6102' }),
+    ).toEqual([]);
+  });
+});
+
+describe('UpdateServiceFavoriteDto', () => {
+  const invalid = async (body: Record<string, unknown>) =>
+    (await validate(plainToInstance(UpdateServiceFavoriteDto, body))).map(
+      (e) => e.property,
+    );
+
+  it('accepts null only on optional fields', async () => {
+    expect(
+      await invalid({
+        code: null,
+        gtin: null,
+        cest: null,
+        cfop: null,
+        cfopInterstate: null,
+        unit: null,
+        csosn: null,
+        origin: null,
+      }),
+    ).toEqual([]);
+    expect(
+      await invalid({ description: null, ncm: null, unitPrice: null }),
+    ).toEqual(['description', 'ncm', 'unitPrice']);
+  });
+});
+
+describe('toProductRow', () => {
+  it('answers the field and the reason of a bad item', async () => {
+    await expect(toProductRow({ description: 'x' })).resolves.toMatchObject({
+      errors: expect.arrayContaining([
+        expect.objectContaining({ field: 'ncm', code: 'ERROR_REQUIRED' }),
+      ]) as unknown,
+    });
+    await expect(
+      toProductRow({
+        description: 'x',
+        ncm: '61091000',
+        unitPrice: 1,
+        price: 2,
+      }),
+    ).resolves.toMatchObject({ errors: [{ field: 'price' }] });
+    await expect(toProductRow('x')).resolves.toHaveProperty('errors');
   });
 });

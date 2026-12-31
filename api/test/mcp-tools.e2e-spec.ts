@@ -107,6 +107,8 @@ describe('MCP tools (JSON-RPC over POST /v1/mcp) (e2e)', () => {
         'roadmap_like',
         'service_favorite_list',
         'service_favorite_create',
+        'service_favorite_create_batch',
+        'service_favorite_update',
         'service_favorite_delete',
         'service_profile_list',
         'service_profile_create',

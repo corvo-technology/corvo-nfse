@@ -169,6 +169,16 @@ export const TENANT_ROUTES: Record<string, TenantRoute> = {
       serviceCode: '010601',
     }),
   },
+  'POST companies/:companyId/service-favorites/products/batch': {
+    params: company,
+    body: () => ({
+      items: [{ description: 'Via lote', ncm: '61091000', unitPrice: 1 }],
+    }),
+  },
+  'PATCH companies/:companyId/service-favorites/:favoriteId': {
+    params: (b) => [b.company, b.favorite],
+    body: () => ({ description: 'Editado' }),
+  },
   'DELETE companies/:companyId/service-favorites/:favoriteId': {
     params: (b) => [b.company, b.favorite],
   },

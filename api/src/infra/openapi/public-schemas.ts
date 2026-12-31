@@ -1450,7 +1450,12 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     gtin: nullable(str()),
     ncm: nullable(str({ description: 'Product: 8 digits.' })),
     cest: nullable(str()),
-    cfop: nullable(str()),
+    cfop: nullable(
+      str({ description: 'Product: CFOP for a buyer in the company state.' }),
+    ),
+    cfopInterstate: nullable(
+      str({ description: 'Product: CFOP for a buyer in another state.' }),
+    ),
     unit: nullable(str()),
     unitPrice: nullable(
       num({ description: 'Product: price of one unit, in reais.' }),
@@ -1458,6 +1463,32 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
     csosn: nullable(str({ enum: ['102', '101', '400', '500'] })),
     origin: nullable(int()),
     createdAt: dateTime(),
+  }),
+
+  ProductBatchResult: obj({
+    results: array(
+      obj(
+        {
+          index: int({ description: 'Position of the item, from 0.' }),
+          status: str({ enum: ['created', 'updated', 'error'] }),
+          id: uuid({ description: 'The saved product.' }),
+          errors: array(
+            obj(
+              {
+                field: str(),
+                code: str(),
+                message: str(),
+              },
+              ['field'],
+            ),
+          ),
+        },
+        ['id', 'errors'],
+      ),
+    ),
+    created: int(),
+    updated: int(),
+    errors: int(),
   }),
 
   NfeMarketplace: obj({
