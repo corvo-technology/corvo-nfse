@@ -161,7 +161,7 @@ export const SERVICE_FAVORITE_LIST_TOOL = {
 export const SERVICE_FAVORITE_CREATE_TOOL = {
   name: 'service_favorite_create',
   description:
-    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 5000; the same description updates the saved one) send description and, optionally, ncm, unit_price (both needed to issue a note with it), code (unique in the company), gtin, cest, cfop, cfop_interstate, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
+    'Save a favorite for a company so it can be reused on later invoices. A service (default kind, up to 50 per company) needs label, description and service_code. With kind "product" (up to 5000; the same description updates the saved one, and a field not sent keeps the saved value) send description and, optionally, ncm, unit_price (both needed to issue a note with it), code (unique in the company), gtin, cest, cfop, cfop_interstate, unit, csosn and origin. Corvo only estimates the taxes: the person informs NCM and, when needed, CFOP and CSOSN.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -426,16 +426,18 @@ export function createServiceFavoriteCreateHandler(
             kind: 'product',
             label: params.description,
             description: params.description,
-            code: params.code?.trim() ?? '',
-            gtin: params.gtin ?? null,
+            // A field not sent stays undefined: the service keeps the saved value.
+            // code and unit are not nullable in the schema, so null keeps it too.
+            code: params.code?.trim(),
+            gtin: params.gtin,
             ncm: params.ncm,
-            cest: params.cest ?? null,
-            cfop: params.cfop ?? null,
+            cest: params.cest,
+            cfop: params.cfop,
             cfopInterstate: params.cfop_interstate,
-            unit: params.unit ?? 'UN',
+            unit: params.unit ?? undefined,
             unitPrice: params.unit_price,
-            csosn: params.csosn ?? null,
-            origin: params.origin ?? null,
+            csosn: params.csosn,
+            origin: params.origin,
           }
         : {
             kind: 'service',

@@ -176,11 +176,12 @@ export function validateFiscalContext(
     }
     const hasAnyCode =
       !isBlank(classification.classCode) || !isBlank(classification.cst);
-    // The NBS alone is valid while IBS/CBS are not required: CST, cClassTrib and cIndOp
-    // only exist inside the IBSCBS group, which is then not sent.
+    // The NBS alone is valid while the IBSCBS group is not sent: CST, cClassTrib and cIndOp
+    // only exist inside it. The Simples/MEI declaration sends it without amounts.
     const ibsCbsRequired =
       applicability?.cbs.status === 'REQUIRED' ||
-      applicability?.ibs.status === 'REQUIRED';
+      applicability?.ibs.status === 'REQUIRED' ||
+      applicability?.ibscbsDeclaration === true;
     if (hasAnyCode || (classification.catalogValidated && ibsCbsRequired)) {
       if (isBlank(classification.classCode)) {
         errors.push({

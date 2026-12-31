@@ -21,6 +21,7 @@ import {
   X,
   type LucideIcon,
   Contact,
+  Box,
   Gift,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -53,6 +54,7 @@ const navGroups: Array<{ label?: string; items: NavItem[] }> = [
       { key: "Sidebar.nav.overview", href: "/app", icon: Home },
       { key: "Sidebar.nav.invoices", href: "/app/invoices", icon: FileText },
       { key: "Sidebar.nav.customers", href: "/app/customers", icon: Contact },
+      { key: "Sidebar.nav.products", href: "/app/products", icon: Box },
       { key: "Sidebar.nav.companies", href: "/app/companies", icon: Building2 },
       { key: "Sidebar.nav.integrations", href: "/app/integrations", icon: Plug },
     ],

@@ -123,6 +123,7 @@ export default function configuration(): AppConfiguration {
     },
     fiscal: {
       ibsCbsUnavailableMode: env.FISCAL_IBSCBS_UNAVAILABLE_MODE,
+      simplesIbsCbsDeclaration: env.FISCAL_SIMPLES_IBSCBS_DECLARATION,
     },
     rtc: {
       url: env.RTC_CALCULATOR_URL,
