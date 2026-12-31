@@ -1,4 +1,9 @@
-import type { NfeDocument, NfeIntermediary } from '../domain/nfe-document';
+import type {
+  NfeDocument,
+  NfeDocumentSnapshot,
+  NfeIntermediary,
+} from '../domain/nfe-document';
+import type { NfeModFrete } from '../domain/nfe-input';
 import { nfeRepeatNotNormal } from './nfe-errors';
 
 const money = (value: string): number => Number(value);
@@ -61,6 +66,15 @@ function intermediaryRequest(
 }
 
 /**
+ * The `modFrete` of the copy. A note with 9 and freight charged was issued before the field existed
+ * (9 was fixed): it is left out, so the copy follows the current default.
+ */
+function repeatedModFrete(s: NfeDocumentSnapshot): NfeModFrete | undefined {
+  const { modFrete } = s.transport;
+  return modFrete === 9 && money(s.totals.vFrete) > 0 ? undefined : modFrete;
+}
+
+/**
  * The request that issues a new note with the content of this one: the parties, items, payments,
  * nature of operation and additional information. Never the key, number, protocol, date, external id
  * or anything of the authorization: the new note gets its own. Only a normal note (finNfe 1) is copied.
@@ -86,6 +100,7 @@ export function repeatRequest(
       natOp: s.natOp,
       tpImp: s.tpImp,
       indPres: s.indPres,
+      modFrete: repeatedModFrete(s),
       intermediary: intermediaryRequest(s.intermediary),
       recipient: r && {
         taxId: r.taxId,

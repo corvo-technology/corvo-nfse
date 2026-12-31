@@ -66,6 +66,7 @@ export function documentParams(
       vNF: '20.00',
     },
     payment: { payments: [{ tPag: '17', amount: '20.00' }], change: '0.00' },
+    transport: { modFrete: 9 },
     idempotencyKey: randomUUID(),
     requestHash: 'a'.repeat(64),
     ...overrides,

@@ -1,6 +1,6 @@
 import type { BuildContext, XmlNode } from './context';
 
-/** `transp`: `modFrete` 9 (no freight); carrier and volumes are out of phase 1. */
-export function transpGroup(_ctx: BuildContext): XmlNode {
-  return { modFrete: 9 };
+/** `transp`: only `modFrete`; the carrier and the volumes are out of phase 1. */
+export function transpGroup(ctx: BuildContext): XmlNode {
+  return { modFrete: ctx.draft.modFrete };
 }

@@ -9,6 +9,7 @@ const content = (): NfeContent => ({
   intermediary: null,
   finNfe: 1,
   tpImp: 4,
+  transport: { modFrete: 9 as const },
   recipient: null,
   items: [
     {

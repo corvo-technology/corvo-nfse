@@ -110,6 +110,13 @@ describePostgres('NfeDocument repository with a restricted role', () => {
     }
   });
 
+  it('stores modFrete in `transport` and reads it back', async () => {
+    const doc = newDoc({ transport: { modFrete: 1 } });
+    await repo.insert(doc);
+    const found = await repo.findById(doc.id, tenantA, 'test');
+    expect(found?.toSnapshot().transport).toEqual({ modFrete: 1 });
+  });
+
   it('stores a document with its items and reads it back unchanged', async () => {
     const doc = newDoc({
       items: [

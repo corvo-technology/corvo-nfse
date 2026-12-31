@@ -812,6 +812,11 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
             'NFC-e only: the address to consult the note by its key (`infNFeSupl`), exactly as the SEFAZ of the state publishes it: it may have no scheme (add `http://` to make a link). Absent on an NF-e.',
         }),
       ),
+      modFrete: int({
+        enum: [0, 1, 2, 3, 4, 9],
+        description:
+          'NF-e only: the freight mode (`modFrete`) of the note: 0 sender (CIF), 1 recipient (FOB), 2 third party, 3 and 4 own transport of the sender or the recipient, 9 no transport. Absent on a NFC-e.',
+      }),
       emissionType: int({
         description:
           'NF-e only: the `tpEmis` of the current key. `1` normal, `6` issued through the SVC-AN and `7` through the SVC-RS (the SEFAZ Virtual de Contingência, used when the SEFAZ of the state is out). Absent on a NFC-e.',
@@ -845,6 +850,7 @@ export const COMPONENT_SCHEMAS: Record<string, Schema> = {
       'fiscalEvents',
       'qrCode',
       'urlChave',
+      'modFrete',
       'emissionType',
       'contingencyAt',
       'contingencyReason',
