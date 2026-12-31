@@ -13,7 +13,10 @@ import { IbptTable } from './ibpt-table';
 
 type Found = Extract<IbptLookupResult, { status: 'found' }>;
 
-/** A failed or empty answer is not asked again for this long, so a bad NCM does not slow every note. */
+/**
+ * A failed, empty or already-expired answer is not asked again for this long, so a bad NCM or a stale
+ * IBPT table does not slow every note with a new API call (up to 3 s each).
+ */
 const NEGATIVE_TTL_MS = 10 * 60_000;
 
 /** Today in Brasília, `YYYY-MM-DD`. */
@@ -118,11 +121,15 @@ export class IbptRatesService implements IIbptTable {
     key: string,
   ): Promise<IbptApiResult> {
     const result = await this.api.fetch(uf, ncm);
+    const now = Date.now();
     if (result.status !== 'found') {
-      this.negative.set(key, { until: Date.now() + NEGATIVE_TTL_MS, result });
+      this.negative.set(key, { until: now + NEGATIVE_TTL_MS, result });
       return result;
     }
-    this.negative.delete(key);
+    // Expired but well-formed: still stored and returned as found, just not asked again for a while.
+    if (result.rate.validTo < saoPauloToday(new Date(now)))
+      this.negative.set(key, { until: now + NEGATIVE_TTL_MS, result });
+    else this.negative.delete(key);
     try {
       await this.cache.upsert(uf, ncm, result.rate);
     } catch (error) {
