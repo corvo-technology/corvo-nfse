@@ -1,14 +1,14 @@
 {
- "capturedAt": "2026-11-23",
+ "capturedAt": "2026-12-31",
  "calculator": {
-  "app": "1.7.2",
-  "db": "V0073",
-  "dbDate": "2026-11-09",
-  "source": "deploy/Dockerfile.rtc (repositório oficial, tag 1.7.2)"
+  "app": "1.8.0",
+  "db": "V0078",
+  "dbDate": "2026-12-31",
+  "source": "pacote oficial da Receita calculadora-1.8.0.tar.gz (instância local, tag 1.8.0, commit 949fb8883e9d2c67a1b7504fac020a9538aa2e2b); não é a imagem construída por deploy/Dockerfile.rtc"
  },
- "description": "From 2027-01-01 the engine requires nominal rates (not yet defined in its database). Corvo never sends estimated rates, so this is a blocking, non-retryable TAX_RATE_NOT_FOUND.",
+ "description": "From 2028-01-01 the engine requires nominal rates (not defined in its database). Corvo never sends estimated rates, so this is a blocking, non-retryable TAX_RATE_NOT_FOUND.",
  "input": {
-  "competenceDate": "2027-03-10",
+  "competenceDate": "2028-01-05",
   "grossAmount": "1000.00",
   "discountAmount": "0.00",
   "issAmount": null,
@@ -32,7 +32,7 @@
    "request": {
     "id": "corvo-teste-1",
     "versao": "1.0.0",
-    "dhFatoGerador": "2027-03-10T12:00:00Z",
+    "dhFatoGerador": "2028-01-05T12:00:00Z",
     "municipio": 3550308,
     "uf": "SP",
     "itens": [
@@ -47,7 +47,7 @@
    },
    "status": 422,
    "response": {
-    "detail": "As alíquotas nominais (os três campos cbs, ibsEstadual e ibsMunicipal) devem ser informadas para operações com fato gerador a partir de 01/01/2027",
+    "detail": "As alíquotas nominais (os três campos cbs, ibsEstadual e ibsMunicipal) devem ser informadas para operações com fato gerador a partir de 01/01/2028",
     "instance": "/api/calculadora/regime-geral",
     "status": 422,
     "title": "Alíquotas nominais não informadas",

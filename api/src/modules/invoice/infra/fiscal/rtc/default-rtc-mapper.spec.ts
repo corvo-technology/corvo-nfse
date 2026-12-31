@@ -53,7 +53,7 @@ describe('DefaultRtcMapper (real captured fixtures)', () => {
     const r = mapper.fromCalcResponse(
       f.steps[0].response,
       f.input,
-      '1.7.2/V0073',
+      '1.8.0/V0078',
     );
     expect(r.ok && r.value.cbs).toEqual(f.expected.cbs);
     expect(r.ok && r.value.ibsState).toEqual(f.expected.ibsState);
@@ -66,8 +66,34 @@ describe('DefaultRtcMapper (real captured fixtures)', () => {
     ).not.toContain('aliquotasNominais');
   });
 
+  it('maps the real 2027 capture (nominal rates in the 1.8.0 database) to the typed result', () => {
+    const f = load('ok-consultoria-2027');
+    expect(f.steps[0].response.objetos[0].calculoSimulado).toBe(false);
+    expect(mapper.toCalcRequest(f.input, '1000.00').body).toEqual({
+      ...f.steps[0].request,
+      id: expect.any(String),
+    });
+    expect(
+      JSON.stringify(mapper.toCalcRequest(f.input, '1000.00').body),
+    ).not.toContain('aliquotasNominais');
+    expect(
+      mapper.fromCalcResponse(
+        f.steps[0].response,
+        f.input,
+        f.expected.calculatorVersion as string,
+      ),
+    ).toEqual({
+      ok: true,
+      value: expect.objectContaining({
+        ...f.expected,
+        legalReferences: [],
+        calculationMemory: expect.any(Array),
+      }),
+    });
+  });
+
   it.each([
-    'error-2027-aliquotas-nominais',
+    'error-2028-aliquotas-nominais',
     'error-classificacao-nao-encontrada',
   ])('%s maps to the expected typed error', (name) => {
     const f = load(name);
@@ -148,7 +174,7 @@ describe('DefaultRtcMapper (real captured fixtures)', () => {
       return r.ok ? r.value.calculationMemory : null;
     };
 
-    it('reads the memory from tribCalc.IBSCBS.memoriaCalculo (real 1.7.2 capture)', () => {
+    it('reads the memory from tribCalc.IBSCBS.memoriaCalculo (real 1.8.0 capture)', () => {
       const ibscbs = f.steps[0].response.objetos[0].tribCalc.IBSCBS;
       expect(memoryOf(f.steps[0].response)).toEqual([
         ibscbs.memoriaCalculo.cbs,
@@ -180,7 +206,7 @@ describe('DefaultRtcMapper (real captured fixtures)', () => {
     });
   });
 
-  describe('rounding of 1.7.2 (totals come from the engine, never recomputed)', () => {
+  describe('rounding since 1.7.2 (totals come from the engine, never recomputed)', () => {
     // Exemplo do CHANGELOG 1.7.2: base 12,00, IBS 0,05% UF + 0,05% Município.
     // Cada valor exibido é arredondado uma vez: vIBSUF 0.01, vIBSMun 0.01, vIBS 0.02.
     // Recalcular pela alíquota somada (12,00 x 0,10%) daria 0.01, um centavo a menos.

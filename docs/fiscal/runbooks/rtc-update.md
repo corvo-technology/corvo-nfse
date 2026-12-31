@@ -3,13 +3,13 @@
 A Calculadora de Tributos é construída a partir do repositório oficial no GitHub (<https://github.com/ReceitaFederal/calculadora-rtc-regime-regular>, licença MIT), numa versão fixa. Isso evita depender do site do governo, cujo WAF derruba conexões do CI. A versão fica em dois lugares:
 
 - `deploy/Dockerfile.rtc`: `ARG RTC_TAG` (a tag), `ARG RTC_COMMIT` (o commit completo dessa tag) e `ARG JAVA_VERSION` (a do `java.version` do `pom.xml` da tag: 25 na 1.7.x, 21 na 1.6.x). O build para se a tag passar a apontar para outro commit.
-- `deploy/rtc-pinned-version.txt`: o registro legível, no formato `"{versaoApp}/{versaoDb}"` (ex.: `1.7.2/V0073`).
+- `deploy/rtc-pinned-version.txt`: o registro legível, no formato `"{versaoApp}/{versaoDb}"` (ex.: `1.8.0/V0078`).
 
 O workflow semanal `receita-versions` (`scripts/check-receita-versions.sh`) abre um issue quando um dos 3 repositórios da Receita que acompanhamos ganha versão nova. Depois de atualizar, ajuste `RTC_TAG` em `deploy/Dockerfile.rtc` (regime-regular) ou `docs/fiscal/receita-versions.json` (DANFSe e Simples Nacional), senão o issue volta na próxima versão. Este runbook descreve como atualizar com segurança.
 
 ## Passos
 
-1. **Escolher a tag** em <https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tags> e ler o `CHANGELOG.md` dela. Se mudar arredondamento ou regra de cálculo, é decisão fiscal: avise antes de seguir. A 1.7.x exige **Java 25** (`JAVA_VERSION=25`). A 1.7.2 mudou o arredondamento do `regime-geral`: cada valor é arredondado uma vez, os totais são a soma dos itens exibidos e `vIBS = vIBSUF + vIBSMun`, o que pode mudar centavos em relação à 1.7.0. A 1.7.0 também moveu a `memoriaCalculo` para `tribCalc.IBSCBS.memoriaCalculo`.
+1. **Escolher a tag** em <https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tags> e ler o `CHANGELOG.md` dela. Se mudar arredondamento ou regra de cálculo, é decisão fiscal: avise antes de seguir. A 1.7.x e a 1.8.0 exigem **Java 25** (`JAVA_VERSION=25`). A 1.7.2 mudou o arredondamento do `regime-geral`: cada valor é arredondado uma vez, os totais são a soma dos itens exibidos e `vIBS = vIBSUF + vIBSMun`, o que pode mudar centavos em relação à 1.7.0. A 1.7.0 também moveu a `memoriaCalculo` para `tribCalc.IBSCBS.memoriaCalculo`.
 2. **Pegar o commit completo da tag**:
    ```sh
    git ls-remote https://github.com/ReceitaFederal/calculadora-rtc-regime-regular 'refs/tags/<tag>'
@@ -25,7 +25,7 @@ O workflow semanal `receita-versions` (`scripts/check-receita-versions.sh`) abre
    RTC_URL=http://localhost:18080/api sh api/scripts/rtc-smoke.sh
    cd api && RTC_CALCULATOR_URL=http://localhost:18080/api yarn jest rtc-integration
    ```
-6. **Reexecutar a captura**: com a calculadora de pé, `RTC_URL=http://<ip>:8080/api node scripts/rtc-capture-fixtures.mjs` reescreve as respostas em `docs/fiscal/rtc/fixtures/` (veja `docs/fiscal/rtc/README.md`). Depois ajuste os campos `expected` à mão. Regenerar os fixtures sob `docs/fiscal/rtc/fixtures/` na versão nova e revisar o diff do `expected` no PR. Se os valores mudaram, é decisão fiscal explícita, não ruído.
+6. **Reexecutar a captura**: com a calculadora de pé, `RTC_URL=http://<ip>:8080/api node scripts/rtc-capture-fixtures.mjs` (com `RTC_SOURCE="..."` se a instância não vier de `deploy/Dockerfile.rtc`, para registrar a origem real em `calculator.source`) reescreve as respostas em `docs/fiscal/rtc/fixtures/` (veja `docs/fiscal/rtc/README.md`). Depois ajuste os campos `expected` à mão. Regenerar os fixtures sob `docs/fiscal/rtc/fixtures/` na versão nova e revisar o diff do `expected` no PR. Se os valores mudaram, é decisão fiscal explícita, não ruído.
 7. **Publicar a imagem** (opcional, para deploys idênticos) com tag imutável `rtc-<versaoApp>-<versaoDb>` e apontar `RTC_IMAGE` para ela.
 
 ## Tag movida pela Receita
