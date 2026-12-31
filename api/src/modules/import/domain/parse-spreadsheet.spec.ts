@@ -3,6 +3,7 @@ import * as vm from 'node:vm';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { ImportError } from './import-error';
+import { normalizeRow } from './normalize-row';
 import { parseSpreadsheet } from './parse-spreadsheet';
 
 const csv = (text: string, encoding: BufferEncoding = 'utf8') =>
@@ -217,7 +218,21 @@ describe('parseSpreadsheet (xlsx)', () => {
       Buffer.from(await wb.xlsx.writeBuffer()),
       'xlsx',
     );
-    expect(rows.map((r) => r.cells.valor)).toEqual(['110', '0.3', '10.005']);
+    expect(rows.map((r) => r.cells.valor)).toEqual(['110', '0.3', '10,005']);
+  });
+
+  it('never turns a number cell with three decimals into thousands of reais', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Notas');
+    ws.addRow(['Descrição', 'Valor']);
+    ws.addRow(['a', 124.725]);
+    const { rows } = await parseSpreadsheet(
+      Buffer.from(await wb.xlsx.writeBuffer()),
+      'xlsx',
+    );
+    expect(normalizeRow(rows[0].cells, '2026-12-31').item.amount).toBe(
+      '124,725',
+    );
   });
 });
 
