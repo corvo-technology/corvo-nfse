@@ -3,7 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
-import type { NormalizedCustomer } from '../domain/connector';
+import type {
+  NormalizedCustomer,
+  NormalizedOperation,
+} from '../domain/connector';
 import {
   parseSnapshot,
   type BlockReason,
@@ -37,8 +40,8 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       const table = this.table();
       const rows: Array<Record<string, unknown>> = await this.repo.query(
         `INSERT INTO ${table} AS op
-           (tenant_id, connection_id, provider, environment, external_account_id, operation_key, commercial_state, snapshot)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+           (tenant_id, connection_id, provider, environment, external_account_id, operation_key, commercial_state, snapshot, note_type)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
          ON CONFLICT (tenant_id, environment, provider, external_account_id, operation_key) DO UPDATE SET
            commercial_state = CASE
              WHEN op.commercial_state = 'canceled' THEN op.commercial_state
@@ -62,6 +65,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
           input.normalized.operationKey,
           input.normalized.commercialState,
           JSON.stringify(input.normalized),
+          input.noteType ?? 'nfse',
         ],
       );
       return this.fromRow(rows[0]);
@@ -90,6 +94,40 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
         [input.tenantId, input.connectionId, input.ref, input.value],
       );
       return rows.length > 0 ? this.fromRow(rows[0]) : null;
+    });
+  }
+
+  findByInvoiceId(
+    invoiceId: string,
+    tenantId: string,
+  ): Promise<IntegrationOperation | null> {
+    return runWithTenant(tenantId, async () => {
+      const row = await this.repo.findOne({ where: { invoiceId, tenantId } });
+      return row ? this.toDomain(row) : null;
+    });
+  }
+
+  listSoldItems(
+    connectionId: string,
+    tenantId: string,
+    limit: number,
+  ): Promise<NormalizedOperation['items']> {
+    return runWithTenant(tenantId, async () => {
+      const rows: Array<{ item: NormalizedOperation['items'][number] }> =
+        await this.repo.query(
+          `SELECT sale.item FROM (
+             SELECT snapshot, created_at FROM ${this.table()}
+             WHERE tenant_id = $1 AND connection_id = $2
+             ORDER BY created_at DESC LIMIT $3
+           ) recent
+           CROSS JOIN LATERAL jsonb_array_elements(
+             CASE WHEN jsonb_typeof(recent.snapshot->'items') = 'array'
+                  THEN recent.snapshot->'items' ELSE '[]'::jsonb END
+           ) AS sale(item)
+           ORDER BY recent.created_at DESC`,
+          [tenantId, connectionId, limit],
+        );
+      return rows.map((row) => row.item);
     });
   }
 
@@ -174,6 +212,10 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       if (resolution.service) {
         snapshot = `jsonb_set(${snapshot}, '{serviceOverride}', :service::jsonb, true)`;
         params.service = JSON.stringify(resolution.service);
+      }
+      if (resolution.productOverride) {
+        snapshot = `jsonb_set(${snapshot}, '{productOverride}', :product::jsonb, true)`;
+        params.product = JSON.stringify(resolution.productOverride);
       }
       if (resolution.sendEmail !== undefined) {
         snapshot = `jsonb_set(${snapshot}, '{sendEmailOverride}', :sendEmail::jsonb, true)`;
@@ -308,6 +350,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
       environment: row.environment as 'test' | 'live',
       externalAccountId: row.external_account_id as string,
       operationKey: row.operation_key as string,
+      noteType: (row.note_type as IntegrationOperation['noteType']) ?? 'nfse',
       commercialState:
         row.commercial_state as IntegrationOperation['commercialState'],
       fiscalStatus: row.fiscal_status as FiscalStatus,
@@ -326,6 +369,7 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
   private toDomain(row: IntegrationOperationOrmEntity): IntegrationOperation {
     return {
       ...row,
+      noteType: (row.noteType as IntegrationOperation['noteType']) ?? 'nfse',
       commercialState:
         row.commercialState as IntegrationOperation['commercialState'],
       fiscalStatus: row.fiscalStatus as FiscalStatus,

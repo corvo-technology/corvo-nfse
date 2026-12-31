@@ -53,6 +53,8 @@ export interface NfeDraftItem {
 export interface NfeDraftPayment {
   tPag: string;
   cents: number;
+  /** `xPag`, only with `tPag` 99. */
+  description?: string;
   /** NFC-e only. */
   card?: NfceCard;
 }
@@ -152,6 +154,7 @@ export function buildDraftBody(
       tPag: clean(p.tPag),
       cents: toCents(p.amount),
       card: paymentCard(p.tPag.trim(), p.card),
+      ...(p.description?.trim() ? { description: p.description.trim() } : {}),
     })),
     changeCents: toCents(input.change ?? 0),
     additionalInfo: orNull(input.additionalInfo),

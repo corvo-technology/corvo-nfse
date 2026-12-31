@@ -70,21 +70,34 @@ const COMMERCIAL_BLOCK: Record<string, BlockReason> = {
   canceled: 'not_paid',
 };
 
+/** What holds back any note, service or product, whatever its data. */
+export function commonBlockReason(
+  input: Pick<PlanInput, 'connection' | 'operation'>,
+): BlockReason | null {
+  const { connection, operation } = input;
+  const snap = operation.snapshot;
+  const paidAt = snap.paidAt ?? snap.occurredAt;
+
+  if (connection.state !== 'active') return 'connection_inactive';
+  if (connection.activeFrom && paidAt < connection.activeFrom)
+    return 'before_active_from';
+  if (operation.commercialState !== 'paid')
+    return COMMERCIAL_BLOCK[operation.commercialState];
+  if (snap.currency !== 'BRL') return 'unsupported_currency';
+  if (!Number.isInteger(snap.amountCents) || snap.amountCents <= 0)
+    return 'invalid_amount';
+  if (!snap.sellerIssuesInvoice) return 'seller_not_issuer';
+  return null;
+}
+
 /** First failing check wins; the order follows the spec (section 6). */
 export function planEmission(input: PlanInput): EmissionPlan {
   const { connection, operation, rules } = input;
   const snap = operation.snapshot;
   const paidAt = snap.paidAt ?? snap.occurredAt;
 
-  if (connection.state !== 'active') return blocked('connection_inactive');
-  if (connection.activeFrom && paidAt < connection.activeFrom)
-    return blocked('before_active_from');
-  if (operation.commercialState !== 'paid')
-    return blocked(COMMERCIAL_BLOCK[operation.commercialState]);
-  if (snap.currency !== 'BRL') return blocked('unsupported_currency');
-  if (!Number.isInteger(snap.amountCents) || snap.amountCents <= 0)
-    return blocked('invalid_amount');
-  if (!snap.sellerIssuesInvoice) return blocked('seller_not_issuer');
+  const reason = commonBlockReason(input);
+  if (reason) return blocked(reason);
 
   const selection = selectRule(rules, snap.items);
   if ('error' in selection) return attention(selection.error);

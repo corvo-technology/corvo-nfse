@@ -17,6 +17,12 @@ export const cardValidator: PreSendValidator<NfeDraft> = {
           code: 'NFCE_NO_PAYMENT_AMOUNT',
           message: 'A payment of type 90 (no payment) must have the value 0',
         });
+      if (payment.description !== undefined && payment.tPag !== '99')
+        issues.push({
+          field: `payments[${index}].description`,
+          code: 'PAYMENT_DESCRIPTION_NOT_ALLOWED',
+          message: 'A payment description only goes with payment type 99',
+        });
       const { card } = payment;
       if (!card) return;
       if (!CARD_PAYMENT_TYPES.includes(payment.tPag))

@@ -15,6 +15,7 @@ import {
   type NormalizedOperation,
   type OperationDelivery,
   type ParsedDelivery,
+  type PaymentMethod,
 } from '../../domain/connector';
 import { deliveryAddressFrom } from '../../domain/delivery-address';
 
@@ -28,6 +29,24 @@ const EVENT_STATE: Record<string, CommercialState> = {
 };
 const PAID_CHARGE_STATUSES = new Set(['paid', 'overpaid']);
 const BRAZILIAN_DOCUMENT_TYPES = new Set(['CPF', 'CNPJ']);
+
+/** `charges[].payment_method` values with a matching NF-e payment type; a voucher and the like have none. */
+const PAYMENT_METHODS: Record<string, PaymentMethod> = {
+  credit_card: 'credit_card',
+  debit_card: 'debit_card',
+  pix: 'pix',
+  boleto: 'boleto',
+  bank_transfer: 'bank_transfer',
+  cash: 'cash',
+};
+
+/** The method of the paid charges, only when they all used the same one. */
+function paymentMethodOf(charges: Json[]): PaymentMethod | undefined {
+  const methods = new Set(
+    charges.map((c) => PAYMENT_METHODS[text(c.payment_method) ?? '']),
+  );
+  return methods.size === 1 ? [...methods][0] : undefined;
+}
 
 type Json = Record<string, unknown>;
 
@@ -182,6 +201,7 @@ export class PagarmeConnector implements Connector {
       'chargeback.received',
     ],
     supportedFlows: ['order'],
+    noteTypes: ['nfse' as const, 'nfe' as const],
   };
 
   authenticate(
@@ -323,6 +343,7 @@ export class PagarmeConnector implements Connector {
       });
     const freight = centsOf(asObject(data.shipping)?.amount);
     const deliveryAddress = deliveryAddressOf(data);
+    const paymentMethod = paymentMethodOf(paidCharges);
     return {
       operationKey: `pagarme:${orderId}`,
       commercialState: 'paid',
@@ -338,6 +359,7 @@ export class PagarmeConnector implements Connector {
       discountCents: 0,
       customer: customerOf(data),
       items,
+      ...(paymentMethod ? { paymentMethod } : {}),
       ...(freight !== null ? { freightCents: freight } : {}),
       ...(deliveryAddress ? { deliveryAddress } : {}),
       description: items[0]?.description ?? null,

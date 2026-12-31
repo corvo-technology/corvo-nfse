@@ -25,6 +25,8 @@ import { OutboxService } from '@/modules/invoice/application/outbox.service';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { EmailModule } from '@/modules/email/email.module';
 import { WebhooksConfigModule } from '@/modules/webhooks-config/webhooks-config.module';
+import { ProductInvoicePort } from '@/modules/integrations/domain/product-invoice.port';
+import { IntegrationNfeIssuer } from './application/integration-nfe-issuer';
 import { NfeCancelHandler } from './application/nfe-cancel.handler';
 import { NfeCancelService } from './application/nfe-cancel.service';
 import { NfeConsultService } from './application/nfe-consult.service';
@@ -168,6 +170,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     NfeSvcAnnouncer,
     TypeormNfeSvcAudience,
     TypeormNfeContingencyStates,
+    { provide: ProductInvoicePort, useClass: IntegrationNfeIssuer },
     { provide: SEFAZ_STATUS, useClass: ReachabilitySefazStatus },
     TypeormNfeEvents,
     TypeormNfeInutilizations,
@@ -190,6 +193,7 @@ import { DanfeRenderer } from './infra/danfe/danfe-renderer';
     { provide: NFCE_DANFCE_RENDERER, useClass: DanfceRenderer },
   ],
   exports: [
+    ProductInvoicePort,
     INfeDocumentRepository,
     INfeNumberPreview,
     TypeormNfeNumbering,

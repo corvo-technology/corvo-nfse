@@ -46,7 +46,9 @@ import {
 } from '../domain/integration-rule';
 import {
   CompleteCustomerDto,
+  ConnectionSettingsDto,
   CreateConnectionDto,
+  ProductLinksDto,
   IgnoreOperationDto,
   ResolveOperationDto,
   PutRulesDto,
@@ -78,7 +80,11 @@ export class IntegrationsController {
   @RequirePermission('integrations.view')
   @ApiOperation({ summary: 'List the payment platforms Corvo can connect to' })
   providers(): ConnectorManifest[] {
-    return this.registry.manifests();
+    const manifests = this.registry.manifests();
+    // Off, the answer is the one of an installation that never had the product invoice.
+    return this.connections.productInvoiceEnabled
+      ? manifests.map((m) => ({ ...m, noteTypes: m.noteTypes ?? ['nfse'] }))
+      : manifests.map(({ noteTypes: _noteTypes, ...manifest }) => manifest);
   }
 
   @Post('connections')
@@ -244,6 +250,55 @@ export class IntegrationsController {
     );
   }
 
+  @Patch('connections/:id')
+  @ApiKeyEndpoint()
+  @RequirePermission('integrations.manage')
+  @ApiOperation({
+    summary:
+      'Choose the kind of note of the next sales (service or product) and the marketplace',
+  })
+  async settings(
+    @Req() req: RequestWithAuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ConnectionSettingsDto,
+  ) {
+    await this.visibleConnection(req, id);
+    return this.present(
+      await this.connections.updateSettings(tenantOf(req), id, body),
+      req,
+    );
+  }
+
+  @Get('connections/:id/products')
+  @ApiKeyEndpoint()
+  @RequirePermission('integrations.view')
+  @ApiOperation({
+    summary:
+      'Products seen on the sales of a connection, with the saved product of each',
+  })
+  async products(
+    @Req() req: RequestWithAuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    await this.visibleConnection(req, id);
+    return this.connections.soldProducts(tenantOf(req), id);
+  }
+
+  @Put('connections/:id/products')
+  @ApiKeyEndpoint()
+  @RequirePermission('integrations.manage')
+  @ApiOperation({
+    summary: 'Link products of the platform to saved products',
+  })
+  async linkProducts(
+    @Req() req: RequestWithAuthContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ProductLinksDto,
+  ) {
+    await this.visibleConnection(req, id);
+    return this.connections.linkProducts(tenantOf(req), id, body.links);
+  }
+
   @Get('connections/:id/rules')
   @ApiKeyEndpoint()
   @RequirePermission('integrations.view')
@@ -352,7 +407,7 @@ export class IntegrationsController {
     @Req() req: RequestWithAuthContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
-    const { operation, service, lastError, sendEmail } =
+    const { operation, service, lastError, sendEmail, product } =
       await this.operationService.detail(
         tenantOf(req),
         id,
@@ -366,6 +421,7 @@ export class IntegrationsController {
       service,
       lastError,
       sendEmail,
+      ...(product ? { product } : {}),
       // Whether confirming the customer here also covers the next charges of the same subscription.
       remembersCustomer: this.remembersCustomer(operation),
     };
@@ -536,6 +592,12 @@ export class IntegrationsController {
       state: connection.state,
       externalAccountId: connection.externalAccountId,
       activeFrom: connection.activeFrom,
+      ...(this.connections.productInvoiceEnabled
+        ? {
+            noteType: connection.noteType ?? 'nfse',
+            marketplaceId: connection.nfeMarketplaceId ?? null,
+          }
+        : {}),
       webhookUrl: `${origin}/${prefix}/integrations/inbound/${connection.publicId}`,
       createdAt: connection.createdAt,
     };
@@ -575,6 +637,15 @@ const presentOperation = (
   invoiceScheduledFor: note?.waitingUntil ?? null,
   /** The scheduled invoice was cancelled before it went out. */
   invoiceNotIssued: note?.notIssued ?? false,
+  ...(op.noteType === 'nfe'
+    ? {
+        noteType: op.noteType,
+        items: op.snapshot.items.map((item) => ({
+          description: item.description,
+          quantity: item.soldQuantity ?? item.quantity,
+        })),
+      }
+    : {}),
   createdAt: op.createdAt,
   updatedAt: op.updatedAt,
 });

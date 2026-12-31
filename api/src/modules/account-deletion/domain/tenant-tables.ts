@@ -17,6 +17,7 @@ export const PURGED_TENANT_TABLES = [
   'integration_operations',
   'integration_rules',
   'integration_customer_links',
+  'integration_product_links',
   'integration_connections',
   'import_rows',
   'imports',

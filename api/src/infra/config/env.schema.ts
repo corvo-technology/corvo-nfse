@@ -46,6 +46,8 @@ export const envSchema = z
      * false. NF-e and NFC-e in test are open to every workspace and need no flag.
      */
     NFE_PRODUCTION_ENABLED: booleanFromEnv.default(false),
+    /** Product invoice (NF-e) from the sales integrations; off, the API neither offers nor accepts it. */
+    INTEGRATIONS_NFE_ENABLED: booleanFromEnv.default(false),
     /**
      * Release switch of the office mode (a proxy holder's certificate issuing for many companies).
      * While false no tenant can turn the mode on or attach a proxy certificate; tenants already in

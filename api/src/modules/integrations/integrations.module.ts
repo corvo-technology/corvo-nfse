@@ -3,6 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SecretsCipherService } from '@/infra/shared/secrets-cipher.service';
 import { CompanyModule } from '@/modules/company/company.module';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
+import { NfeMarketplacesModule } from '@/modules/nfe-marketplaces/nfe-marketplaces.module';
+import { NfeModule } from '@/modules/nfe/nfe.module';
+import { ServiceFavoritesModule } from '@/modules/service-favorites/service-favorites.module';
 import { RedisRateLimiter } from '@/shared/http/redis-rate-limiter';
 import { ConnectionService } from './application/connection.service';
 import { CredentialsService } from './application/credentials.service';
@@ -12,6 +15,11 @@ import { EventProcessorService } from './application/event-processor.service';
 import { InboundReceiverService } from './application/inbound-receiver.service';
 import { OperationEmitter } from './application/operation-emitter.service';
 import { OperationService } from './application/operation.service';
+import { NfeCancellationListener } from './application/nfe-cancellation.listener';
+import { ProductSales } from './application/product-sales.service';
+import { IIntegrationProductLinkRepository } from './domain/product-link';
+import { IntegrationProductLinkOrmEntity } from './infra/integration-product-link.orm-entity';
+import { TypeOrmIntegrationProductLinkRepository } from './infra/typeorm-integration-product-link.repository';
 import { ConnectorRegistry } from './domain/connector-registry';
 import { ICustomerMemoryRepository } from './domain/customer-memory.repository';
 import { IIntegrationConnectionRepository } from './domain/integration-connection.repository';
@@ -40,11 +48,15 @@ import { TypeOrmIntegrationRuleRepository } from './infra/typeorm-integration-ru
   imports: [
     CompanyModule,
     InvoiceModule,
+    NfeModule,
+    NfeMarketplacesModule,
+    ServiceFavoritesModule,
     TypeOrmModule.forFeature([
       IntegrationConnectionOrmEntity,
       IntegrationCustomerLinkOrmEntity,
       IntegrationEventOrmEntity,
       IntegrationOperationOrmEntity,
+      IntegrationProductLinkOrmEntity,
       IntegrationRuleOrmEntity,
     ]),
   ],
@@ -59,7 +71,13 @@ import { TypeOrmIntegrationRuleRepository } from './infra/typeorm-integration-ru
     InboundReceiverService,
     OperationEmitter,
     OperationService,
+    ProductSales,
+    NfeCancellationListener,
     EventProcessorService,
+    {
+      provide: IIntegrationProductLinkRepository,
+      useClass: TypeOrmIntegrationProductLinkRepository,
+    },
     { provide: EventHandler, useClass: EventHandlerService },
     {
       provide: ICustomerMemoryRepository,

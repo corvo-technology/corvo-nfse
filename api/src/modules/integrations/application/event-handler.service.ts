@@ -77,6 +77,7 @@ export class EventHandlerService extends EventHandler {
       provider: event.provider,
       environment: connection.environment,
       externalAccountId: connection.externalAccountId ?? '',
+      noteType: connection.noteType ?? 'nfse',
       normalized,
     });
     return this.emitter.run(operation);

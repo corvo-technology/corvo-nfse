@@ -86,7 +86,7 @@ describePostgres('integration tables on real PostgreSQL', () => {
     await db.destroy();
   });
 
-  it('creates the five tables with row level security forced', async () => {
+  it('creates the six tables with row level security forced', async () => {
     const rows: Array<{ relname: string; relforcerowsecurity: boolean }> =
       await db.query(
         `SELECT c.relname, c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname LIKE 'integration_%' AND c.relkind='r'`,
@@ -97,6 +97,7 @@ describePostgres('integration tables on real PostgreSQL', () => {
       'integration_customer_links',
       'integration_events',
       'integration_operations',
+      'integration_product_links',
       'integration_rules',
     ]);
     expect(rows.every((r) => r.relforcerowsecurity)).toBe(true);

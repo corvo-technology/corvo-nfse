@@ -6,6 +6,7 @@ import {
   type RetentionRule,
 } from '@/infra/retention/data-retention';
 import { implementationRequestRetentionRule } from '@/infra/retention/implementation-request-retention';
+import { integrationAddressRetentionRule } from '@/infra/retention/integration-address-retention';
 import { noticeRetentionRules } from '@/infra/retention/notice-retention';
 import { runAsSystem } from '@/infra/persistence/typeorm/tenant-context.storage';
 import type { IOutboxRetention } from '../domain/outbox-retention';
@@ -83,6 +84,7 @@ export class TypeOrmOutboxRetention implements IOutboxRetention {
       ...[
         ...outboxRetentionRules(schema, now),
         ...noticeRetentionRules(schema, now),
+        integrationAddressRetentionRule(schema, now),
       ].map((rule) => ({ rule, deletes: enabled })),
       { rule: implementationRequestRetentionRule(schema, now), deletes: true },
     ];

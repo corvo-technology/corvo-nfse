@@ -17,6 +17,7 @@ import {
   MaxLength,
   Min,
   Validate,
+  ValidateIf,
   ValidateNested,
   ValidatorConstraint,
   type ValidationArguments,
@@ -31,6 +32,31 @@ export class CreateConnectionDto {
   @IsOptional() @IsIn(['test', 'live']) environment?: 'test' | 'live';
   @IsObject() credentials!: Record<string, string>;
   @IsOptional() @IsDateString() activeFrom?: string;
+  /** `nfse` (service, the default) or `nfe` (product). */
+  @IsOptional() @IsIn(['nfse', 'nfe']) noteType?: 'nfse' | 'nfe';
+}
+
+export class ConnectionSettingsDto {
+  /** Applies to the sales that arrive from now on. */
+  @IsOptional() @IsIn(['nfse', 'nfe']) noteType?: 'nfse' | 'nfe';
+  /** A saved NF-e marketplace of the company (the intermediary); null removes it. */
+  @IsOptional() @IsUUID() marketplaceId?: string | null;
+}
+
+export class ProductLinkDto {
+  @IsString() @IsNotEmpty() @MaxLength(300) key!: string;
+  /** Null goes back to the automatic link by code. */
+  @ValidateIf((link: ProductLinkDto) => link.productId !== null)
+  @IsUUID()
+  productId!: string | null;
+}
+
+export class ProductLinksDto {
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ProductLinkDto)
+  links!: ProductLinkDto[];
 }
 
 export class UpdateCredentialsDto {
@@ -103,6 +129,49 @@ export class SaleServiceDto {
   @IsOptional() @IsString() @MaxLength(200) description?: string;
 }
 
+export class SaleProductAddressDto {
+  @IsOptional() @IsString() @MaxLength(60) street?: string;
+  @IsOptional() @IsString() @MaxLength(60) number?: string;
+  @IsOptional() @IsString() @MaxLength(60) complement?: string;
+  @IsOptional() @IsString() @MaxLength(60) district?: string;
+  @IsOptional() @IsString() @Matches(/^\d{8}$/) zip?: string;
+  @IsOptional() @IsString() @MaxLength(60) city?: string;
+  @IsOptional() @IsString() @Matches(/^[A-Za-z]{2}$/) state?: string;
+  @IsOptional() @IsString() @Matches(/^\d{7}$/) cityCode?: string;
+}
+
+export class SaleItemLinkDto {
+  /** Position of the item in the sale, from 0. */
+  @IsInt() @Min(0) item!: number;
+  @IsUUID() productId!: string;
+}
+
+const MAX_CENTS = 99_999_999_999;
+
+export class SaleProductDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SaleProductAddressDto)
+  address?: SaleProductAddressDto;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => SaleItemLinkDto)
+  links?: SaleItemLinkDto[];
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_CENTS) discountCents?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_CENTS) freightCents?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(MAX_CENTS) otherCents?: number;
+  /** What the buyer paid, when the platform's total is not right. */
+  @IsOptional() @IsInt() @Min(1) @Max(MAX_CENTS) paidCents?: number;
+  @IsOptional() @IsIn([1, 2, 9]) indIeDest?: 1 | 2 | 9;
+  @IsOptional() @IsString() @Matches(/^\d{2,14}$/) stateRegistration?: string;
+  /** Issue although the note does not add up to what the buyer paid. */
+  @IsOptional() @IsBoolean() issueAnyway?: boolean;
+  /** False only saves the data: nothing is issued. */
+  @IsOptional() @IsBoolean() issue?: boolean;
+}
+
 /** Everything is optional: with nothing, the sale is simply tried again. */
 export class ResolveOperationDto {
   @IsOptional()
@@ -114,6 +183,11 @@ export class ResolveOperationDto {
   @Type(() => SaleServiceDto)
   service?: SaleServiceDto;
   @IsOptional() @IsBoolean() sendEmail?: boolean;
+  /** Only for a sale that issues a product invoice. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SaleProductDto)
+  product?: SaleProductDto;
 }
 
 export class IgnoreOperationDto {

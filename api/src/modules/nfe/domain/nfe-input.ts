@@ -62,6 +62,8 @@ export interface NfeItemInput {
 export interface NfePaymentInput {
   tPag: string;
   amount: number;
+  /** `xPag`, only with `tPag` 99. */
+  description?: string;
   /** Cards, PIX and other electronic payments; left out, `tPag` 03, 04 and 17 get `tpIntegra` 2. */
   card?: Partial<NfceCard>;
 }

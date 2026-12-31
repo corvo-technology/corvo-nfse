@@ -48,6 +48,7 @@ export class MemoryOperations extends IIntegrationOperationRepository {
         environment: input.environment,
         externalAccountId: input.externalAccountId,
         operationKey: input.normalized.operationKey,
+        noteType: input.noteType ?? 'nfse',
         commercialState: input.normalized.commercialState,
         fiscalStatus: 'none',
         blockReason: null,
@@ -75,6 +76,24 @@ export class MemoryOperations extends IIntegrationOperationRepository {
     };
     this.rows.set(existing.id, updated);
     return Promise.resolve(updated);
+  }
+  findByInvoiceId(invoiceId: string, tenantId: string) {
+    return Promise.resolve(
+      [...this.rows.values()].find(
+        (r) => r.invoiceId === invoiceId && r.tenantId === tenantId,
+      ) ?? null,
+    );
+  }
+  listSoldItems(connectionId: string, tenantId: string, limit: number) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (r) => r.connectionId === connectionId && r.tenantId === tenantId,
+        )
+        .reverse()
+        .slice(0, limit)
+        .flatMap((r) => r.snapshot.items),
+    );
   }
   findById(id: string, tenantId: string) {
     const row = this.rows.get(id);
@@ -194,6 +213,9 @@ export class MemoryOperations extends IIntegrationOperationRepository {
         ...row.snapshot,
         ...(resolution.customer ? { customer: resolution.customer } : {}),
         ...(resolution.service ? { serviceOverride: resolution.service } : {}),
+        ...(resolution.productOverride
+          ? { productOverride: resolution.productOverride }
+          : {}),
         ...(resolution.sendEmail !== undefined
           ? { sendEmailOverride: resolution.sendEmail }
           : {}),

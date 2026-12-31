@@ -1,4 +1,4 @@
-import type { IntegrationEnvironment } from './connector';
+import type { IntegrationEnvironment, NoteType } from './connector';
 
 export type ConnectionState =
   'draft' | 'active' | 'paused' | 'reauth_required' | 'disconnected';
@@ -14,6 +14,10 @@ export interface IntegrationConnection {
   state: ConnectionState;
   credentialsEnc: string;
   activeFrom: Date | null;
+  /** Which invoice the sales that arrive from now on issue. Left out means `nfse`. */
+  noteType?: NoteType;
+  /** A saved marketplace of the company, the intermediary of the product invoices. */
+  nfeMarketplaceId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

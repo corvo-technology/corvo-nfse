@@ -35,6 +35,7 @@ function payments(doc: NfeDocument) {
     payments: paid.map((payment) => ({
       tPag: payment.tPag,
       amount: money(payment.amount),
+      ...(payment.description ? { description: payment.description } : {}),
       ...(payment.card
         ? {
             card: {

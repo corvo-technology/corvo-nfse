@@ -11,6 +11,12 @@ export interface KnownCustomerByEmail extends KnownCustomer {
   taxId: string | null;
 }
 
+/** What a product invoice needs to know about a saved customer. */
+export interface KnownRecipient extends KnownCustomer {
+  indIeDest: 1 | 2 | 9 | null;
+  stateRegistration: string | null;
+}
+
 /** The only way the integrations module asks the customers module about a CPF/CNPJ. */
 export abstract class SavedCustomerPort {
   abstract find(
@@ -18,6 +24,13 @@ export abstract class SavedCustomerPort {
     environment: IntegrationEnvironment,
     taxId: string,
   ): Promise<KnownCustomer | null>;
+
+  /** The state registration data of the saved customer, for the product invoice. */
+  findRecipient?(
+    tenantId: string,
+    environment: IntegrationEnvironment,
+    taxId: string,
+  ): Promise<KnownRecipient | null>;
 
   /**
    * The saved customers of the workspace with this e-mail (compared without case and

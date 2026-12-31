@@ -58,6 +58,8 @@ export interface NfePayment {
   tPag: string;
   amount: string;
   card?: NfceCard;
+  /** `xPag`, only with `tPag` 99. */
+  description?: string;
 }
 
 export interface NfePaymentSnapshot {

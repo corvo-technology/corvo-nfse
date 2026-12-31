@@ -137,6 +137,7 @@ describe('OperationService', () => {
     await service.retry(TENANT, op.id);
     expect(emitter.run).toHaveBeenCalledWith(
       expect.objectContaining({ id: op.id }),
+      { confirmed: true },
     );
   });
   it('retry runs again for an invoice whose cancellation could not be requested', async () => {
@@ -152,6 +153,7 @@ describe('OperationService', () => {
     await service.retry(TENANT, op.id);
     expect(emitter.run).toHaveBeenCalledWith(
       expect.objectContaining({ id: op.id }),
+      { confirmed: true },
     );
   });
   it('retry is refused when the invoice already exists', async () => {
