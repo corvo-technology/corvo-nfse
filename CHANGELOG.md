@@ -5,6 +5,13 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: regime regular com competência de 2027 volta a calcular (Calculadora RTC 1.8.0/V0078)
+- **Problema.** Desde 01/01/2027 a emissão de NFS-e do regime regular com competência de 2027 devolvia `TAX_RATE_NOT_FOUND`, porque a Calculadora 1.7.2/V0073 não tem alíquotas nominais de 2027 (issue #676).
+- **Mudança.** A versão fixada passa a `1.8.0/V0078` (`deploy/rtc-pinned-version.txt`, `deploy/Dockerfile.rtc` com tag `1.8.0` e commit `949fb8883e9d2c67a1b7504fac020a9538aa2e2b`, Java 25). Em 2027 a Calculadora devolve CBS 10,40%, IBS UF 0,05% e IBS Município 0,05%, sem `calculoSimulado`; 2026 não muda. A competência de 2028 continua em `TAX_RATE_NOT_FOUND`. A 1.7.3 segue não adotada (aplicava as alíquotas de 2027 desde 01/11/2026).
+- **Código.** Nenhuma lógica fiscal mudou: a Corvo continua sem enviar alíquotas estimadas e rejeitando `calculoSimulado`. `FISCAL_NT009_CUTOVER_AT` e as demais variáveis ficam como estão.
+- **Testes e fixtures.** Fixtures recapturados na 1.8.0 local (pacote oficial `calculadora-1.8.0.tar.gz`); `error-2027-aliquotas-nominais` virou o caso de sucesso `ok-consultoria-2027`, e `error-2028-aliquotas-nominais` cobre o 422. `rtc-integration` passa a reexecutar os dois. `scripts/rtc-capture-fixtures.mjs` aceita `RTC_SOURCE` para registrar a origem da instância.
+- **Deploy.** Atualizar a Calculadora em produção e `RTC_EXPECTED_VERSION=1.8.0/V0078`. Sem homologação na Sefin nem validação em produção até aqui.
+
 ### Added: verificação quase invisível no login por e-mail
 - O pedido do código de login pode exigir o Cloudflare Turnstile. Só aparece algo na tela se a Cloudflare pedir uma confirmação.
 - **Configuração.** Nova variável `TURNSTILE_LOGIN_ENABLED`, desligada por padrão. Ligada, exige `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` e o hostname da tela de login em `TURNSTILE_ALLOWED_HOSTNAMES`.

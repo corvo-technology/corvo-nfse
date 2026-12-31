@@ -13,9 +13,9 @@
   {
     "date": "2026-12-09",
     "title": "Senado fixou a alíquota da CBS de 2027 (Resolução 61/2026, já ocorreu)",
-    "what": "O prazo do Senado era 15/12/2026 (não 22/12) e foi cumprido em 09/12/2026: a Resolução do Senado nº 61/2026 (PRS 76/2026) fixou a alíquota de referência da CBS de 2027 em 10,5% (o cálculo do TCU era 11,3%). Falta a Calculadora RTC publicar as alíquotas de 2027; enquanto isso ela não calcula o regime regular em 2027. Fontes: https://www25.senado.leg.br/web/atividade/materias/-/materia/176876 e https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28",
+    "what": "O prazo do Senado era 15/12/2026 (não 22/12) e foi cumprido em 09/12/2026: a Resolução do Senado nº 61/2026 (PRS 76/2026) fixou a alíquota de referência da CBS de 2027 em 10,5% (o cálculo do TCU era 11,3%). A Calculadora RTC 1.8.0/V0078 (publicada em 31/12/2026) passou a ter as alíquotas nominais de 2027 (CBS 10,40%, IBS UF 0,05%, IBS Município 0,05%); em 2028 ela ainda exige alíquotas nominais. Fontes: https://www25.senado.leg.br/web/atividade/materias/-/materia/176876 e https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/issues/28",
     "who": "Regime regular (bloqueado em 2027 sem alíquotas).",
-    "check": "Ver se a RTC publicou alíquotas de 2027. Não adotar a RTC 1.7.3/V0074 (aplica alíquotas de 2027 desde 01/11/2026, ver a issue 28 do repositório da Receita); seguimos na 1.7.2/V0073.",
+    "check": "Adotada a RTC 1.8.0/V0078 (issue 676 da Corvo), que tem as alíquotas de 2027 a partir de 01/01/2027. A 1.7.3/V0074 não foi adotada porque aplicava alíquotas de 2027 desde 01/11/2026 (issue 28 do repositório da Receita). Fazer o deploy da calculadora 1.8.0 e conferir RTC_EXPECTED_VERSION=1.8.0/V0078.",
     "sources": [
       "docs/fiscal/limitations.md"
     ]
@@ -46,7 +46,7 @@
     "title": "Fim da não rejeição de nota sem IBS/CBS",
     "what": "Fonte oficial (CGNFS-e): até 31/12/2026 a NFS-e sem IBS/CBS não é rejeitada. Depois disso a nota sem IBS/CBS fica em \"desconformidade\" (sanções do Ato 4/2026); o portal não diz se o sistema passa a rejeitar. FISCAL_IBSCBS_UNAVAILABLE_MODE=warn só deixa a nota sair sem IBS/CBS sem a Calculadora RTC e só até esta data; depois dela não tem efeito. Também acabam a tolerância sefinToleranceUntil e a fase de teste ibscbs.test-phase. Fonte: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-orienta-sobre-os-prazos-para%20destaque-de-ibs-cbs-nas-notas-fiscais-de-servico",
     "who": "Empresas do regime regular que emitem com IBS/CBS.",
-    "check": "Manter FISCAL_IBSCBS_UNAVAILABLE_MODE=block (o warn não vale depois de 31/12) e a Calculadora ligada, já que não há regra definida para depois de 31/12. Ver se a Calculadora RTC já está disponível para 2027.",
+    "check": "Manter FISCAL_IBSCBS_UNAVAILABLE_MODE=block (o warn não vale depois de 31/12) e a Calculadora ligada, já que não há regra definida para depois de 31/12. Confirmar que a Calculadora RTC 1.8.0/V0078 (com alíquotas de 2027) está no ar.",
     "sources": [
       "api/src/modules/invoice/domain/fiscal/policies/rules/index.ts",
       "api/src/infra/config/env.schema.ts",
@@ -67,9 +67,9 @@
   {
     "date": "2027-01-01",
     "title": "Campos de IBS/CBS no regime regular (cobrança só em 01/03/2027)",
-    "what": "Pelos Atos Conjuntos RFB/CGIBS nº 7/2026 e nº 27/2026, em 01/01/2027 começa a obrigatoriedade dos demais serviços do regime regular (alínea \"h\"; a alínea \"d\" vale desde 01/10/2026); a nota sem IBS/CBS vira \"desconformidade\" depois de 31/12/2026. A incidência e a cobrança de IBS e CBS começam só em 01/03/2027 (Ato Conjunto nº 30/2026, https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf). O Simples sem a opção pelo regime regular também só começa em 01/03/2027. A Calculadora RTC ainda não tem alíquotas de 2027, então o regime regular recebe TAX_RATE_NOT_FOUND. A regra simples.ibscbs-effective (opção do Simples pelo regime regular) começa. Fonte: https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf",
+    "what": "Pelos Atos Conjuntos RFB/CGIBS nº 7/2026 e nº 27/2026, em 01/01/2027 começa a obrigatoriedade dos demais serviços do regime regular (alínea \"h\"; a alínea \"d\" vale desde 01/10/2026); a nota sem IBS/CBS vira \"desconformidade\" depois de 31/12/2026. A incidência e a cobrança de IBS e CBS começam só em 01/03/2027 (Ato Conjunto nº 30/2026, https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf). O Simples sem a opção pelo regime regular também só começa em 01/03/2027. A Calculadora RTC 1.8.0/V0078 tem alíquotas nominais de 2027 desde 01/01/2027 (arts. 4º e 6º do Ato Conjunto RFB/CGIBS nº 29/2026, conforme a migração V0078 da Receita); sem ela (versão 1.7.2 ou anterior) o regime regular recebe TAX_RATE_NOT_FOUND. A regra simples.ibscbs-effective (opção do Simples pelo regime regular) começa. Fonte: https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf",
     "who": "Regime regular (bloqueado sem alíquotas) e Simples que optou pelo regime regular.",
-    "check": "Ver se a RTC publicou alíquotas de 2027. Se o teste real do nt009-r1 estiver ok, o corte para o leiaute 1.02 em produção acontece nesta data (FISCAL_NT009_CUTOVER_AT).",
+    "check": "Confirmar que a Calculadora em produção é a 1.8.0/V0078 (alíquotas de 2027). Se o teste real do nt009-r1 estiver ok, o corte para o leiaute 1.02 em produção acontece nesta data (FISCAL_NT009_CUTOVER_AT).",
     "sources": [
       "docs/fiscal/limitations.md",
       "docs/fiscal/mvp-mei-simples-pendencias.md",

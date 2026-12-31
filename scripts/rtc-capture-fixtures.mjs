@@ -1,6 +1,7 @@
 // Reexecuta os passos de docs/fiscal/rtc/fixtures/*.json contra uma calculadora RTC no ar
 // e regrava as respostas e a versão capturada. Os campos `expected` NÃO são tocados: revise o diff.
 // Uso: RTC_URL=http://localhost:18080/api node scripts/rtc-capture-fixtures.mjs
+// RTC_SOURCE (opcional) descreve a origem da instância no campo `calculator.source`; o padrão é a imagem de deploy/Dockerfile.rtc.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 const base = (process.env.RTC_URL ?? '').replace(/\/$/, '');
@@ -38,7 +39,7 @@ for (const name of (await readdir(dir)).filter((f) => f.endsWith('.json')).sort(
     app: version.versaoApp,
     db: version.versaoDb,
     dbDate: version.dataVersaoDb,
-    source: `deploy/Dockerfile.rtc (repositório oficial, tag ${version.versaoApp})`,
+    source: process.env.RTC_SOURCE || `deploy/Dockerfile.rtc (repositório oficial, tag ${version.versaoApp})`,
   };
   await writeFile(url, `${JSON.stringify(fixture, null, 1)}\n`);
   console.log(`ok ${name}`);

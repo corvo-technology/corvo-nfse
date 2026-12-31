@@ -1,0 +1,152 @@
+{
+ "capturedAt": "2026-12-31",
+ "calculator": {
+  "app": "1.8.0",
+  "db": "V0078",
+  "dbDate": "2026-12-31",
+  "source": "pacote oficial da Receita calculadora-1.8.0.tar.gz (instância local, tag 1.8.0, commit 949fb8883e9d2c67a1b7504fac020a9538aa2e2b); não é a imagem construída por deploy/Dockerfile.rtc"
+ },
+ "description": "Consultoria em TI (NBS 115011000), CST 000 / cClassTrib 000001, base R$1000, 2027-01-05, SP/São Paulo. Real engine output: from 2027-01-01 the 1.8.0 database has nominal rates (CBS 10,40%, IBS UF 0,05%, IBS Município 0,05%), so no aliquotasNominais are sent and calculoSimulado is false.",
+ "input": {
+  "competenceDate": "2027-01-05",
+  "grossAmount": "1000.00",
+  "discountAmount": "0.00",
+  "issAmount": null,
+  "serviceCode": "010601",
+  "nbsCode": "115011000",
+  "cst": "000",
+  "classCode": "000001",
+  "operationIndicator": "100301",
+  "providerTaxId": "11222333000181",
+  "providerMunicipalityCode": "3550308",
+  "providerUf": "SP",
+  "incidenceMunicipalityCode": "3550308",
+  "customer": null,
+  "regime": "LUCRO_PRESUMIDO"
+ },
+ "steps": [
+  {
+   "name": "calc",
+   "method": "POST",
+   "path": "/calculadora/regime-geral",
+   "request": {
+    "id": "corvo-teste-1",
+    "versao": "1.0.0",
+    "dhFatoGerador": "2027-01-05T12:00:00Z",
+    "municipio": 3550308,
+    "uf": "SP",
+    "itens": [
+     {
+      "numero": 1,
+      "nbs": "115011000",
+      "cst": "000",
+      "cClassTrib": "000001",
+      "baseCalculo": 1000
+     }
+    ]
+   },
+   "status": 200,
+   "response": {
+    "objetos": [
+     {
+      "nObj": 1,
+      "tribCalc": {
+       "IBSCBS": {
+        "CST": "000",
+        "cClassTrib": "000001",
+        "gIBSCBS": {
+         "vBC": "1000.00",
+         "gIBSUF": {
+          "pIBSUF": "0.05",
+          "vIBSUF": "0.50"
+         },
+         "gIBSMun": {
+          "pIBSMun": "0.05",
+          "vIBSMun": "0.50"
+         },
+         "vIBS": "1.00",
+         "gCBS": {
+          "pCBS": "10.40",
+          "vCBS": "104.00"
+         }
+        },
+        "memoriaCalculo": {
+         "cbs": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 1.000,00, com alíquota de 10,40%.",
+         "ibsUF": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 1.000,00, com alíquota de 0,05%.",
+         "ibsMun": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 1.000,00, com alíquota de 0,05%."
+        }
+       }
+      },
+      "calculoSimulado": false
+     }
+    ],
+    "total": {
+     "tribCalc": {
+      "IBSCBSTot": {
+       "vBCIBSCBS": "1000.00",
+       "gIBS": {
+        "gIBSUF": {
+         "vDif": "0.00",
+         "vDevTrib": "0.00",
+         "vIBSUF": "0.50"
+        },
+        "gIBSMun": {
+         "vDif": "0.00",
+         "vDevTrib": "0.00",
+         "vIBSMun": "0.50"
+        },
+        "vIBS": "1.00",
+        "vCredPres": "0.00",
+        "vCredPresCondSus": "0.00"
+       },
+       "gCBS": {
+        "vDif": "0.00",
+        "vDevTrib": "0.00",
+        "vCBS": "104.00",
+        "vCredPres": "0.00",
+        "vCredPresCondSus": "0.00"
+       },
+       "gMono": {
+        "vIBSMono": "0.00",
+        "vCBSMono": "0.00",
+        "vIBSMonoReten": "0.00",
+        "vCBSMonoReten": "0.00",
+        "vIBSMonoRet": "0.00",
+        "vCBSMonoRet": "0.00"
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "expected": {
+  "calculatorVersion": "1.8.0/V0078",
+  "cbs": {
+   "base": "1000.00",
+   "rate": "10.40",
+   "effectiveRate": "10.40",
+   "reductionRate": "0",
+   "amount": "104.00"
+  },
+  "ibsState": {
+   "base": "1000.00",
+   "rate": "0.05",
+   "effectiveRate": "0.05",
+   "reductionRate": "0",
+   "amount": "0.50"
+  },
+  "ibsCity": {
+   "base": "1000.00",
+   "rate": "0.05",
+   "effectiveRate": "0.05",
+   "reductionRate": "0",
+   "amount": "0.50"
+  },
+  "ibsTotal": {
+   "base": "1000.00",
+   "amount": "1.00"
+  },
+  "collectionWaived": false
+ }
+}

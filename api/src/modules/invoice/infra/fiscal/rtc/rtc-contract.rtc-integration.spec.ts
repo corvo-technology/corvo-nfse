@@ -73,7 +73,16 @@ describeLive(`RTC contract against the live calculator (${url ?? ''})`, () => {
     expect(mapper.fromBaseResponse(body)).toEqual(ok(f.expected.baseCalculo));
   });
 
-  it.each(['ok-consultoria-2026', 'ok-reducao-60-2026'])(
+  it('error-2028-aliquotas-nominais: still answers 422 and maps to TAX_RATE_NOT_FOUND', async () => {
+    const f = load('error-2028-aliquotas-nominais.json');
+    const { status, body } = await call(baseUrl, f.steps[0]);
+    expect(status).toBe(f.steps[0].status);
+    expect(mapper.fromProblem(status, body)).toMatchObject({
+      ...f.expectedError,
+    });
+  });
+
+  it.each(['ok-consultoria-2026', 'ok-consultoria-2027', 'ok-reducao-60-2026'])(
     '%s: replays the exact calc request and maps the expected result',
     async (name) => {
       const f = load(`${name}.json`);
