@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   paysMunicipalIss,
   type CompanyFiscalProfile,
@@ -7,6 +7,12 @@ import type { Obligation } from '@/modules/invoice/domain/fiscal/applicability/t
 import type { FiscalError } from '@/modules/invoice/domain/fiscal/fiscal-error';
 import { err, ok, type Result } from '@/modules/invoice/domain/fiscal/result';
 import { commonObligations } from './common-obligations';
+import {
+  IBSCBS_DECLARATION_REASON,
+  ibsCbsDeclarationInForce,
+  SIMPLES_IBSCBS_DECLARATION_MODE,
+  type SimplesIbsCbsDeclarationMode,
+} from './ibscbs-declaration';
 import { regularIbsCbs, regularIss } from './regular-tax.strategy';
 import type {
   StrategyInput,
@@ -17,6 +23,12 @@ import type {
 @Injectable()
 export class SimplesNacionalTaxStrategy implements TaxStrategy {
   readonly name = 'simples-nacional';
+
+  constructor(
+    @Optional()
+    @Inject(SIMPLES_IBSCBS_DECLARATION_MODE)
+    private readonly declarationMode: SimplesIbsCbsDeclarationMode = 'off',
+  ) {}
 
   supports(profile: CompanyFiscalProfile): boolean {
     return profile.taxRegime === 'SIMPLES_NACIONAL';
@@ -87,12 +99,23 @@ export class SimplesNacionalTaxStrategy implements TaxStrategy {
       });
     }
 
-    // Without the regular option, IBS/CBS stay inside the DAS and are not highlighted.
+    // Without the regular option, IBS/CBS stay inside the DAS and are not
+    // highlighted by the issuer. When the declaration switch is on, the DPS
+    // still declares the IBSCBS group without amounts, from the date of the
+    // Ato Conjunto 27/2026 (`simples.ibscbs-declaration`, not the date above).
+    let declares = false;
+    if (this.declarationMode !== 'off') {
+      const inForce = ibsCbsDeclarationInForce(policy, date);
+      if (!inForce.ok) return err(inForce.error);
+      declares = inForce.value;
+    }
     const ibscbs: Obligation = {
       status: 'NOT_APPLICABLE',
-      reason: ibsCbsInEra
-        ? 'IBS/CBS recolhidos no DAS; o Simples não destaca IBS/CBS sem a opção pelo regime regular'
-        : `regras de IBS/CBS do Simples produzem efeitos a partir de ${effectiveFrom}`,
+      reason: declares
+        ? IBSCBS_DECLARATION_REASON
+        : ibsCbsInEra
+          ? 'IBS/CBS recolhidos no DAS; o Simples não destaca IBS/CBS sem a opção pelo regime regular'
+          : `regras de IBS/CBS do Simples produzem efeitos a partir de ${effectiveFrom}`,
     };
 
     return ok({
@@ -104,6 +127,7 @@ export class SimplesNacionalTaxStrategy implements TaxStrategy {
       ibs: ibscbs,
       specialTreatment: common.value.specialTreatment,
       collectionWaived: false,
+      ...(declares ? { ibscbsDeclaration: true } : {}),
     });
   }
 }

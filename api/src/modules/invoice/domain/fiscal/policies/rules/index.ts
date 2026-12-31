@@ -1,6 +1,6 @@
 import type { TaxRule } from '../tax-rule';
 
-export const RULES_VERSION = '2026.12-r1';
+export const RULES_VERSION = '2026.12-r2';
 
 /**
  * Versioned fiscal rules as code.
@@ -11,15 +11,18 @@ export const RULES_VERSION = '2026.12-r1';
  *   348 § 1º (dispensa de recolhimento) / III, "c" (Simples Nacional excluded).
  *   validUntil 2027-02-28 follows the agreement homologated on 21/12/2026 by
  *   monocratic decision (collection of CBS/IBS starts 01/03/2027; PIS/Cofins go
- *   on until 28/02/2027), with referendum by the STF plenary until 22/12/2026.
- *   Source so far is secondary (press); confirm against the official text.
+ *   on until 28/02/2027). The Ato Conjunto RFB/CGIBS nº 30, de 30/12/2026,
+ *   confirms in a norm that IBS/CBS incidence and collection move from
+ *   01/01/2027 to 01/03/2027:
+ *   https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf
  *   Collection dates are NOT field dates: nfse.ibscbs-information and
  *   simples.ibscbs-effective below keep the Atos Conjuntos calendar;
  * - nfse.ibscbs-information: Ato Conjunto RFB/CGIBS nº 4/2026 art. 1º, III, as
  *   amended by the Ato Conjunto RFB/CGIBS nº 7/2026 (11/11/2026, DOU 13/11):
- *   general rule (alínea "d") 01/10/2026; alíneas "e" to "h" 01/01/2027;
- *   alíneas "a" to "c" (digital platforms, subitens 1.03, 1.05, 1.09 and 16.01)
- *   01/03/2027. specificCategoriesFrom holds the latest of these dates
+ *   general rule (alínea "d") 01/10/2026; alínea "h" 01/01/2027; alíneas "a"
+ *   to "c" (digital platforms, subitens 1.03, 1.05, 1.09 and 16.01) and, by
+ *   the Ato Conjunto RFB/CGIBS nº 27/2026, "e" to "g" (bens imateriais,
+ *   condomínio, locações) 01/03/2027. specificCategoriesFrom holds the latest of these dates
  *   (01/03/2027), the one that applies to the categories listed by subitem.
  *   Ato 7 source: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs
  *   The tolerance date (non-rejection of a NFS-e without IBS/CBS until
@@ -29,10 +32,13 @@ export const RULES_VERSION = '2026.12-r1';
  *   specificCategoryServiceCodes stays empty because the official act defines
  *   the specific categories by LC 116 subitem numbers and operation nature,
  *   not by 6-digit service codes (see the verification document);
- * - simples.ibscbs-effective: Ato Conjunto RFB/CGIBS nº 4/2026 § 1º (as amended
- *   by the nº 7/2026: 01/01/2027 for alíneas "d" to "h", 01/03/2027 for the
- *   rest), LC 214/2025 Simples annexes (vigência 1º/1/2027) and Resolução CGSN
- *   nº 190/2026;
+ * - simples.ibscbs-effective: LC 214/2025 Simples annexes (vigência 1º/1/2027)
+ *   and Resolução CGSN nº 190/2026. Drives the regular regime option of the
+ *   Simples; it is NOT the date of the declaration below;
+ * - simples.ibscbs-declaration: Ato Conjunto RFB/CGIBS nº 27, de 22/12/2026,
+ *   art. 1º (altera o nº 4/2026): for Simples Nacional without the regular
+ *   IBS/CBS regime, the obligation to issue the documents starts on
+ *   01/03/2027. Source: https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf
  * - rounding.default: internal computational convention, not legally verified.
  */
 export const TAX_RULES: readonly TaxRule[] = [
@@ -75,6 +81,17 @@ export const TAX_RULES: readonly TaxRule[] = [
     sourceUrl: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
     status: 'homologated',
     parameters: { effectiveFrom: '2027-01-01' },
+  },
+  {
+    ruleKey: 'simples.ibscbs-declaration',
+    validFrom: '2027-03-01',
+    validUntil: null,
+    legalReference:
+      'Ato Conjunto RFB/CGIBS nº 27/2026, art. 1º (Simples Nacional sem o regime regular de IBS/CBS)',
+    sourceUrl:
+      'https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf',
+    status: 'published',
+    parameters: { effectiveFrom: '2027-03-01' },
   },
   {
     ruleKey: 'rounding.default',
