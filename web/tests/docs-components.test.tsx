@@ -19,6 +19,14 @@ it("InlineText renders backtick spans as code elements", () => {
   expect(container.textContent).toBe("Use X-API-Key always");
 });
 
+it("InlineText renders links to the site's own pages and leaves other brackets alone", () => {
+  const { container } = render(<InlineText body="See [Companies](/en/docs/companies) and `[a](/b)`, not [x](https://example.com)" />);
+  expect(container.querySelectorAll("a")).toHaveLength(1);
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/en/docs/companies");
+  expect(container.querySelector("code")?.textContent).toBe("[a](/b)");
+  expect(container.textContent).toBe("See Companies and [a](/b), not [x](https://example.com)");
+});
+
 it("Callout maps tone to banner class", () => {
   const { container } = render(<Callout tone="warn" body="careful" />);
   expect(container.querySelector(".banner-warn")).not.toBeNull();
