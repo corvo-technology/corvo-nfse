@@ -10,7 +10,8 @@ import { decodePanelTable } from './panel.decoder';
  */
 const ENDPOINT =
   'https://wabi-brazil-south-b-primary-api.analysis.windows.net/public/reports/querydata?synchronous=true';
-const REPORT_KEY = '4d8a716c-37a4-4379-9e3a-2651375d2d82';
+// Public: it is part of the report's published link.
+const REPORT_KEY = '4d8a716c-37a4-4379-9e3a-2651375d2d82'; // gitleaks:allow
 const DATASET_ID = '44f48639-d352-47cf-b5b2-74745a01c92a';
 const REPORT_ID = 'd86dc062-28c8-452c-80f2-3da8cb616f22';
 const MODEL_ID = 7121215;
