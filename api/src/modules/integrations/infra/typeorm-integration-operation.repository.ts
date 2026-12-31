@@ -23,8 +23,9 @@ const rank = (column: string) =>
   `(CASE ${column} WHEN 'pending' THEN 0 WHEN 'paid' THEN 1 WHEN 'disputed' THEN 2 WHEN 'refunded' THEN 3 ELSE -1 END)`;
 
 /**
- * The snapshot of a newer notice of the same state. It keeps what the client typed: the e-mail
- * choice, the service and the buyer marked as confirmed; on a product sale also the corrections.
+ * The snapshot of a notice that moves the sale forward, or of a newer one of the same state. It
+ * keeps what the client typed: the e-mail choice, the service and the buyer marked as confirmed;
+ * on a product sale also the corrections.
  * If the items changed, the links (by item index) and the accepted difference no longer hold.
  */
 const REFRESHED_SNAPSHOT = `(EXCLUDED.snapshot
@@ -70,9 +71,8 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
              ELSE op.commercial_state END,
            snapshot = CASE
              WHEN ${rank('EXCLUDED.commercial_state')} > ${rank('op.commercial_state')}
-               THEN EXCLUDED.snapshot
-             WHEN ${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
-                  AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt'
+                  OR (${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
+                      AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt')
                THEN ${REFRESHED_SNAPSHOT}
              ELSE op.snapshot END,
            updated_at = now()

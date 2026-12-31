@@ -114,12 +114,12 @@ function order(
 
 /**
  * A Monetizze paid sale without number and district. Approved (2) and then complete (6) are two
- * notices of the same state, the second one newer.
+ * notices of the same state, the second one newer; 4 is its refund.
  */
 function postback(
   code: string,
   over: {
-    status?: 2 | 6;
+    status?: 2 | 4 | 6;
     amount?: string;
     quantity?: number;
     taxId?: string;
@@ -140,7 +140,7 @@ function postback(
   Object.assign(body.venda, {
     codigo: code,
     codigo_status: over.status ?? 2,
-    dataFinalizada: `2026-11-${over.status === 6 ? 27 : 26} 15:00:00`,
+    dataFinalizada: `2026-11-${{ 2: 26, 4: 28, 6: 27 }[over.status ?? 2]} 15:00:00`,
     valor: over.amount ?? '92.70',
     quantidade: over.quantity ?? 2,
   });
@@ -727,6 +727,33 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
       });
     });
 
+    it('keeps the buyer, the e-mail choice and the corrections when a pending sale is paid', async () => {
+      const auth = await saved('9200006', { sendEmail: false });
+      // Monetizze sends no pending notice (Mercado Pago does): set the state by hand.
+      await h.admin.query(
+        `UPDATE ${t('integration_operations')} SET commercial_state = 'pending'`,
+      );
+      const { id, snapshot: before } = await sale(auth);
+      await sales.completeCustomer(h.tenantId, id, typed);
+      await send(
+        auth,
+        postback('9200006', { status: 6, taxId: '', buyer: platform }),
+      );
+      const after = await sale(auth);
+      expect(after.commercialState).toBe('paid');
+      expect(after.snapshot.occurredAt).toEqual(
+        new Date('2026-11-27T18:00:00Z'),
+      );
+      expect(after.snapshot.customer).toEqual({
+        ...typed,
+        taxIdMasked: false,
+      });
+      expect(after.snapshot.customerConfirmed).toBe(true);
+      expect(after.snapshot.sendEmailOverride).toBe(false);
+      expect(before.productOverride).toBeDefined();
+      expect(after.snapshot.productOverride).toEqual(before.productOverride);
+    });
+
     it('keeps the choice of not sending the e-mail, also when it is issued', async () => {
       const auth = await saved('9200004', {
         customer: typed,
@@ -777,8 +804,12 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
     const service = { code: '020202', description: 'Mentoria digitada' };
 
     /** A sale held because the buyer's document is missing. */
-    async function held(code: string) {
-      const auth = await connect({ provider: 'monetizze', noteType: 'nfse' });
+    async function held(code: string, cancelOnRefund = false) {
+      const auth = await connect({
+        provider: 'monetizze',
+        noteType: 'nfse',
+        cancelOnRefund,
+      });
       await h.admin.query(
         `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
       );
@@ -883,22 +914,103 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
       expect(issueService).toHaveBeenCalledTimes(1);
     });
 
-    // Known gap, recorded and not fixed here: a change of state takes the new notice whole.
-    it('loses what was typed on a pending sale when it becomes paid', async () => {
-      const { auth, id } = await held('9300005');
+    /** The same sale, still waiting for the payment. */
+    async function pending(code: string) {
+      const waiting = await held(code);
       // Monetizze sends no pending notice (Mercado Pago does): set the state by hand.
       await h.admin.query(
         `UPDATE ${t('integration_operations')} SET commercial_state = 'pending'`,
       );
+      return waiting;
+    }
+
+    it('keeps what was typed on a pending sale when it becomes paid', async () => {
+      const { auth, id } = await pending('9300005');
       await sales.completeCustomer(h.tenantId, id, typed);
+      // The routes of a pending sale only take the buyer: the rest is stored directly.
+      await operations.applyResolution(id, h.tenantId, {
+        service,
+        sendEmail: false,
+      });
       await send(
         auth,
-        postback('9300005', { status: 6, taxId: '', buyer: platform }),
+        postback('9300005', {
+          status: 6,
+          amount: '80.00',
+          taxId: '',
+          buyer: platform,
+        }),
       );
       const after = await sale(auth);
       expect(after.commercialState).toBe('paid');
-      expect(after.snapshot.customer?.name).toBe(platform.nome);
-      expect(after.snapshot.customerConfirmed).toBeUndefined();
+      expect(after.snapshot).toMatchObject({
+        amountCents: 8000,
+        customer: typed,
+        customerConfirmed: true,
+        sendEmailOverride: false,
+        serviceOverride: service,
+      });
+      expect(issueService).toHaveBeenCalledTimes(1);
+      const [[{ request }]] = issueService.mock.calls;
+      expect(request).toMatchObject({
+        amount: 80,
+        customer: { name: typed.name, taxId: typed.taxId },
+        service,
+        email: false,
+      });
+    });
+
+    it('takes the buyer of the payment notice when nobody typed one before', async () => {
+      const { auth } = await pending('9300006');
+      await send(
+        auth,
+        postback('9300006', {
+          status: 6,
+          taxId: typed.taxId,
+          buyer: platform,
+        }),
+      );
+      const { commercialState, snapshot } = await sale(auth);
+      expect(commercialState).toBe('paid');
+      expect(snapshot.customer).toMatchObject({
+        name: platform.nome,
+        email: platform.email,
+        taxId: typed.taxId,
+      });
+      expect(snapshot.customerConfirmed).toBeUndefined();
+    });
+
+    it('asks for no note when a typed sale without one is refunded', async () => {
+      const { auth, id } = await held('9300007', true);
+      await operations.applyResolution(id, h.tenantId, {
+        customer: { ...typed, taxIdMasked: false },
+      });
+      await send(auth, postback('9300007', { status: 4, taxId: '' }));
+      expect(await sale(auth)).toMatchObject({
+        commercialState: 'refunded',
+        fiscalStatus: 'blocked',
+        blockReason: 'refunded',
+        invoiceId: null,
+      });
+      expect(issueService).not.toHaveBeenCalled();
+    });
+
+    it('asks to cancel the note of a typed sale that is refunded', async () => {
+      const { auth, id } = await held('9300008', true);
+      await sales.resolve(h.tenantId, id, { customer: typed, service });
+      const before = await sale(auth);
+      await send(
+        auth,
+        postback('9300008', { status: 4, taxId: '', buyer: platform }),
+      );
+      const after = await sale(auth);
+      expect(after).toMatchObject({
+        commercialState: 'refunded',
+        blockReason: 'cancel_requested',
+        invoiceId: before.invoiceId,
+      });
+      expect(after.emissionRequest).toEqual(before.emissionRequest);
+      expect(issueService).toHaveBeenCalledTimes(1);
     });
   });
 
