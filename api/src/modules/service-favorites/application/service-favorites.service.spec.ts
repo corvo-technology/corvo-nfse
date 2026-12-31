@@ -186,6 +186,29 @@ describe('ServiceFavoritesService', () => {
     );
   });
 
+  it('keeps NCM and price left out of a save by description and clears them with null', async () => {
+    const { service, products } = build([
+      { ...product(1), ncm: '61091000', unitPrice: 10 },
+    ]);
+    const same = {
+      kind: 'product' as const,
+      label: 'Produto 1',
+      description: 'Produto 1',
+    };
+    await service.create('c', 't', same);
+    expect(products.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ncm: '61091000', unitPrice: 10 }),
+    );
+    await service.create('c', 't', { ...same, ncm: null, unitPrice: null });
+    expect(products.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ncm: null, unitPrice: null }),
+    );
+    await service.create('c', 't', { ...same, description: 'Novo' });
+    expect(products.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ncm: null, unitPrice: null }),
+    );
+  });
+
   it('update refuses fields of the other kind and a long product name', async () => {
     const { service, repo, products } = build([product(1), favorite(2)]);
     await expect(

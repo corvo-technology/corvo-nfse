@@ -110,8 +110,17 @@ describePostgres('notice retention', () => {
           externalProductId: 'prod-1',
           description: 'Consultoria',
           quantity: 2,
+          unitPriceCents: 2495,
+          discountCents: 100,
+          sku: 'SKU-FAKE',
         },
       ],
+      freightCents: 500,
+      deliveryAddress: {
+        source: 'shipping',
+        street: 'Rua Ficticia',
+        zip: '01001000',
+      },
       description: 'Consultoria',
       serviceOverride: { description: 'Servico' },
       sendEmailOverride: true,
@@ -373,6 +382,11 @@ describePostgres('notice retention', () => {
       expect(row.snapshot).not.toHaveProperty('description');
       expect(row.snapshot).not.toHaveProperty('serviceOverride');
       expect(row.snapshot).not.toHaveProperty('sendEmailOverride');
+      expect(row.snapshot).not.toHaveProperty('deliveryAddress');
+      expect(row.snapshot).not.toHaveProperty('freightCents');
+      expect(JSON.stringify(row.snapshot)).not.toMatch(
+        /Rua Ficticia|SKU-FAKE|unitPriceCents|discountCents":100/,
+      );
       expect(JSON.stringify(row.snapshot)).not.toMatch(
         /Maria|52998224725|example\.com|Consultoria/,
       );

@@ -122,12 +122,13 @@ export class CreateServiceFavoriteDto {
   gtin?: string | null;
 
   @ApiPropertyOptional({
+    nullable: true,
     example: '61091000',
-    description: 'Product: NCM, 8 digits. Required for a product.',
+    description: 'Product: NCM, 8 digits. Needed to issue a note with it.',
   })
-  @ValidateIf(isProduct)
+  @ValidateIf(sentOnProduct)
   @Matches(/^\d{8}$/)
-  ncm?: string;
+  ncm?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
@@ -161,15 +162,16 @@ export class CreateServiceFavoriteDto {
   unit?: string | null;
 
   @ApiPropertyOptional({
+    nullable: true,
     example: 49.9,
     description:
-      'Product: price of one unit, in reais. Required for a product.',
+      'Product: price of one unit, in reais. Needed to issue a note with it.',
   })
-  @ValidateIf(isProduct)
+  @ValidateIf(sentOnProduct)
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
   @Max(99999999999)
-  unitPrice?: number;
+  unitPrice?: number | null;
 
   @ApiPropertyOptional({
     nullable: true,
@@ -253,10 +255,13 @@ export class UpdateServiceFavoriteDto {
   @Matches(/^\d{8}$|^\d{12,14}$/)
   gtin?: string | null;
 
-  @ApiPropertyOptional({ description: 'Product: NCM, 8 digits.' })
-  @ValidateIf(sent)
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Product: NCM, 8 digits.',
+  })
+  @IsOptional()
   @Matches(/^\d{8}$/)
-  ncm?: string;
+  ncm?: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
@@ -297,13 +302,14 @@ export class UpdateServiceFavoriteDto {
   unit?: string | null;
 
   @ApiPropertyOptional({
+    nullable: true,
     description: 'Product: price of one unit, in reais.',
   })
-  @ValidateIf(sent)
+  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
   @Max(99999999999)
-  unitPrice?: number;
+  unitPrice?: number | null;
 
   @ApiPropertyOptional({ nullable: true, enum: CSOSN })
   @IsOptional()
@@ -335,15 +341,25 @@ export class ProductBatchItemDto {
   @MaxLength(PRODUCT_DESCRIPTION_MAX)
   description!: string;
 
-  @ApiProperty({ example: '61091000', description: 'NCM, 8 digits.' })
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '61091000',
+    description: 'NCM, 8 digits.',
+  })
+  @IsOptional()
   @Matches(/^\d{8}$/)
-  ncm!: string;
+  ncm?: string | null;
 
-  @ApiProperty({ example: 49.9, description: 'Price of one unit, in reais.' })
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 49.9,
+    description: 'Price of one unit, in reais.',
+  })
+  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
   @Max(99999999999)
-  unitPrice!: number;
+  unitPrice?: number | null;
 
   @ApiPropertyOptional({
     nullable: true,

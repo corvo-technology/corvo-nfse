@@ -146,6 +146,19 @@ describe('service favorite tools', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('creates a product with only its name, leaving NCM and price untouched', async () => {
+    create.mockClear();
+    await createServiceFavoriteCreateHandler({ create }, { findById })(
+      { company_id: companyId, kind: 'product', description: 'Camiseta' },
+      ctx,
+    );
+    expect(create).toHaveBeenCalledWith(
+      companyId,
+      'tenant-1',
+      expect.objectContaining({ ncm: undefined, unitPrice: undefined }),
+    );
+  });
+
   it('creates a favorite', async () => {
     await createServiceFavoriteCreateHandler({ create }, { findById })(
       {
@@ -263,7 +276,7 @@ describe('service favorite tools', () => {
         company_id: companyId,
         items: [
           { description: 'A', ncm: '61091000', unit_price: 1 },
-          { description: 'B', ncm: '61091000' },
+          { description: 'B', unit_price: -1 },
         ],
       },
       ctx,

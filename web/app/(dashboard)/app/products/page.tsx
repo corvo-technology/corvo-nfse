@@ -130,7 +130,7 @@ function Products() {
                           <td><strong className="font-semibold text-white break-words">{p.description}</strong><div className="mt-0.5 text-[14px]">{status(p)}</div></td>
                           <td className="break-words">{p.code || "—"}</td>
                           <td>{p.ncm ? maskNcm(p.ncm) : "—"}</td>
-                          <td className="text-right">{p.unitPrice === null ? t("noPrice") : `${money(p.unitPrice)} / ${p.unit}`}</td>
+                          <td className="text-right">{p.unitPrice == null ? "—" : `${money(p.unitPrice)} / ${p.unit}`}</td>
                           <td className="text-right">{edit(p)}</td>
                         </tr>
                       ))}
@@ -141,7 +141,7 @@ function Products() {
                 <ul className="cat-list" aria-label={t("title")}>
                   {shown.map((p) => (
                     <li key={p.id}>
-                      <div className="flex justify-between gap-3 font-semibold text-white"><span className="min-w-0 break-words">{p.description}</span><span className="whitespace-nowrap">{p.unitPrice === null ? t("noPrice") : money(p.unitPrice)}</span></div>
+                      <div className="flex justify-between gap-3 font-semibold text-white"><span className="min-w-0 break-words">{p.description}</span><span className="whitespace-nowrap">{p.unitPrice == null ? "—" : money(p.unitPrice)}</span></div>
                       {p.code && <div className="cat-muted mt-0.5 !text-[14.5px] break-words">{t("codeLine", { code: p.code })}</div>}
                       <div className="flex min-h-11 items-center justify-between gap-3 text-[14.5px]">{status(p)}{edit(p)}</div>
                     </li>

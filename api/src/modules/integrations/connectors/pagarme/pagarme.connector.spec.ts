@@ -224,6 +224,7 @@ describe('PagarmeConnector.normalize', () => {
         externalProductId: null,
         description: 'Consultoria mensal',
         quantity: 2,
+        unitPriceCents: 12500,
       },
     ]);
     expect(op.customer).toEqual({

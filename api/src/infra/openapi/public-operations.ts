@@ -1021,7 +1021,7 @@ export const PUBLIC_OPERATIONS: Record<string, PublicOperation> = {
     id: 'serviceFavorites_create',
     tag: 'Service favorites',
     description:
-      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description`, `ncm` and `unitPrice` and, optionally, `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `cfopInterstate` left out keeps the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.',
+      'Saves a service (label, description, service code and, optionally, a default amount and municipality) for the company. With `kind: "product"` it saves a product for the NF-e and NFC-e items: `description` and, optionally, `ncm` and `unitPrice` (both needed to issue a note with it), `code`, `gtin`, `cest`, `cfop` (buyer in the company state), `cfopInterstate` (buyer in another state), `unit`, `csosn` and `origin`. The same product description (any case) updates the saved product; `ncm`, `unitPrice` and `cfopInterstate` left out keep the saved value. A `code` another product has is refused (`409 ERROR_PRODUCT_CODE_TAKEN`). Up to 50 services and 5000 products per company.',
     ok: { 201: data(ref('ServiceFavorite')) },
   },
   'POST /companies/{companyId}/service-favorites/products/batch': {

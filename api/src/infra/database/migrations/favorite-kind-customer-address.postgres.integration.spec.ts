@@ -78,10 +78,10 @@ describePostgres('favorite kind and customer address migration', () => {
       `INSERT INTO "${schema}".service_favorites (tenant_id,company_id,kind,label,description,ncm,unit_price) VALUES ($1,$2,'product','Camiseta','Camiseta','61091000',10)`,
       [tenant, company],
     );
-    // A product needs an NCM and a price, a service a service code.
+    // A service needs a service code (a later migration stops asking a product for NCM and price).
     await expect(
       db.query(
-        `INSERT INTO "${schema}".service_favorites (tenant_id,company_id,kind,label,description) VALUES ($1,$2,'product','x','x')`,
+        `INSERT INTO "${schema}".service_favorites (tenant_id,company_id,label,description) VALUES ($1,$2,'x','x')`,
         [tenant, company],
       ),
     ).rejects.toThrow(/ck_service_favorites_kind_fields/);

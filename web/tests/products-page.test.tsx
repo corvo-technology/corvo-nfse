@@ -72,6 +72,13 @@ describe("Products page", () => {
     expect(table().getByRole("link", { name: "Edit Camiseta" }).getAttribute("href")).toBe("/app/products/p1?company=c1");
   });
 
+  it("shows a dash for a product saved without NCM and price", async () => {
+    mocks.list.mockResolvedValue([product("p3", "Boné", "BON-1", { ncm: null, unitPrice: null })]);
+    wrap(<ProductsPage />);
+    const table = within(await screen.findByRole("table"));
+    expect(table.getAllByText("—")).toHaveLength(2);
+  });
+
   it("offers no action without the permission to issue", async () => {
     mocks.permissions = new Set(["nfe.documents.view"]);
     wrap(<ProductsPage />);

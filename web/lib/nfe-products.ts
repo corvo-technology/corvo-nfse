@@ -22,7 +22,8 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
     description: description.slice(0, 120), code: item.code.trim().slice(0, 60), ncm,
     cfop: /^\d{4}$/.test(item.cfop) ? item.cfop : null,
     unit: item.unit.trim().toUpperCase().slice(0, 6) || "UN",
-    unitPrice: Math.max(0, toNumber(item.unitPrice)),
+    // Left out when empty, so the price already saved (or none) is kept.
+    ...(item.unitPrice.trim() ? { unitPrice: Math.max(0, toNumber(item.unitPrice)) } : {}),
     csosn: item.csosn || null,
   };
 }

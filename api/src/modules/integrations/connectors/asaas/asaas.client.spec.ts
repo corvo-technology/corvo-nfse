@@ -42,6 +42,17 @@ describe('AsaasClient.getCustomer', () => {
         state: 'SP',
         zip: '01310000',
       },
+      deliveryAddress: {
+        source: 'customer',
+        street: 'Av. Paulista',
+        number: '150',
+        complement: 'Sala 201',
+        district: 'Centro',
+        zip: '01310000',
+        city: 'São Paulo',
+        state: 'SP',
+        country: 'Brasil',
+      },
     });
   });
 

@@ -10,7 +10,7 @@ export const EMPTY_FORM: ProductForm = { description: "", code: "", unitPrice: "
 
 export function toForm(p: ProductFavorite): ProductForm {
   return {
-    description: p.description, code: p.code ?? "", unitPrice: p.unitPrice === null ? "" : toMoneyText(p.unitPrice), unit: p.unit || "UN",
+    description: p.description, code: p.code ?? "", unitPrice: p.unitPrice == null ? "" : toMoneyText(p.unitPrice), unit: p.unit || "UN",
     ncm: maskNcm(p.ncm ?? ""), csosn: p.csosn ?? "", cfop: p.cfop ?? "", cfopInterstate: p.cfopInterstate ?? "",
     origin: p.origin === null ? "" : String(p.origin), gtin: p.gtin ?? "", cest: p.cest ?? "",
   };
