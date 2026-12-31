@@ -78,6 +78,7 @@ export interface OutboxConfig {
 
 export interface FiscalConfig {
   ibsCbsUnavailableMode: 'block' | 'warn';
+  simplesIbsCbsDeclaration?: 'off' | 'simples' | 'simples-mei';
 }
 
 export type RtcDpsLayout = 'rtc-v1.01' | 'nt009-r1' | 'auto';

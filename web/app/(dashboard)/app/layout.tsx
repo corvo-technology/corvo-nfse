@@ -42,6 +42,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     "/app/nfe/number-gaps": t("Nfe.gaps.title"),
     "/app/customers": t("Customers.title"),
     "/app/products": t("Products.title"),
+    "/app/products/new": t("Products.form.newTitle"),
+    "/app/products/import": t("Products.import.title"),
     "/app/integrations": t("Integrations.title"),
     "/app/schedules": t("Schedules.title"),
     "/app/webhooks": t("Webhooks.title"),
@@ -78,6 +80,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const onEnvironmentChange = () => {
       const path = window.location.pathname;
       if (/^\/app\/companies\/[^/]+$/.test(path)) router.replace("/app/companies");
+      else if (/^\/app\/products\/(?!(?:new|import)$)[^/]+$/.test(path)) router.replace("/app/products");
       else if (/^\/app\/invoices\/(?!(?:new|choose|import)$)[^/]+$/.test(path)) router.replace("/app/invoices");
       else if (/^\/app\/nfe\/(?!new$|number-gaps$)[^/]+$/.test(path)) router.replace("/app/invoices?type=nfe");
     };
