@@ -31,6 +31,7 @@ import { OperationEmitter } from './application/operation-emitter.service';
 import { OperationService } from './application/operation.service';
 import { ProductSales } from './application/product-sales.service';
 import { EduzzConnector } from './connectors/eduzz/eduzz.connector';
+import { MonetizzeConnector } from './connectors/monetizze/monetizze.connector';
 import { PagarmeConnector } from './connectors/pagarme/pagarme.connector';
 import { StripeConnector } from './connectors/stripe/stripe.connector';
 import { StripeClient } from './connectors/stripe/stripe.client';
@@ -107,6 +108,38 @@ function order(
   return JSON.stringify(body);
 }
 
+/**
+ * A Monetizze paid sale without number and district. Approved (2) and then complete (6) are two
+ * notices of the same state, the second one newer.
+ */
+function postback(
+  code: string,
+  over: { status?: 2 | 6; quantity?: number; taxId?: string } = {},
+) {
+  const body = JSON.parse(
+    readFileSync(
+      join(__dirname, 'connectors/monetizze/__fixtures__/sale-approved.json'),
+      'utf8',
+    ),
+  ) as {
+    produto: Record<string, unknown>;
+    venda: Record<string, unknown>;
+    comprador: Record<string, unknown>;
+  };
+  body.produto.codigo = 'CAN-01';
+  Object.assign(body.venda, {
+    codigo: code,
+    codigo_status: over.status ?? 2,
+    dataFinalizada: `2026-11-${over.status === 6 ? 27 : 26} 15:00:00`,
+    valor: '92.70',
+    quantidade: over.quantity ?? 2,
+  });
+  delete body.comprador.numero;
+  delete body.comprador.bairro;
+  if (over.taxId !== undefined) body.comprador.cnpj_cpf = over.taxId;
+  return JSON.stringify(body);
+}
+
 const refundOf = (id: string) =>
   JSON.stringify({
     type: 'charge.refunded',
@@ -142,6 +175,7 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
     } as unknown as ConfigService;
     const registry = new ConnectorRegistry();
     registry.register(new PagarmeConnector());
+    registry.register(new MonetizzeConnector());
     registry.register(new EduzzConnector());
     registry.register(new StripeConnector(new StripeClient()));
     const cipher = new SecretsCipherService(
@@ -273,13 +307,22 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
     });
 
   async function connect(
-    options: { noteType?: 'nfse' | 'nfe'; cancelOnRefund?: boolean } = {},
+    options: {
+      noteType?: 'nfse' | 'nfe';
+      cancelOnRefund?: boolean;
+      provider?: 'pagarme' | 'monetizze';
+    } = {},
   ) {
+    const provider = options.provider ?? 'pagarme';
     const created = await connections.create(h.tenantId, {
-      provider: 'pagarme',
+      provider,
       companyId: h.companyId,
       environment: 'test',
-      credentials: {},
+      // The key the Monetizze fixture carries in its body.
+      credentials:
+        provider === 'monetizze'
+          ? { chaveUnica: 'chave-unica-fake-0123456789abcdef' }
+          : {},
       noteType: options.noteType ?? 'nfe',
     });
     await connections.validate(h.tenantId, created.id);
@@ -516,6 +559,80 @@ describePostgres('product invoice (NF-e) from a sales integration', () => {
     expect(await notes()).toBe(1);
     expect((await sale(auth)).emissionRequest).toMatchObject({
       payments: [{ amount: 92.7 }],
+    });
+  });
+
+  describe('a newer notice of the same state, over what the client typed', () => {
+    const address = { number: '10', district: 'Centro' };
+    const values = {
+      discountCents: 100,
+      freightCents: 1000,
+      otherCents: 50,
+      paidCents: 9000,
+    };
+    const newer = new Date('2026-11-27T18:00:00Z');
+
+    /** A sale saved without issuing, with everything the client can type. */
+    async function saved(code: string) {
+      const caneca = await product();
+      const auth = await connect({ provider: 'monetizze' });
+      await send(auth, postback(code));
+      await sales.resolve(h.tenantId, (await sale(auth)).id, {
+        product: {
+          address,
+          ...values,
+          links: [{ item: 0, productId: caneca.id }],
+          issueAnyway: true,
+          issue: false,
+        },
+      });
+      const current = await sale(auth);
+      expect(current).toMatchObject({ blockReason: 'ready_to_issue' });
+      const before = current.snapshot.productOverride!;
+      expect(before).toMatchObject({
+        address,
+        ...values,
+        items: { '0': caneca.id },
+        acceptedDifference: { paidCents: 9000 },
+      });
+      return { auth, before };
+    }
+
+    it('keeps all of it when the items are the same, and does not issue', async () => {
+      const { auth, before } = await saved('9100001');
+      await send(auth, postback('9100001', { status: 6 }));
+      const after = await sale(auth);
+      expect(after.snapshot.occurredAt).toEqual(newer);
+      expect(after.snapshot.productOverride).toEqual(before);
+      expect(after).toMatchObject({ blockReason: 'ready_to_issue' });
+      expect(await notes()).toBe(0);
+    });
+
+    it('drops the links and the accepted difference when the items changed, and does not issue', async () => {
+      const { auth } = await saved('9100002');
+      await send(auth, postback('9100002', { status: 6, quantity: 3 }));
+      const after = await sale(auth);
+      expect(after.snapshot.items[0].soldQuantity).toBe(3);
+      expect(after.snapshot.productOverride).toEqual({ address, ...values });
+      expect(after).toMatchObject({ blockReason: 'ready_to_issue' });
+      expect(await notes()).toBe(0);
+    });
+
+    it('a service invoice sale takes the new notice whole, as before', async () => {
+      const auth = await connect({ provider: 'monetizze', noteType: 'nfse' });
+      // Without a document the rule holds the sale: only what is stored matters here.
+      await h.admin.query(
+        `UPDATE ${t('integration_rules')} SET allow_anonymous_customer = false`,
+      );
+      await send(auth, postback('9100003', { taxId: '' }));
+      await h.admin.query(
+        `UPDATE ${t('integration_operations')}
+         SET snapshot = jsonb_set(snapshot, '{productOverride}', '{"freightCents":1}')`,
+      );
+      await send(auth, postback('9100003', { status: 6, taxId: '' }));
+      const after = await sale(auth);
+      expect(after.snapshot.occurredAt).toEqual(newer);
+      expect(after.snapshot.productOverride).toBeUndefined();
     });
   });
 

@@ -22,6 +22,18 @@ import { IntegrationOperationOrmEntity } from './integration-operation.orm-entit
 const rank = (column: string) =>
   `(CASE ${column} WHEN 'pending' THEN 0 WHEN 'paid' THEN 1 WHEN 'disputed' THEN 2 WHEN 'refunded' THEN 3 ELSE -1 END)`;
 
+/**
+ * The snapshot of a newer notice of the same state. On a product sale it keeps what the client
+ * typed; if the items changed, the links (by item index) and the accepted difference no longer hold.
+ */
+const REFRESHED_SNAPSHOT = `(CASE
+  WHEN op.note_type = 'nfe' AND op.snapshot->'productOverride' IS NOT NULL THEN
+    jsonb_set(EXCLUDED.snapshot, '{productOverride}',
+      CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
+        THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
+        ELSE op.snapshot->'productOverride' END)
+  ELSE EXCLUDED.snapshot END)`;
+
 @Injectable()
 export class TypeOrmIntegrationOperationRepository extends IIntegrationOperationRepository {
   constructor(
@@ -51,9 +63,11 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
              ELSE op.commercial_state END,
            snapshot = CASE
              WHEN ${rank('EXCLUDED.commercial_state')} > ${rank('op.commercial_state')}
-               OR (${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
-                   AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt')
-             THEN EXCLUDED.snapshot ELSE op.snapshot END,
+               THEN EXCLUDED.snapshot
+             WHEN ${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
+                  AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt'
+               THEN ${REFRESHED_SNAPSHOT}
+             ELSE op.snapshot END,
            updated_at = now()
          RETURNING *`,
         [
