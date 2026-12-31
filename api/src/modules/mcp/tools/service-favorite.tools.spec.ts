@@ -1,11 +1,13 @@
 import 'reflect-metadata';
 import type { AuthContext } from '@/modules/auth/auth-context';
+import { ServiceFavoritesService } from '@/modules/service-favorites/application/service-favorites.service';
 import {
   createServiceFavoriteCreateBatchHandler,
   createServiceFavoriteCreateHandler,
   createServiceFavoriteUpdateHandler,
   createServiceFavoriteDeleteHandler,
   createServiceFavoriteListHandler,
+  SERVICE_FAVORITE_CREATE_TOOL,
 } from './service-favorite.tools';
 
 const ctx = {
@@ -120,15 +122,8 @@ describe('service favorite tools', () => {
       kind: 'product',
       label: 'Camiseta',
       description: 'Camiseta',
-      code: '',
-      gtin: null,
       ncm: '61091000',
-      cest: null,
-      cfop: null,
-      unit: 'UN',
       unitPrice: 49.9,
-      csosn: null,
-      origin: null,
     });
     create.mockClear();
     await expect(
@@ -156,6 +151,114 @@ describe('service favorite tools', () => {
       companyId,
       'tenant-1',
       expect.objectContaining({ ncm: undefined, unitPrice: undefined }),
+    );
+  });
+
+  /** The tool over the real service, with one saved product or none. */
+  async function saveProduct(
+    saved: object | null,
+    args: Record<string, unknown>,
+  ) {
+    const save = jest.fn().mockResolvedValue(favorite);
+    const products = {
+      count: jest.fn().mockResolvedValue(saved ? 1 : 0),
+      findByDescription: jest.fn().mockResolvedValue(saved),
+      findByCodes: jest.fn().mockResolvedValue([]),
+      save,
+    };
+    const service = new ServiceFavoritesService({
+      withProductLock: (
+        _c: string,
+        _t: string,
+        work: (store: unknown) => unknown,
+      ) => work(products),
+    } as never);
+    await createServiceFavoriteCreateHandler(service, { findById })(
+      {
+        company_id: companyId,
+        kind: 'product',
+        description: 'Camiseta',
+        ...args,
+      },
+      ctx,
+    );
+    return (save.mock.calls[0] as [unknown])[0];
+  }
+  const savedValues = {
+    code: 'CAM-1',
+    gtin: '7891234567895',
+    ncm: '61091000',
+    cest: '2803800',
+    cfop: '5102',
+    cfopInterstate: '6102',
+    unit: 'CX',
+    unitPrice: 49.9,
+    csosn: '102',
+    origin: 1,
+  };
+  const savedProduct = {
+    ...favorite,
+    ...savedValues,
+    kind: 'product',
+    description: 'Camiseta',
+    serviceCode: null,
+  };
+
+  it('keeps every saved value of a product when the fields are not sent', async () => {
+    await expect(saveProduct(savedProduct, {})).resolves.toMatchObject(
+      savedValues,
+    );
+  });
+
+  it('gives a new product the defaults', async () => {
+    await expect(saveProduct(null, {})).resolves.toMatchObject({
+      code: '',
+      gtin: null,
+      ncm: null,
+      cest: null,
+      cfop: null,
+      cfopInterstate: null,
+      unit: 'UN',
+      unitPrice: null,
+      csosn: null,
+      origin: null,
+    });
+  });
+
+  it('clears the saved values sent as null', async () => {
+    const nulls = {
+      gtin: null,
+      ncm: null,
+      cest: null,
+      cfop: null,
+      cfop_interstate: null,
+      unit_price: null,
+      csosn: null,
+      origin: null,
+    };
+    await expect(saveProduct(savedProduct, nulls)).resolves.toMatchObject({
+      code: 'CAM-1',
+      gtin: null,
+      ncm: null,
+      cest: null,
+      cfop: null,
+      cfopInterstate: null,
+      unit: 'CX',
+      unitPrice: null,
+      csosn: null,
+      origin: null,
+    });
+  });
+
+  it('keeps code and unit on a null the schema does not accept', async () => {
+    await expect(
+      saveProduct(savedProduct, { code: null, unit: null }),
+    ).resolves.toMatchObject({ code: 'CAM-1', unit: 'CX' });
+  });
+
+  it('says in the description that a field not sent keeps the saved value', () => {
+    expect(SERVICE_FAVORITE_CREATE_TOOL.description).toContain(
+      'a field not sent keeps the saved value',
     );
   });
 
