@@ -22,10 +22,10 @@
   },
   {
     "date": "2026-12-14",
-    "title": "NT 2026.005 da NF-e/NFC-e do Simples em produção (a confirmar)",
-    "what": "A NT 2026.005 (campos tpRegimeIBSCBS, cAtivSN e gTribSN na NF-e e na NFC-e do Simples) entra em produção em 14/12/2026, adiada de 16/11 (confirmada em NT v1.01 de 02/12). A Corvo ainda não gera esses campos, e a NF-e ainda está só em homologação.",
+    "title": "NT 2026.005 da NF-e/NFC-e do Simples em produção (já ocorreu)",
+    "what": "A NT 2026.005 v1.01 está em produção desde 14/12/2026. Item 2.3: o MEI (CRT 4) não deve informar o grupo IBSCBS. Item 2.2: os optantes do Simples (CRT 1 ou 2) devem informar o cAtivSN em cada item. As regras de validação (seção 4) não trazem rejeição por falta de cAtivSN, e o evento de Tributação do Simples ficou para implementação futura. A Corvo ainda não gera o cAtivSN (pendência), e a NF-e ainda está só em homologação. Fonte: https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8=",
     "who": "Empresas do Simples que emitem NF-e ou NFC-e pela Corvo.",
-    "check": "Decidir se a Corvo passa a gerar os campos antes de ligar a NF-e em produção (a NF-e segue bloqueada para produção até isso).",
+    "check": "Implementar o cAtivSN por item antes de ligar a NF-e em produção (a NF-e segue bloqueada para produção até isso).",
     "sources": [
       "docs/fiscal/limitations.md",
       "docs/fiscal/mvp-mei-simples-pendencias.md"
@@ -34,9 +34,9 @@
   {
     "date": "2026-12-24",
     "title": "NT 009 release 4 (Simples) em produção",
-    "what": "Data prevista pelo cronograma oficial (status \"Em desenvolvimento\", ainda sem XSD) para a release 4 da NT 009, a do Simples Nacional. A Corvo não monta os campos do Simples (regApIBSCBSSN, cAtvSN, gTribSN). Fonte: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009",
+    "what": "A data prevista era 24/12/2026. Em 31/12/2026 o cronograma oficial listava \"Release 4 (em desenvolvimento) - NT009 v1.01, item 2.4: Evoluções para o Simples Nacional\". A Corvo não monta os campos do Simples (regApIBSCBSSN, cAtvSN, gTribSN). Fonte: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes/cronograma-das-releases-da-nota-tecnica-009",
     "who": "Empresas do Simples Nacional e MEI.",
-    "check": "Ver se a data se confirmou e o que a release 4 exige do Simples.",
+    "check": "Acompanhar o cronograma e o XSD da release 4 antes de 01/03/2027.",
     "sources": [
       "docs/fiscal/nt-009-prontidao.md"
     ]
@@ -56,9 +56,9 @@
   {
     "date": "2026-12-31",
     "title": "STF homologa o acordo: cobrança de CBS/IBS a partir de 01/03/2027",
-    "what": "Homologado em 21/12/2026 pelo ministro Dias Toffoli, em decisão monocrática, com eficácia imediata e efeito vinculante (fonte: CNN Brasil, 21/12/2026). O acordo, levado ao STF em 19/12/2026 pela Fazenda, AGU e Comitê Gestor do IBS, adia o início da COBRANÇA da CBS e do IBS de 01/01/2027 para 01/03/2027. Falta o referendo do plenário, em sessão virtual até 22/12/2026 às 18h. Em janeiro e fevereiro de 2027 fica o regime de 2026 (PIS/Cofins, ISS, ICMS); a fase de teste da CBS e do IBS é prorrogada por dois meses (até 28/02/2027). O Imposto Seletivo também foi adiado (sem data na matéria). A matéria não fala em mudança nos campos das notas (Atos Conjuntos RFB/CGIBS nº 4/2026 e 7/2026), no Simples nem no corte do leiaute 1.02 da NFS-e (FISCAL_NT009_CUTOVER_AT, decisão técnica). Fonte: CNN Brasil, 21/12/2026.",
+    "what": "Homologado em 21/12/2026 pelo ministro Dias Toffoli, em decisão monocrática, com eficácia imediata e efeito vinculante (fonte: CNN Brasil, 21/12/2026). O acordo, levado ao STF em 19/12/2026 pela Fazenda, AGU e Comitê Gestor do IBS, adia o início da COBRANÇA da CBS e do IBS de 01/01/2027 para 01/03/2027. O Ato Conjunto RFB/CGIBS nº 30, de 30/12/2026, confirma em norma o adiamento da incidência e da cobrança para 01/03/2027 (https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf). Em janeiro e fevereiro de 2027 fica o regime de 2026 (PIS/Cofins, ISS, ICMS); a fase de teste da CBS e do IBS é prorrogada por dois meses (até 28/02/2027). O Imposto Seletivo também foi adiado (sem data na matéria). Para as notas, o Ato Conjunto nº 27, de 22/12/2026, leva o Simples sem a opção pelo regime regular, os bens imateriais, o condomínio e as locações para 01/03/2027 (https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf). O acordo não trata do corte do leiaute 1.02 da NFS-e (FISCAL_NT009_CUTOVER_AT, decisão técnica). Fonte: CNN Brasil, 21/12/2026.",
     "who": "Todas as empresas que emitem NFS-e e NF-e pela Corvo (regime regular em especial).",
-    "check": "Conferir o resultado do referendo do plenário e o texto oficial publicado pela Receita/Comitê Gestor.",
+    "check": "Revisar a data da opção do Simples pelo regime regular (simples.ibscbs-effective, 01/01/2027) frente ao Ato Conjunto nº 30.",
     "sources": [
       "docs/fiscal/limitations.md",
       "api/src/modules/invoice/domain/fiscal/policies/rules/index.ts"
@@ -66,10 +66,10 @@
   },
   {
     "date": "2027-01-01",
-    "title": "IBS/CBS passam a valer (Ato Conjunto nº 7/2026)",
-    "what": "Pelo Ato Conjunto RFB/CGIBS nº 7/2026 (11/11/2026, DOU 13/11), a NFS-e do regime regular (bens imateriais, condomínio, locações e demais serviços) e as alíneas \"d\" a \"h\" do Simples passam a exigir IBS/CBS; a nota sem IBS/CBS vira \"desconformidade\" depois de 31/12/2026. Também em 2027: CBS cheia (alíquota de referência de 10,5%, Resolução do Senado 61/2026) e fim do PIS/COFINS. A Calculadora RTC ainda não tem alíquotas de 2027, então o regime regular recebe TAX_RATE_NOT_FOUND. A regra simples.ibscbs-effective começa. Continua aberta a decisão se MEI e Simples precisam destacar IBS/CBS. Fonte: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs",
-    "who": "Regime regular (bloqueado sem alíquotas), Simples Nacional e MEI.",
-    "check": "Conseguir a resposta do contador sobre MEI/Simples antes desta data. Ver se a RTC publicou alíquotas de 2027. Se o teste real do nt009-r1 estiver ok, o corte para o leiaute 1.02 em produção acontece nesta data (FISCAL_NT009_CUTOVER_AT).",
+    "title": "Campos de IBS/CBS no regime regular (cobrança só em 01/03/2027)",
+    "what": "Pelos Atos Conjuntos RFB/CGIBS nº 7/2026 e nº 27/2026, em 01/01/2027 começa a obrigatoriedade dos demais serviços do regime regular (alínea \"h\"; a alínea \"d\" vale desde 01/10/2026); a nota sem IBS/CBS vira \"desconformidade\" depois de 31/12/2026. A incidência e a cobrança de IBS e CBS começam só em 01/03/2027 (Ato Conjunto nº 30/2026, https://www.cgibs.gov.br/upload/arquivos/202612/31111003-ato-conjunto-rfb-cgibs-30-30-12-261231-110537.pdf). O Simples sem a opção pelo regime regular também só começa em 01/03/2027. A Calculadora RTC ainda não tem alíquotas de 2027, então o regime regular recebe TAX_RATE_NOT_FOUND. A regra simples.ibscbs-effective (opção do Simples pelo regime regular) começa. Fonte: https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf",
+    "who": "Regime regular (bloqueado sem alíquotas) e Simples que optou pelo regime regular.",
+    "check": "Ver se a RTC publicou alíquotas de 2027. Se o teste real do nt009-r1 estiver ok, o corte para o leiaute 1.02 em produção acontece nesta data (FISCAL_NT009_CUTOVER_AT).",
     "sources": [
       "docs/fiscal/limitations.md",
       "docs/fiscal/mvp-mei-simples-pendencias.md",
@@ -89,10 +89,10 @@
   },
   {
     "date": "2027-03-01",
-    "title": "Demais casos do Simples e categorias específicas de IBS/CBS",
-    "what": "Pelo Ato Conjunto nº 7/2026: as demais hipóteses do Simples e as categorias específicas (plataformas digitais e os subitens 1.03, 1.05, 1.09 e 16.01) passam a valer. Hoje as categorias existem só como parâmetro (specificCategoriesFrom), sem mapeamento. A data de IBS/CBS na NF-e e na NFC-e do Simples (rejeição 1115) diverge entre fontes secundárias (04/01 e 01/03/2027); não há fonte oficial. Fonte: https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs",
-    "who": "Empresas desses serviços e do Simples.",
-    "check": "Mapear os subitens para códigos internos se houver equivalência oficial (item D3 de limitations.md).",
+    "title": "Início de IBS/CBS: Simples, locações, condomínio, bens imateriais e categorias específicas",
+    "what": "Começam a incidência e a cobrança de IBS e CBS (Ato Conjunto nº 30/2026). Pelo Ato Conjunto nº 27/2026, começa a obrigatoriedade do Simples sem a opção pelo regime regular (a declaração atrás da chave FISCAL_SIMPLES_IBSCBS_DECLARATION), dos bens imateriais, do condomínio e das locações; pelo nº 7/2026, das plataformas digitais e dos subitens 1.03, 1.05, 1.09 e 16.01. Hoje as categorias existem só como parâmetro (specificCategoriesFrom), sem mapeamento. Fonte: https://www.cgibs.gov.br/upload/arquivos/202612/23212123-ato-conjunto-rfb-cgibs-27pdf-261223-212048.pdf",
+    "who": "Empresas do Simples e desses serviços.",
+    "check": "Decidir quando ligar FISCAL_SIMPLES_IBSCBS_DECLARATION=simples (campos da release 4 da NT 009, Produção Restrita, perfis de serviço e contador). Mapear os subitens para códigos internos se houver equivalência oficial (item D3 de limitations.md).",
     "sources": [
       "api/src/modules/invoice/domain/fiscal/policies/rules/index.ts",
       "docs/fiscal/limitations.md"

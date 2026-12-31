@@ -612,6 +612,36 @@ describe('validateFiscalContext', () => {
     ).toEqual([]);
   });
 
+  it('asks for the whole classification when the Simples/MEI declaration sends IBSCBS', () => {
+    const { errors } = validateFiscalContext(
+      context({
+        applicability: {
+          ...applicability({
+            cbs: na('IBS/CBS no DAS'),
+            ibs: na('IBS/CBS no DAS'),
+          }),
+          ibscbsDeclaration: true,
+        },
+        classification: classification({
+          classCode: null,
+          cst: null,
+          operationIndicator: null,
+          catalogValidated: true,
+        }),
+        rtcTaxes: undefined,
+      }),
+    );
+    expect(
+      errors
+        .map((error) => error.field)
+        .filter((field) => field.startsWith('classification')),
+    ).toEqual([
+      'classification.classCode',
+      'classification.cst',
+      'classification.operationIndicator',
+    ]);
+  });
+
   it.each([
     ['ISS_MUNICIPAL', false],
     ['SN', true],

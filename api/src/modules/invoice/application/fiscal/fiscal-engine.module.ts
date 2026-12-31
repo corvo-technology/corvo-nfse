@@ -25,6 +25,10 @@ import { LegacyTaxCalculatorStep } from './steps/legacy-tax-calculator.step';
 import { RtcTaxCalculatorStep } from './steps/rtc-tax-calculator.step';
 import { ServiceTaxClassifierStep } from './steps/service-tax-classifier.step';
 import { TaxApplicabilityStep } from './steps/tax-applicability.step';
+import {
+  SIMPLES_IBSCBS_DECLARATION_MODE,
+  type SimplesIbsCbsDeclarationMode,
+} from './strategies/ibscbs-declaration';
 import { MeiTaxStrategy } from './strategies/mei-tax.strategy';
 import { RegularTaxStrategy } from './strategies/regular-tax.strategy';
 import { SimplesNacionalTaxStrategy } from './strategies/simples-nacional-tax.strategy';
@@ -74,6 +78,14 @@ export const FISCAL_ENGINE_INTERNAL_PROVIDERS: Provider[] = [
   {
     provide: TaxTransitionPolicy,
     useFactory: () => new TaxTransitionPolicy(TAX_RULES),
+  },
+  {
+    provide: SIMPLES_IBSCBS_DECLARATION_MODE,
+    useFactory: (config: ConfigService): SimplesIbsCbsDeclarationMode =>
+      config.get<{ simplesIbsCbsDeclaration?: SimplesIbsCbsDeclarationMode }>(
+        'fiscal',
+      )?.simplesIbsCbsDeclaration ?? 'off',
+    inject: [ConfigService],
   },
   MeiTaxStrategy,
   SimplesNacionalTaxStrategy,
