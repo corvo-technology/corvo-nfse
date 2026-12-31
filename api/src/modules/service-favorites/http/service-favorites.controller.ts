@@ -59,20 +59,21 @@ function toNewFavorite(dto: CreateServiceFavoriteDto): NewServiceFavorite {
       code: 'ERROR_VALIDATION',
       message: `description of a product has up to ${PRODUCT_DESCRIPTION_MAX} characters`,
     });
+  // A field left out stays undefined: the service decides what it becomes.
   return {
     kind: 'product',
     label: dto.description,
     description: dto.description,
-    code: dto.code ?? '',
-    gtin: dto.gtin ?? null,
+    code: dto.code,
+    gtin: dto.gtin,
     ncm: dto.ncm,
-    cest: dto.cest ?? null,
-    cfop: dto.cfop ?? null,
+    cest: dto.cest,
+    cfop: dto.cfop,
     cfopInterstate: dto.cfopInterstate,
-    unit: dto.unit ?? 'UN',
+    unit: dto.unit,
     unitPrice: dto.unitPrice,
-    csosn: dto.csosn ?? null,
-    origin: dto.origin ?? null,
+    csosn: dto.csosn,
+    origin: dto.origin,
   };
 }
 

@@ -209,6 +209,68 @@ describe('ServiceFavoritesService', () => {
     );
   });
 
+  const stored = {
+    code: 'A1',
+    gtin: '7890000000017',
+    cest: '2800100',
+    cfop: '5405',
+    unit: 'CX',
+    csosn: '500',
+    origin: 0,
+  };
+  const bySameName = {
+    kind: 'product' as const,
+    label: 'Produto 1',
+    description: 'Produto 1',
+  };
+
+  it('keeps every field left out of a save by description and clears the ones sent as null', async () => {
+    const { service, products } = build([{ ...product(1), ...stored }]);
+    await service.create('c', 't', bySameName);
+    expect(products.save).toHaveBeenLastCalledWith(
+      expect.objectContaining(stored),
+    );
+    await service.create('c', 't', {
+      ...bySameName,
+      code: null,
+      gtin: null,
+      cest: null,
+      cfop: null,
+      unit: null,
+      csosn: null,
+      origin: null,
+    });
+    expect(products.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        code: '',
+        gtin: null,
+        cest: null,
+        cfop: null,
+        unit: 'UN',
+        csosn: null,
+        origin: null,
+      }),
+    );
+  });
+
+  it('gives a new product the defaults for what is left out', async () => {
+    const { service, products } = build([]);
+    await service.create('c', 't', bySameName);
+    expect(products.save).toHaveBeenLastCalledWith({
+      ...bySameName,
+      code: '',
+      gtin: null,
+      ncm: null,
+      cest: null,
+      cfop: null,
+      cfopInterstate: null,
+      unit: 'UN',
+      unitPrice: null,
+      csosn: null,
+      origin: null,
+    });
+  });
+
   it('update refuses fields of the other kind and a long product name', async () => {
     const { service, repo, products } = build([product(1), favorite(2)]);
     await expect(

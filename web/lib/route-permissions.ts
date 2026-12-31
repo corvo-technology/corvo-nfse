@@ -13,6 +13,8 @@ const ROUTE_PERMISSIONS: ReadonlyArray<Rule> = [
   ["/app/nfe/new", "nfe.documents.issue"],
   ["/app/nfe/number-gaps", "nfe.documents.view"],
   ["/app/nfe", "nfe.documents.view"],
+  ["/app/products/new", "nfe.documents.issue"],
+  ["/app/products/import", "nfe.documents.issue"],
   ["/app/products", "nfe.documents.view"],
   ["/app/invoices/new", "nfse.invoices.issue"],
   ["/app/invoices/import", "nfse.invoices.issue"],

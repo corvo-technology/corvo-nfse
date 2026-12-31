@@ -8,12 +8,12 @@ import { Field } from "@/components/ui/input";
 import { ApiError, companies, imports } from "@/lib/api";
 import { saveBlob } from "@/lib/download";
 import type { Company, ImportStart } from "@/lib/types";
+import { useFileDrop } from "@/lib/use-file-drop";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-const isFileDrag = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
 const sizeLabel = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 /** Data lines of a csv (the header is not counted); null when the browser cannot read the file. */
@@ -41,7 +41,6 @@ export function ImportUpload({ onStarted }: { onStarted: (start: ImportStart) =>
   const [options, setOptions] = useState<Company[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -60,22 +59,7 @@ export function ImportUpload({ onStarted }: { onStarted: (start: ImportStart) =>
   };
 
   // The whole page is the drop target: dropping anywhere works, and the zone lights up while a file is over the window.
-  const pickRef = useRef(pick);
-  useEffect(() => { pickRef.current = pick; });
-  useEffect(() => {
-    let depth = 0;
-    const enter = (event: DragEvent) => { if (!isFileDrag(event)) return; depth += 1; setDragging(true); };
-    const leave = (event: DragEvent) => { if (!isFileDrag(event)) return; depth = Math.max(0, depth - 1); if (depth === 0) setDragging(false); };
-    const over = (event: DragEvent) => { if (isFileDrag(event)) event.preventDefault(); };
-    const drop = (event: DragEvent) => {
-      if (!isFileDrag(event)) return;
-      event.preventDefault(); depth = 0; setDragging(false);
-      pickRef.current(event.dataTransfer?.files?.[0] ?? null);
-    };
-    window.addEventListener("dragenter", enter); window.addEventListener("dragleave", leave);
-    window.addEventListener("dragover", over); window.addEventListener("drop", drop);
-    return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); };
-  }, []);
+  const dragging = useFileDrop(pick);
 
   async function send(event: React.FormEvent) {
     event.preventDefault();

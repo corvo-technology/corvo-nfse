@@ -51,8 +51,8 @@ export function BottomBar({ pathname, menuOpen, onMenu }: { pathname: string; me
           {newNoteHref && <li><Link href={newNoteHref} className={cn(ITEM, "text-text-2")}>{newNote}</Link></li>}
           {canOpenPath("/app/customers", can) && link("/app/customers", t("customers"), Contact, inside("/app/customers"))}
           <li>
-            <button type="button" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu} className={cn(ITEM, "text-text-2")}>
-              <Menu size={21} aria-hidden className="text-text-3" />
+            <button type="button" aria-expanded={menuOpen} aria-controls="app-sidebar" onClick={onMenu} className={cn(ITEM, inside("/app/products") ? "font-semibold text-text" : "text-text-2")}>
+              <Menu size={21} aria-hidden className={inside("/app/products") ? "text-accent" : "text-text-3"} />
               <span>{t("menu")}</span>
             </button>
           </li>

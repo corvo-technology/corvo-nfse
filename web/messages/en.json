@@ -134,7 +134,8 @@
       "customers": "Customers",
       "roadmap": "Roadmap",
       "admin": "Admin",
-      "referrals": "Refer and earn"
+      "referrals": "Refer and earn",
+      "products": "Products"
     },
     "selfHosted": "Self-hosted",
     "account": "Account",
@@ -4466,9 +4467,27 @@
   },
   "Products": {
     "title": "Products",
-    "subtitle": "The products saved for goods invoices (NF-e) and consumer sales (NFC-e). On the note, search by name or code and the item is filled in.",
     "loadFailed": "Could not load the products.",
     "company": "Company",
+    "noCompany": "Add a company to save products.",
+    "addCompany": "Go to Companies",
+    "importSheet": "Import spreadsheet",
+    "new": "New product",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "ready": "Ready for the invoice",
+    "codeLine": "Code {code}",
+    "loadMore": "Load more",
+    "missingCount": "{count, plural, one {# product is} other {# products are}} missing tax data.",
+    "onlyMissing": "Show only those",
+    "showAll": "Show all",
+    "missing": {
+      "ncm": "NCM is missing",
+      "cfop": "CFOP is missing",
+      "cfopInterstate": "CFOP for another state is missing",
+      "ncmCfop": "NCM and CFOP are missing",
+      "ncmCfopInterstate": "NCM and CFOP for another state are missing"
+    },
     "search": {
       "label": "Search product",
       "placeholder": "Name or code"
@@ -4478,20 +4497,204 @@
       "code": "Code",
       "ncm": "NCM",
       "unitPrice": "Price",
-      "actions": "Actions"
+      "situation": "Status",
+      "actions": "Action"
     },
     "empty": {
       "title": "No saved product yet",
-      "body": "On a note, use the \"Save as product\" button on an item. Products you used before in this browser move here by themselves.",
-      "action": "Issue a note",
+      "body": "Add a product or import a spreadsheet. On a note, search by name or code and the item is filled in.",
       "noMatch": "No product with that name or code."
     },
     "remove": {
-      "open": "Delete {name}",
       "title": "Delete this product?",
       "body": "{name} no longer shows up when you search on a note. Issued notes do not change.",
       "confirm": "Delete product",
       "failed": "Could not delete the product."
+    },
+    "form": {
+      "back": "Back to Products",
+      "newTitle": "New product",
+      "editTitle": "Edit product",
+      "newSubtitle": "Only the name is required.",
+      "editSubtitle": "Changes apply to the next invoices. Issued ones do not change.",
+      "productSection": "Product",
+      "fiscalSection": "Tax data",
+      "fiscalHint": "Ask your accountant. Corvo does not choose these codes for you.",
+      "name": "Name",
+      "code": "Code",
+      "codeHint": "The same code you use in your store.",
+      "price": "Price",
+      "unit": "Unit",
+      "units": {
+        "UN": "UN, unit",
+        "KG": "KG, kilogram",
+        "CX": "CX, box",
+        "PC": "PC, piece"
+      },
+      "ncm": "NCM",
+      "ncmHint": "8 digits.",
+      "csosn": "CSOSN",
+      "default": "Company default",
+      "defaultWith": "Company default ({code})",
+      "csosns": {
+        "102": "102, no tax credit",
+        "101": "101, with ICMS credit",
+        "400": "400, not taxed",
+        "500": "500, ICMS already charged"
+      },
+      "cfop": "CFOP in your state",
+      "cfopHint": "Starts with 5.",
+      "cfopInterstate": "CFOP for another state",
+      "cfopInterstateHint": "Starts with 6.",
+      "origin": "Origin",
+      "origins": {
+        "0": "0, domestic",
+        "1": "1, imported by you",
+        "2": "2, imported and bought in Brazil",
+        "3": "3, domestic with over 40% imported content",
+        "4": "4, domestic made under the basic production process",
+        "5": "5, domestic with up to 40% imported content",
+        "6": "6, imported by you, no domestic equivalent",
+        "7": "7, imported and bought in Brazil, no equivalent",
+        "8": "8, domestic with over 70% imported content"
+      },
+      "gtin": "Barcode (GTIN)",
+      "cest": "CEST",
+      "optional": "optional",
+      "save": "Save product",
+      "cancel": "Cancel",
+      "delete": "Delete product",
+      "saveFailed": "Could not save the product.",
+      "notFound": "Product not found. It may have been deleted or belong to another company.",
+      "nameTaken": "There is already a product with this name.",
+      "errors": {
+        "description": "Type the product name.",
+        "unitPrice": "Type a price like 39.90.",
+        "ncm": "The NCM has 8 digits.",
+        "cfop": "The CFOP in your state has 4 digits and starts with 5.",
+        "cfopInterstate": "The CFOP for another state has 4 digits and starts with 6.",
+        "gtin": "The barcode has 8, 12, 13 or 14 digits.",
+        "cest": "The CEST has 7 digits."
+      }
+    },
+    "import": {
+      "title": "Import products",
+      "subtitle": "Add many products at once.",
+      "sheet": "Spreadsheet",
+      "template": "Download template",
+      "templateFile": "products-template.csv",
+      "drop": "Drop the spreadsheet here",
+      "pick": "Pick the spreadsheet",
+      "formats": "CSV or Excel, up to 2,000 rows.",
+      "choose": "Choose file",
+      "reading": "Reading the spreadsheet…",
+      "updateNote": "If the code already exists, the product is updated, not duplicated.",
+      "nothingSaved": "Nothing is saved yet. You check first.",
+      "errors": {
+        "type": "Send a CSV or Excel (.xlsx) file.",
+        "tooLarge": "The file is over 10 MB.",
+        "unreadable": "Could not read the file. Save it again as CSV or .xlsx.",
+        "empty": "The spreadsheet has no products.",
+        "tooMany": "The spreadsheet has more than 2,000 rows. Split it.",
+        "noNameColumn": "The spreadsheet needs a Name column. Use the template."
+      }
+    },
+    "review": {
+      "changeSheet": "Change spreadsheet",
+      "title": "Check the products",
+      "filterLabel": "Show",
+      "filterAll": "All {count}",
+      "filterNew": "New {count}",
+      "filterUpdate": "Updated {count}",
+      "filterProblem": "With a problem {count}",
+      "listLabel": "Products in the spreadsheet",
+      "noRows": "No rows here.",
+      "line": "row {line}",
+      "lineNoName": "Row {line}, no name",
+      "statusNew": "New",
+      "statusUpdate": "Updates",
+      "nothingChanges": "Nothing changes.",
+      "priceWas": "The price was {price}.",
+      "changed": "{count, plural, one {Changes: {fields}.} other {Changes: {fields}.}}",
+      "canSave": "{missing}. You can save it like this.",
+      "notSent": "Not sent.",
+      "changedOne": {
+        "description": "The name changed.",
+        "unitPrice": "The price changed.",
+        "unit": "The unit changed.",
+        "ncm": "The NCM changed.",
+        "cfop": "The CFOP in state changed.",
+        "cfopInterstate": "The CFOP for another state changed.",
+        "csosn": "The CSOSN changed.",
+        "origin": "The origin changed."
+      },
+      "fields": {
+        "description": "Name",
+        "code": "Code",
+        "unitPrice": "Price",
+        "unit": "Unit",
+        "ncm": "NCM",
+        "cfop": "CFOP in state",
+        "cfopInterstate": "CFOP for another state",
+        "csosn": "CSOSN",
+        "origin": "Origin",
+        "gtin": "Barcode",
+        "cest": "CEST"
+      },
+      "noName": {
+        "title": "Name is missing",
+        "body": "Type the name to save.",
+        "action": "Add name"
+      },
+      "repeatedCode": {
+        "title": "Repeated code",
+        "body": "{count, plural, one {Row {lines} uses the same code.} other {Rows {lines} use the same code.}}"
+      },
+      "repeatedName": {
+        "title": "Repeated product",
+        "body": "{count, plural, one {Row {lines} is the same product.} other {Rows {lines} are the same product.}}"
+      },
+      "nameTaken": {
+        "title": "Name already used",
+        "body": "Another saved product already has this name."
+      },
+      "codeAmbiguous": {
+        "title": "Code on more than one product",
+        "body": "Change the code here or in the saved products."
+      },
+      "invalid": {
+        "title": "Check: {field}",
+        "description": "The name has up to 120 characters.",
+        "code": "The code has up to 60 characters.",
+        "unitPrice": "Type a price like 39.90.",
+        "unit": "The unit has up to 6 characters.",
+        "ncm": "The NCM has 8 digits.",
+        "cfop": "It has 4 digits and starts with 5.",
+        "cfopInterstate": "It has 4 digits and starts with 6.",
+        "csosn": "Use 101, 102, 400 or 500.",
+        "origin": "Use a number from 0 to 8.",
+        "gtin": "It has 8, 12, 13 or 14 digits.",
+        "cest": "The CEST has 7 digits."
+      },
+      "server": {
+        "title": "Not saved",
+        "body": "Fix it and save again."
+      },
+      "changeCode": "Change code",
+      "changeName": "Change name",
+      "fix": "Fix",
+      "editLabel": "{field} of row {line}",
+      "confirm": "Confirm",
+      "toSave": "{count, plural, one {# product} other {# products}} to save",
+      "summary": "{created} new and {updated} updated.",
+      "excluded": "{count, plural, one {The product with a problem is left out until you fix it.} other {The # with a problem are left out until you fix them.}}",
+      "save": "Save {count, plural, one {# product} other {# products}}",
+      "saving": "Saving {done} of {total}",
+      "saved": "{count, plural, one {# product saved} other {# products saved}}",
+      "unsent": "{count, plural, one {# product was not sent} other {# products were not sent}}",
+      "retry": "Try again ({count})",
+      "sendFailed": "Some products were not sent.",
+      "seeProducts": "See products"
     }
   },
   "Customers": {

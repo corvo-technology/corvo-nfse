@@ -8,6 +8,11 @@ import { RlsConnectionScopeService } from '@/infra/database/rls-connection-scope
 import { runWithTenant } from '@/infra/persistence/typeorm/tenant-context.storage';
 import { TypeOrmServiceFavoriteRepository } from './typeorm-service-favorite.repository';
 import { ServiceFavoritesService } from '../application/service-favorites.service';
+import { ServiceFavoritesController } from '../http/service-favorites.controller';
+import { CreateServiceFavoriteDto } from '../http/service-favorites.dto';
+import { validateDto } from '@/shared/http/validate-dto';
+import type { RequestWithAuthContext } from '@/modules/auth/auth-context';
+import type { CompanyService } from '@/modules/company/application/company.service';
 import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
 
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -387,6 +392,88 @@ describePostgres('TypeOrmServiceFavoriteRepository (RLS integration)', () => {
       await service.update(created.id, companyA, tenantA, saved);
       await service.update(created.id, companyA, tenantA, cleared);
       await expect(find()).resolves.toMatchObject(cleared);
+    });
+
+    it('saved from a note (POST): what was not sent stays, null clears, a new one gets the defaults', async () => {
+      const controller = new ServiceFavoritesController(service, {
+        findById: () => Promise.resolve({}),
+      } as unknown as CompanyService);
+      const request = {
+        authContext: { activeTenantId: tenantA },
+      } as unknown as RequestWithAuthContext;
+      const post = async (body: Record<string, unknown>) =>
+        (
+          await controller.create(
+            companyA,
+            await validateDto(CreateServiceFavoriteDto, {
+              kind: 'product',
+              ...body,
+            }),
+            request,
+          )
+        ).data;
+      const stored = {
+        code: 'A1',
+        gtin: '7890000000017',
+        cest: '2800100',
+        cfop: '5405',
+        unit: 'CX',
+        csosn: '500',
+        origin: 0,
+      };
+      const created = await post({
+        description: 'Perfume',
+        ncm: '33030010',
+        ...stored,
+      });
+      // What the note screen sends for an item of a sale to another state.
+      const fromNote = {
+        description: 'PERFUME',
+        ncm: '33030020',
+        cfopInterstate: '6404',
+        unitPrice: 20,
+      };
+      await expect(post(fromNote)).resolves.toMatchObject({
+        ...stored,
+        id: created.id,
+        ncm: '33030020',
+        cfopInterstate: '6404',
+        unitPrice: 20,
+      });
+      await expect(
+        post({
+          description: 'Perfume',
+          code: null,
+          gtin: null,
+          cest: null,
+          cfop: null,
+          unit: null,
+          csosn: null,
+          origin: null,
+        }),
+      ).resolves.toMatchObject({
+        id: created.id,
+        code: '',
+        gtin: null,
+        cest: null,
+        cfop: null,
+        unit: 'UN',
+        csosn: null,
+        origin: null,
+        ncm: '33030020',
+      });
+      await expect(post({ description: 'Novo' })).resolves.toMatchObject({
+        code: '',
+        gtin: null,
+        ncm: null,
+        cest: null,
+        cfop: null,
+        cfopInterstate: null,
+        unit: 'UN',
+        unitPrice: null,
+        csosn: null,
+        origin: null,
+      });
     });
 
     it('edit: 404 outside the tenant or company, 409 on a taken code or name', async () => {
