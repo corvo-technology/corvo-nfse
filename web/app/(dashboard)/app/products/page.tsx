@@ -1,130 +1,158 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
-import { Package } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DataTable, DataTableSkeleton, type Column } from "@/components/ui/data-table";
-import { EmptyState } from "@/components/ui/empty-state";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Plus, TriangleAlert } from "lucide-react";
+import { companyName, loadProducts, useCompanyChoice, useMoney } from "@/components/products/shared";
+import { DataTableSkeleton } from "@/components/ui/data-table";
 import { Field } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
-import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { collectAll, companies as companiesApi, productFavorites } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { importLocalProducts, filterProducts } from "@/lib/nfe-products";
 import { maskNcm } from "@/lib/nfe-form";
-import type { Company, ProductFavorite } from "@/lib/types";
+import { filterProducts, missingKey } from "@/lib/nfe-products";
+import type { ProductFavorite } from "@/lib/types";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useMediaQuery } from "@/lib/use-media-query";
 
-/** The products saved for NF-e and NFC-e items, by company. Here the person looks for one or removes it. */
+const PAGE = 100;
+
 export default function ProductsPage() {
+  return <Suspense><Products /></Suspense>;
+}
+
+/** The products saved for NF-e and NFC-e items, by company. */
+function Products() {
   const t = useTranslations("Products");
   const tc = useTranslations("Common");
-  const locale = useLocale();
   const apiError = useApiErrorText();
-  const { can, fiscalEnvironment } = useAuth();
+  const { can } = useAuth();
   const canEdit = can("nfe.documents.issue");
-  const money = (value: number) => new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en-US", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value);
+  const money = useMoney();
+  const desktop = useMediaQuery("(min-width: 768px)");
+  const { companies, companyId, setCompanyId, error: companiesError } = useCompanyChoice(useSearchParams().get("company"));
 
-  const [companies, setCompanies] = useState<Company[] | null>(null);
-  const [companyId, setCompanyId] = useState("");
-  const [rows, setRows] = useState<ProductFavorite[] | null>(null);
+  const [state, setState] = useState<{ companyId: string; rows: ProductFavorite[]; error: string | null } | null>(null);
   const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<ProductFavorite | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    collectAll((cursor) => companiesApi.list({ cursor, limit: 100 }, controller.signal))
-      .then((list) => { setCompanies(list); setCompanyId((current) => current || list[0]?.id || ""); })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) { setCompanies([]); setError(apiError(cause, t("loadFailed"))); } });
-    return () => controller.abort();
-    // The companies belong to the environment in use: reload when it changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fiscalEnvironment]);
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
 
   useEffect(() => {
     if (!companyId) return;
     const controller = new AbortController();
-    void (async () => {
-      try { await importLocalProducts(companyId); } catch { /* kept in the browser: tried again next time */ }
-      try {
-        const list = await productFavorites.list(companyId, controller.signal);
-        if (!controller.signal.aborted) { setRows(list); setError(null); }
-      } catch (cause) { if (!controller.signal.aborted) { setRows([]); setError(apiError(cause, t("loadFailed"))); } }
-    })();
+    loadProducts(companyId, controller.signal)
+      .then((rows) => { if (!controller.signal.aborted) setState({ companyId, rows, error: null }); })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) setState({ companyId, rows: [], error: apiError(cause, t("loadFailed")) }); });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId]);
 
-  async function remove() {
-    if (!removing) return;
-    setBusy(true);
-    try {
-      await productFavorites.remove(companyId, removing.id);
-      setRows((current) => (current ?? []).filter((row) => row.id !== removing.id));
-      setRemoving(null);
-    } catch (cause) { setError(apiError(cause, t("remove.failed"))); setRemoving(null); }
-    finally { setBusy(false); }
-  }
+  const loaded = state?.companyId === companyId ? state : null;
+  const rows = loaded?.rows ?? [];
+  const loading = companies === null || (companyId !== "" && loaded === null);
+  const error = companiesError ?? loaded?.error;
+  const lacking = rows.filter((p) => missingKey(p) !== null).length;
+  // With nothing left to fix, the filter turns itself off.
+  const filtering = onlyMissing && lacking > 0;
+  const found = filterProducts(rows, search);
+  const matches = filtering ? found.filter((p) => missingKey(p) !== null) : found;
+  const shown = matches.slice(0, limit);
+  const href = (path: string) => `/app/products/${path}?company=${encodeURIComponent(companyId)}`;
 
-  const columns: Column<ProductFavorite>[] = [
-    { id: "description", header: t("columns.description"), primary: true, cell: (p) => <span className="font-medium text-text">{p.description}</span> },
-    { id: "code", header: t("columns.code"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] text-text-3">{p.code || "—"}</span> },
-    { id: "ncm", header: t("columns.ncm"), hideOnMobile: true, cell: (p) => <span className="font-mono text-[13px] tabular-nums text-text-2">{maskNcm(p.ncm)}</span> },
-    { id: "unitPrice", header: t("columns.unitPrice"), cell: (p) => <span className="text-[13px] tabular-nums text-text-2">{money(p.unitPrice)} / {p.unit}</span> },
-    ...(canEdit ? [{
-      id: "actions", header: t("columns.actions"), action: true, align: "right" as const,
-      cell: (p: ProductFavorite) => <Button variant="ghost" onClick={() => setRemoving(p)} aria-label={t("remove.open", { name: p.description })}>{tc("delete")}</Button>,
-    }] : []),
-  ];
-
-  const shown = filterProducts(rows ?? [], search);
-  const loading = companies === null || (companyId !== "" && rows === null);
+  const status = (product: ProductFavorite) => {
+    const missing = missingKey(product);
+    return missing ? <span className="cat-warn"><TriangleAlert size={16} aria-hidden />{t(`missing.${missing}`)}</span> : <span className="cat-muted">{t("ready")}</span>;
+  };
+  const edit = (product: ProductFavorite) => canEdit && <Link href={href(encodeURIComponent(product.id))} className="cat-link" aria-label={t("editNamed", { name: product.description })}>{t("edit")}</Link>;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
+    <div className="catalog-ui flex flex-col gap-[22px] md:gap-6">
+      <div className="flex flex-col gap-[22px] md:flex-row md:items-center md:justify-between md:gap-4">
+        <h1 className="cat-title">{t("title")}</h1>
+        {canEdit && companyId && (
+          <div className="grid grid-cols-2 gap-2.5 md:flex">
+            <Link href={href("import")} className="cat-btn cat-btn-outline max-md:px-2">{t("importSheet")}</Link>
+            <Link href={href("new")} className="cat-btn cat-btn-primary max-md:px-2"><Plus size={18} aria-hidden />{t("new")}</Link>
+          </div>
+        )}
+      </div>
 
       {companies && companies.length > 1 && (
-        <Field label={t("company")}>
+        <Field label={t("company")} className="md:max-w-[420px]">
           {(c) => (
-            <Select {...c} className="max-w-[420px]" value={companyId} onChange={(event) => { setRows(null); setCompanyId(event.target.value); }}>
-              {companies.map((company) => <option key={company.id} value={company.id}>{company.tradeName || company.legalName}</option>)}
+            <Select {...c} value={companyId} onChange={(event) => { setLimit(PAGE); setCompanyId(event.target.value); }}>
+              {companies.map((company) => <option key={company.id} value={company.id}>{companyName(company)}</option>)}
             </Select>
           )}
         </Field>
       )}
 
-      <Field label={t("search.label")}>
-        {(c) => <input {...c} type="search" className="field max-w-[420px]" placeholder={t("search.placeholder")} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" spellCheck={false} />}
+      <Field label={t("search.label")} className="md:max-w-[420px]">
+        {(c) => <input {...c} type="search" placeholder={t("search.placeholder")} value={search} onChange={(event) => { setLimit(PAGE); setSearch(event.target.value); }} autoComplete="off" spellCheck={false} />}
       </Field>
 
       {error && <p role="alert" className="banner banner-danger">{error}</p>}
 
-      {loading ? <DataTableSkeleton label={tc("loading")} /> : shown.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title={search ? t("empty.noMatch") : t("empty.title")}
-          description={search ? undefined : t("empty.body")}
-          action={search ? undefined : <Link href="/app/nfe/new" className="btn">{t("empty.action")}</Link>}
-        />
+      {loading ? <DataTableSkeleton label={tc("loading")} /> : error ? null : companies?.length === 0 ? (
+        <section className="cat-card p-6 text-center"><p className="cat-muted">{t("noCompany")}</p><Link href="/app/companies" className="cat-link">{t("addCompany")}</Link></section>
       ) : (
-        <DataTable columns={columns} rows={shown} rowKey={(p) => p.id} caption={t("title")} />
-      )}
-
-      <Modal open={removing !== null} onClose={() => setRemoving(null)} title={t("remove.title")}>
-        <div className="flex flex-col gap-4">
-          <p className="text-[14px] text-text-2">{t("remove.body", { name: removing?.description ?? "" })}</p>
-          <div className="flex justify-end gap-3">
-            <Button type="button" variant="ghost" onClick={() => setRemoving(null)}>{tc("cancel")}</Button>
-            <Button variant="danger" onClick={() => void remove()} loading={busy}>{t("remove.confirm")}</Button>
-          </div>
+        <div className="flex flex-col gap-1.5 md:gap-2">
+          {lacking > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <p className="cat-muted">{t("missingCount", { count: lacking })}</p>
+              <button type="button" className="cat-link" aria-pressed={filtering} onClick={() => { setLimit(PAGE); setOnlyMissing(!filtering); }}>{filtering ? t("showAll") : t("onlyMissing")}</button>
+            </div>
+          )}
+          {shown.length === 0 ? (
+            <section className="cat-card flex flex-col items-center gap-2 px-6 py-12 text-center">
+              <p className="font-semibold">{rows.length ? t("empty.noMatch") : t("empty.title")}</p>
+              {rows.length === 0 && <p className="cat-muted max-w-[440px]">{t("empty.body")}</p>}
+            </section>
+          ) : (
+            <section className="cat-card overflow-hidden">
+              {desktop ? (
+                <div className="overflow-x-auto">
+                  <table className="cat-table min-w-[640px]">
+                    <caption className="sr-only">{t("title")}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className="w-[40%]">{t("columns.description")}</th>
+                        <th scope="col" className="w-[15%]">{t("columns.code")}</th>
+                        <th scope="col" className="w-[17%]">{t("columns.ncm")}</th>
+                        <th scope="col" className="w-[16%] !text-right">{t("columns.unitPrice")}</th>
+                        <th scope="col" className="w-[12%] !text-right">{t("columns.actions")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((p) => (
+                        <tr key={p.id}>
+                          <td><strong className="font-semibold text-white break-words">{p.description}</strong><div className="mt-0.5 text-[14px]">{status(p)}</div></td>
+                          <td className="break-words">{p.code || "—"}</td>
+                          <td>{p.ncm ? maskNcm(p.ncm) : "—"}</td>
+                          <td className="text-right">{p.unitPrice === null ? t("noPrice") : `${money(p.unitPrice)} / ${p.unit}`}</td>
+                          <td className="text-right">{edit(p)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ul className="cat-list" aria-label={t("title")}>
+                  {shown.map((p) => (
+                    <li key={p.id}>
+                      <div className="flex justify-between gap-3 font-semibold text-white"><span className="min-w-0 break-words">{p.description}</span><span className="whitespace-nowrap">{p.unitPrice === null ? t("noPrice") : money(p.unitPrice)}</span></div>
+                      {p.code && <div className="cat-muted mt-0.5 !text-[14.5px] break-words">{t("codeLine", { code: p.code })}</div>}
+                      <div className="flex min-h-11 items-center justify-between gap-3 text-[14.5px]">{status(p)}{edit(p)}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {matches.length > shown.length && <div className="cat-more"><button type="button" className="cat-link" onClick={() => setLimit(limit + PAGE)}>{t("loadMore")}</button></div>}
+            </section>
+          )}
         </div>
-      </Modal>
+      )}
     </div>
   );
 }

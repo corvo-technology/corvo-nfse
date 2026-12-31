@@ -10,7 +10,7 @@ export type SavedProduct = Pick<NfeItemForm, "code" | "description" | "ncm" | "c
 export const LOCAL_PRODUCTS_KEY = "corvo.nfe.products";
 
 export function toItemFields(product: ProductFavorite): SavedProduct {
-  return { code: product.code, description: product.description, ncm: product.ncm, cfop: product.cfop ?? "", unit: product.unit, unitPrice: toMoneyText(product.unitPrice), csosn: product.csosn ?? "" };
+  return { code: product.code, description: product.description, ncm: product.ncm ?? "", cfop: product.cfop ?? "", unit: product.unit, unitPrice: product.unitPrice === null ? "" : toMoneyText(product.unitPrice), csosn: product.csosn ?? "" };
 }
 
 /** What the API needs to save an item as a product, or null while the item lacks a name or a valid NCM. */
@@ -25,6 +25,19 @@ export function toProductInput(item: SavedProduct): ProductFavoriteInput | null 
     unitPrice: Math.max(0, toNumber(item.unitPrice)),
     csosn: item.csosn || null,
   };
+}
+
+/** The fiscal data a note needs and the product lacks. CSOSN and origin fall back to the company ones. */
+export function missingFiscal(product: Pick<ProductFavorite, "ncm" | "cfop" | "cfopInterstate">): { ncm: boolean; cfop: boolean; cfopInterstate: boolean; any: boolean } {
+  const ncm = !product.ncm; const cfop = !product.cfop; const cfopInterstate = !product.cfopInterstate;
+  return { ncm, cfop, cfopInterstate, any: ncm || cfop || cfopInterstate };
+}
+
+/** The message key (under `Products.missing`) for what a product lacks, or null when nothing does. */
+export function missingKey(product: Pick<ProductFavorite, "ncm" | "cfop" | "cfopInterstate">): "ncm" | "cfop" | "cfopInterstate" | "ncmCfop" | "ncmCfopInterstate" | null {
+  const missing = missingFiscal(product);
+  if (missing.ncm) return missing.cfop ? "ncmCfop" : missing.cfopInterstate ? "ncmCfopInterstate" : "ncm";
+  return missing.cfop ? "cfop" : missing.cfopInterstate ? "cfopInterstate" : null;
 }
 
 /** Search by name or code, ignoring case and accents. */

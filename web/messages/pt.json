@@ -134,7 +134,8 @@
       "customers": "Clientes",
       "roadmap": "Roadmap",
       "admin": "Admin",
-      "referrals": "Indique e ganhe"
+      "referrals": "Indique e ganhe",
+      "products": "Produtos"
     },
     "selfHosted": "Self-hosted",
     "account": "Conta",
@@ -4462,9 +4463,28 @@
   },
   "Products": {
     "title": "Produtos",
-    "subtitle": "Os produtos salvos para as notas de produto (NF-e) e de consumidor (NFC-e). Na nota, busque pelo nome ou código e o item vem preenchido.",
     "loadFailed": "Não foi possível carregar os produtos.",
     "company": "Empresa",
+    "noCompany": "Cadastre uma empresa para guardar produtos.",
+    "addCompany": "Ir para Empresas",
+    "importSheet": "Importar planilha",
+    "new": "Novo produto",
+    "edit": "Editar",
+    "editNamed": "Editar {name}",
+    "ready": "Pronto para a nota",
+    "noPrice": "Sem preço",
+    "codeLine": "Código {code}",
+    "loadMore": "Carregar mais",
+    "missingCount": "{count, plural, one {# produto} other {# produtos}} com dado fiscal faltando.",
+    "onlyMissing": "Mostrar só eles",
+    "showAll": "Mostrar todos",
+    "missing": {
+      "ncm": "Falta o NCM",
+      "cfop": "Falta o CFOP",
+      "cfopInterstate": "Falta o CFOP para outro estado",
+      "ncmCfop": "Faltam o NCM e o CFOP",
+      "ncmCfopInterstate": "Faltam o NCM e o CFOP para outro estado"
+    },
     "search": {
       "label": "Buscar produto",
       "placeholder": "Nome ou código"
@@ -4474,20 +4494,204 @@
       "code": "Código",
       "ncm": "NCM",
       "unitPrice": "Preço",
-      "actions": "Ações"
+      "situation": "Situação",
+      "actions": "Ação"
     },
     "empty": {
       "title": "Nenhum produto salvo ainda",
-      "body": "Na nota, use o botão \"Salvar como produto\" em um item. Os produtos que você usava antes neste navegador passam para cá sozinhos.",
-      "action": "Emitir uma nota",
+      "body": "Cadastre um produto ou importe uma planilha. Na nota, busque pelo nome ou código e o item vem preenchido.",
       "noMatch": "Nenhum produto com esse nome ou código."
     },
     "remove": {
-      "open": "Excluir {name}",
       "title": "Excluir este produto?",
       "body": "{name} deixa de aparecer na busca das notas. As notas já emitidas não mudam.",
       "confirm": "Excluir produto",
       "failed": "Não foi possível excluir o produto."
+    },
+    "form": {
+      "back": "Voltar para Produtos",
+      "newTitle": "Novo produto",
+      "editTitle": "Editar produto",
+      "newSubtitle": "Só o nome é obrigatório.",
+      "editSubtitle": "Mudou aqui, vale para as próximas notas. As já emitidas não mudam.",
+      "productSection": "Produto",
+      "fiscalSection": "Dados fiscais",
+      "fiscalHint": "Peça ao seu contador. A Corvo não escolhe esses códigos por você.",
+      "name": "Nome",
+      "code": "Código",
+      "codeHint": "O mesmo código que você usa na loja.",
+      "price": "Preço",
+      "unit": "Unidade",
+      "units": {
+        "UN": "UN, unidade",
+        "KG": "KG, quilo",
+        "CX": "CX, caixa",
+        "PC": "PC, peça"
+      },
+      "ncm": "NCM",
+      "ncmHint": "8 dígitos.",
+      "csosn": "CSOSN",
+      "default": "Padrão da empresa",
+      "defaultWith": "Padrão da empresa ({code})",
+      "csosns": {
+        "102": "102, sem crédito de imposto",
+        "101": "101, com crédito de ICMS",
+        "400": "400, não tributada",
+        "500": "500, ICMS já cobrado antes"
+      },
+      "cfop": "CFOP no seu estado",
+      "cfopHint": "Começa com 5.",
+      "cfopInterstate": "CFOP para outro estado",
+      "cfopInterstateHint": "Começa com 6.",
+      "origin": "Origem",
+      "origins": {
+        "0": "0, nacional",
+        "1": "1, importado por você",
+        "2": "2, importado e comprado no Brasil",
+        "3": "3, nacional com mais de 40% importado",
+        "4": "4, nacional feito por processo produtivo básico",
+        "5": "5, nacional com até 40% importado",
+        "6": "6, importado por você, sem similar nacional",
+        "7": "7, importado e comprado no Brasil, sem similar",
+        "8": "8, nacional com mais de 70% importado"
+      },
+      "gtin": "Código de barras (GTIN)",
+      "cest": "CEST",
+      "optional": "opcional",
+      "save": "Salvar produto",
+      "cancel": "Cancelar",
+      "delete": "Excluir produto",
+      "saveFailed": "Não foi possível salvar o produto.",
+      "notFound": "Produto não encontrado. Ele pode ter sido excluído ou ser de outra empresa.",
+      "nameTaken": "Já existe um produto com esse nome.",
+      "errors": {
+        "description": "Escreva o nome do produto.",
+        "unitPrice": "Escreva um preço como 39,90.",
+        "ncm": "O NCM tem 8 dígitos.",
+        "cfop": "O CFOP tem 4 dígitos.",
+        "cfopInterstate": "O CFOP para outro estado tem 4 dígitos e começa com 6.",
+        "gtin": "O código de barras tem 8, 12, 13 ou 14 dígitos.",
+        "cest": "O CEST tem 7 dígitos."
+      }
+    },
+    "import": {
+      "title": "Importar produtos",
+      "subtitle": "Cadastre vários produtos de uma vez.",
+      "sheet": "Planilha",
+      "template": "Baixar modelo",
+      "templateFile": "modelo-produtos.csv",
+      "drop": "Solte a planilha aqui",
+      "pick": "Escolha a planilha",
+      "formats": "CSV ou Excel, até 2.000 linhas.",
+      "choose": "Escolher arquivo",
+      "reading": "Lendo a planilha…",
+      "updateNote": "Se o código já existe, o produto é atualizado, não duplicado.",
+      "nothingSaved": "Nada é salvo agora. Primeiro você confere.",
+      "errors": {
+        "type": "Envie um arquivo CSV ou Excel (.xlsx).",
+        "tooLarge": "O arquivo passa de 10 MB.",
+        "unreadable": "Não foi possível ler o arquivo. Salve de novo como CSV ou .xlsx.",
+        "empty": "A planilha não tem produtos.",
+        "tooMany": "A planilha passa de 2.000 linhas. Divida em partes.",
+        "noNameColumn": "A planilha precisa de uma coluna Nome. Use o modelo."
+      }
+    },
+    "review": {
+      "changeSheet": "Trocar planilha",
+      "title": "Confira os produtos",
+      "filterLabel": "Mostrar",
+      "filterAll": "Todos {count}",
+      "filterNew": "Novos {count}",
+      "filterUpdate": "Atualizados {count}",
+      "filterProblem": "Com problema {count}",
+      "listLabel": "Produtos da planilha",
+      "noRows": "Nenhuma linha aqui.",
+      "line": "linha {line}",
+      "lineNoName": "Linha {line}, sem nome",
+      "statusNew": "Novo",
+      "statusUpdate": "Atualiza",
+      "nothingChanges": "Nada muda.",
+      "priceWas": "O preço era {price}.",
+      "changed": "{count, plural, one {Muda: {fields}.} other {Mudam: {fields}.}}",
+      "canSave": "{missing}. Dá para salvar assim.",
+      "notSent": "Não foi enviado.",
+      "changedOne": {
+        "description": "O nome mudou.",
+        "unitPrice": "O preço mudou.",
+        "unit": "A unidade mudou.",
+        "ncm": "O NCM mudou.",
+        "cfop": "O CFOP no estado mudou.",
+        "cfopInterstate": "O CFOP para outro estado mudou.",
+        "csosn": "O CSOSN mudou.",
+        "origin": "A origem mudou."
+      },
+      "fields": {
+        "description": "Nome",
+        "code": "Código",
+        "unitPrice": "Preço",
+        "unit": "Unidade",
+        "ncm": "NCM",
+        "cfop": "CFOP no estado",
+        "cfopInterstate": "CFOP para outro estado",
+        "csosn": "CSOSN",
+        "origin": "Origem",
+        "gtin": "Código de barras",
+        "cest": "CEST"
+      },
+      "noName": {
+        "title": "Falta o nome",
+        "body": "Escreva o nome para salvar.",
+        "action": "Pôr nome"
+      },
+      "repeatedCode": {
+        "title": "Código repetido",
+        "body": "{count, plural, one {A linha {lines} usa o mesmo código.} other {As linhas {lines} usam o mesmo código.}}"
+      },
+      "repeatedName": {
+        "title": "Produto repetido",
+        "body": "{count, plural, one {A linha {lines} é o mesmo produto.} other {As linhas {lines} são o mesmo produto.}}"
+      },
+      "nameTaken": {
+        "title": "Nome já usado",
+        "body": "Outro produto salvo já tem esse nome."
+      },
+      "codeAmbiguous": {
+        "title": "Código em mais de um produto",
+        "body": "Troque o código aqui ou nos produtos salvos."
+      },
+      "invalid": {
+        "title": "{field}: confira",
+        "description": "O nome tem até 120 letras.",
+        "code": "O código tem até 60 letras.",
+        "unitPrice": "Escreva um preço como 39,90.",
+        "unit": "A unidade tem até 6 letras.",
+        "ncm": "O NCM tem 8 dígitos.",
+        "cfop": "O CFOP tem 4 dígitos.",
+        "cfopInterstate": "Tem 4 dígitos e começa com 6.",
+        "csosn": "Use 101, 102, 400 ou 500.",
+        "origin": "Use um número de 0 a 8.",
+        "gtin": "Tem 8, 12, 13 ou 14 dígitos.",
+        "cest": "O CEST tem 7 dígitos."
+      },
+      "server": {
+        "title": "Não foi salvo",
+        "body": "Corrija e salve de novo."
+      },
+      "changeCode": "Trocar código",
+      "changeName": "Trocar nome",
+      "fix": "Corrigir",
+      "editLabel": "{field} da linha {line}",
+      "confirm": "Confirmar",
+      "toSave": "{count, plural, one {# produto} other {# produtos}} para salvar",
+      "summary": "{created, plural, one {# novo} other {# novos}} e {updated, plural, one {# atualizado} other {# atualizados}}.",
+      "excluded": "{count, plural, one {O produto com problema fica de fora até você corrigir.} other {Os # com problema ficam de fora até você corrigir.}}",
+      "save": "Salvar {count, plural, one {# produto} other {# produtos}}",
+      "saving": "Salvando {done} de {total}",
+      "saved": "{count, plural, one {# produto salvo} other {# produtos salvos}}",
+      "unsent": "{count, plural, one {# produto não foi enviado} other {# produtos não foram enviados}}",
+      "retry": "Tentar de novo ({count})",
+      "sendFailed": "Parte dos produtos não foi enviada.",
+      "seeProducts": "Ver produtos"
     }
   },
   "Customers": {
