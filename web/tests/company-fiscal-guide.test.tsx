@@ -16,15 +16,28 @@ const profile = (over: Partial<CompanyFiscalProfile>): CompanyFiscalProfile => (
 } as CompanyFiscalProfile);
 const renderUI = () => render(<NextIntlClientProvider locale="en" messages={messages}><CompanyFiscalGuide company={company} /></NextIntlClientProvider>);
 beforeEach(() => { vi.clearAllMocks(); api.serviceTaxProfiles.mockResolvedValue([]); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+/** Fixes only Date, so findBy/waitFor keep working with the real timers. */
+const setClock = (iso: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
 
 describe("CompanyFiscalGuide", () => {
   it("asks nothing about services for an approved Simples company", async () => {
+    // Last minute of 2026 in Brasília (23:59 BRT = 02:59 UTC of 2027-01-01): the IBS/CBS rule for Simples is not in force yet.
+    setClock("2027-01-01T02:59:00Z");
     api.fiscalProfiles.mockResolvedValue([profile({})]);
     renderUI();
     await screen.findByText("Regime: Simples Nacional");
     expect(screen.getByText("Service: nothing to set up")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save and confirm service" })).toBeNull();
+  });
+  it("asks for the service of an approved Simples company from 2027-01-01 (Brasília)", async () => {
+    // First minute of 2027 in Brasília (00:00 BRT = 03:00 UTC).
+    setClock("2027-01-01T03:00:00Z");
+    api.fiscalProfiles.mockResolvedValue([profile({})]);
+    renderUI();
+    await screen.findByText("The service you provide");
+    expect(screen.queryByText("Service: nothing to set up")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save and confirm service" })).toBeTruthy();
   });
   it("confirms an unreviewed regime with a single click", async () => {
     api.fiscalProfiles.mockResolvedValue([profile({ reviewStatus: "unreviewed" })]);

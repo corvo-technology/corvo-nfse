@@ -43,6 +43,52 @@ function view(over: Partial<ProxyCertificateView> = {}): ProxyCertificateView {
 }
 
 describe('certificate_list', () => {
+  // `expired` is computed from the clock: fix it (only Date) so the result does not depend on the real date.
+  const fixClock = (iso: string) =>
+    jest.useFakeTimers({
+      now: new Date(iso),
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+  beforeEach(() => fixClock('2026-06-15T12:00:00Z'));
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('marks a certificate as expired once the clock is past validUntil', async () => {
+    fixClock('2027-01-01T00:00:01Z');
+    const listProxy = jest.fn().mockResolvedValue(
+      new CursorPage([view()], {
+        limit: 50,
+        hasMore: false,
+        nextCursor: null,
+      }),
+    );
+    const result = await createCertificateListHandler({ listProxy })({}, ctx);
+    expect(result.certificates[0]).toMatchObject({
+      valid_until: '2027-01-01T00:00:00.000Z',
+      status: 'active',
+      expired: true,
+    });
+    const json = JSON.stringify(result);
+    expect(json).not.toContain(CPF);
+    expect(json).not.toContain('serial');
+  });
+
   it('lists the office certificates with the holder name and how many companies use each, never the tax id', async () => {
     const listProxy = jest.fn().mockResolvedValue(
       new CursorPage([view()], {
