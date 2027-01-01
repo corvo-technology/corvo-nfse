@@ -86,6 +86,26 @@ export class IbptRateCache {
     );
   }
 
+  /**
+   * Read only: how many cached rates are already expired (`vigencia_fim < today`) and how many expire
+   * from `today` through `limit` (both `YYYY-MM-DD`).
+   */
+  async countValidity(
+    today: string,
+    limit: string,
+  ): Promise<{ expired: number; expiringSoon: number }> {
+    const rows = await this.query<{ expired: string; expiring: string }>(
+      `SELECT count(*) FILTER (WHERE vigencia_fim < $1)::text AS expired,
+              count(*) FILTER (WHERE vigencia_fim >= $1 AND vigencia_fim <= $2)::text AS expiring
+         FROM ${this.table} WHERE ex = 0`,
+      [today, limit],
+    );
+    return {
+      expired: Number(rows[0]?.expired ?? 0),
+      expiringSoon: Number(rows[0]?.expiring ?? 0),
+    };
+  }
+
   /** Rows whose validity ends on or before `limit` (`YYYY-MM-DD`), the oldest first. */
   async listEndingBy(limit: string): Promise<{ uf: string; ncm: string }[]> {
     return this.query<{ uf: string; ncm: string }>(

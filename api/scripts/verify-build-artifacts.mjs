@@ -46,8 +46,9 @@ for (const asset of FONT_ASSETS) {
   }
 }
 
-// The IBPT tables (vTotTrib of the NF-e/NFC-e) are committed by hand. Not fatal, so an unrelated fix can
-// still ship, but it must be loud: without them no note carries vTotTrib.
+// The IBPT tables (vTotTrib of the NF-e/NFC-e) are optional files committed by hand. Not fatal: the image
+// ships none by default, and production may get the rates from the IBPT API instead (IBPT_API_TOKEN +
+// IBPT_CNPJ at runtime, which the build cannot see). So the message only states the dependency.
 const ibptDir = join(DIST_DIR, 'modules/nfe/infra/ibpt/data');
 const ibptFiles = existsSync(ibptDir)
   ? readdirSync(ibptDir).filter((name) =>
@@ -56,7 +57,7 @@ const ibptFiles = existsSync(ibptDir)
   : [];
 if (ibptFiles.length === 0) {
   console.warn(
-    'WARNING: no IBPT table in dist (modules/nfe/infra/ibpt/data): NF-e/NFC-e will go out without vTotTrib. See SELF_HOSTING.md.',
+    'NOTICE: no local IBPT table in dist (modules/nfe/infra/ibpt/data). vTotTrib of NF-e/NFC-e then depends on IBPT_API_TOKEN and IBPT_CNPJ being set at runtime. See SELF_HOSTING.md.',
   );
 }
 

@@ -1,5 +1,8 @@
 name: ibpt-tables
 # Lembra de renovar as tabelas IBPT (vTotTrib da NF-e/NFC-e) quando faltam ou estão perto de vencer.
+# Onde a emissão usa a API oficial do IBPT (IBPT_API_TOKEN + IBPT_CNPJ), declare a variável NÃO secreta
+# IBPT_SOURCE_MODE=api em Settings > Secrets and variables > Actions > Variables: o alerta de arquivo
+# ausente/vencido não faz sentido nesse modo e o job só confirma o modo. Sem a variável: modo por arquivo.
 on:
   schedule: [{ cron: '0 11 * * 1' }] # toda segunda, 08:00 BRT
   workflow_dispatch:
@@ -14,6 +17,7 @@ jobs:
       - name: Open an issue when the IBPT tables are missing or about to expire
         env:
           GH_TOKEN: ${{ github.token }}
+          IBPT_SOURCE_MODE: ${{ vars.IBPT_SOURCE_MODE }}
         run: |
           set +e
           out="$(node scripts/check-ibpt-tables.mjs)"; status=$?

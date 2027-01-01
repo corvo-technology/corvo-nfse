@@ -147,6 +147,83 @@ describe('IbptApproximateTaxesStep', () => {
       percent: '0.00',
     });
   });
+
+  describe('operator alerts (logs only; the result and the warnings do not change)', () => {
+    const logger = () => ({ warn: jest.fn<void, [string]>() });
+
+    it('one aggregated warn per note when the source gave nothing, not one per item', async () => {
+      const log = logger();
+      const input = () =>
+        context([
+          item({ ncm: '99999999' }),
+          item({ nItem: 2, ncm: '88888888' }),
+        ]);
+      const other = await new IbptApproximateTaxesStep(
+        fixtureIbptTable(),
+        logger(),
+      ).run(input());
+      const out = await new IbptApproximateTaxesStep(
+        fixtureIbptTable(),
+        log,
+      ).run(input());
+      expect(out).toEqual(other);
+      expect(out.warnings.map((w) => w.code)).toEqual([
+        'IBPT_NCM_NOT_FOUND',
+        'IBPT_NCM_NOT_FOUND',
+      ]);
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn.mock.calls[0][0]).toContain('no rate for 2 of 2 items');
+      expect(log.warn.mock.calls[0][0]).toContain('UF SP');
+    });
+
+    it('warns when there is no table or API answer for the UF', async () => {
+      const log = logger();
+      await new IbptApproximateTaxesStep(fixtureIbptTable(), log).run(
+        context([item()], { uf: 'RJ' }),
+      );
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn.mock.calls[0][0]).toContain('UF RJ');
+    });
+
+    it('warns when the rate is expired, once per note, naming the version and date', async () => {
+      const log = logger();
+      const out = await new IbptApproximateTaxesStep(
+        fixtureIbptTable(),
+        log,
+      ).run(context([item(), item({ nItem: 2 })], { issueDate: '2027-01-02' }));
+      expect(out.calc[0].vTotTrib).toBe('5.60');
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn.mock.calls[0][0]).toContain('expired for 2 of 2 items');
+      expect(log.warn.mock.calls[0][0]).toContain(
+        'version TEST.1, expired on 2026-12-31',
+      );
+    });
+
+    it('stays quiet when the rate is valid', async () => {
+      const log = logger();
+      await new IbptApproximateTaxesStep(fixtureIbptTable(), log).run(
+        context([item()]),
+      );
+      expect(log.warn).not.toHaveBeenCalled();
+    });
+
+    it('does not repeat the same alert for 10 minutes, then alerts again', async () => {
+      jest.useFakeTimers({ now: new Date('2026-11-28T12:00:00Z') });
+      try {
+        const log = logger();
+        const step2 = new IbptApproximateTaxesStep(fixtureIbptTable(), log);
+        const bad = () => context([item({ ncm: '99999999' })]);
+        await step2.run(bad());
+        await step2.run(bad());
+        expect(log.warn).toHaveBeenCalledTimes(1);
+        jest.setSystemTime(new Date('2026-11-28T12:10:01Z'));
+        await step2.run(bad());
+        expect(log.warn).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
 });
 
 describe('IcmsSnStep', () => {
