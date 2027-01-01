@@ -203,6 +203,8 @@ describe('CertificateService', () => {
         fakeAudit,
         eventBus as never,
         {
+          afterCommit: (callback: () => void | Promise<void>) =>
+            Promise.resolve(callback()),
           execute: async <T>(work: () => Promise<T>) => {
             insideTransaction = true;
             try {

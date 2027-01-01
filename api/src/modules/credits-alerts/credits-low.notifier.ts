@@ -40,7 +40,17 @@ export class CreditsLowNotifier {
 
   @OnEvent(CREDITS_USAGE_CHANGED)
   async onUsageChanged(event: CreditsUsageChangedEvent): Promise<void> {
-    await runWithTenant(event.tenantId, () => this.notify(event.tenantId));
+    try {
+      await runWithTenant(event.tenantId, () => this.notify(event.tenantId));
+    } catch (error) {
+      // Emission is already done: the warning is lost for this event, but nothing upstream breaks.
+      this.logger.warn({
+        event: 'credits_low_listener_failed',
+        eventName: CREDITS_USAGE_CHANGED,
+        tenantId: event.tenantId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   async notify(tenantId: string): Promise<void> {

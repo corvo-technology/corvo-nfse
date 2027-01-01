@@ -34,6 +34,8 @@ function setup(audit: AccountAuditRecorder = new FakeAccountAudit()) {
     audit: audit as FakeAccountAudit,
     service: new MembershipService(repository, events as never, audit, {
       execute: <T>(work: () => Promise<T>) => work(),
+      afterCommit: (callback: () => void | Promise<void>) =>
+        Promise.resolve(callback()),
     }),
   };
 }

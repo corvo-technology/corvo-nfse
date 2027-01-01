@@ -67,13 +67,17 @@ export class TypeOrmBillingRepository extends BillingRepository {
       );
       return work();
     }
-    return this.database.transaction(async (manager) => {
-      await manager.query(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-        [`stripe:${eventId}`],
-      );
-      return this.context.run(manager, work);
-    });
+    return this.context.runTransaction(
+      (body) =>
+        this.database.transaction(async (manager) => {
+          await manager.query(
+            'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+            [`stripe:${eventId}`],
+          );
+          return body(manager);
+        }),
+      work,
+    );
   }
   async locked<T>(tenantId: string, work: () => Promise<T>): Promise<T> {
     return runWithTenant(tenantId, async () => {
@@ -86,13 +90,17 @@ export class TypeOrmBillingRepository extends BillingRepository {
         );
         return work();
       }
-      return this.database.transaction(async (manager) => {
-        await manager.query(
-          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-          [`fiscal:${tenantId}`],
-        );
-        return this.context.run(manager, work);
-      });
+      return this.context.runTransaction(
+        (body) =>
+          this.database.transaction(async (manager) => {
+            await manager.query(
+              'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+              [`fiscal:${tenantId}`],
+            );
+            return body(manager);
+          }),
+        work,
+      );
     });
   }
   payerOf(tenantId: string): Promise<string | null> {

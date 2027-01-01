@@ -1,7 +1,10 @@
+import type { Logger } from '@nestjs/common';
+import { creditsUsageChanged } from '@/modules/billing/application/credits-usage.events';
 import { CreditsLowNotifier } from './credits-low.notifier';
 import { TenantRecipientsService } from './tenant-recipients.service';
 
 const tenantId = 'tenant-1';
+const realTenantId = '11111111-1111-4111-8111-111111111111';
 
 function build(
   period: { included: number; authorized: number; reserved: number },
@@ -73,7 +76,10 @@ function build(
     pace as never,
     settings as never,
   );
-  return { notifier, usage, email, locks, users, pace, settings };
+  const warn = jest
+    .spyOn((notifier as unknown as { logger: Logger }).logger, 'warn')
+    .mockImplementation(() => undefined);
+  return { notifier, usage, email, locks, users, pace, settings, warn };
 }
 
 describe('CreditsLowNotifier', () => {
@@ -201,5 +207,55 @@ describe('CreditsLowNotifier', () => {
     f.usage.status.mockResolvedValue({ ...status, unlimited: true });
     await f.notifier.notify(tenantId);
     expect(f.email.enqueueCreditsLow).not.toHaveBeenCalled();
+  });
+
+  describe('onUsageChanged', () => {
+    it('never throws when reading the usage fails, and logs the tenant and the event', async () => {
+      const f = build({ included: 10, authorized: 9, reserved: 0 });
+      f.usage.status.mockRejectedValue(new Error('QueryRunnerAlreadyReleased'));
+      await expect(
+        f.notifier.onUsageChanged(creditsUsageChanged(realTenantId)),
+      ).resolves.toBeUndefined();
+      expect(f.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: 'credits_low_listener_failed',
+          eventName: 'billing.credits.usage_changed',
+          tenantId: realTenantId,
+          error: 'QueryRunnerAlreadyReleased',
+        }),
+      );
+      expect(f.email.enqueueCreditsLow).not.toHaveBeenCalled();
+    });
+
+    it('logs an invalid tenant scope instead of failing the emission', async () => {
+      const f = build({ included: 10, authorized: 9, reserved: 0 });
+      await expect(
+        f.notifier.onUsageChanged(creditsUsageChanged('not-a-tenant')),
+      ).resolves.toBeUndefined();
+      expect(f.warn).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'not-a-tenant' }),
+      );
+    });
+
+    it('a repeated event does not send the e-mail twice', async () => {
+      const f = build({ included: 10, authorized: 8, reserved: 0 });
+      // The marker outlives the first acquire: the second one finds it taken.
+      f.locks.acquire
+        .mockResolvedValueOnce({ key: 'k', token: 't', ttlMs: 1 })
+        .mockResolvedValue(null);
+      const event = creditsUsageChanged(realTenantId);
+      await f.notifier.onUsageChanged(event);
+      await f.notifier.onUsageChanged(event);
+      expect(f.locks.acquire).toHaveBeenCalledWith(
+        `credits-low:${realTenantId}:period-1`,
+        expect.anything(),
+      );
+      expect(f.email.enqueueCreditsLow).toHaveBeenCalledTimes(2); // admin + billing, once
+      expect(
+        (f.email.enqueueCreditsLow.mock.calls as Array<[{ to: string }]>)
+          .map(([message]) => message.to)
+          .sort(),
+      ).toEqual(['admin@example.com', 'billing@example.com']);
+    });
   });
 });

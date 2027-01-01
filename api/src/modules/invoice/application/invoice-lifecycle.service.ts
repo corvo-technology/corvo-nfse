@@ -220,16 +220,23 @@ export class InvoiceLifecycleService {
     });
   }
 
-  /** After the commit: a failing cache or listener must never turn saved invoices into an error. */
-  private async publishCreditsChanged(tenantId: string): Promise<void> {
-    try {
-      await this.cache.delete(`credit:balance:${tenantId}`);
-    } catch (error) {
-      this.logger.warn(
-        `Could not invalidate the credit balance cache: ${String(error)}`,
-      );
-    }
-    this.eventBus?.publishBestEffort(creditsUsageChanged(tenantId));
+  /**
+   * After the commit of the OUTERMOST transaction (the schedule runner wraps the whole tenant in one):
+   * invalidates the balance and publishes the usage event with no transaction in context, so the
+   * listener reads on its own connection. A failing cache or listener never turns saved invoices into
+   * an error. Without an outer transaction this runs right after the unit of work, as before.
+   */
+  private publishCreditsChanged(tenantId: string): Promise<void> {
+    return this.unitOfWork.afterCommit(async () => {
+      try {
+        await this.cache.delete(`credit:balance:${tenantId}`);
+      } catch (error) {
+        this.logger.warn(
+          `Could not invalidate the credit balance cache: ${String(error)}`,
+        );
+      }
+      this.eventBus?.publishBestEffort(creditsUsageChanged(tenantId));
+    });
   }
 
   async transition(
