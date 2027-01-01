@@ -1,3 +1,4 @@
+import { ForbiddenError } from 'open-nfse';
 import {
   DpsNumberingService,
   NUMBERING_PROBE_LIMIT,
@@ -62,6 +63,14 @@ const free = { status: 'not_found' };
 describe('DpsNumberingService.check', () => {
   it('asks at most 10 numbers by default', () => {
     expect(NUMBERING_PROBE_LIMIT).toBe(10);
+  });
+
+  it('a 403 on the lookup is "check unavailable" (a warning for the caller), not a used number', async () => {
+    const { service, provider } = build();
+    provider.queryByDps.mockRejectedValue(new ForbiddenError(undefined));
+    await expect(service.check('c1', 't1', 'live')).rejects.toBeInstanceOf(
+      NumberingCheckUnavailableError,
+    );
   });
 
   it('checks the portal breaker before probing and sends nothing while it is open', async () => {

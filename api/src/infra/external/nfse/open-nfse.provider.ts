@@ -538,14 +538,26 @@ export class OpenNfseProvider
       await this.noteReplayError(payload.environment, replayed);
       if (replayed?.status === 'success_emission')
         return this.result(replayed.emission);
-      if (replayed?.status === 'failed_permanent')
+      if (replayed?.status === 'failed_permanent') {
+        // A 403 that is not a Sefin answer (no body, a WAF/gateway page, loose JSON) says nothing
+        // about the DPS: the library calls it permanent, but the note is not rejected. The signed
+        // DPS stays pending (the store never deletes it), so the next issue() looks it up by its Id
+        // before sending the same DPS again.
+        const facts = sefinRefusalFacts(replayed.error);
+        if (facts.httpStatus === 403 && !facts.sefinResponse)
+          return {
+            success: false,
+            requiresReconciliation: true,
+            errorMessage: failureMessage(replayed.error),
+          };
         return {
           success: false,
           requiresReconciliation: false,
           errorCode: replayedRejectionCode(replayed.error),
           errorMessage: explainRejection(replayed.error.message),
-          refusal: sefinRefusalFacts(replayed.error),
+          refusal: facts,
         };
+      }
       return {
         success: false,
         requiresReconciliation: true,

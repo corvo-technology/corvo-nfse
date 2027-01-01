@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import { ForbiddenError } from 'open-nfse';
 import { Invoice } from '../domain/invoice';
 import { fiscalSnapshotFor } from '../domain/fiscal/__fixtures__/fiscal-snapshot';
 import { DpsBuilder } from '../domain/fiscal/dps/dps-builder';
@@ -156,6 +157,24 @@ describe('NfseWorkflowService first-emission numbering check', () => {
     await run(invoice);
 
     expect(fakes.sequences.reserveNext).toHaveBeenCalledTimes(1);
+    expect(provider.issue).toHaveBeenCalledTimes(1);
+    expect(invoice.toSnapshot().dpsNumber).toBe(7);
+    expect(invoice.status).not.toBe('rejected');
+  });
+
+  it('a 403 on the numbering lookup is only a warning: the note is emitted, never rejected', async () => {
+    const invoice = queued();
+    numbering.skipUsedNumbers.mockRejectedValue(
+      new NumberingCheckUnavailableError(new ForbiddenError(undefined)),
+    );
+    provider.issue.mockResolvedValue({
+      success: false,
+      requiresReconciliation: true,
+      errorMessage: 'pending',
+    });
+
+    await run(invoice);
+
     expect(provider.issue).toHaveBeenCalledTimes(1);
     expect(invoice.toSnapshot().dpsNumber).toBe(7);
     expect(invoice.status).not.toBe('rejected');
