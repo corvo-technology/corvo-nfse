@@ -114,6 +114,7 @@ export function toNfeResponse(doc: NfeDocument) {
             : null,
         }
       : {
+          modFrete: s.transport.modFrete,
           // NF-e only: 1 normal, 6 or 7 when it was issued through the SVC (`dhCont` and `xJust`).
           emissionType: s.tpEmis,
           contingencyAt: s.contingencyAt,

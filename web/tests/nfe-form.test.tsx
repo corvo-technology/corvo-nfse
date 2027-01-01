@@ -347,3 +347,47 @@ describe("NF-e form: schedule and repeat", () => {
     expect(screen.queryByLabelText("Schedule for a date")).toBeNull();
   });
 });
+
+describe("NF-e form: freight mode (modFrete)", () => {
+  const select = () => screen.getByLabelText("Freight", { selector: "select" }) as HTMLSelectElement;
+  const doc = (modFrete: number | undefined, vFrete: string) => ({
+    companyId: "c1", natOp: "Venda", indPres: 1, modFrete, recipient: null, items: [],
+    totals: { vFrete }, payment: { payments: [], change: "0.00" }, additionalInfo: null,
+  }) as unknown as NfeDocument;
+
+  it("is Automatic by default and then sends nothing", async () => {
+    renderForm();
+    expect(select().value).toBe("");
+    expect(Array.from(select().options).map((option) => option.text)).toEqual(["Automatic", "Paid by the seller", "Paid by the buyer", "Paid by a third party", "Seller's own transport", "Buyer's own transport", "No transport"]);
+    fireEvent.click(screen.getByRole("button", { name: messages.Nfe.form.issue }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0]).not.toHaveProperty("modFrete");
+  });
+
+  it.each([["0", 0], ["1", 1], ["2", 2], ["3", 3], ["4", 4], ["9", 9]])("sends the chosen value %s as a number", (value, sent) => {
+    expect(toCreateInput({ ...filled(), modFrete: value as "0" }).modFrete).toBe(sent);
+  });
+
+  it("sends what was picked on the screen", async () => {
+    renderForm();
+    fireEvent.change(select(), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: messages.Nfe.form.issue }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({ modFrete: 1 });
+  });
+
+  it("a copied note keeps 0 to 4; 9 opens as Automatic", () => {
+    for (const value of [0, 1, 2, 3, 4]) expect(fromDocument(doc(value, "10.00")).modFrete).toBe(String(value));
+    expect(fromDocument(doc(9, "0.00")).modFrete).toBe("");
+    expect(fromDocument(doc(9, "10.00")).modFrete).toBe("");
+    expect(fromDocument(doc(undefined, "0.00")).modFrete).toBe("");
+  });
+
+  it("a copy of a note with 9 that gets freight added sends no modFrete", () => {
+    const form = filled();
+    const items = form.items.map((item) => ({ ...item, freight: "12.50" }));
+    const input = toCreateInput({ ...form, items, modFrete: fromDocument(doc(9, "0.00")).modFrete });
+    expect(input.items[0]).toMatchObject({ freight: 12.5 });
+    expect(input).not.toHaveProperty("modFrete");
+  });
+});

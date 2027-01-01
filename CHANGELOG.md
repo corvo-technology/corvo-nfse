@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: modalidade do frete da NF-e
+- A NF-e saía sempre com `modFrete` 9 (sem transporte), mesmo com frete cobrado. Agora, sem escolha, sai `0` (por conta do remetente) quando há frete nos itens e `9` quando não há. Notas já salvas não mudam.
+- **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.
+- **Painel.** Novo campo "Frete" na emissão da NF-e.
+
 ### Changed: diagnóstico do HTTP 403 da Sefin
 - Todo 403 da Sefin (e do ADN) passa a gravar no log e no Sentry o status, o host, o ambiente e o corpo da resposta, já sem certificado, senha, token, CNPJ, CPF ou e-mail e cortado em 2 KB. A mensagem mostrada ao usuário deixa de supor que o CNPJ não está habilitado: "Acesso negado pela Sefin (HTTP 403). A causa não foi informada pelo Emissor Nacional."
 - Não muda o fluxo fiscal: a classificação (definitivo ou nova tentativa) e os códigos continuam os mesmos.

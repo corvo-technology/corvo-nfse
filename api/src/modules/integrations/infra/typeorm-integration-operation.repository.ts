@@ -23,25 +23,20 @@ const rank = (column: string) =>
   `(CASE ${column} WHEN 'pending' THEN 0 WHEN 'paid' THEN 1 WHEN 'disputed' THEN 2 WHEN 'refunded' THEN 3 ELSE -1 END)`;
 
 /**
- * The snapshot of a newer notice of the same state. On a product sale it keeps what the client
- * typed: the corrections, the e-mail choice and the buyer marked as confirmed. If the items changed,
- * the links (by item index) and the accepted difference no longer hold.
+ * The snapshot of a notice that moves the sale forward, or of a newer one of the same state. It
+ * keeps what the client typed: the e-mail choice, the service and the buyer marked as confirmed;
+ * on a product sale also the corrections.
+ * If the items changed, the links (by item index) and the accepted difference no longer hold.
  */
-const REFRESHED_SNAPSHOT = `(CASE
-  WHEN op.note_type = 'nfe' THEN
-    EXCLUDED.snapshot
-    || (CASE WHEN op.snapshot->'productOverride' IS NULL THEN '{}'::jsonb
-        ELSE jsonb_build_object('productOverride',
-          CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
-            THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
-            ELSE op.snapshot->'productOverride' END) END)
-    || (CASE WHEN op.snapshot->'sendEmailOverride' IS NULL THEN '{}'::jsonb
-        ELSE jsonb_build_object('sendEmailOverride', op.snapshot->'sendEmailOverride') END)
-    || (CASE WHEN op.snapshot->'customerConfirmed' IS NULL THEN '{}'::jsonb
-        ELSE jsonb_build_object(
-          'customer', op.snapshot->'customer',
-          'customerConfirmed', op.snapshot->'customerConfirmed') END)
-  ELSE EXCLUDED.snapshot END)`;
+const REFRESHED_SNAPSHOT = `(EXCLUDED.snapshot
+  || COALESCE((SELECT jsonb_object_agg(key, value) FROM jsonb_each(op.snapshot)
+      WHERE key IN ('sendEmailOverride', 'serviceOverride', 'customerConfirmed')
+         OR (key = 'customer' AND op.snapshot->'customerConfirmed' IS NOT NULL)), '{}'::jsonb)
+  || (CASE WHEN op.note_type <> 'nfe' OR op.snapshot->'productOverride' IS NULL THEN '{}'::jsonb
+      ELSE jsonb_build_object('productOverride',
+        CASE WHEN EXCLUDED.snapshot->'items' IS DISTINCT FROM op.snapshot->'items'
+          THEN (op.snapshot->'productOverride') - 'items' - 'acceptedDifference'
+          ELSE op.snapshot->'productOverride' END) END))`;
 
 /** The buyer a person typed, marked so a newer notice does not replace it. */
 const TYPED_CUSTOMER = (snapshot: string) =>
@@ -76,9 +71,8 @@ export class TypeOrmIntegrationOperationRepository extends IIntegrationOperation
              ELSE op.commercial_state END,
            snapshot = CASE
              WHEN ${rank('EXCLUDED.commercial_state')} > ${rank('op.commercial_state')}
-               THEN EXCLUDED.snapshot
-             WHEN ${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
-                  AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt'
+                  OR (${rank('EXCLUDED.commercial_state')} = ${rank('op.commercial_state')}
+                      AND EXCLUDED.snapshot->>'occurredAt' > op.snapshot->>'occurredAt')
                THEN ${REFRESHED_SNAPSHOT}
              ELSE op.snapshot END,
            updated_at = now()
