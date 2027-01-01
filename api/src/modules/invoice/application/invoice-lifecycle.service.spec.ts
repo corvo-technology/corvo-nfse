@@ -1,3 +1,4 @@
+import { InMemoryUnitOfWork } from '@/infra/transactions/testing/in-memory-unit-of-work';
 import { Invoice } from '../domain/invoice';
 import { InvoiceEvent } from '../domain/invoice-event';
 import { InvoiceLifecycleService } from './invoice-lifecycle.service';
@@ -30,7 +31,7 @@ const newInvoice = (
     idempotencyKey,
   );
 
-function build() {
+function build(outer?: InMemoryUnitOfWork) {
   let active = false;
   const order: string[] = [];
   const inTransaction = (step: string) => {
@@ -38,6 +39,10 @@ function build() {
     order.push(step);
   };
   const unitOfWork = {
+    // Under an outer transaction the callback waits for it, as in the schedule runner.
+    afterCommit: jest.fn((callback: () => void | Promise<void>) =>
+      outer ? outer.afterCommit(callback) : Promise.resolve(callback()),
+    ),
     execute: jest.fn(async <T>(work: () => Promise<T>): Promise<T> => {
       active = true;
       try {
@@ -642,5 +647,62 @@ describe('InvoiceLifecycleService saved customers', () => {
       ),
     ).rejects.toThrow('write failed');
     expect(f.customerRecorder.rememberFrom).not.toHaveBeenCalled();
+  });
+
+  describe('inside an outer transaction (schedule runner)', () => {
+    const liveEntry = () => {
+      const invoice = newInvoice(undefined, 'live');
+      return {
+        invoice,
+        event: InvoiceEvent.create(invoice.id, null, 'queued'),
+        requestHash: 'hash',
+      };
+    };
+
+    it('publishes the usage event only after the outer commit', async () => {
+      const outer = new InMemoryUnitOfWork();
+      const f = build(outer);
+      f.eventBus.publishBestEffort.mockImplementation(() => {
+        f.order.push(`event@${outer.log.join(',') || 'open'}`);
+      });
+      await outer.execute(async () => {
+        await f.service.submitBatch(tenantId, [liveEntry()]);
+        expect(f.eventBus.publishBestEffort).not.toHaveBeenCalled();
+        expect(f.cache.delete).not.toHaveBeenCalled();
+      });
+      expect(f.cache.delete).toHaveBeenCalledWith(`credit:balance:${tenantId}`);
+      expect(f.order.at(-1)).toBe('event@commit');
+      expect(f.eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+    });
+
+    it('publishes nothing when the outer transaction rolls back', async () => {
+      const outer = new InMemoryUnitOfWork();
+      const f = build(outer);
+      await expect(
+        outer.execute(async () => {
+          await f.service.submitBatch(tenantId, [liveEntry()]);
+          throw new Error('later step failed');
+        }),
+      ).rejects.toThrow('later step failed');
+      expect(f.eventBus.publishBestEffort).not.toHaveBeenCalled();
+      expect(f.cache.delete).not.toHaveBeenCalled();
+    });
+
+    it('publishes once per batch, at once when there is no outer transaction', async () => {
+      const f = build();
+      await f.service.submitBatch(tenantId, [liveEntry(), liveEntry()]);
+      expect(f.eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+      expect(f.cache.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failing cache does not stop the event nor fail the submission', async () => {
+      const outer = new InMemoryUnitOfWork();
+      const f = build(outer);
+      f.cache.delete.mockRejectedValue(new Error('redis down'));
+      await expect(
+        outer.execute(() => f.service.submitBatch(tenantId, [liveEntry()])),
+      ).resolves.toEqual([{ ok: true }]);
+      expect(f.eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+    });
   });
 });

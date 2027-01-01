@@ -43,6 +43,14 @@ export function runWithTenant<T>(tenantId: string, work: () => T): T {
   return storage.run({ tenantId, authUserId: current?.authUserId }, work);
 }
 
+/** Runs with exactly the scope that was captured earlier (tenant, auth user, system), replacing the current one. */
+export function runWithDatabaseScope<T>(
+  scope: DatabaseScope | undefined,
+  work: () => T,
+): T {
+  return scope ? storage.run({ ...scope }, work) : work();
+}
+
 /** Runs with an empty database scope: any pooled connection acquired inside has no tenant and no system. */
 export function runWithoutDatabaseScope<T>(work: () => T): T {
   return storage.run({}, work);

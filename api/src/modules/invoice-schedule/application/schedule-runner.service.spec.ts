@@ -192,6 +192,8 @@ function build(
     Promise.resolve(options.existingByKey ?? null),
   );
   const unitOfWork = {
+    afterCommit: (callback: () => void | Promise<void>) =>
+      Promise.resolve(callback()),
     execute: async <T>(work: () => Promise<T>): Promise<T> => {
       state.inTx = true;
       try {

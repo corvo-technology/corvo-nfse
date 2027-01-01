@@ -1,8 +1,19 @@
+import { InMemoryUnitOfWork } from '@/infra/transactions/testing/in-memory-unit-of-work';
+import {
+  ImmediateUnitOfWork,
+  type UnitOfWorkPort,
+} from '@/infra/transactions/unit-of-work.port';
 import { NfeDocument } from '../domain/nfe-document';
 import { documentParams } from '../testing/document-fixture';
 import { NfeTransitionService, nfeEventName } from './nfe-transition.service';
 
-function build(stored: NfeDocument | null) {
+function build(
+  stored: NfeDocument | null,
+  extras: {
+    unitOfWork?: UnitOfWorkPort;
+    eventBus?: { publishBestEffort: jest.Mock };
+  } = {},
+) {
   const calls: string[] = [];
   const documents = {
     findById: jest.fn().mockResolvedValue(stored),
@@ -35,13 +46,14 @@ function build(stored: NfeDocument | null) {
   };
   const cache = { delete: jest.fn().mockResolvedValue(undefined) };
   const service = new NfeTransitionService(
-    { execute: <T>(work: () => Promise<T>) => work() },
+    extras.unitOfWork ?? new ImmediateUnitOfWork(),
     { locked: <T>(_t: string, work: () => Promise<T>) => work() } as never,
     documents as never,
     ledger as never,
     outbox as never,
     webhooks as never,
     cache as never,
+    extras.eventBus as never,
   );
   return { service, documents, ledger, outbox, webhooks, cache, calls };
 }
@@ -176,5 +188,73 @@ describe('NfeTransitionService', () => {
       'Invalid NF-e transition',
     );
     expect(f.calls).toEqual([]);
+  });
+
+  describe('inside an outer transaction', () => {
+    const liveDocument = () => {
+      const doc = NfeDocument.create(documentParams({ environment: 'live' }));
+      doc.transitionTo('processing');
+      return doc;
+    };
+
+    it('invalidates the balance and publishes the usage event only after the outer commit', async () => {
+      const doc = liveDocument();
+      const unitOfWork = new InMemoryUnitOfWork();
+      const eventBus = { publishBestEffort: jest.fn() };
+      const f = build(doc, { unitOfWork, eventBus });
+      f.cache.delete.mockImplementation(() => {
+        f.calls.push(`cache@${unitOfWork.log.join(',')}`);
+        return Promise.resolve();
+      });
+      eventBus.publishBestEffort.mockImplementation(() => {
+        f.calls.push(`event@${unitOfWork.log.join(',')}`);
+      });
+      await unitOfWork.execute(async () => {
+        await f.service.apply(keyOf(doc), 'authorized', {});
+        expect(f.cache.delete).not.toHaveBeenCalled();
+        expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+      });
+      expect(f.calls.slice(-2)).toEqual(['cache@commit', 'event@commit']);
+      expect(eventBus.publishBestEffort).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'billing.credits.usage_changed',
+          tenantId: doc.tenantId,
+        }),
+      );
+    });
+
+    it('publishes nothing when the outer transaction rolls back', async () => {
+      const doc = liveDocument();
+      const eventBus = { publishBestEffort: jest.fn() };
+      const unitOfWork = new InMemoryUnitOfWork();
+      const g = build(doc, { unitOfWork, eventBus });
+      await expect(
+        unitOfWork.execute(async () => {
+          await g.service.apply(keyOf(doc), 'authorized', {});
+          throw new Error('abort');
+        }),
+      ).rejects.toThrow('abort');
+      expect(g.cache.delete).not.toHaveBeenCalled();
+      expect(eventBus.publishBestEffort).not.toHaveBeenCalled();
+    });
+
+    it('still sends the webhook right away, as before', async () => {
+      const doc = liveDocument();
+      const unitOfWork = new InMemoryUnitOfWork();
+      const f = build(doc, { unitOfWork });
+      await unitOfWork.execute(async () => {
+        await f.service.apply(keyOf(doc), 'authorized', {});
+        expect(f.webhooks.publish).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('outside a transaction publishes at once', async () => {
+      const doc = liveDocument();
+      const eventBus = { publishBestEffort: jest.fn() };
+      const f = build(doc, { eventBus });
+      await f.service.apply(keyOf(doc), 'authorized', {});
+      expect(f.cache.delete).toHaveBeenCalledTimes(1);
+      expect(eventBus.publishBestEffort).toHaveBeenCalledTimes(1);
+    });
   });
 });

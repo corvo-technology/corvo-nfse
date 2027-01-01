@@ -133,6 +133,8 @@ function build() {
     .fn<Promise<unknown>, [Record<string, unknown>, string, string]>()
     .mockResolvedValue({ kind: 'ready', invoice: { companyId: COMPANY } });
   const unitOfWork = {
+    afterCommit: (callback: () => void | Promise<void>) =>
+      Promise.resolve(callback()),
     execute: async <T>(work: () => Promise<T>): Promise<T> => {
       repo.inTx.value = true;
       try {

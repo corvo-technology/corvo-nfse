@@ -184,16 +184,18 @@ export class NfeTransitionService {
     override?: NfeTransitionOptions['webhook'],
   ) {
     const { tenantId, environment } = document;
-    if (environment === 'live') {
-      try {
-        await this.cache.delete(`credit:balance:${tenantId}`);
-      } catch (error) {
-        this.logger.warn(
-          `Could not invalidate the credit balance cache: ${String(error)}`,
-        );
-      }
-      this.eventBus?.publishBestEffort(creditsUsageChanged(tenantId));
-    }
+    if (environment === 'live')
+      // Only after the outermost commit: the listener must not see a transaction that is gone.
+      await this.unitOfWork.afterCommit(async () => {
+        try {
+          await this.cache.delete(`credit:balance:${tenantId}`);
+        } catch (error) {
+          this.logger.warn(
+            `Could not invalidate the credit balance cache: ${String(error)}`,
+          );
+        }
+        this.eventBus?.publishBestEffort(creditsUsageChanged(tenantId));
+      });
     const s = document.toSnapshot();
     const suffix = WEBHOOK_BY_STATUS[to];
     const type =
