@@ -5,6 +5,12 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: HTTP 403 sem corpo da Sefin no envio da DPS rejeitava a nota
+
+- Um 403 da Sefin sem resposta no formato dela (sem corpo, página de WAF/gateway ou JSON solto como `{"erro":"Acesso negado"}`) no envio da DPS virava rejeição definitiva na primeira tentativa, estornava o crédito e mandava o e-mail de rejeição ao cliente. Agora o resultado é incerto: a nota fica em `reconciliation_required` e é tentada de novo; cada tentativa consulta a DPS e só reenvia a mesma DPS se ela não existir.
+- Esgotadas as tentativas (ou o teto de horas incertas), a nota vai para revisão manual, sem e-mail de rejeição e sem estorno. O crédito só volta quando a rejeição é confirmada.
+- Não mudou: 403 com resposta da Sefin (`erro`/`erros` com código ou descrição), rejeições da Receita com código, recusa por falta de procuração, aviso de 403 na consulta de numeração e cancelamento.
+
 ### Fixed: modalidade do frete da NF-e
 - A NF-e saía sempre com `modFrete` 9 (sem transporte), mesmo com frete cobrado. Agora, sem escolha, sai `0` (por conta do remetente) quando há frete nos itens e `9` quando não há. Notas já salvas não mudam.
 - **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.
