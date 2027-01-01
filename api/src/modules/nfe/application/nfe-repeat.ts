@@ -1,4 +1,9 @@
-import type { NfeDocument, NfeIntermediary } from '../domain/nfe-document';
+import type {
+  NfeDocument,
+  NfeDocumentSnapshot,
+  NfeIntermediary,
+} from '../domain/nfe-document';
+import type { NfeModFrete } from '../domain/nfe-input';
 import { nfeRepeatNotNormal } from './nfe-errors';
 
 const money = (value: string): number => Number(value);
@@ -60,6 +65,12 @@ function intermediaryRequest(
   return { cnpj: intermediary.cnpj, id: intermediary.idCadIntTran };
 }
 
+/** 9 is left out: without freight the default is 9 anyway, and freight added to the copy gets 0. */
+function repeatedModFrete(s: NfeDocumentSnapshot): NfeModFrete | undefined {
+  const { modFrete } = s.transport;
+  return modFrete === 9 ? undefined : modFrete;
+}
+
 /**
  * The request that issues a new note with the content of this one: the parties, items, payments,
  * nature of operation and additional information. Never the key, number, protocol, date, external id
@@ -86,6 +97,7 @@ export function repeatRequest(
       natOp: s.natOp,
       tpImp: s.tpImp,
       indPres: s.indPres,
+      modFrete: repeatedModFrete(s),
       intermediary: intermediaryRequest(s.intermediary),
       recipient: r && {
         taxId: r.taxId,

@@ -5,6 +5,11 @@ There are no tagged releases yet: the maintained version is the current code on 
 
 ## Unreleased
 
+### Fixed: modalidade do frete da NF-e
+- A NF-e saía sempre com `modFrete` 9 (sem transporte), mesmo com frete cobrado. Agora, sem escolha, sai `0` (por conta do remetente) quando há frete nos itens e `9` quando não há. Notas já salvas não mudam.
+- **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.
+- **Painel.** Novo campo "Frete" na emissão da NF-e.
+
 ### Fixed: alertas falsos do IBPT quando a emissão usa a API oficial
 - O alerta semanal (`ibpt-tables`) e o aviso do build diziam que NF-e e NFC-e saem sem `vTotTrib` por não haver tabela em arquivo. Isso é falso onde `IBPT_API_TOKEN` e `IBPT_CNPJ` estão configurados: a taxa vem do cache no banco ou da API. A emissão não mudou: arquivo local, cache, API e, por último, a taxa vencida com `IBPT_TABLE_EXPIRED`; sem nenhuma fonte, o campo é omitido com aviso. Notas já emitidas não são alteradas.
 - **Alerta semanal.** O workflow lê a variável **não secreta** `IBPT_SOURCE_MODE` do GitHub Actions (Variables, não Secrets) e a passa a `scripts/check-ibpt-tables.mjs` (também `--mode`). Com `api`, a falta de arquivo e arquivos vencidos ou perto de vencer não abrem issue (o código só usa o arquivo enquanto ele vale e depois passa ao cache e à API). Sem a variável, ou com outro valor, nada muda: o modo por arquivo continua alertando tabela ausente ou com vencimento em até 30 dias.

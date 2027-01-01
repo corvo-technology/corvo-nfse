@@ -1,10 +1,14 @@
 import { errorCodeKey, fieldIssues } from "./api-errors";
 import { maskCurrency, maskTaxId } from "./masks";
-import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeIndPres, type NfeItemInput } from "./nfe";
+import { NFE_CSOSNS, type NfeCsosn, type NfeCreateInput, type NfeDocument, type NfeIndPres, type NfeItemInput, type NfeModFrete } from "./nfe";
 
 /** How the sale was made (`indPres`), as the select keeps it. */
 export const NFE_IND_PRES = ["1", "2", "3", "4", "5", "9"] as const;
 export type NfeIndPresForm = (typeof NFE_IND_PRES)[number];
+
+/** Freight mode (`modFrete`), as the select keeps it; "" is automatic and is not sent. */
+export const NFE_MOD_FRETE = ["0", "1", "2", "3", "4", "9"] as const;
+export type NfeModFreteForm = "" | (typeof NFE_MOD_FRETE)[number];
 
 /** What the person types: everything is text until it is sent. */
 export interface NfeItemForm { code: string; description: string; ncm: string; cfop: string; unit: string; quantity: string; unitPrice: string; csosn: "" | NfeCsosn; /** Simples credit rate (%) of this item, as typed; only used with CSOSN 101. Empty: the company rate is used. */ pCredSN?: string; /** Optional amounts of the item (BRL, as typed): discount, freight, insurance and other expenses. Empty: not sent. */ discount?: string; freight?: string; insurance?: string; other?: string; /** True once the person typed the CFOP: it is then no longer suggested from the recipient's state. */ cfopManual?: boolean }
@@ -18,6 +22,7 @@ export interface NfeFormState {
   marketplace?: boolean;
   intermediaryCnpj?: string;
   intermediaryId?: string;
+  modFrete?: NfeModFreteForm;
   recipient: { taxId: string; name: string; indIeDest: "1" | "2" | "9"; stateRegistration: string; email: string; street: string; number: string; complement: string; district: string; zip: string; cityCode: string; city: string; state: string };
   items: NfeItemForm[];
   payments: NfePaymentForm[];
@@ -35,7 +40,7 @@ export const takesIntermediary = (indPres: NfeIndPresForm | undefined): boolean 
 export const emptyItem = (): NfeItemForm => ({ code: "", description: "", ncm: "", cfop: "5102", unit: "UN", quantity: "1", unitPrice: "", csosn: "" });
 export const emptyPayment = (): NfePaymentForm => ({ tPag: "17", amount: "" });
 export const emptyForm = (companyId = ""): NfeFormState => ({
-  companyId, natOp: "", indPres: "1", marketplace: false, intermediaryCnpj: "", intermediaryId: "",
+  companyId, natOp: "", indPres: "1", marketplace: false, intermediaryCnpj: "", intermediaryId: "", modFrete: "",
   recipient: { taxId: "", name: "", indIeDest: "9", stateRegistration: "", email: "", street: "", number: "", complement: "", district: "", zip: "", cityCode: "", city: "", state: "" },
   items: [emptyItem()], payments: [emptyPayment()], change: "", additionalInfo: "", sendEmail: true,
 });
@@ -118,6 +123,7 @@ export function toCreateInput(form: NfeFormState): NfeCreateInput {
     // In person (1) is the API default without a marketplace; with one the API would assume internet (2), so it is sent.
     ...(indPres !== "1" || intermediary ? { indPres: Number(indPres) as NfeIndPres } : {}),
     ...(intermediary ? { intermediary } : {}),
+    ...(form.modFrete ? { modFrete: Number(form.modFrete) as NfeModFrete } : {}),
     recipient: {
       taxId: text(r.taxId), name: text(r.name), indIeDest: Number(r.indIeDest) as 1 | 2 | 9,
       ...(r.indIeDest === "1" ? { stateRegistration: text(r.stateRegistration) } : {}),
@@ -150,6 +156,11 @@ export function paymentsFor<P extends NfePaymentForm>(items: NfeItemForm[], paym
   return Math.round(toNumber(payments[0].amount) * 100) === Math.round(total * 100) ? payments : [{ ...payments[0], amount: total > 0 ? toMoneyText(total) : "" }];
 }
 
+/** As repeating in the API: 9 opens as Automatic, which gives 9 without freight and 0 with it. */
+function copiedModFrete(doc: NfeDocument): NfeModFreteForm {
+  return NFE_MOD_FRETE.find((value) => value !== "9" && value === String(doc.modFrete)) ?? "";
+}
+
 /** Fills the form with a rejected note, to fix it and send it again. */
 export function fromDocument(doc: NfeDocument): NfeFormState {
   const r = doc.recipient;
@@ -162,6 +173,7 @@ export function fromDocument(doc: NfeDocument): NfeFormState {
     companyId: doc.companyId, natOp: doc.natOp,
     indPres: NFE_IND_PRES.find((value) => value === String(doc.indPres ?? 1)) ?? "1",
     marketplace: Boolean(doc.intermediary?.cnpj), intermediaryCnpj: doc.intermediary?.cnpj ? maskTaxId(doc.intermediary.cnpj) : "", intermediaryId: doc.intermediary?.id ?? "",
+    modFrete: copiedModFrete(doc),
     recipient,
     items,
     payments: paymentsFor(items, paid.map((payment) => ({ tPag: payment.tPag, amount: toMoneyText(payment.amount) }))),

@@ -76,6 +76,10 @@ export interface NfeIntermediaryInput {
   id: string;
 }
 
+/** `modFrete`: who contracts the transport (MOC 7.0, field X02, NT 2016.002). */
+export const NFE_MOD_FRETE = [0, 1, 2, 3, 4, 9] as const;
+export type NfeModFrete = (typeof NFE_MOD_FRETE)[number];
+
 export interface NfeInput {
   companyId: string;
   natOp?: string;
@@ -88,6 +92,11 @@ export interface NfeInput {
   indPres?: number;
   /** A sale on a third-party platform (marketplace): `indIntermed` 1 and `infIntermed`. */
   intermediary?: NfeIntermediaryInput | null;
+  /**
+   * `modFrete` (MOC 7.0, field X02), NF-e only. Left out: 0 (CIF) when the items charge freight,
+   * else 9 (no transport).
+   */
+  modFrete?: NfeModFrete;
   recipient: NfeRecipientInput;
   items: NfeItemInput[];
   payments: NfePaymentInput[];

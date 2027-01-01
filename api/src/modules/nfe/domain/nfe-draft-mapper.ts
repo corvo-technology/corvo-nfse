@@ -12,6 +12,7 @@ export function contentFromDraft(draft: NfeDraft): NfeContent {
     intermediary: draft.intermediary,
     finNfe: draft.finNfe,
     tpImp: draft.tpImp,
+    transport: { modFrete: draft.modFrete },
     recipient: draft.recipient,
     items: draft.items.map((item) => ({
       nItem: item.nItem,
@@ -105,6 +106,7 @@ export function draftFromDocument(
     intermediary: doc.intermediary ?? null,
     indFinal: doc.indFinal,
     idDest: doc.idDest as 1 | 2,
+    modFrete: doc.transport.modFrete,
     recipient: doc.recipient,
     items,
     totals,

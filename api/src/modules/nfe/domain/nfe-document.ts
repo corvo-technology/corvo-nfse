@@ -4,6 +4,7 @@ import {
   InvalidNfeTransitionError,
   NfeNumberAlreadyAssignedError,
 } from './errors';
+import type { NfeModFrete } from './nfe-input';
 import type { NfeItem } from './nfe-item';
 import { NFE_VALID_TRANSITIONS, type NfeStatus } from './nfe-status';
 
@@ -84,6 +85,11 @@ export interface NfeIntermediary {
   idCadIntTran: string | null;
 }
 
+/** The `transport` column; the carrier and the volumes are not supported yet. */
+export interface NfeTransport {
+  modFrete: NfeModFrete;
+}
+
 export interface NfeDocumentProps {
   id: string;
   tenantId: string;
@@ -114,7 +120,7 @@ export interface NfeDocumentProps {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
-  transport: { modFrete: 9 };
+  transport: NfeTransport;
   additionalInfo: string | null;
   externalId: string | null;
   idempotencyKey: string;
@@ -170,6 +176,7 @@ export interface CreateNfeDocumentParams {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
+  transport: NfeTransport;
   additionalInfo?: string | null;
   externalId?: string | null;
   sendEmail?: boolean;
@@ -216,6 +223,7 @@ export interface NfeContent {
   items: NfeItem[];
   totals: NfeTotalsSnapshot;
   payment: NfePaymentSnapshot;
+  transport: NfeTransport;
   additionalInfo: string | null;
   externalId: string | null;
   /** Whether the customer gets the documents by e-mail once they are ready. */
@@ -272,7 +280,7 @@ export class NfeDocument {
       items: params.items,
       totals: params.totals,
       payment: params.payment,
-      transport: { modFrete: 9 },
+      transport: params.transport,
       additionalInfo: params.additionalInfo ?? null,
       externalId: params.externalId ?? null,
       idempotencyKey: params.idempotencyKey,

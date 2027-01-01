@@ -9,7 +9,7 @@ import type {
   NfeRecipient,
 } from './nfe-document';
 import type { NfeItemCalc, NfeItemTax } from './nfe-item';
-import type { NfeInput } from './nfe-input';
+import type { NfeInput, NfeModFrete } from './nfe-input';
 import { applyTaxDefaults, deriveIdDest } from './tax-defaults';
 import {
   computeTotals,
@@ -73,6 +73,8 @@ export interface NfeDraft {
   intermediary: NfeIntermediary | null;
   indFinal: number;
   idDest: 1 | 2;
+  /** `modFrete`, decided once when the draft of the request is built; always 9 on a NFC-e. */
+  modFrete: NfeModFrete;
   /** Null on a NFC-e sold to an unidentified consumer; never on an NF-e. */
   recipient: NfeRecipient | null;
   items: NfeDraftItem[];
@@ -204,8 +206,11 @@ export function buildDraft(
   const recipientUf = clean(address.state).toUpperCase();
   const indIeDest = input.recipient.indIeDest as 1 | 2 | 9;
   const indPres = input.indPres ?? (input.intermediary ? 2 : 1);
+  const body = buildDraftBody(input, settings);
   return {
-    ...buildDraftBody(input, settings),
+    ...body,
+    // The only place the default is decided: the XML, the DANFE and later attempts use what is stored.
+    modFrete: input.modFrete ?? (body.totals.vFrete > 0 ? 0 : 9),
     model: 55,
     environment,
     issuer,
