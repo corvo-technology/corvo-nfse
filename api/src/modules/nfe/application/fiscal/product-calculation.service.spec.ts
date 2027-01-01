@@ -1,7 +1,8 @@
 import type { CompanyService } from '@/modules/company/application/company.service';
 import type { ICompanyNfeSettingsRepository } from '@/modules/company/domain/company-nfe-settings.repository';
 import type { NfeSettings } from '@/modules/company/domain/nfe-settings';
-import { fixtureIbptTable } from '../../testing/ibpt-fixture';
+import type { IbptFile } from '../../infra/ibpt/ibpt-table';
+import { IBPT_FIXTURE_SP, fixtureIbptTable } from '../../testing/ibpt-fixture';
 import { ProductCalculationService } from './product-calculation.service';
 import { ProductFiscalService } from './product-fiscal.service';
 
@@ -28,6 +29,7 @@ function setup(
     settings?: NfeSettings | null;
     state?: string | null;
     regime?: string | null;
+    table?: IbptFile;
   } = {},
 ) {
   const stored = options.settings === undefined ? settings() : options.settings;
@@ -43,7 +45,7 @@ function setup(
     {
       find: jest.fn().mockResolvedValue(stored),
     } as unknown as ICompanyNfeSettingsRepository,
-    new ProductFiscalService(fixtureIbptTable()),
+    new ProductFiscalService(fixtureIbptTable(options.table)),
   );
   return (items: Record<string, unknown>[]) =>
     service.calculate('t1', 'test', {
@@ -61,6 +63,56 @@ const item = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('ProductCalculationService', () => {
+  // The fixture table is valid through 2026-12-31: the clock is fixed inside that window (only Date is faked),
+  // so these tests do not depend on the real date.
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date('2026-06-15T15:00:00Z'),
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('warns IBPT_TABLE_EXPIRED when the issue date is after the validTo of the table, keeping the rates of the last version', async () => {
+    const expired: IbptFile = { ...IBPT_FIXTURE_SP, validTo: '2026-06-30' };
+    // 2026-07-01 12:00 in Brasília, the day after the table expired.
+    jest.setSystemTime(new Date('2026-07-01T15:00:00Z'));
+    const result = await setup({ table: expired })([item()]);
+    expect(result.warnings).toEqual([
+      expect.objectContaining({ code: 'IBPT_TABLE_EXPIRED' }),
+    ]);
+    expect(result.items[0].approximateTaxes).toMatchObject({
+      total: '5.60',
+      percent: '28.00',
+      version: 'TEST.1',
+    });
+    expect(result.items[0].vTotTrib).toBe('5.60');
+  });
+
+  it('does not warn on the last day of the table (2026-06-30 at 23:30 in Brasília)', async () => {
+    const lastDay: IbptFile = { ...IBPT_FIXTURE_SP, validTo: '2026-06-30' };
+    jest.setSystemTime(new Date('2026-07-01T02:30:00Z'));
+    const result = await setup({ table: lastDay })([item()]);
+    expect(result.warnings).toEqual([]);
+  });
+
   it('answers the contract: per item and totals, money as 2-place strings', async () => {
     const result = await setup()([item()]);
     expect(result).toEqual({

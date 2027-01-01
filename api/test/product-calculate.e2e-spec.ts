@@ -3,7 +3,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
-import { writeIbptFixture } from '../src/modules/nfe/testing/ibpt-fixture';
+import {
+  IBPT_FIXTURE_SP,
+  writeIbptFixture,
+} from '../src/modules/nfe/testing/ibpt-fixture';
 import {
   apiKeyHeader,
   closeE2eApp,
@@ -35,9 +38,18 @@ describe('POST /v1/invoices/calculate for goods (e2e)', () => {
       .set(apiKeyHeader(key))
       .send(payload as object);
 
+  // The shared fixture ends on 2026-12-31: this suite uses a copy valid from yesterday to one year ahead,
+  // so it does not depend on the real date. Only the validity changes, the rates are the same.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const validFrom = isoDay(Date.now() - DAY_MS);
+  const validTo = isoDay(Date.now() + 365 * DAY_MS);
+
   beforeAll(async () => {
     // Fixture rates (not real IBPT data): SP, NCM 61091000 = 10% federal + 18% state.
-    process.env.IBPT_DATA_DIR = writeIbptFixture();
+    process.env.IBPT_DATA_DIR = writeIbptFixture([
+      { ...IBPT_FIXTURE_SP, validFrom, validTo },
+    ]);
     ctx = await createSeededE2eApp();
     db = ctx.dataSource;
     const hex = randomBytes(20).toString('hex');
@@ -109,6 +121,48 @@ describe('POST /v1/invoices/calculate for goods (e2e)', () => {
       expect(rows[0].n).toBe('0');
     },
   );
+
+  it('warns IBPT_TABLE_EXPIRED, keeping the rates, when the clock is past the validTo of the table', async () => {
+    // Only Date is faked (timers stay real) and it is restored in `finally`; the table is read from the
+    // file already loaded, and the request is authenticated with the key created in beforeAll.
+    jest.useFakeTimers({
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+      // Noon in Brasília, two days after the table expired.
+      now: new Date(`${isoDay(Date.parse(validTo) + 2 * DAY_MS)}T15:00:00Z`),
+    });
+    try {
+      const res = await calculate({
+        type: 'nfe',
+        companyId,
+        items: [item()],
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.data.warnings).toEqual([
+        expect.objectContaining({ code: 'IBPT_TABLE_EXPIRED' }),
+      ]);
+      expect(res.body.data.items[0]).toMatchObject({
+        vTotTrib: '5.60',
+        approximateTaxes: { total: '5.60', version: 'TEST.1' },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it('works before the NF-e settings exist and accepts the recipient and the extra item fields of the emission body', async () => {
     const res = await calculate({
