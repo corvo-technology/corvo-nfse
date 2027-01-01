@@ -54,6 +54,7 @@ import { issueParams, type SefinEnvironment } from './issue-params';
 import { explainRejection, rejectionCode } from './rejection-guidance';
 import { failureMessage } from './connection-failure';
 import { sefinRefusalFacts } from './sefin-refusal';
+import { recordAccessDenied } from './sefin-access-denied';
 import { GovRateLimiter } from './gov-rate-limiter';
 import { ParsedCertificateCache } from './parsed-certificate.cache';
 
@@ -138,15 +139,24 @@ export class OpenNfseProvider
     host: 'sefin' | 'adn',
     call: () => Promise<T>,
   ): Promise<T> {
-    if (!this.limiter) return call();
     const key = `${host}:${this.sefinFor(environment)}`;
-    await this.limiter.acquire(key);
+    if (this.limiter) await this.limiter.acquire(key);
     try {
       return await call();
     } catch (error) {
-      await this.limiter.noteError(key, error);
+      this.diagnoseAccessDenied(environment, host, error);
+      await this.limiter?.noteError(key, error);
       throw error;
     }
+  }
+
+  /** HTTP 403: status, host and sanitized body to log and Sentry; the same error goes on (see `recordAccessDenied`). */
+  private diagnoseAccessDenied(
+    environment: 'test' | 'live',
+    host: 'sefin' | 'adn',
+    error: unknown,
+  ): void {
+    recordAccessDenied(this.logger, host, this.sefinFor(environment), error);
   }
 
   /** `replayPendingEvents` answers with the error instead of throwing it: the pause must still happen. */
@@ -154,11 +164,12 @@ export class OpenNfseProvider
     environment: 'test' | 'live',
     result: { status: string; error?: unknown } | undefined,
   ): Promise<void> {
-    if (result?.error)
-      await this.limiter?.noteError(
-        `sefin:${this.sefinFor(environment)}`,
-        result.error,
-      );
+    if (!result?.error) return;
+    this.diagnoseAccessDenied(environment, 'sefin', result.error);
+    await this.limiter?.noteError(
+      `sefin:${this.sefinFor(environment)}`,
+      result.error,
+    );
   }
 
   private ambienteFor(environment: 'test' | 'live'): Ambiente {

@@ -10,6 +10,10 @@ There are no tagged releases yet: the maintained version is the current code on 
 - **API.** `POST /v1/invoices` (`type: "nfe"`) aceita `modFrete` (0, 1, 2, 3, 4 ou 9) e a consulta da NF-e o devolve. A NFC-e continua com `9`.
 - **Painel.** Novo campo "Frete" na emissão da NF-e.
 
+### Changed: diagnóstico do HTTP 403 da Sefin
+- Todo 403 da Sefin (e do ADN) passa a gravar no log e no Sentry o status, o host, o ambiente e o corpo da resposta, já sem certificado, senha, token, CNPJ, CPF ou e-mail e cortado em 2 KB. A mensagem mostrada ao usuário deixa de supor que o CNPJ não está habilitado: "Acesso negado pela Sefin (HTTP 403). A causa não foi informada pelo Emissor Nacional."
+- Não muda o fluxo fiscal: a classificação (definitivo ou nova tentativa) e os códigos continuam os mesmos.
+
 ### Added: NF-e automática nas integrações (desligada por padrão)
 - A conexão da Pagar.me, Eduzz ou Monetizze pode emitir NF-e em vez de NFS-e. A venda sem dado fiscal, endereço, produto ligado ou com valor que não bate espera e mostra o motivo. Reembolso cancela pela regra da conexão.
 - **Privacidade.** Venda não finalizada parada há 90 dias perde o endereço de entrega (com `DATA_RETENTION_ENABLED`).
