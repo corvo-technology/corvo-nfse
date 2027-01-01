@@ -1083,21 +1083,21 @@
   dependencies:
     playwright "1.66.1"
 
-"@posthog/browser-common@^0.16.15":
-  version "0.16.19"
-  resolved "https://registry.yarnpkg.com/@posthog/browser-common/-/browser-common-0.16.19.tgz#2b80f477da11b813c12f311b447e36a0ff83748b"
-  integrity sha512-8xPcP87fhasNOA3Vn5PE6G16bqEXUHVCierRpYbiyoMnOpRUH7N/AejrggucFK+VyKqJ9HJGUjqW0IEP+Y28Ew==
+"@posthog/browser-common@^0.16.19":
+  version "0.16.21"
+  resolved "https://registry.yarnpkg.com/@posthog/browser-common/-/browser-common-0.16.21.tgz#022e0c74ef465d0b14c8e53f664e8f9d5b782c9f"
+  integrity sha512-bdy4eqj6kA/FskPcVGUbKD5msNSxoZHmqgvcfSXNiGSvzO3q/t10htnpFZno0czBBbZctcgi/GueULNRHFi+mg==
   dependencies:
-    "@posthog/core" "^1.74.5"
+    "@posthog/core" "^1.74.9"
     "@posthog/types" "^1.430.2"
     dompurify "^3.5.0"
     fflate "^0.4.8"
     preact "^10.29.3"
 
-"@posthog/core@^1.74.0", "@posthog/core@^1.74.1", "@posthog/core@^1.74.5":
-  version "1.74.5"
-  resolved "https://registry.yarnpkg.com/@posthog/core/-/core-1.74.5.tgz#371e79eb3f54d0b2a72555cd1830157bd3e34077"
-  integrity sha512-B7tID2oO24Vk/+dhlDCx+JFOuDyWXynmkCroeH8XK5We/ONJrQxE7yniGHhpNtq/S+iIHSd7WI0RqYrFqvDkeg==
+"@posthog/core@^1.74.1", "@posthog/core@^1.74.5", "@posthog/core@^1.74.9":
+  version "1.75.0"
+  resolved "https://registry.yarnpkg.com/@posthog/core/-/core-1.75.0.tgz#99cc3d69009f1434489662db8bf2ae81422f76ae"
+  integrity sha512-bzw4kgaUHmWqNvnJ01YD/mhxh+O75+D0uau+qV/0VoDFDD/RzUNDra2sHOqePqwuf/d/i5n1JEoaYZ6VtIBN3w==
   dependencies:
     "@posthog/types" "^1.430.2"
 
@@ -1141,13 +1141,13 @@
   resolved "https://registry.yarnpkg.com/@posthog/hog-windows-x64/-/hog-windows-x64-1.3.2.tgz#62d297b714bea99e98d90e470d0de33a9bc05e56"
   integrity sha512-0e0jXFBpvLKXle3jMP1tPfrgbsaOIHSKiRq3fcEwI3tyeS5IJJXmZIt06MylGhdZTVpFRonvYMvwSHAr9x9mJw==
 
-"@posthog/nextjs-config@^2.0.0":
-  version "2.0.0"
-  resolved "https://registry.yarnpkg.com/@posthog/nextjs-config/-/nextjs-config-2.0.0.tgz#9aa76caae7a53f7af42ce9ca03cacb6539353ceb"
-  integrity sha512-tkFhXH7Ct9TLCVoxT0NByJUMUlI1Wujzjwkmc/SdYuXhLf9XjbUqakq9kqUOAqTdo73sYaDqPc5tQ7Wq2VdIXA==
+"@posthog/nextjs-config@^2.0.1":
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/@posthog/nextjs-config/-/nextjs-config-2.0.1.tgz#92f2fe4369ed75083dc5735dc727be4278b0c960"
+  integrity sha512-lcU4ULkwbLcoa5YSMcvcTRhRgnQ987IIpVFmQAArv8iQp5SBJg9PfvpAHrOjoRskkqQnWY1VaSiT8Ziro+3zag==
   dependencies:
     "@posthog/plugin-utils" "^3.0.0"
-    "@posthog/webpack-plugin" "^2.0.0"
+    "@posthog/webpack-plugin" "^2.0.1"
     semver "^7.8.5"
 
 "@posthog/plugin-utils@^3.0.0":
@@ -1163,7 +1163,7 @@
   resolved "https://registry.yarnpkg.com/@posthog/types/-/types-1.430.2.tgz#e636d1e3bbbfffb69542cb247a0c2f33243a356f"
   integrity sha512-lArG9BNKELOS0nf2POs5muxeouUjc8ZkLx/Dy5dVk0dLoL5v8UygaySyGfMdTlw9GsbLRspNVw+0Ctz86rYwCA==
 
-"@posthog/webpack-plugin@^2.0.0":
+"@posthog/webpack-plugin@^2.0.1":
   version "2.0.1"
   resolved "https://registry.yarnpkg.com/@posthog/webpack-plugin/-/webpack-plugin-2.0.1.tgz#0b5649efbaece6155d5b2b5ee7b97fdbea9edeab"
   integrity sha512-iJgWIcAlc8qIqITvCJz4kJ7BPM5PhMbBo5+IP0byHEuPeh3bJ6/iZuSnde3rVuk0V6jVTf84n+kR24z9fcMx7Q==
@@ -3636,10 +3636,10 @@ lru-cache@^5.1.1:
   dependencies:
     yallist "^3.0.2"
 
-lucide-react@^1.94.0:
-  version "1.94.0"
-  resolved "https://registry.yarnpkg.com/lucide-react/-/lucide-react-1.94.0.tgz#caad09e1a1573d03412303ef6a62585cf6cf78d1"
-  integrity sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==
+lucide-react@^1.96.0:
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/lucide-react/-/lucide-react-1.96.0.tgz#8cd01588090c192d6e20dd360fd2e6c5805b16f6"
+  integrity sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==
 
 lz-string@^1.5.0:
   version "1.5.0"
@@ -3748,10 +3748,10 @@ negotiator@^1.0.0:
   dependencies:
     content-type "^2.1.0"
 
-next-intl@^4.17.4:
-  version "4.17.4"
-  resolved "https://registry.yarnpkg.com/next-intl/-/next-intl-4.17.4.tgz#22c19fbba0d5f44d2ac4ac1e06217a6eab6e7369"
-  integrity sha512-JgC3W+ll4/zdQoHY/J9V1AE2Wkj4wc9vFxJPKzG0I4ZP8UG1bUfu9/ghLYrIpGJU5jptNIvbtCRv9YAVZY/4kQ==
+next-intl@^4.17.5:
+  version "4.17.5"
+  resolved "https://registry.yarnpkg.com/next-intl/-/next-intl-4.17.5.tgz#bb806e09bd525218e531dc1c311a0f03891c58ab"
+  integrity sha512-W4SNURAA3Z6Y3T44EyAbwijM4qrPO/UmjkoKw9yfcPxFrmiqwQAq0jHFRId3HxigNF8c3HpZpHcCl+tEZEMIGw==
   dependencies:
     "@eloqnt/extractor" "~0.1.2"
     "@eloqnt/icu-minify" "^4.16.1"
@@ -4038,13 +4038,13 @@ postcss@^8.5.25, postcss@^8.5.6:
     picocolors "^1.1.1"
     source-map-js "^1.2.2"
 
-posthog-js@^1.467.2:
-  version "1.467.2"
-  resolved "https://registry.yarnpkg.com/posthog-js/-/posthog-js-1.467.2.tgz#143ce00379753194a92b8a61bd3768df513377b6"
-  integrity sha512-Tj+dR9aSLTrCDpSsyIUCRz7u1F3N2BudjrfmVepWhaooyjbwLfjoVNFUkOdEUNWyPNP98X99/fKpC3hOFn5W5g==
+posthog-js@^1.467.13:
+  version "1.467.13"
+  resolved "https://registry.yarnpkg.com/posthog-js/-/posthog-js-1.467.13.tgz#243bb812d5a65363162c5fee60afa49f6c035827"
+  integrity sha512-zP9xIYxx6r3MKpFl3Qt7aGO9CAyTgQGDx12BoipLmY1QFGuzqPkTSBjODHyOA/SJSgYcumjkU2k+NcUlRtB7hg==
   dependencies:
-    "@posthog/browser-common" "^0.16.15"
-    "@posthog/core" "^1.74.0"
+    "@posthog/browser-common" "^0.16.19"
+    "@posthog/core" "^1.74.5"
     "@posthog/types" "^1.430.2"
     core-js "^3.49.0"
     dompurify "^3.5.0"
